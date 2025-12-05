@@ -299,22 +299,37 @@ function App() {
                   </div>
                 )}
 
-                {/* Detalhes */}
-                <div className="space-y-2 text-sm text-gray-600">
-                  <div className="flex items-start gap-2">
-                    <Building size={16} className="mt-0.5 flex-shrink-0" />
-                    <p data-testid={`result-orgao-${index}`}>{resultado.orgao_licitante}</p>
+                {/* Detalhes DESTACADOS */}
+                <div className="space-y-3 text-sm">
+                  {/* LOCAL */}
+                  <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                    <div className="flex items-start gap-2">
+                      <Building size={18} className="mt-0.5 flex-shrink-0 text-blue-600" />
+                      <div>
+                        <p className="text-xs text-blue-600 font-semibold mb-1">LOCAL DA LICITAÇÃO:</p>
+                        <p className="font-bold text-gray-900" data-testid={`result-orgao-${index}`}>{resultado.orgao_licitante}</p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-start gap-2">
+
+                  {/* DATA */}
+                  <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                    <div className="flex items-center gap-2">
+                      <Calendar size={18} className="flex-shrink-0 text-green-600" />
+                      <div>
+                        <p className="text-xs text-green-600 font-semibold mb-1">DATA DE REFERÊNCIA:</p>
+                        <p className="font-bold text-gray-900 text-base" data-testid={`result-data-${index}`}>{formatDate(resultado.data_referencia)}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* PROCESSO */}
+                  <div className="flex items-start gap-2 text-gray-600">
                     <FileText size={16} className="mt-0.5 flex-shrink-0" />
                     <div>
                       <p className="font-medium text-gray-700">{resultado.modalidade}</p>
-                      <p className="text-xs text-gray-500" data-testid={`result-processo-${index}`}>Nº {resultado.numero_processo}</p>
+                      <p className="text-xs text-gray-500" data-testid={`result-processo-${index}`}>Processo Nº {resultado.numero_processo}</p>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Calendar size={16} className="flex-shrink-0" />
-                    <p data-testid={`result-data-${index}`}>{formatDate(resultado.data_referencia)}</p>
                   </div>
                 </div>
 
