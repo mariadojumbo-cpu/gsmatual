@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import '@/App.css';
 import axios from 'axios';
-import { Search, RefreshCw, MapPin, FileText, Calendar, Building, AlertCircle, Check, Loader2 } from 'lucide-react';
+import { Search, AlertCircle, Loader2 } from 'lucide-react';
+import ResultCard from './ResultCard';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -11,11 +12,11 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [resultados, setResultados] = useState([]);
   const [totalResultados, setTotalResultados] = useState(0);
-  const [estadosFiltro, setEstadosFiltro] = useState([]);
   const [tagsFiltro, setTagsFiltro] = useState([]);
   const [apenasReais, setApenasReais] = useState(false);
   const [stats, setStats] = useState(null);
   const [refreshingState, setRefreshingState] = useState(null);
+  const [searchKey, setSearchKey] = useState(0);
 
   useEffect(() => {
     fetchStats();
@@ -35,7 +36,6 @@ function App() {
     if (!medicamento.trim()) return;
 
     setLoading(true);
-    // Limpar resultados anteriores primeiro para evitar conflito de keys
     setResultados([]);
     setTotalResultados(0);
     
@@ -46,15 +46,17 @@ function App() {
         apenas_reais: apenasReais
       });
 
-      // Adicionar ID único a cada resultado
-      const resultadosComId = response.data.resultados.map((r, idx) => ({
+      const novosResultados = response.data.resultados.map((r, idx) => ({
         ...r,
-        uniqueId: `${Date.now()}-${r.estado}-${r.numero_processo}-${idx}`
+        _id: `${Date.now()}-${idx}-${r.estado}-${r.numero_processo}`
       }));
 
-      setResultados(resultadosComId);
-      setTotalResultados(response.data.total);
-      fetchStats();
+      setTimeout(() => {
+        setResultados(novosResultados);
+        setTotalResultados(response.data.total);
+        setSearchKey(prev => prev + 1);
+        fetchStats();
+      }, 100);
     } catch (error) {
       console.error('Erro na busca:', error);
       alert('Erro ao buscar medicamento. Tente novamente.');
@@ -73,7 +75,6 @@ function App() {
     try {
       const response = await axios.post(`${API}/refresh/${estado}?medicamento=${medicamento}`);
       alert(`Atualizado ${response.data.total} resultados para ${estado}`);
-      // Re-executar busca
       handleSearch({ preventDefault: () => {} });
     } catch (error) {
       console.error('Erro ao atualizar:', error);
@@ -89,22 +90,6 @@ function App() {
     );
   };
 
-  const getStatusColor = (status) => {
-    const colors = {
-      'Em Licitação': 'bg-blue-100 text-blue-800',
-      'Contratado': 'bg-green-100 text-green-800',
-      'Fornecimento Judicial': 'bg-purple-100 text-purple-800',
-      'Em Análise': 'bg-yellow-100 text-yellow-800',
-      'Suspenso': 'bg-red-100 text-red-800'
-    };
-    return colors[status] || 'bg-gray-100 text-gray-800';
-  };
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('pt-BR');
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50">
       {/* Header */}
@@ -112,7 +97,7 @@ function App() {
         <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold text-blue-900" data-testid="app-title">BEM 🏥</h1>
+              <h1 className="text-4xl font-bold text-blue-900">BEM 🏥</h1>
               <p className="text-sm text-gray-600 mt-1">Buscador Estadual de Medicamentos</p>
             </div>
             {stats && (
@@ -131,7 +116,7 @@ function App() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 py-8">
         {/* Search Section */}
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-8" data-testid="search-section">
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
           <form onSubmit={handleSearch} className="space-y-4">
             <div className="flex gap-4">
               <div className="flex-1">
@@ -239,126 +224,15 @@ function App() {
 
         {/* Results Grid */}
         {resultados.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="results-grid">
+          <div key={searchKey} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="results-grid">
             {resultados.map((resultado, index) => (
-              <div
-                key={resultado.uniqueId || `fallback-${index}`}
-                className={`bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow p-6 border-l-4 ${
-                  resultado.is_mock ? 'border-gray-400' : 'border-green-500'
-                }`}
-                data-testid={`result-card-${index}`}
-              >
-                {/* Header do Card */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex-1">
-                    <h3 className="font-bold text-lg text-gray-900 mb-1" data-testid={`result-medicamento-${index}`}>
-                      {resultado.medicamento}
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      <MapPin size={16} className="text-blue-600" />
-                      <span className="text-sm font-semibold text-blue-900" data-testid={`result-estado-${index}`}>
-                        {resultado.estado}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    {resultado.is_mock ? (
-                      <span className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full" data-testid={`result-mock-badge-${index}`}>
-                        📋 Exemplo
-                      </span>
-                    ) : (
-                      <span className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full flex items-center gap-1" data-testid={`result-real-badge-${index}`}>
-                        <Check size={12} /> Real
-                      </span>
-                    )}
-                    {!resultado.is_mock && ['CE', 'ES', 'SP'].includes(resultado.estado) && (
-                      <button
-                        onClick={() => handleRefresh(resultado.estado)}
-                        disabled={refreshingState === resultado.estado}
-                        className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors disabled:opacity-50"
-                        title="Atualizar dados"
-                        data-testid={`refresh-button-${resultado.estado}-${index}`}
-                      >
-                        <RefreshCw size={16} className={refreshingState === resultado.estado ? 'animate-spin' : ''} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Status */}
-                <div className="mb-3">
-                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(resultado.status)}`} data-testid={`result-status-${index}`}>
-                    {resultado.status}
-                  </span>
-                </div>
-
-                {/* Tags */}
-                {resultado.tags && resultado.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {resultado.tags.map((tag, tagIndex) => (
-                      <span
-                        key={tagIndex}
-                        className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded"
-                        data-testid={`result-tag-${tag}-${index}`}
-                      >
-                        {tag === 'alto_custo' && '💰 Alto Custo'}
-                        {tag === 'importado' && '🌍 Importado'}
-                        {tag === 'judicial' && '⚖️ Judicial'}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {/* Detalhes DESTACADOS */}
-                <div className="space-y-3 text-sm">
-                  {/* LOCAL */}
-                  <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
-                    <div className="flex items-start gap-2">
-                      <Building size={18} className="mt-0.5 flex-shrink-0 text-blue-600" />
-                      <div>
-                        <p className="text-xs text-blue-600 font-semibold mb-1">LOCAL DA LICITAÇÃO:</p>
-                        <p className="font-bold text-gray-900" data-testid={`result-orgao-${index}`}>{resultado.orgao_licitante}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* DATA */}
-                  <div className="bg-green-50 p-3 rounded-lg border border-green-200">
-                    <div className="flex items-center gap-2">
-                      <Calendar size={18} className="flex-shrink-0 text-green-600" />
-                      <div>
-                        <p className="text-xs text-green-600 font-semibold mb-1">DATA DE REFERÊNCIA:</p>
-                        <p className="font-bold text-gray-900 text-base" data-testid={`result-data-${index}`}>{formatDate(resultado.data_referencia)}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* PROCESSO */}
-                  <div className="flex items-start gap-2 text-gray-600">
-                    <FileText size={16} className="mt-0.5 flex-shrink-0" />
-                    <div>
-                      <p className="font-medium text-gray-700">{resultado.modalidade}</p>
-                      <p className="text-xs text-gray-500" data-testid={`result-processo-${index}`}>Processo Nº {resultado.numero_processo}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Link do Edital - DESTACADO */}
-                <div className="mt-4 pt-4 border-t-2 border-gray-300">
-                  <a
-                    href={resultado.link_origem}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg text-center transition-colors"
-                    data-testid={`result-link-${index}`}
-                  >
-                    🔗 ACESSAR EDITAL NO PORTAL OFICIAL
-                  </a>
-                  <p className="text-xs text-gray-500 mt-2 text-center">
-                    Clique para ver detalhes completos no site do estado
-                  </p>
-                </div>
-              </div>
+              <ResultCard
+                key={resultado._id}
+                resultado={resultado}
+                index={index}
+                onRefresh={handleRefresh}
+                isRefreshing={refreshingState === resultado.estado}
+              />
             ))}
           </div>
         ) : !loading && medicamento && (
