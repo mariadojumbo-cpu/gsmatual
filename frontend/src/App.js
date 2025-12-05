@@ -318,17 +318,20 @@ function App() {
                   </div>
                 </div>
 
-                {/* Link */}
-                <div className="mt-4 pt-4 border-t border-gray-200">
+                {/* Link do Edital - DESTACADO */}
+                <div className="mt-4 pt-4 border-t-2 border-gray-300">
                   <a
                     href={resultado.link_origem}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1"
+                    className="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg text-center transition-colors"
                     data-testid={`result-link-${index}`}
                   >
-                    Ver no portal oficial →
+                    🔗 ACESSAR EDITAL NO PORTAL OFICIAL
                   </a>
+                  <p className="text-xs text-gray-500 mt-2 text-center">
+                    Clique para ver detalhes completos no site do estado
+                  </p>
                 </div>
               </div>
             ))}
