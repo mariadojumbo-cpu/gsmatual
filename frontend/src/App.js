@@ -35,6 +35,10 @@ function App() {
     if (!medicamento.trim()) return;
 
     setLoading(true);
+    // Limpar resultados anteriores primeiro para evitar conflito de keys
+    setResultados([]);
+    setTotalResultados(0);
+    
     try {
       const response = await axios.post(`${API}/search`, {
         medicamento: medicamento.trim(),
@@ -42,7 +46,13 @@ function App() {
         apenas_reais: apenasReais
       });
 
-      setResultados(response.data.resultados);
+      // Adicionar ID único a cada resultado
+      const resultadosComId = response.data.resultados.map((r, idx) => ({
+        ...r,
+        uniqueId: `${Date.now()}-${r.estado}-${r.numero_processo}-${idx}`
+      }));
+
+      setResultados(resultadosComId);
       setTotalResultados(response.data.total);
       fetchStats();
     } catch (error) {
