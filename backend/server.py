@@ -196,7 +196,17 @@ async def get_stats():
 
 
 def _get_estado_nome(uf: str) -> str:
-    \"\"\"Retorna nome completo do estado\"\"\"\n    estados = {\n        'AC': 'Acre', 'AL': 'Alagoas', 'AP': 'Amap\u00e1', 'AM': 'Amazonas',\n        'BA': 'Bahia', 'CE': 'Cear\u00e1', 'DF': 'Distrito Federal', 'ES': 'Esp\u00edrito Santo',\n        'GO': 'Goi\u00e1s', 'MA': 'Maranh\u00e3o', 'MT': 'Mato Grosso', 'MS': 'Mato Grosso do Sul',\n        'MG': 'Minas Gerais', 'PA': 'Par\u00e1', 'PB': 'Para\u00edba', 'PR': 'Paran\u00e1',\n        'PE': 'Pernambuco', 'PI': 'Piau\u00ed', 'RJ': 'Rio de Janeiro', 'RN': 'Rio Grande do Norte',\n        'RS': 'Rio Grande do Sul', 'RO': 'Rond\u00f4nia', 'RR': 'Roraima', 'SC': 'Santa Catarina',\n        'SP': 'S\u00e3o Paulo', 'SE': 'Sergipe', 'TO': 'Tocantins'\n    }\n    return estados.get(uf, uf)
+    """Retorna nome completo do estado"""
+    estados = {
+        'AC': 'Acre', 'AL': 'Alagoas', 'AP': 'Amapá', 'AM': 'Amazonas',
+        'BA': 'Bahia', 'CE': 'Ceará', 'DF': 'Distrito Federal', 'ES': 'Espírito Santo',
+        'GO': 'Goiás', 'MA': 'Maranhão', 'MT': 'Mato Grosso', 'MS': 'Mato Grosso do Sul',
+        'MG': 'Minas Gerais', 'PA': 'Pará', 'PB': 'Paraíba', 'PR': 'Paraná',
+        'PE': 'Pernambuco', 'PI': 'Piauí', 'RJ': 'Rio de Janeiro', 'RN': 'Rio Grande do Norte',
+        'RS': 'Rio Grande do Sul', 'RO': 'Rondônia', 'RR': 'Roraima', 'SC': 'Santa Catarina',
+        'SP': 'São Paulo', 'SE': 'Sergipe', 'TO': 'Tocantins'
+    }
+    return estados.get(uf, uf)
 
 # Include the router in the main app
 app.include_router(api_router)
