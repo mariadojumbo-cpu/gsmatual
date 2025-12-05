@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import '@/App.css';
+import './App.css';
 import axios from 'axios';
-import { Search, AlertCircle, Loader2 } from 'lucide-react';
-import ResultCard from './ResultCard';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -15,8 +13,6 @@ function App() {
   const [tagsFiltro, setTagsFiltro] = useState([]);
   const [apenasReais, setApenasReais] = useState(false);
   const [stats, setStats] = useState(null);
-  const [refreshingState, setRefreshingState] = useState(null);
-  const [searchKey, setSearchKey] = useState(0);
 
   useEffect(() => {
     fetchStats();
@@ -37,7 +33,6 @@ function App() {
 
     setLoading(true);
     setResultados([]);
-    setTotalResultados(0);
     
     try {
       const response = await axios.post(`${API}/search`, {
@@ -46,41 +41,16 @@ function App() {
         apenas_reais: apenasReais
       });
 
-      const novosResultados = response.data.resultados.map((r, idx) => ({
-        ...r,
-        _id: `${Date.now()}-${idx}-${r.estado}-${r.numero_processo}`
-      }));
-
       setTimeout(() => {
-        setResultados(novosResultados);
-        setTotalResultados(response.data.total);
-        setSearchKey(prev => prev + 1);
+        setResultados(response.data.resultados || []);
+        setTotalResultados(response.data.total || 0);
+        setLoading(false);
         fetchStats();
-      }, 100);
+      }, 200);
     } catch (error) {
       console.error('Erro na busca:', error);
       alert('Erro ao buscar medicamento. Tente novamente.');
-    } finally {
       setLoading(false);
-    }
-  };
-
-  const handleRefresh = async (estado) => {
-    if (!medicamento.trim()) {
-      alert('Digite um medicamento antes de atualizar');
-      return;
-    }
-
-    setRefreshingState(estado);
-    try {
-      const response = await axios.post(`${API}/refresh/${estado}?medicamento=${medicamento}`);
-      alert(`Atualizado ${response.data.total} resultados para ${estado}`);
-      handleSearch({ preventDefault: () => {} });
-    } catch (error) {
-      console.error('Erro ao atualizar:', error);
-      alert('Erro ao atualizar dados do estado.');
-    } finally {
-      setRefreshingState(null);
     }
   };
 
@@ -88,6 +58,22 @@ function App() {
     setTagsFiltro(prev => 
       prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
     );
+  };
+
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('pt-BR');
+  };
+
+  const getStatusColor = (status) => {
+    const colors = {
+      'Em Licitação': 'bg-blue-100 text-blue-800',
+      'Contratado': 'bg-green-100 text-green-800',
+      'Fornecimento Judicial': 'bg-purple-100 text-purple-800',
+      'Em Análise': 'bg-yellow-100 text-yellow-800',
+      'Suspenso': 'bg-red-100 text-red-800'
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800';
   };
 
   return (
@@ -113,9 +99,9 @@ function App() {
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main */}
       <main className="max-w-7xl mx-auto px-4 py-8">
-        {/* Search Section */}
+        {/* Search */}
         <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
           <form onSubmit={handleSearch} className="space-y-4">
             <div className="flex gap-4">
@@ -123,90 +109,68 @@ function App() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Nome do Medicamento ou Princípio Ativo
                 </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={medicamento}
-                    onChange={(e) => setMedicamento(e.target.value)}
-                    placeholder="Ex: Adalimumabe, Pembrolizumabe..."
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    data-testid="search-input"
-                  />
-                  <Search className="absolute right-3 top-3 text-gray-400" size={20} />
-                </div>
+                <input
+                  type="text"
+                  value={medicamento}
+                  onChange={(e) => setMedicamento(e.target.value)}
+                  placeholder="Ex: Adalimumabe, Pembrolizumabe..."
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                />
               </div>
               <div className="flex items-end">
                 <button
                   type="submit"
                   disabled={loading || !medicamento.trim()}
-                  className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed font-medium transition-colors flex items-center gap-2"
-                  data-testid="search-button"
+                  className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 font-medium"
                 >
-                  {loading ? (
-                    <>
-                      <Loader2 className="animate-spin" size={20} />
-                      Buscando...
-                    </>
-                  ) : (
-                    <>
-                      <Search size={20} />
-                      Buscar
-                    </>
-                  )}
+                  {loading ? 'Buscando...' : 'Buscar'}
                 </button>
               </div>
             </div>
 
             {/* Filters */}
             <div className="flex flex-wrap gap-4 items-center pt-4 border-t border-gray-200">
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => toggleTag('alto_custo')}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                    tagsFiltro.includes('alto_custo')
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                  data-testid="filter-alto-custo"
-                >
-                  💰 Alto Custo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleTag('importado')}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                    tagsFiltro.includes('importado')
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                  data-testid="filter-importado"
-                >
-                  🌍 Importado
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleTag('judicial')}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                    tagsFiltro.includes('judicial')
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                  data-testid="filter-judicial"
-                >
-                  ⚖️ Judicial
-                </button>
-              </div>
-
-              <label className="flex items-center gap-2 cursor-pointer">
+              <button
+                type="button"
+                onClick={() => toggleTag('alto_custo')}
+                className={`px-4 py-2 rounded-full text-sm font-medium ${
+                  tagsFiltro.includes('alto_custo')
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700'
+                }`}
+              >
+                💰 Alto Custo
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleTag('importado')}
+                className={`px-4 py-2 rounded-full text-sm font-medium ${
+                  tagsFiltro.includes('importado')
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700'
+                }`}
+              >
+                🌍 Importado
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleTag('judicial')}
+                className={`px-4 py-2 rounded-full text-sm font-medium ${
+                  tagsFiltro.includes('judicial')
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700'
+                }`}
+              >
+                ⚖️ Judicial
+              </button>
+              <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={apenasReais}
                   onChange={(e) => setApenasReais(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                  data-testid="filter-apenas-reais"
+                  className="w-4 h-4"
                 />
-                <span className="text-sm text-gray-700">Apenas dados reais (CE, ES, SP)</span>
+                <span className="text-sm">Apenas dados reais (CE, ES, SP)</span>
               </label>
             </div>
           </form>
@@ -214,50 +178,87 @@ function App() {
 
         {/* Results Count */}
         {totalResultados > 0 && (
-          <div className="mb-6 flex items-center justify-between">
-            <p className="text-lg text-gray-700" data-testid="results-count">
+          <div className="mb-6">
+            <p className="text-lg text-gray-700">
               <span className="font-bold text-blue-900">{totalResultados}</span> resultados encontrados
               {medicamento && ` para "${medicamento}"`}
             </p>
           </div>
         )}
 
-        {/* Results Grid */}
-        {resultados.length > 0 ? (
-          <div key={searchKey} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="results-grid">
-            {resultados.map((resultado, index) => (
-              <ResultCard
-                key={resultado._id}
-                resultado={resultado}
-                index={index}
-                onRefresh={handleRefresh}
-                isRefreshing={refreshingState === resultado.estado}
-              />
+        {/* Results */}
+        {resultados.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {resultados.map((res, idx) => (
+              <div
+                key={`card-${idx}-${res.estado}-${res.numero_processo}`}
+                className={`bg-white rounded-lg shadow-md p-6 border-l-4 ${
+                  res.is_mock ? 'border-gray-400' : 'border-green-500'
+                }`}
+              >
+                <div className="mb-4">
+                  <h3 className="font-bold text-lg text-gray-900 mb-1">{res.medicamento}</h3>
+                  <p className="text-sm font-semibold text-blue-900">📍 {res.estado}</p>
+                  <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(res.status)}`}>
+                    {res.status}
+                  </span>
+                </div>
+
+                {res.tags && res.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {res.tags.map((tag, ti) => (
+                      <span key={`tag-${ti}`} className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded">
+                        {tag === 'alto_custo' && '💰 Alto Custo'}
+                        {tag === 'importado' && '🌍 Importado'}
+                        {tag === 'judicial' && '⚖️ Judicial'}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="bg-blue-50 p-3 rounded-lg mb-3">
+                  <p className="text-xs text-blue-600 font-semibold mb-1">LOCAL:</p>
+                  <p className="font-bold text-gray-900 text-sm">{res.orgao_licitante}</p>
+                </div>
+
+                <div className="bg-green-50 p-3 rounded-lg mb-3">
+                  <p className="text-xs text-green-600 font-semibold mb-1">DATA:</p>
+                  <p className="font-bold text-gray-900">{formatDate(res.data_referencia)}</p>
+                </div>
+
+                <div className="text-sm text-gray-600 mb-4">
+                  <p className="font-medium">{res.modalidade}</p>
+                  <p className="text-xs">Processo: {res.numero_processo}</p>
+                </div>
+
+                <a
+                  href={res.link_origem}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg text-center"
+                >
+                  🔗 ACESSAR EDITAL
+                </a>
+              </div>
             ))}
-          </div>
-        ) : !loading && medicamento && (
-          <div className="text-center py-12" data-testid="no-results">
-            <AlertCircle size={48} className="mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-600">Nenhum resultado encontrado para "{medicamento}"</p>
-            <p className="text-sm text-gray-500 mt-2">Tente outro medicamento ou ajuste os filtros</p>
           </div>
         )}
 
-        {/* Info Footer */}
-        <div className="mt-12 bg-blue-50 border border-blue-200 rounded-lg p-6">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="text-blue-600 flex-shrink-0 mt-1" size={24} />
-            <div>
-              <h3 className="font-semibold text-blue-900 mb-2">Sobre os Dados</h3>
-              <p className="text-sm text-gray-700 mb-2">
-                <strong>Estados com scraping real:</strong> Ceará (CE), Espírito Santo (ES) e São Paulo (SP)
-              </p>
-              <p className="text-sm text-gray-600">
-                Os demais estados apresentam dados de exemplo para demonstração da estrutura.
-                Use o filtro "Apenas dados reais" para visualizar apenas informações verificadas.
-              </p>
-            </div>
+        {!loading && medicamento && resultados.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-gray-600">Nenhum resultado encontrado para "{medicamento}"</p>
           </div>
+        )}
+
+        {/* Info */}
+        <div className="mt-12 bg-blue-50 border border-blue-200 rounded-lg p-6">
+          <h3 className="font-semibold text-blue-900 mb-2">Sobre os Dados</h3>
+          <p className="text-sm text-gray-700">
+            <strong>Estados com scraping real:</strong> Ceará (CE), Espírito Santo (ES) e São Paulo (SP)
+          </p>
+          <p className="text-sm text-gray-600 mt-2">
+            Os demais estados apresentam dados de exemplo.
+          </p>
         </div>
       </main>
     </div>
