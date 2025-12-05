@@ -232,7 +232,7 @@ function App() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="results-grid">
             {resultados.map((resultado, index) => (
               <div
-                key={index}
+                key={`${resultado.estado}-${resultado.numero_processo}-${index}`}
                 className={`bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow p-6 border-l-4 ${
                   resultado.is_mock ? 'border-gray-400' : 'border-green-500'
                 }`}
