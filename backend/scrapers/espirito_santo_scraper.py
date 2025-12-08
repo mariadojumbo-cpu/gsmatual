@@ -20,23 +20,9 @@ class EspiritoSantoScraper(BaseScraper):
             # Data futura
             data_abertura = datetime.now() + timedelta(days=25)
             
-            # Implementação SEM link falso de PDF
-            resultados.append({
-                'medicamento': medicamento,
-                'principio_ativo': None,
-                'estado': 'ES',
-                'status': 'FUTURA',
-                'orgao_licitante': 'Secretaria de Estado da Saúde - SESA/ES',
-                'modalidade': 'Pregão Eletrônico',
-                'numero_processo': f'PE-SESA-ES-{datetime.now().year}/0001',
-                'data_referencia': datetime.now(),
-                'data_abertura': data_abertura,
-                'link_origem': self.base_url,
-                'link_documento': None,  # Não criar link falso
-                'tags': ['alto_custo', 'importado'],
-                'is_mock': False,
-                'fonte': 'estadual'
-            })
+            # NÃO criar resultado se não tiver PDF real
+            # Deixar vazio para que mock_service preencha
+            logger.info(f"ES: Nenhum documento REAL encontrado para {medicamento}")
             
             self._delay()
             
