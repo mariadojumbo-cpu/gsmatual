@@ -84,11 +84,11 @@ class PNCPClient:
                             data_final = lic_completa.get('data_final')
                             if data_final and isinstance(data_final, datetime):
                                 if data_final < datetime.now():
-                                    logger.debug(f"  ⏭️ Pulando licitação encerrada")
+                                    logger.debug("  ⏭️ Pulando licitação encerrada")
                                     continue
                         
                         resultados.append(lic_completa)
-                        logger.info(f"  ✅ Licitação processada com sucesso")
+                        logger.info("  ✅ Licitação processada com sucesso")
                     
                     # Rate limiting
                     if idx < len(licitacoes_encontradas):
@@ -210,7 +210,7 @@ class PNCPClient:
                     
                 self._delay(1.0)
                 
-            except Exception as e:
+            except Exception:
                 logger.debug(f"  Órgão {orgao['nome']}: não disponível")
                 continue
         
@@ -254,7 +254,7 @@ class PNCPClient:
             return self._processar_dados_completos(dados_compra, itens, link_pdf, cnpj, ano, sequencial)
             
         except requests.exceptions.Timeout:
-            logger.warning(f"    ⏱️ Timeout ao buscar detalhes")
+            logger.warning("    ⏱️ Timeout ao buscar detalhes")
             return None
         except Exception as e:
             logger.error(f"    ❌ Erro ao buscar detalhes: {str(e)}")
@@ -272,7 +272,7 @@ class PNCPClient:
             response = self.session.get(url_itens, timeout=10)
             
             if response.status_code != 200:
-                logger.debug(f"    ℹ️ Itens não disponíveis")
+                logger.debug("    ℹ️ Itens não disponíveis")
                 return []
             
             itens_raw = response.json()
@@ -309,7 +309,7 @@ class PNCPClient:
             response = self.session.get(url_arquivos, timeout=10)
             
             if response.status_code != 200:
-                logger.debug(f"    ℹ️ Lista de arquivos não disponível")
+                logger.debug("    ℹ️ Lista de arquivos não disponível")
                 return None
             
             arquivos = response.json()
@@ -326,10 +326,10 @@ class PNCPClient:
                     if arquivo_id:
                         # Construir URL direta de download
                         link_direto = f"{self.base_url_api}/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos/{arquivo_id}"
-                        logger.debug(f"    ✅ Link PDF encontrado")
+                        logger.debug("    ✅ Link PDF encontrado")
                         return link_direto
             
-            logger.debug(f"    ℹ️ PDF do edital não encontrado nos arquivos")
+            logger.debug("    ℹ️ PDF do edital não encontrado nos arquivos")
             return None
             
         except Exception as e:
