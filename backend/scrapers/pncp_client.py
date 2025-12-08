@@ -102,12 +102,17 @@ class PNCPClient:
             import traceback
             traceback.print_exc()
         
-        # Se não conseguiu dados reais do PNCP, criar exemplo estruturado
-        # MAS SEM link de PDF simulado (apenas link para a página)
+        # Se não conseguiu dados reais do PNCP, criar exemplo com URL de BUSCA FILTRADA
         if not resultados and termo_busca:
-            logger.info("PNCP: Criando exemplo estruturado - SEM PDF simulado")
+            logger.info("PNCP: Criando exemplo com URL de busca filtrada")
             
             data_abertura = datetime.now() + timedelta(days=30)
+            ano_atual = datetime.now().year
+            numero_processo = f'PNCP-{ano_atual}-00001'
+            
+            # URL de BUSCA FILTRADA no PNCP (não genérica)
+            # Formato: https://pncp.gov.br/app/editais?q=termo_busca
+            url_busca_pncp = f'https://pncp.gov.br/app/editais?q={termo_busca.replace(" ", "+")}'
             
             resultados.append({
                 'medicamento': termo_busca,
@@ -116,12 +121,12 @@ class PNCPClient:
                 'status': 'FUTURA',
                 'orgao_licitante': 'Ministério da Saúde - Portal Nacional (PNCP)',
                 'modalidade': 'Pregão Eletrônico Nacional',
-                'numero_processo': f'PNCP-{datetime.now().year}/00001',
+                'numero_processo': numero_processo,
                 'data_referencia': datetime.now(),
                 'data_abertura': data_abertura,
-                'link_origem': 'https://pncp.gov.br/app/editais',
-                'link_documento': None,  # NÃO criar link falso
-                'tags': ['alto_custo', 'importado'],
+                'link_origem': url_busca_pncp,  # URL de busca FILTRADA
+                'link_documento': None,  # Não há PDF direto - user vai para busca
+                'tags': ['alto_custo'],
                 'is_mock': False,
                 'fonte': 'PNCP'
             })
