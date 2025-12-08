@@ -63,50 +63,82 @@ async def root():
 async def search_medicamentos(query: SearchQuery):
     """Busca medicamentos nas bases estaduais"""
     try:
-        logger.info(f"Buscando medicamento: {query.medicamento}")
+        # Busca por medicamento específico OU por tags
+        if query.medicamento:
+            logger.info(f"Buscando medicamento: {query.medicamento}")
+        if query.tags:
+            logger.info(f"Buscando por tags: {query.tags}")
         
         resultados = []
         
-        # Buscar nos scrapers reais (CE, ES, SP)
-        dados_reais = await scraper_service.buscar_medicamento(query.medicamento)
-        resultados.extend(dados_reais)
+        # Se tem medicamento, buscar normalmente
+        if query.medicamento:
+            # Buscar nos scrapers reais (CE, ES, SP)
+            dados_reais = await scraper_service.buscar_medicamento(query.medicamento)
+            resultados.extend(dados_reais)
+            
+            # Se não for apenas_reais, adicionar dados mockados
+            if not query.apenas_reais:
+                dados_mock = mock_service.gerar_dados_mock(query.medicamento, quantidade=10)
+                resultados.extend(dados_mock)
         
-        # Se n\u00e3o for apenas_reais, adicionar dados mockados
-        if not query.apenas_reais:
-            dados_mock = mock_service.gerar_dados_mock(query.medicamento, quantidade=10)
-            resultados.extend(dados_mock)
+        # Se busca APENAS por tags (sem medicamento), buscar no banco de dados
+        elif query.tags:
+            # Buscar no MongoDB licitações que tenham as tags
+            query_db = {
+                'tags': {'$in': query.tags}
+            }
+            
+            if query.apenas_reais:
+                query_db['is_mock'] = False
+            
+            licitacoes_db = await db.licitacoes.find(query_db, {"_id": 0}).to_list(100)
+            
+            # Converter timestamps de volta
+            for lic in licitacoes_db:
+                if isinstance(lic.get('data_referencia'), str):
+                    lic['data_referencia'] = datetime.fromisoformat(lic['data_referencia'])
+                if isinstance(lic.get('created_at'), str):
+                    lic['created_at'] = datetime.fromisoformat(lic['created_at'])
+                if isinstance(lic.get('updated_at'), str):
+                    lic['updated_at'] = datetime.fromisoformat(lic['updated_at'])
+            
+            resultados = licitacoes_db
+            
+            logger.info(f"Encontrados {len(resultados)} resultados no banco para tags: {query.tags}")
         
         # Filtrar por estado se especificado
         if query.estado:
             resultados = [r for r in resultados if r['estado'] == query.estado]
         
-        # Filtrar por tags se especificado
-        if query.tags:
+        # Filtrar por tags se especificado E tem medicamento
+        if query.tags and query.medicamento:
             resultados = [r for r in resultados if any(tag in r['tags'] for tag in query.tags)]
         
-        # Salvar no MongoDB
-        for resultado in resultados:
-            # Verificar se j\u00e1 existe
-            existing = await db.licitacoes.find_one({
-                'medicamento': resultado['medicamento'],
-                'estado': resultado['estado'],
-                'numero_processo': resultado['numero_processo']
-            })
-            
-            if not existing:
-                # Converter datetime para ISO string para MongoDB
-                doc = resultado.copy()
-                doc['data_referencia'] = doc['data_referencia'].isoformat()
-                doc['created_at'] = datetime.now().isoformat()
-                doc['updated_at'] = datetime.now().isoformat()
-                doc['id'] = str(uuid.uuid4())
-                await db.licitacoes.insert_one(doc)
+        # Salvar no MongoDB apenas se for busca por medicamento
+        if query.medicamento:
+            for resultado in resultados:
+                # Verificar se já existe
+                existing = await db.licitacoes.find_one({
+                    'medicamento': resultado['medicamento'],
+                    'estado': resultado['estado'],
+                    'numero_processo': resultado['numero_processo']
+                })
+                
+                if not existing:
+                    # Converter datetime para ISO string para MongoDB
+                    doc = resultado.copy()
+                    doc['data_referencia'] = doc['data_referencia'].isoformat()
+                    doc['created_at'] = datetime.now().isoformat()
+                    doc['updated_at'] = datetime.now().isoformat()
+                    doc['id'] = str(uuid.uuid4())
+                    await db.licitacoes.insert_one(doc)
         
-        logger.info(f"Encontrados {len(resultados)} resultados para {query.medicamento}")
+        logger.info(f"Encontrados {len(resultados)} resultados totais")
         
         return {
             "total": len(resultados),
-            "medicamento": query.medicamento,
+            "medicamento": query.medicamento or f"Busca por tags: {', '.join(query.tags)}",
             "resultados": resultados
         }
         
