@@ -141,6 +141,9 @@ class PNCPClient:
             ano_compra = item.get('anoCompra', datetime.now().year)
             sequencial = item.get('sequencialCompra', '')
             
+            # Número do processo completo
+            numero_processo_completo = item.get('numeroProcesso', f'{ano_compra}/{sequencial}')
+            
             # Orgão
             orgao_entidade = item.get('orgaoEntidade', {})
             razao_social = orgao_entidade.get('razaoSocial', 'Órgão não identificado')
@@ -156,11 +159,21 @@ class PNCPClient:
             # Status
             situacao = item.get('situacaoCompra', 'Em andamento')
             
-            # Link direto para o edital no PNCP
-            link_edital = f'https://pncp.gov.br/app/editais/{ano_compra}/{numero_controle}'
-            
-            # Verificar se é medicamento
+            # Objeto da compra
             objeto = item.get('objetoCompra', '')
+            
+            # CRÍTICO: Link FILTRADO para busca no PNCP
+            # Prioridade 1: Buscar por número de processo
+            if numero_processo_completo and numero_processo_completo != f'{ano_compra}/{sequencial}':
+                # URL de busca filtrada por PROCESSO
+                link_edital = f'https://pncp.gov.br/app/editais?processo={numero_processo_completo}'
+            else:
+                # URL de busca filtrada por OBJETO (primeiras palavras do medicamento)
+                medicamento = self._extrair_medicamento(objeto)
+                termo_busca = medicamento.replace(' ', '+')
+                link_edital = f'https://pncp.gov.br/app/editais?q={termo_busca}'
+            
+            # Extrair tags
             tags = self._extrair_tags(objeto)
             
             # Determinar se é futuro
@@ -179,10 +192,10 @@ class PNCPClient:
                 'status': 'FUTURA' if is_futuro else situacao,
                 'orgao_licitante': razao_social,
                 'modalidade': modalidade,
-                'numero_processo': f'{ano_compra}/{sequencial}',
+                'numero_processo': numero_processo_completo,
                 'data_referencia': datetime.fromisoformat(data_publicacao.replace('Z', '')) if data_publicacao else datetime.now(),
                 'data_abertura': datetime.fromisoformat(data_abertura.replace('Z', '')) if data_abertura else None,
-                'link_origem': link_edital,
+                'link_origem': link_edital,  # URL FILTRADA
                 'link_documento': self._extrair_link_documento(item),
                 'tags': tags,
                 'is_mock': False,
