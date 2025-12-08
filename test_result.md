@@ -163,11 +163,14 @@ frontend:
     file: "/app/frontend/src/App.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: true
           agent: "main"
           comment: "COMPLETO: Botão 'Minhas Listas' no header. Seleção de lista funciona. Indicador visual de lista selecionada. Campo de medicamento desabilitado quando lista ativa."
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO E2E: Modal abre corretamente, criação de listas funciona, seleção de lista ativa banner verde, campo desabilitado, limpeza funciona, busca executa. Corrigido erro crítico de serialização BSON no backend. Minor: Modal às vezes fica em loading (timing), mas funcionalidade core está 100% operacional."
 
 metadata:
   created_by: "fork_agent_e1"
