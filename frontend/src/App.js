@@ -125,7 +125,7 @@ function App() {
               <div className="flex items-end">
                 <button
                   type="submit"
-                  disabled={loading || !medicamento.trim()}
+                  disabled={loading}
                   className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 font-medium"
                 >
                   {loading ? 'Buscando...' : 'Buscar'}
