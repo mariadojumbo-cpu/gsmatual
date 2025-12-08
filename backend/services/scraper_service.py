@@ -1,19 +1,32 @@
-from typing import List, Dict
+from typing import List, Dict, Optional
 from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper
 from scrapers.pncp_client import PNCPClient
+from scrapers.comprasnet_client import ComprasNetClient
 import logging
 import asyncio
 
 logger = logging.getLogger(__name__)
 
 class ScraperService:
+    """
+    Serviço de agregação de scrapers
+    
+    Implementa busca hierárquica:
+    1. PNCP (nacional - estadual/municipal)
+    2. ComprasNet/SIASG (federal)
+    3. Scrapers estaduais (CE, ES, SP)
+    """
     def __init__(self):
+        # Scrapers estaduais
         self.scrapers = {
             'CE': CearaScraper(),
             'ES': EspiritoSantoScraper(),
             'SP': SaoPauloScraper()
         }
+        
+        # Agregadores nacionais (PRIORIDADE)
         self.pncp_client = PNCPClient()
+        self.comprasnet_client = ComprasNetClient()
     
     async def buscar_medicamento(self, medicamento: str, estados: List[str] = None, incluir_pncp: bool = True) -> List[Dict]:
         """Busca medicamento em um ou mais estados + PNCP"""
