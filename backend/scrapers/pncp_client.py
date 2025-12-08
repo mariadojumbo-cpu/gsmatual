@@ -217,6 +217,209 @@ class PNCPClient:
         logger.info(f"  ✅ Estratégia alternativa: {len(resultados)} resultados")
         return resultados
     
+    def _buscar_detalhes_licitacao(self, lic_basica: Dict) -> Optional[Dict]:
+        """
+        Busca detalhes completos de uma licitação via API v1
+        
+        Implementa navegação dupla para extrair:
+        - Metadados completos
+        - Link direto para PDF
+        - Itens da licitação
+        """
+        try:
+            cnpj = lic_basica['cnpj']
+            ano = lic_basica['ano']
+            sequencial = lic_basica['sequencial']
+            
+            # ETAPA 1: Buscar dados da compra
+            url_compra = f"{self.base_url_api}/orgaos/{cnpj}/compras/{ano}/{sequencial}"
+            
+            logger.debug(f"    🔍 Buscando detalhes: {url_compra}")
+            
+            response = self.session.get(url_compra, timeout=12)
+            
+            if response.status_code != 200:
+                logger.warning(f"    ⚠️ Detalhes indisponíveis (status {response.status_code})")
+                return None
+            
+            dados_compra = response.json()
+            
+            # ETAPA 2: Buscar itens da licitação
+            itens = self._buscar_itens_licitacao(cnpj, ano, sequencial)
+            
+            # ETAPA 3: Buscar link direto para PDF (navegação dupla)
+            link_pdf = self._extrair_link_pdf(cnpj, ano, sequencial)
+            
+            # ETAPA 4: Processar e formatar dados
+            return self._processar_dados_completos(dados_compra, itens, link_pdf, cnpj, ano, sequencial)
+            
+        except requests.exceptions.Timeout:
+            logger.warning(f"    ⏱️ Timeout ao buscar detalhes")
+            return None
+        except Exception as e:
+            logger.error(f"    ❌ Erro ao buscar detalhes: {str(e)}")
+            return None
+    
+    def _buscar_itens_licitacao(self, cnpj: str, ano: int, sequencial: str) -> List[Dict]:
+        """
+        Busca itens da licitação via API
+        
+        Retorna array de itens com número, descrição e quantidade
+        """
+        try:
+            url_itens = f"{self.base_url_api}/orgaos/{cnpj}/compras/{ano}/{sequencial}/itens"
+            
+            response = self.session.get(url_itens, timeout=10)
+            
+            if response.status_code != 200:
+                logger.debug(f"    ℹ️ Itens não disponíveis")
+                return []
+            
+            itens_raw = response.json()
+            itens_processados = []
+            
+            for item in itens_raw:
+                itens_processados.append({
+                    'numero': item.get('numeroItem', item.get('numero', 0)),
+                    'descricao': item.get('descricao', item.get('itemDescricao', 'Item não especificado')),
+                    'quantidade': item.get('quantidade', item.get('quantidadeTotal')),
+                    'unidade': item.get('unidade', item.get('unidadeMedida')),
+                    'valor_estimado': item.get('valorUnitario', item.get('valorUnitarioEstimado'))
+                })
+            
+            logger.debug(f"    ✅ {len(itens_processados)} itens extraídos")
+            return itens_processados
+            
+        except Exception as e:
+            logger.debug(f"    ⚠️ Não foi possível extrair itens: {str(e)}")
+            return []
+    
+    def _extrair_link_pdf(self, cnpj: str, ano: int, sequencial: str) -> Optional[str]:
+        """
+        NAVEGAÇÃO DUPLA: Extrai link direto para PDF do edital
+        
+        Estratégia:
+        1. Buscar lista de arquivos via API
+        2. Identificar arquivo do tipo "edital"
+        3. Construir URL direta de download
+        """
+        try:
+            url_arquivos = f"{self.base_url_api}/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos"
+            
+            response = self.session.get(url_arquivos, timeout=10)
+            
+            if response.status_code != 200:
+                logger.debug(f"    ℹ️ Lista de arquivos não disponível")
+                return None
+            
+            arquivos = response.json()
+            
+            # Procurar arquivo do tipo "edital"
+            for arquivo in arquivos:
+                tipo = arquivo.get('tipo', '').lower()
+                nome = arquivo.get('nome', '').lower()
+                
+                if 'edital' in tipo or 'edital' in nome:
+                    # Extrair ID do arquivo
+                    arquivo_id = arquivo.get('id') or arquivo.get('sequencial')
+                    
+                    if arquivo_id:
+                        # Construir URL direta de download
+                        link_direto = f"{self.base_url_api}/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos/{arquivo_id}"
+                        logger.debug(f"    ✅ Link PDF encontrado")
+                        return link_direto
+            
+            logger.debug(f"    ℹ️ PDF do edital não encontrado nos arquivos")
+            return None
+            
+        except Exception as e:
+            logger.debug(f"    ⚠️ Erro ao buscar PDF: {str(e)}")
+            return None
+    
+    def _processar_dados_completos(self, dados_compra: Dict, itens: List[Dict], 
+                                   link_pdf: Optional[str], cnpj: str, ano: int, 
+                                   sequencial: str) -> Dict:
+        """
+        Processa dados completos e retorna no formato expandido do modelo Licitacao
+        """
+        try:
+            # Extrair orgão
+            orgao = dados_compra.get('orgaoEntidade', {})
+            razao_social = orgao.get('razaoSocial', 'Órgão não identificado')
+            uf = orgao.get('uf', 'BR')
+            
+            # Extrair datas
+            data_pub = dados_compra.get('dataPublicacaoPncp')
+            data_abertura = dados_compra.get('dataAberturaProposta')
+            data_encerramento = dados_compra.get('dataEncerramentoProposta')
+            
+            # Converter datas
+            data_publicacao_dt = self._parse_date(data_pub)
+            data_abertura_dt = self._parse_date(data_abertura)
+            data_final_dt = self._parse_date(data_encerramento)
+            
+            # Determinar status
+            status = self._determinar_status(data_final_dt, dados_compra.get('situacaoCompra'))
+            
+            # Extrair modalidade
+            modalidade = dados_compra.get('modalidadeNome', dados_compra.get('modalidade', 'Não informada'))
+            
+            # Extrair objeto
+            objeto = dados_compra.get('objetoCompra', 'Objeto não especificado')
+            
+            # Extrair medicamento do objeto ou itens
+            medicamento = self._extrair_medicamento(objeto, itens)
+            
+            # Número do processo
+            numero_processo = dados_compra.get('numeroControlePNCP', f'{ano}/{sequencial}')
+            
+            # Construir URL de origem (página de detalhes)
+            link_origem = f"{self.base_url_app}/editais/{cnpj}/{ano}/{sequencial}"
+            
+            # Determinar esfera
+            esfera = self._determinar_esfera(orgao, uf)
+            
+            return {
+                'medicamento': medicamento,
+                'principio_ativo': None,
+                'estado': uf,
+                'status': status,
+                'orgao_licitante': razao_social,
+                'modalidade': modalidade,
+                'numero_processo': numero_processo,
+                
+                # Datas expandidas
+                'data_referencia': data_publicacao_dt or datetime.now(),
+                'data_abertura': data_abertura_dt,
+                'data_inicial': data_abertura_dt,
+                'data_final': data_final_dt,
+                'data_publicacao': data_publicacao_dt,
+                
+                # Links
+                'link_origem': link_origem,
+                'link_documento': link_pdf,
+                
+                # Metadados expandidos
+                'fonte_nome': 'PNCP - Portal Nacional de Contratações Públicas',
+                'fonte_id': f'pncp-{cnpj}-{ano}-{sequencial}',
+                'numero_pregao': numero_processo,
+                'uasg': cnpj,
+                'esfera': esfera,
+                'objeto': objeto,
+                
+                # Itens
+                'itens': itens,
+                
+                # Metadados
+                'tags': self._extrair_tags(objeto, itens),
+                'is_mock': False,
+                'fonte': 'PNCP'
+            }
+            
+        except Exception as e:
+            logger.error(f"    ❌ Erro ao processar dados: {str(e)}")
+            return None
+    
     def _processar_item_pncp(self, item: Dict) -> Optional[Dict]:
         """
         Processa um item REAL da API PNCP para formato padronizado
