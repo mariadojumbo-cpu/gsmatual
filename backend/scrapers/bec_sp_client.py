@@ -108,17 +108,15 @@ class BECSpClient:
         - Selenium/Playwright para navegar o portal BEC
         - Ou integração com Web Service SOAP do BEC
         """
-        resultados = []
-        
         try:
             # Simular alguns resultados para demonstração da estrutura
             # Na implementação real, isso viria do scraping/API do BEC
             
             logger.info("  📋 [BEC SP] Gerando dados de demonstração (estrutura)")
             
-            # Exemplo de estrutura de dados que seria retornada
+            # Exemplo de estrutura de dados que seria retornada (documentação)
             # Baseado nos campos do BEC SP
-            exemplo_estrutura = {
+            _exemplo_estrutura = {
                 'medicamento': termo_busca or 'Medicamento Exemplo',
                 'principio_ativo': None,
                 'estado': 'SP',
