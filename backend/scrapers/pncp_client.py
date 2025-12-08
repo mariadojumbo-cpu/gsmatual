@@ -226,12 +226,34 @@ class PNCPClient:
     
     def _extrair_link_documento(self, item: Dict) -> Optional[str]:
         """Tenta extrair link direto para documento PDF do edital"""
-        # Verificar se há links de anexos/documentos
-        anexos = item.get('arquivos', [])
+        try:
+            # Verificar se há links de anexos/documentos
+            anexos = item.get('arquivos', []) or item.get('documentos', []) or item.get('anexos', [])
+            
+            for anexo in anexos:
+                # Buscar por PDF do edital
+                nome = anexo.get('nome', '').lower()
+                tipo = anexo.get('tipo', '').lower()
+                url = anexo.get('url') or anexo.get('link') or anexo.get('arquivo')
+                
+                if url and (tipo == 'edital' or 'edital' in nome or '.pdf' in url.lower()):
+                    # Garantir que é URL completa
+                    if url.startswith('http'):
+                        return url
+                    else:
+                        return f'https://pncp.gov.br{url}'
+            
+            # Tentar construir URL padrão do PNCP para download
+            numero_controle = item.get('numeroControlePNCP')
+            ano = item.get('anoCompra')
+            sequencial = item.get('sequencialCompra')
+            
+            if numero_controle and ano:
+                # Padrão de URL de documento do PNCP
+                return f'https://pncp.gov.br/api/pncp/v1/orgaos/{numero_controle}/compras/{ano}/{sequencial}/arquivos/edital'
+            
+        except Exception as e:
+            logger.error(f"Erro ao extrair link documento: {str(e)}")
         
-        for anexo in anexos:
-            if anexo.get('tipo') == 'edital' or 'edital' in anexo.get('nome', '').lower():
-                return anexo.get('url')
-        
-        # Se não houver, retornar link da página
+        # Se não conseguir, retornar None
         return None
