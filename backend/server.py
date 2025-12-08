@@ -367,7 +367,7 @@ async def search_medicamentos(query: SearchQuery):
                     if isinstance(data_ab, str):
                         try:
                             data_ab = datetime.fromisoformat(data_ab.replace('Z', ''))
-                        except:
+                        except (ValueError, AttributeError):
                             return False
                     return data_ab > datetime.now()
                 return False
