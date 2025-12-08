@@ -90,13 +90,6 @@ class PNCPClient:
         resultados = []
         
         try:
-            # Lista de CNPJs de órgãos grandes que costumam ter licitações de medicamentos
-            # (Ministérios da Saúde estaduais, Secretarias de Saúde, etc.)
-            orgaos_saude = [
-                # Estes são exemplos - na implementação real, buscaríamos de forma dinâmica
-                # Por ora, vamos retornar vazio para forçar o uso de dados reais dos scrapers estaduais
-            ]
-            
             # Por enquanto, retornamos vazio para garantir que apenas dados REAIS sejam usados
             # A integração completa com PNCP requer:
             # 1. Endpoint de busca público (que parece não estar disponível)
