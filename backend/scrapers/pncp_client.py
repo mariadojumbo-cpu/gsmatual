@@ -121,7 +121,7 @@ class PNCPClient:
             
             # Validação CRÍTICA: Se não tem ano e sequencial, não podemos criar URL válida
             if not ano_compra or not sequencial:
-                logger.warning(f"⚠️ Item do PNCP sem ano ou sequencial - ignorado")
+                logger.warning("⚠️ Item do PNCP sem ano ou sequencial - ignorado")
                 return None
             
             # Número do processo completo
