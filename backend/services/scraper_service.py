@@ -84,7 +84,7 @@ class ScraperService:
         # PRIORIDADE 2: ComprasNet/SIASG (federal)
         if incluir_agregadores:
             try:
-                logger.info("  🏛️ [2/3] Consultando ComprasNet/SIASG...")
+                logger.info("  🏛️ [2/4] Consultando ComprasNet/SIASG...")
                 loop = asyncio.get_event_loop()
                 dados_comprasnet = await loop.run_in_executor(
                     None,
@@ -101,11 +101,31 @@ class ScraperService:
             except Exception as e:
                 logger.error(f"  ❌ Erro no ComprasNet: {str(e)}")
         
-        # PRIORIDADE 3: Scrapers estaduais (CE, ES, SP)
+        # PRIORIDADE 3: BEC/e-NEGÓCIOS SP (regional - alto volume)
+        if incluir_agregadores:
+            try:
+                logger.info("  🏢 [3/4] Consultando BEC/e-NEGÓCIOS SP...")
+                loop = asyncio.get_event_loop()
+                dados_bec_sp = await loop.run_in_executor(
+                    None,
+                    self.bec_sp_client.buscar_licitacoes,
+                    medicamento,
+                    apenas_futuras,
+                    limit_por_fonte
+                )
+                if dados_bec_sp:
+                    resultados.extend(dados_bec_sp)
+                    logger.info(f"  ✅ BEC SP: {len(dados_bec_sp)} resultados")
+                else:
+                    logger.info("  ℹ️ BEC SP: 0 resultados")
+            except Exception as e:
+                logger.error(f"  ❌ Erro no BEC SP: {str(e)}")
+        
+        # PRIORIDADE 4: Scrapers estaduais (CE, ES, SP)
         if not estados:
             estados = ['CE', 'ES', 'SP']
         
-        logger.info(f"  🗺️ [3/3] Consultando estados: {', '.join(estados)}...")
+        logger.info(f"  🗺️ [4/4] Consultando estados: {', '.join(estados)}...")
         for estado in estados:
             if estado in self.scrapers:
                 try:
