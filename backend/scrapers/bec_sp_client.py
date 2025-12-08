@@ -275,7 +275,7 @@ def testar_bec_sp():
     client = BECSpClient()
     resultados = client.buscar_licitacoes("insulina", limit=5)
     
-    print(f"\n🧪 Teste BEC SP Client:")
+    print("\n🧪 Teste BEC SP Client:")
     print(f"Total de resultados: {len(resultados)}")
     
     for r in resultados:
