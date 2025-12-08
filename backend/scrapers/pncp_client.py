@@ -38,54 +38,72 @@ class PNCPClient:
         """Rate limiting para não sobrecarregar o servidor"""
         time.sleep(seconds)
     
-    def buscar_licitacoes_futuras(self, termo_busca: str = None, dias_futuros: int = 90) -> List[Dict]:
+    def buscar_licitacoes(self, termo_busca: str = None, apenas_futuras: bool = False, limit: int = 20) -> List[Dict]:
         """
-        Busca licitações REAIS com data de abertura futura no PNCP
+        Busca licitações REAIS no PNCP com metadados completos
         
-        NOTA IMPORTANTE: 
-        - Se não conseguir dados reais, retorna lista VAZIA
-        - NÃO cria dados mockados/simulados
-        - Isso garante que apenas licitações REAIS sejam exibidas ao usuário
+        Implementa estratégia hierárquica:
+        1. Busca via API de pesquisa do PNCP
+        2. Para cada resultado, busca detalhes completos via API v1
+        3. Extrai link direto para PDF (navegação dupla)
+        4. Extrai itens da licitação
         
         Args:
-            termo_busca: Termo para buscar (ex: "insulina", "medicamento")
-            dias_futuros: Quantos dias no futuro buscar
+            termo_busca: Termo para buscar (ex: "canabidiol", "insulina")
+            apenas_futuras: Se True, filtra apenas licitações com data futura
+            limit: Número máximo de resultados
             
         Returns:
-            List[Dict]: Lista de licitações REAIS encontradas (pode ser vazia)
+            List[Dict]: Lista de licitações com campos expandidos
         """
         resultados = []
         
         try:
-            logger.info(f"🔍 Buscando licitações REAIS no PNCP para: {termo_busca or 'medicamentos'}")
+            logger.info(f"🔍 [PNCP] Iniciando busca: '{termo_busca or 'geral'}'")
             
-            # ESTRATÉGIA 1: Tentar API pública de busca
-            resultados_api = self._buscar_via_api_publica(termo_busca)
-            if resultados_api:
-                logger.info(f"✅ PNCP API: {len(resultados_api)} resultados REAIS encontrados")
-                resultados.extend(resultados_api)
-            else:
-                logger.warning("⚠️ PNCP API não retornou resultados ou está indisponível")
+            # ETAPA 1: Buscar na API de pesquisa
+            licitacoes_encontradas = self._buscar_via_api_search(termo_busca, limit)
             
-            # ESTRATÉGIA 2: Se API falhou, tentar scraping do portal (apenas se habilitado)
-            # NOTA: Scraping desabilitado por padrão pois o portal é SPA e requer JavaScript
-            # if not resultados:
-            #     resultados_scraping = self._buscar_via_scraping(termo_busca)
-            #     if resultados_scraping:
-            #         logger.info(f"✅ PNCP Scraping: {len(resultados_scraping)} resultados encontrados")
-            #         resultados.extend(resultados_scraping)
+            if not licitacoes_encontradas:
+                logger.info("ℹ️ [PNCP] Nenhum resultado encontrado na busca inicial")
+                return []
             
-            self._delay(1.5)
+            logger.info(f"✅ [PNCP] Encontradas {len(licitacoes_encontradas)} licitações")
+            
+            # ETAPA 2: Para cada licitação, buscar detalhes completos
+            for idx, lic_basica in enumerate(licitacoes_encontradas[:limit], 1):
+                try:
+                    logger.info(f"  📄 [{idx}/{min(len(licitacoes_encontradas), limit)}] Processando licitação...")
+                    
+                    # Buscar detalhes completos via API v1
+                    lic_completa = self._buscar_detalhes_licitacao(lic_basica)
+                    
+                    if lic_completa:
+                        # Filtrar por data futura se solicitado
+                        if apenas_futuras:
+                            data_final = lic_completa.get('data_final')
+                            if data_final and isinstance(data_final, datetime):
+                                if data_final < datetime.now():
+                                    logger.debug(f"  ⏭️ Pulando licitação encerrada")
+                                    continue
+                        
+                        resultados.append(lic_completa)
+                        logger.info(f"  ✅ Licitação processada com sucesso")
+                    
+                    # Rate limiting
+                    if idx < len(licitacoes_encontradas):
+                        self._delay(0.8)
+                        
+                except Exception as e:
+                    logger.error(f"  ❌ Erro ao processar licitação {idx}: {str(e)}")
+                    continue
+            
+            logger.info(f"🎯 [PNCP] Total processado: {len(resultados)} licitações válidas")
             
         except Exception as e:
-            logger.error(f"❌ Erro ao consultar PNCP: {str(e)}")
+            logger.error(f"❌ [PNCP] Erro geral na busca: {str(e)}")
             import traceback
             traceback.print_exc()
-        
-        # IMPORTANTE: Se não encontrou nada, retorna lista VAZIA (SEM dados mockados)
-        if not resultados:
-            logger.info("ℹ️ PNCP: Nenhuma licitação REAL encontrada para este termo de busca")
-            logger.info("ℹ️ Dica: Tente termos mais genéricos como 'medicamento', 'farmaceutico' ou medicamentos específicos")
         
         return resultados
     
