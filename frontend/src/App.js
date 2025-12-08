@@ -12,6 +12,7 @@ function App() {
   const [totalResultados, setTotalResultados] = useState(0);
   const [tagsFiltro, setTagsFiltro] = useState([]);
   const [apenasReais, setApenasReais] = useState(false);
+  const [apenasFuturas, setApenasFuturas] = useState(false);
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
