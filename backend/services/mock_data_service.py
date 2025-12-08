@@ -62,7 +62,7 @@ class MockDataService:
                 'data_referencia': data_ref,
                 'data_abertura': data_abertura,
                 'link_origem': f'https://compras.{estado.lower()}.gov.br',
-                'link_documento': f'https://compras.{estado.lower()}.gov.br/edital/{random.randint(1000,9999)}.pdf',
+                'link_documento': None,  # Dados mockados não têm PDF real
                 'tags': random.choice(self.tags_pool),
                 'is_mock': True,
                 'fonte': 'estadual'
