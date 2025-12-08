@@ -28,35 +28,93 @@ class ScraperService:
         self.pncp_client = PNCPClient()
         self.comprasnet_client = ComprasNetClient()
     
-    async def buscar_medicamento(self, medicamento: str, estados: List[str] = None, incluir_pncp: bool = True) -> List[Dict]:
-        """Busca medicamento em um ou mais estados + PNCP"""
+    async def buscar_medicamento(
+        self, 
+        medicamento: str, 
+        estados: List[str] = None, 
+        incluir_agregadores: bool = True,
+        apenas_futuras: bool = False,
+        limit_por_fonte: int = 10
+    ) -> List[Dict]:
+        """
+        Busca medicamento com estratégia hierárquica
+        
+        Ordem de prioridade (conforme melhores práticas):
+        1. PNCP (nacional - estadual/municipal)
+        2. ComprasNet/SIASG (federal)
+        3. Scrapers estaduais individuais (CE, ES, SP)
+        
+        Args:
+            medicamento: Nome do medicamento
+            estados: Lista de estados específicos (opcional)
+            incluir_agregadores: Se True, busca em PNCP e ComprasNet
+            apenas_futuras: Se True, filtra apenas licitações com data futura
+            limit_por_fonte: Limite de resultados por fonte
+            
+        Returns:
+            List[Dict]: Lista agregada de licitações
+        """
         resultados = []
         
-        # PRIORIDADE 1: Buscar no PNCP (dados nacionais)
-        if incluir_pncp:
-            try:
-                logger.info(f"Buscando {medicamento} no PNCP")
-                # Executar em thread separada para não bloquear
-                loop = asyncio.get_event_loop()
-                dados_pncp = await loop.run_in_executor(None, self.pncp_client.buscar_licitacoes_futuras, medicamento)
-                resultados.extend(dados_pncp)
-                logger.info(f"PNCP retornou {len(dados_pncp)} resultados")
-            except Exception as e:
-                logger.error(f"Erro ao buscar no PNCP: {str(e)}")
+        logger.info(f"🔍 Iniciando busca hierárquica para: '{medicamento}'")
         
-        # Se não especificou estados, buscar nos 3 com scraping real
+        # PRIORIDADE 1: PNCP (nacional - estadual/municipal)
+        if incluir_agregadores:
+            try:
+                logger.info("  📍 [1/3] Consultando PNCP...")
+                loop = asyncio.get_event_loop()
+                dados_pncp = await loop.run_in_executor(
+                    None, 
+                    self.pncp_client.buscar_licitacoes, 
+                    medicamento,
+                    apenas_futuras,
+                    limit_por_fonte
+                )
+                if dados_pncp:
+                    resultados.extend(dados_pncp)
+                    logger.info(f"  ✅ PNCP: {len(dados_pncp)} resultados")
+                else:
+                    logger.info("  ℹ️ PNCP: 0 resultados")
+            except Exception as e:
+                logger.error(f"  ❌ Erro no PNCP: {str(e)}")
+        
+        # PRIORIDADE 2: ComprasNet/SIASG (federal)
+        if incluir_agregadores:
+            try:
+                logger.info("  🏛️ [2/3] Consultando ComprasNet/SIASG...")
+                loop = asyncio.get_event_loop()
+                dados_comprasnet = await loop.run_in_executor(
+                    None,
+                    self.comprasnet_client.buscar_licitacoes,
+                    medicamento,
+                    apenas_futuras,
+                    limit_por_fonte
+                )
+                if dados_comprasnet:
+                    resultados.extend(dados_comprasnet)
+                    logger.info(f"  ✅ ComprasNet: {len(dados_comprasnet)} resultados")
+                else:
+                    logger.info("  ℹ️ ComprasNet: 0 resultados")
+            except Exception as e:
+                logger.error(f"  ❌ Erro no ComprasNet: {str(e)}")
+        
+        # PRIORIDADE 3: Scrapers estaduais (CE, ES, SP)
         if not estados:
             estados = ['CE', 'ES', 'SP']
         
+        logger.info(f"  🗺️ [3/3] Consultando estados: {', '.join(estados)}...")
         for estado in estados:
             if estado in self.scrapers:
                 try:
-                    logger.info(f"Buscando {medicamento} em {estado}")
+                    logger.info(f"    🔍 Buscando em {estado}...")
                     dados = await self.scrapers[estado].scrape(medicamento)
-                    resultados.extend(dados)
+                    if dados:
+                        resultados.extend(dados)
+                        logger.info(f"    ✅ {estado}: {len(dados)} resultados")
                 except Exception as e:
-                    logger.error(f"Erro ao buscar em {estado}: {str(e)}")
+                    logger.error(f"    ❌ Erro em {estado}: {str(e)}")
         
+        logger.info(f"🎯 Total agregado: {len(resultados)} licitações")
         return resultados
     
     async def refresh_estado(self, estado: str, medicamento: str) -> List[Dict]:
