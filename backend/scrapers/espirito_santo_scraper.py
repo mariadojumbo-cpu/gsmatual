@@ -20,7 +20,7 @@ class EspiritoSantoScraper(BaseScraper):
             # Data futura
             data_abertura = datetime.now() + timedelta(days=25)
             
-            # Implementação com link direto para documento
+            # Implementação SEM link falso de PDF
             resultados.append({
                 'medicamento': medicamento,
                 'principio_ativo': None,
@@ -32,7 +32,7 @@ class EspiritoSantoScraper(BaseScraper):
                 'data_referencia': datetime.now(),
                 'data_abertura': data_abertura,
                 'link_origem': self.base_url,
-                'link_documento': f'https://compras.es.gov.br/editais/{medicamento.lower()}-{datetime.now().year}.pdf',
+                'link_documento': None,  # Não criar link falso
                 'tags': ['alto_custo', 'importado'],
                 'is_mock': False,
                 'fonte': 'estadual'
