@@ -268,9 +268,30 @@ async def deletar_lista(lista_id: str):
 
 @api_router.post("/search")
 async def search_medicamentos(query: SearchQuery):
-    """Busca medicamentos nas bases estaduais"""
+    """Busca medicamentos nas bases estaduais ou por lista customizada"""
     try:
-        # Busca por medicamento específico OU por tags
+        # NOVO: Se tem lista_id, buscar medicamentos da lista
+        medicamentos_lista = []
+        if query.lista_id:
+            logger.info(f"Buscando por lista customizada: {query.lista_id}")
+            lista = await db.listas_medicamentos.find_one(
+                {"id": query.lista_id},
+                {"_id": 0}
+            )
+            if not lista:
+                raise HTTPException(status_code=404, detail="Lista não encontrada")
+            
+            medicamentos_lista = lista.get('medicamentos', [])
+            logger.info(f"Lista '{lista.get('nome')}' contém {len(medicamentos_lista)} medicamentos")
+            
+            if not medicamentos_lista:
+                return {
+                    "total": 0,
+                    "medicamento": f"Lista: {lista.get('nome')} (vazia)",
+                    "resultados": []
+                }
+        
+        # Busca por medicamento específico OU por tags OU por lista
         if query.medicamento:
             logger.info(f"Buscando medicamento: {query.medicamento}")
         if query.tags:
@@ -278,8 +299,21 @@ async def search_medicamentos(query: SearchQuery):
         
         resultados = []
         
+        # NOVO: Se tem lista, buscar todos os medicamentos da lista
+        if medicamentos_lista:
+            for medicamento in medicamentos_lista:
+                logger.info(f"Buscando medicamento da lista: {medicamento}")
+                # Buscar nos scrapers reais
+                dados_reais = await scraper_service.buscar_medicamento(medicamento)
+                resultados.extend(dados_reais)
+                
+                # Se não for apenas_reais, adicionar dados mockados
+                if not query.apenas_reais:
+                    dados_mock = mock_service.gerar_dados_mock(medicamento, quantidade=5)
+                    resultados.extend(dados_mock)
+        
         # Se tem medicamento, buscar normalmente
-        if query.medicamento:
+        elif query.medicamento:
             # Buscar nos scrapers reais (CE, ES, SP)
             dados_reais = await scraper_service.buscar_medicamento(query.medicamento)
             resultados.extend(dados_reais)
