@@ -356,7 +356,7 @@ function App() {
           <h3 className="font-semibold text-blue-900 mb-2">💡 Nova Funcionalidade: Listas Customizadas</h3>
           <p className="text-sm text-gray-700">
             Crie até <strong>5 listas personalizadas</strong> com seus medicamentos de interesse! 
-            Clique em "Minhas Listas" no topo da página.
+            Clique em &quot;Minhas Listas&quot; no topo da página.
           </p>
           <p className="text-sm text-gray-600 mt-2">
             <strong>Estados com scraping real:</strong> Ceará (CE), Espírito Santo (ES) e São Paulo (SP). 
