@@ -117,17 +117,41 @@ class ScraperService:
         logger.info(f"🎯 Total agregado: {len(resultados)} licitações")
         return resultados
     
-    async def refresh_estado(self, estado: str, medicamento: str) -> List[Dict]:
-        """Força refresh de um estado específico"""
-        if estado in self.scrapers:
-            return await self.scrapers[estado].scrape(medicamento)
-        return []
-    
-    async def buscar_apenas_pncp(self, medicamento: str = None) -> List[Dict]:
+    async def buscar_apenas_pncp(self, medicamento: str = None, apenas_futuras: bool = False, limit: int = 20) -> List[Dict]:
         """Busca apenas no PNCP"""
         try:
+            logger.info(f"Buscando apenas no PNCP: {medicamento}")
             loop = asyncio.get_event_loop()
-            return await loop.run_in_executor(None, self.pncp_client.buscar_licitacoes_futuras, medicamento)
+            return await loop.run_in_executor(
+                None, 
+                self.pncp_client.buscar_licitacoes, 
+                medicamento,
+                apenas_futuras,
+                limit
+            )
         except Exception as e:
             logger.error(f"Erro ao buscar no PNCP: {str(e)}")
             return []
+    
+    async def buscar_apenas_comprasnet(self, medicamento: str = None, apenas_futuras: bool = False, limit: int = 20) -> List[Dict]:
+        """Busca apenas no ComprasNet/SIASG"""
+        try:
+            logger.info(f"Buscando apenas no ComprasNet: {medicamento}")
+            loop = asyncio.get_event_loop()
+            return await loop.run_in_executor(
+                None,
+                self.comprasnet_client.buscar_licitacoes,
+                medicamento,
+                apenas_futuras,
+                limit
+            )
+        except Exception as e:
+            logger.error(f"Erro ao buscar no ComprasNet: {str(e)}")
+            return []
+    
+    async def refresh_estado(self, estado: str, medicamento: str) -> List[Dict]:
+        """Força refresh de um estado específico"""
+        if estado in self.scrapers:
+            logger.info(f"Refresh do estado {estado}")
+            return await self.scrapers[estado].scrape(medicamento)
+        return []
