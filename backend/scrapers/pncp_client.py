@@ -107,28 +107,114 @@ class PNCPClient:
         
         return resultados
     
-    def _buscar_via_api_publica(self, termo_busca: str = None) -> List[Dict]:
+    def _buscar_via_api_search(self, termo_busca: str, limit: int = 20) -> List[Dict]:
         """
-        Tenta buscar via API pública do PNCP
+        Busca inicial via API de pesquisa do PNCP
         
-        A API pública do PNCP tem endpoints limitados.
-        Esta função tenta várias estratégias para obter dados reais.
+        Retorna lista com dados básicos (CNPJ, ano, sequencial) para busca detalhada posterior
         """
-        resultados = []
-        
         try:
-            # Por enquanto, retornamos vazio para garantir que apenas dados REAIS sejam usados
-            # A integração completa com PNCP requer:
-            # 1. Endpoint de busca público (que parece não estar disponível)
-            # 2. Ou scraping do portal (que é SPA e requer JavaScript)
-            # 3. Ou lista pré-cadastrada de órgãos para consultar
+            # Endpoint de busca do PNCP
+            # Nota: Este endpoint pode ter limitações de acesso
+            url = f"{self.base_url_search}/contratacoes"
             
-            logger.info("ℹ️ API pública do PNCP: Busca direta não disponível publicamente")
-            logger.info("ℹ️ Recomendação: Use os scrapers estaduais que retornam dados reais")
+            params = {
+                'q': termo_busca or 'medicamento',
+                'tipos_documento': 'edital',
+                'pagina': 1,
+                'tam_pagina': limit
+            }
             
+            logger.info(f"  🌐 Consultando API de busca: {url}")
+            
+            response = self.session.get(url, params=params, timeout=15)
+            
+            if response.status_code != 200:
+                logger.warning(f"  ⚠️ API de busca retornou status {response.status_code}")
+                # Tentar estratégia alternativa: buscar órgãos conhecidos
+                return self._buscar_via_orgaos_conhecidos(termo_busca, limit)
+            
+            data = response.json()
+            
+            # Extrair resultados
+            resultados = []
+            items = data.get('items', []) or data.get('data', []) or data.get('resultados', [])
+            
+            for item in items:
+                # Extrair identificadores básicos
+                cnpj = item.get('cnpj') or item.get('orgaoCnpj')
+                ano = item.get('ano') or item.get('anoCompra')
+                sequencial = item.get('sequencial') or item.get('sequencialCompra')
+                
+                if cnpj and ano and sequencial:
+                    resultados.append({
+                        'cnpj': cnpj,
+                        'ano': ano,
+                        'sequencial': sequencial,
+                        '_raw': item  # Guardar dados brutos
+                    })
+            
+            logger.info(f"  ✅ API de busca retornou {len(resultados)} resultados")
+            return resultados
+            
+        except requests.exceptions.Timeout:
+            logger.warning("  ⏱️ Timeout na API de busca")
+            return self._buscar_via_orgaos_conhecidos(termo_busca, limit)
         except Exception as e:
-            logger.error(f"Erro ao buscar via API: {str(e)}")
+            logger.error(f"  ❌ Erro na API de busca: {str(e)}")
+            return self._buscar_via_orgaos_conhecidos(termo_busca, limit)
+    
+    def _buscar_via_orgaos_conhecidos(self, termo_busca: str, limit: int = 10) -> List[Dict]:
+        """
+        Estratégia alternativa: buscar em órgãos de saúde conhecidos
         
+        Lista de CNPJs de Secretarias de Saúde estaduais e Ministério da Saúde
+        """
+        logger.info("  🔄 Tentando estratégia alternativa: órgãos de saúde conhecidos")
+        
+        # CNPJs de órgãos de saúde relevantes (exemplos)
+        orgaos_saude = [
+            # Ministério da Saúde
+            {'cnpj': '00394544000145', 'nome': 'Ministério da Saúde', 'uf': 'DF'},
+            # Secretarias Estaduais (alguns exemplos - expandir conforme necessário)
+            {'cnpj': '46374500000194', 'nome': 'Secretaria de Saúde SP', 'uf': 'SP'},
+            {'cnpj': '42498600000100', 'nome': 'Secretaria de Saúde RS', 'uf': 'RS'},
+        ]
+        
+        resultados = []
+        ano_atual = datetime.now().year
+        
+        for orgao in orgaos_saude[:3]:  # Limitar para não sobrecarregar
+            try:
+                # Buscar compras do ano atual para este órgão
+                url = f"{self.base_url_api}/orgaos/{orgao['cnpj']}/compras/{ano_atual}"
+                
+                response = self.session.get(url, params={'pagina': 1, 'tamanhoPagina': 5}, timeout=10)
+                
+                if response.status_code == 200:
+                    compras = response.json()
+                    
+                    for compra in compras.get('data', [])[:3]:
+                        # Filtrar por termo de busca no objeto
+                        objeto = compra.get('objetoCompra', '').lower()
+                        if termo_busca and termo_busca.lower() in objeto:
+                            resultados.append({
+                                'cnpj': orgao['cnpj'],
+                                'ano': ano_atual,
+                                'sequencial': compra.get('sequencialCompra'),
+                                '_raw': compra
+                            })
+                
+                if len(resultados) >= limit:
+                    break
+                    
+                self._delay(1.0)
+                
+            except Exception as e:
+                logger.debug(f"  Órgão {orgao['nome']}: não disponível")
+                continue
+        
+        logger.info(f"  ✅ Estratégia alternativa: {len(resultados)} resultados")
         return resultados
     
     def _processar_item_pncp(self, item: Dict) -> Optional[Dict]:
