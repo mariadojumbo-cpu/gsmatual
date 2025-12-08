@@ -4,28 +4,37 @@ from typing import List, Dict, Optional
 from datetime import datetime, timedelta
 import time
 from bs4 import BeautifulSoup
+import re
 
 logger = logging.getLogger(__name__)
 
 class PNCPClient:
     """
-    Cliente para buscar licitações REAIS no PNCP - Portal Nacional de Contratações Públicas
+    Cliente APRIMORADO para buscar licitações REAIS no PNCP
     
-    IMPORTANTE: Este cliente NÃO usa dados mockados/simulados.
-    Se não conseguir buscar dados reais, retorna lista vazia.
+    Implementa:
+    - Busca hierárquica via API pública
+    - Extração completa de metadados (UASG, esfera, datas, itens)
+    - Navegação dupla para links diretos de PDF
+    - Zero dados mockados
+    
+    Baseado nas melhores práticas de agregadores profissionais (Effecti, eLicitacao)
     """
     
     def __init__(self):
         self.base_url_api = 'https://pncp.gov.br/api/pncp/v1'
+        self.base_url_search = 'https://pncp.gov.br/api/search/v1'
         self.base_url_app = 'https://pncp.gov.br/app'
         self.session = requests.Session()
         self.session.headers.update({
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'Accept': 'application/json, text/html',
-            'Accept-Language': 'pt-BR,pt;q=0.9'
+            'Accept': 'application/json',
+            'Accept-Language': 'pt-BR,pt;q=0.9',
+            'Origin': 'https://pncp.gov.br',
+            'Referer': 'https://pncp.gov.br/'
         })
     
-    def _delay(self, seconds: float = 1.0):
+    def _delay(self, seconds: float = 1.5):
         """Rate limiting para não sobrecarregar o servidor"""
         time.sleep(seconds)
     
