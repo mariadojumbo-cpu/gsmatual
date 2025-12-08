@@ -304,53 +304,67 @@ class PNCPClient:
         
         return tags
     
-    def _extrair_link_documento(self, item: Dict) -> Optional[str]:
-        """Tenta extrair link direto para documento PDF do edital do PNCP"""
+    def _extrair_link_documento(self, item: Dict, cnpj: str, ano: int, sequencial: str) -> Optional[str]:
+        """
+        Tenta extrair link direto para documento PDF do edital do PNCP
+        
+        Args:
+            item: Item da API
+            cnpj: CNPJ do órgão
+            ano: Ano da compra
+            sequencial: Sequencial da compra
+            
+        Returns:
+            URL do PDF ou None
+        """
         try:
-            # PRIORIDADE 1: Verificar se há links de anexos/documentos na API
+            # PRIORIDADE 1: Verificar se há links de anexos/documentos na resposta da API
             anexos = item.get('arquivos', []) or item.get('documentos', []) or item.get('anexos', [])
             
-            for anexo in anexos:
-                # Buscar por PDF do edital
-                nome = anexo.get('nome', '').lower()
-                tipo = anexo.get('tipo', '').lower()
-                url = anexo.get('url') or anexo.get('link') or anexo.get('arquivo')
-                
-                if url and (tipo == 'edital' or 'edital' in nome or '.pdf' in url.lower()):
-                    # VALIDAÇÃO CRÍTICA: Garantir que é URL HTTP(S) pública
-                    if url.startswith('http'):
-                        return url
-                    elif url.startswith('/'):
-                        return f'https://pncp.gov.br{url}'
+            if anexos and isinstance(anexos, list):
+                for anexo in anexos:
+                    # Buscar por PDF do edital
+                    nome = anexo.get('nome', '').lower()
+                    tipo = anexo.get('tipo', '').lower()
+                    url = anexo.get('url') or anexo.get('link') or anexo.get('arquivo')
+                    
+                    if url and (tipo == 'edital' or 'edital' in nome or '.pdf' in url.lower()):
+                        # Validar que é URL pública
+                        if url.startswith('http'):
+                            logger.info(f"✅ PDF encontrado nos metadados: {url[:80]}...")
+                            return url
+                        elif url.startswith('/'):
+                            url_completa = f'https://pncp.gov.br{url}'
+                            logger.info(f"✅ PDF encontrado (relativo): {url_completa[:80]}...")
+                            return url_completa
             
-            # PRIORIDADE 2: Tentar URL padrão da API PNCP v1 para documentos
-            cnpj = item.get('orgaoEntidade', {}).get('cnpj')
-            ano = item.get('anoCompra')
-            sequencial = item.get('sequencialCompra')
-            
+            # PRIORIDADE 2: Construir URL da API de documentos do PNCP
+            # Endpoint: /v1/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos
             if cnpj and ano and sequencial:
-                # Padrão documentado da API PNCP v1
-                # https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos
                 url_api_docs = f'https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos'
                 
-                # Tentar acessar para verificar se existe
                 try:
-                    resp = self.session.get(url_api_docs, timeout=5)
+                    resp = self.session.get(url_api_docs, timeout=8)
                     if resp.status_code == 200:
                         docs = resp.json()
-                        # Buscar edital na lista de arquivos
-                        for doc in docs:
-                            if 'edital' in doc.get('tipo', '').lower() or 'edital' in doc.get('nome', '').lower():
-                                doc_url = doc.get('url') or doc.get('link')
-                                if doc_url and doc_url.startswith('http'):
-                                    logger.info(f"PNCP: PDF encontrado via API: {doc_url[:80]}")
-                                    return doc_url
-                except Exception as e:
-                    logger.debug(f"Não foi possível acessar API de documentos PNCP: {str(e)}")
+                        if isinstance(docs, list):
+                            # Buscar edital na lista
+                            for doc in docs:
+                                tipo_doc = doc.get('tipo', '').lower()
+                                nome_doc = doc.get('nome', '').lower()
+                                if 'edital' in tipo_doc or 'edital' in nome_doc:
+                                    doc_url = doc.get('url') or doc.get('link')
+                                    if doc_url and doc_url.startswith('http'):
+                                        logger.info(f"✅ PDF encontrado via API: {doc_url[:80]}...")
+                                        return doc_url
+                except requests.exceptions.Timeout:
+                    logger.debug("⏱️ Timeout ao buscar documentos na API")
+                except requests.exceptions.RequestException as e:
+                    logger.debug(f"⚠️ Erro ao acessar API de documentos: {str(e)}")
             
         except Exception as e:
-            logger.error(f"Erro ao extrair link documento PNCP: {str(e)}")
+            logger.error(f"❌ Erro ao extrair link documento: {str(e)}")
         
-        # Se não conseguir link direto, retornar None
-        # O sistema usará o link_origem (página de busca filtrada)
+        # Se não encontrou, retorna None
+        # O frontend usará o link_origem (página do edital)
         return None
