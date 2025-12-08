@@ -117,7 +117,21 @@ async def search_medicamentos(query: SearchQuery):
         
         # NOVO: Filtrar apenas licitações futuras se solicitado
         if query.apenas_futuras:
-            resultados = [r for r in resultados if r.get('status') == 'FUTURA' or (r.get('data_abertura') and r['data_abertura'] > datetime.now())]
+            def is_futura(r):
+                if r.get('status') == 'FUTURA':
+                    return True
+                data_ab = r.get('data_abertura')
+                if data_ab:
+                    # Converter string para datetime se necessário
+                    if isinstance(data_ab, str):
+                        try:
+                            data_ab = datetime.fromisoformat(data_ab.replace('Z', ''))
+                        except:
+                            return False
+                    return data_ab > datetime.now()
+                return False
+            
+            resultados = [r for r in resultados if is_futura(r)]
         
         # Ordenar: PNCP primeiro, depois futuras, depois por data
         def sort_key(r):
