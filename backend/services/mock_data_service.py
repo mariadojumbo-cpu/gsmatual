@@ -47,18 +47,25 @@ class MockDataService:
             dias_atras = random.randint(1, 90)
             data_ref = datetime.now() - timedelta(days=dias_atras)
             
+            # Data de abertura futura (10-60 dias no futuro)
+            dias_futuros = random.randint(10, 60)
+            data_abertura = datetime.now() + timedelta(days=dias_futuros)
+            
             resultado = {
                 'medicamento': medicamento,
                 'principio_ativo': None,
                 'estado': estado,
-                'status': random.choice(self.status_list),
+                'status': 'FUTURA' if random.random() > 0.5 else random.choice(self.status_list),
                 'orgao_licitante': f'Secretaria de Saúde do Estado - {estado}',
                 'modalidade': random.choice(self.modalidades),
                 'numero_processo': f'{estado}-{datetime.now().year}-{random.randint(1000, 9999)}',
                 'data_referencia': data_ref,
+                'data_abertura': data_abertura,
                 'link_origem': f'https://compras.{estado.lower()}.gov.br',
+                'link_documento': f'https://compras.{estado.lower()}.gov.br/edital/{random.randint(1000,9999)}.pdf',
                 'tags': random.choice(self.tags_pool),
-                'is_mock': True
+                'is_mock': True,
+                'fonte': 'estadual'
             }
             resultados.append(resultado)
         
