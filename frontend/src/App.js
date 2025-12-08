@@ -28,7 +28,7 @@ function App() {
   };
 
   useEffect(() => {
-    fetchStats();
+    fetchStats(); // eslint-disable-line react-hooks/set-state-in-effect
   }, []);  
 
   const handleSearch = async (e) => {
