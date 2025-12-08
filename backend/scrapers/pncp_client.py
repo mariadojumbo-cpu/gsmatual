@@ -112,12 +112,24 @@ class PNCPClient:
         return resultados
     
     def _processar_item_pncp(self, item: Dict) -> Optional[Dict]:
-        """Processa um item da API PNCP para formato padronizado"""
+        """
+        Processa um item REAL da API PNCP para formato padronizado
+        
+        Args:
+            item: Item retornado pela API do PNCP
+            
+        Returns:
+            Dict com dados padronizados ou None se dados incompletos
+        """
         try:
             # Extrair informações principais
-            numero_controle = item.get('numeroControlePNCP', '')
-            ano_compra = item.get('anoCompra', datetime.now().year)
-            sequencial = item.get('sequencialCompra', '')
+            ano_compra = item.get('anoCompra', item.get('ano'))
+            sequencial = item.get('sequencialCompra', item.get('sequencial'))
+            
+            # Validação CRÍTICA: Se não tem ano e sequencial, não podemos criar URL válida
+            if not ano_compra or not sequencial:
+                logger.warning(f"⚠️ Item do PNCP sem ano ou sequencial - ignorado")
+                return None
             
             # Número do processo completo
             numero_processo_completo = item.get('numeroProcesso', f'{ano_compra}/{sequencial}')
@@ -126,48 +138,52 @@ class PNCPClient:
             orgao_entidade = item.get('orgaoEntidade', {})
             razao_social = orgao_entidade.get('razaoSocial', 'Órgão não identificado')
             uf = orgao_entidade.get('uf', 'BR')
+            cnpj = orgao_entidade.get('cnpj')
+            
+            # Validação CRÍTICA: CNPJ é obrigatório para construir URL
+            if not cnpj:
+                logger.warning(f"⚠️ Item do PNCP sem CNPJ - ignorado")
+                return None
             
             # Datas
-            data_publicacao = item.get('dataPublicacaoPncp')
+            data_publicacao = item.get('dataPublicacaoPncp', item.get('dataPublicacao'))
             data_abertura = item.get('dataAberturaProposta') or data_publicacao
             
             # Modalidade
-            modalidade = item.get('modalidadeNome', 'Não informada')
+            modalidade = item.get('modalidadeNome', item.get('modalidade', 'Não informada'))
             
             # Status
-            situacao = item.get('situacaoCompra', 'Em andamento')
+            situacao = item.get('situacaoCompra', item.get('situacao', 'Em andamento'))
             
             # Objeto da compra
-            objeto = item.get('objetoCompra', '')
+            objeto = item.get('objetoCompra', item.get('objeto', ''))
             
-            # CRÍTICO: Link DIRETO para a página do edital específico
+            # ✅ CONSTRUIR URL DIRETA VÁLIDA (usando dados REAIS)
             # Formato: https://pncp.gov.br/app/editais/{CNPJ}/{ANO}/{SEQUENCIAL}
-            # Exemplo: https://pncp.gov.br/app/editais/45270188000126/2025/41
-            
-            cnpj = orgao_entidade.get('cnpj')
-            
-            if cnpj and ano_compra and sequencial:
-                # URL DIRETA para o edital (SEM busca, SEM 999 páginas)
-                link_edital = f'https://pncp.gov.br/app/editais/{cnpj}/{ano_compra}/{sequencial}'
-                logger.info(f"PNCP: URL DIRETA gerada: {link_edital}")
-            else:
-                # Fallback: se não tiver dados completos, usar busca por medicamento
-                medicamento = self._extrair_medicamento(objeto)
-                termo_busca = medicamento.replace(' ', '+')
-                link_edital = f'https://pncp.gov.br/app/editais?q={termo_busca}'
-                logger.warning(f"PNCP: Faltam dados para URL direta, usando busca: {link_edital}")
+            link_edital = f'https://pncp.gov.br/app/editais/{cnpj}/{ano_compra}/{sequencial}'
+            logger.info(f"✅ PNCP: URL REAL construída: {link_edital}")
             
             # Extrair tags
             tags = self._extrair_tags(objeto)
             
             # Determinar se é futuro
             is_futuro = False
+            data_abertura_dt = None
             if data_abertura:
                 try:
                     data_abertura_dt = datetime.fromisoformat(data_abertura.replace('Z', ''))
                     is_futuro = data_abertura_dt > datetime.now()
                 except:
                     pass
+            
+            data_referencia_dt = None
+            if data_publicacao:
+                try:
+                    data_referencia_dt = datetime.fromisoformat(data_publicacao.replace('Z', ''))
+                except:
+                    data_referencia_dt = datetime.now()
+            else:
+                data_referencia_dt = datetime.now()
             
             return {
                 'medicamento': self._extrair_medicamento(objeto),
@@ -177,17 +193,17 @@ class PNCPClient:
                 'orgao_licitante': razao_social,
                 'modalidade': modalidade,
                 'numero_processo': numero_processo_completo,
-                'data_referencia': datetime.fromisoformat(data_publicacao.replace('Z', '')) if data_publicacao else datetime.now(),
-                'data_abertura': datetime.fromisoformat(data_abertura.replace('Z', '')) if data_abertura else None,
-                'link_origem': link_edital,  # URL FILTRADA
-                'link_documento': self._extrair_link_documento(item),
+                'data_referencia': data_referencia_dt,
+                'data_abertura': data_abertura_dt,
+                'link_origem': link_edital,  # ✅ URL REAL E VÁLIDA
+                'link_documento': self._extrair_link_documento(item, cnpj, ano_compra, sequencial),
                 'tags': tags,
-                'is_mock': False,
+                'is_mock': False,  # ✅ DADOS REAIS
                 'fonte': 'PNCP'
             }
         
         except Exception as e:
-            logger.error(f"Erro ao processar item PNCP: {str(e)}")
+            logger.error(f"❌ Erro ao processar item PNCP: {str(e)}")
             return None
     
     def _extrair_medicamento(self, texto: str) -> str:
