@@ -41,7 +41,7 @@ function App() {
   };
 
   useEffect(() => {
-    fetchStats(); // eslint-disable-line react-hooks/set-state-in-effect
+    fetchStats(); // eslint-disable-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSearch = async (e) => {
