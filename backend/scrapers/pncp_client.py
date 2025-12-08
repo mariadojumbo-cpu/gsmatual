@@ -166,14 +166,14 @@ class PNCPClient:
                 try:
                     data_abertura_dt = datetime.fromisoformat(data_abertura.replace('Z', ''))
                     is_futuro = data_abertura_dt > datetime.now()
-                except:
+                except (ValueError, AttributeError):
                     pass
             
             data_referencia_dt = None
             if data_publicacao:
                 try:
                     data_referencia_dt = datetime.fromisoformat(data_publicacao.replace('Z', ''))
-                except:
+                except (ValueError, AttributeError):
                     data_referencia_dt = datetime.now()
             else:
                 data_referencia_dt = datetime.now()
