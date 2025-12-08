@@ -179,6 +179,15 @@ function App() {
                 />
                 <span className="text-sm">Apenas dados reais (CE, ES, SP)</span>
               </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={apenasFuturas}
+                  onChange={(e) => setApenasFuturas(e.target.checked)}
+                  className="w-4 h-4"
+                />
+                <span className="text-sm font-semibold text-green-700">🔮 Apenas Licitações Futuras</span>
+              </label>
             </div>
           </form>
         </div>
