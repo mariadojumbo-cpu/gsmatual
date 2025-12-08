@@ -11,6 +11,34 @@ class MockDataService:
             'RR', 'SC', 'SE', 'TO'
         ]
         
+        # URLs REAIS dos portais oficiais de compras de cada estado
+        self.portais_estaduais = {
+            'AC': 'http://www.seplag.ac.gov.br/licitacoes',
+            'AL': 'https://www.seplag.al.gov.br/licitacoes',
+            'AM': 'http://www.compras.am.gov.br',
+            'AP': 'https://licitacoes.portal.ap.gov.br',
+            'BA': 'http://www.comprasnet.ba.gov.br',
+            'DF': 'https://www.compras.df.gov.br',
+            'GO': 'https://www.compras.go.gov.br',
+            'MA': 'http://www.licitacoes.ma.gov.br',
+            'MG': 'https://www.compras.mg.gov.br',
+            'MS': 'http://www.compras.ms.gov.br',
+            'MT': 'http://www.compras.mt.gov.br',
+            'PA': 'http://www.compras.pa.gov.br',
+            'PB': 'https://paraiba.pb.gov.br/licitacoes',
+            'PE': 'https://web.ape.pe.gov.br',
+            'PI': 'http://www.licitacoes.pi.gov.br',
+            'PR': 'https://www.compras.pr.gov.br',
+            'RJ': 'https://www.compras.rj.gov.br',
+            'RN': 'http://www.compras.rn.gov.br',
+            'RO': 'http://www.rondonia.ro.gov.br/licitacoes',
+            'RR': 'https://licitacoes.rr.gov.br',
+            'RS': 'https://www.celic.rs.gov.br',
+            'SC': 'https://www.compras.sc.gov.br',
+            'SE': 'https://www.licitacoes.se.gov.br',
+            'TO': 'https://www.to.gov.br/licitacoes'
+        }
+        
         self.status_list = [
             'Em Licitação',
             'Contratado',
