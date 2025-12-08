@@ -29,14 +29,19 @@ function App() {
 
   const handleSearch = async (e) => {
     e.preventDefault();
-    if (!medicamento.trim()) return;
+    
+    // Permitir busca apenas com filtros (sem medicamento)
+    if (!medicamento.trim() && tagsFiltro.length === 0) {
+      alert('Digite um medicamento OU selecione pelo menos um filtro (Alto Custo, Importado ou Judicial)');
+      return;
+    }
 
     setLoading(true);
     setResultados([]);
     
     try {
       const response = await axios.post(`${API}/search`, {
-        medicamento: medicamento.trim(),
+        medicamento: medicamento.trim() || null,
         tags: tagsFiltro.length > 0 ? tagsFiltro : null,
         apenas_reais: apenasReais
       });
