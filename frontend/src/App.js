@@ -347,7 +347,7 @@ function App() {
 
         {!loading && medicamento && resultados.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-600">Nenhum resultado encontrado para "{medicamento}"</p>
+            <p className="text-gray-600">Nenhum resultado encontrado para &quot;{medicamento}&quot;</p>
           </div>
         )}
 
