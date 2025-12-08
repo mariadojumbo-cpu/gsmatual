@@ -244,10 +244,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Testar fluxo completo: abrir modal → criar lista → usar lista → buscar"
-    - "Testar edição de lista existente"
-    - "Testar exclusão de lista"
-    - "Validar limite de 5 listas"
+    - "Integração PNCP + ComprasNet completa e testada"
+    - "Modelo de dados expandido validado"
+    - "Filtros avançados funcionando"
+    - "Ordenação por urgência implementada"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
