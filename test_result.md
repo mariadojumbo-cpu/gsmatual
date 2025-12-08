@@ -178,8 +178,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Testar fluxo completo: criar lista → usar lista → buscar"
-    - "Testar edição e exclusão de listas"
+    - "Testar fluxo completo: abrir modal → criar lista → usar lista → buscar"
+    - "Testar edição de lista existente"
+    - "Testar exclusão de lista"
+    - "Validar limite de 5 listas"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -187,3 +189,5 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: "✅ PRIORIDADE 1 COMPLETA! Implementado sistema completo de Listas Customizadas. Backend: 5 endpoints REST funcionais, validações, limite de 5 listas. Frontend: Modal completo e integrado. Testes básicos (curl + screenshot) passaram. Recomendo teste E2E com testing agent para validar fluxo completo."
+    - agent: "main"
+      message: "🧪 INICIANDO TESTE E2E: Chamando frontend testing agent para validar fluxo completo de Listas Customizadas. Cenários: criar, listar, usar, editar, deletar listas."
