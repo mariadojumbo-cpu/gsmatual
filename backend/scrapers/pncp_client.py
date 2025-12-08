@@ -207,24 +207,56 @@ class PNCPClient:
             return None
     
     def _extrair_medicamento(self, texto: str) -> str:
-        """Extrai nome do medicamento do objeto da compra"""
-        # Lista de medicamentos comuns para identificar
+        """
+        Extrai nome do medicamento do objeto da compra
+        
+        Args:
+            texto: Descrição do objeto da licitação
+            
+        Returns:
+            Nome do medicamento identificado ou descrição genérica
+        """
+        if not texto:
+            return 'Medicamento não especificado'
+        
+        texto_lower = texto.lower()
+        
+        # Lista expandida de medicamentos comuns
         medicamentos_conhecidos = [
             'adalimumabe', 'pembrolizumabe', 'insulina', 'metformina',
             'omeprazol', 'paracetamol', 'dipirona', 'amoxicilina',
-            'losartana', 'atorvastatina', 'sinvastatina'
+            'losartana', 'atorvastatina', 'sinvastatina', 'ibuprofeno',
+            'nimesulida', 'azitromicina', 'dexametasona', 'prednisolona',
+            'lenacapavir', 'cabotegravir', 'risperidona', 'quetiapina'
         ]
         
-        texto_lower = texto.lower()
         for med in medicamentos_conhecidos:
             if med in texto_lower:
                 return med.capitalize()
         
-        # Se não encontrou, retornar parte do objeto
+        # Tentar identificar por palavras-chave médicas
+        if 'medicamento' in texto_lower:
+            palavras = texto.split()
+            idx = -1
+            for i, palavra in enumerate(palavras):
+                if 'medicamento' in palavra.lower():
+                    idx = i
+                    break
+            if idx >= 0 and idx + 1 < len(palavras):
+                # Pegar próxima palavra
+                proxima = palavras[idx + 1].strip('.,;:')
+                if len(proxima) > 3:
+                    return proxima.capitalize()
+        
+        # Pegar primeira palavra significativa
         palavras = texto.split()
-        for palavra in palavras[:10]:
-            if len(palavra) > 5:
-                return palavra
+        for palavra in palavras[:15]:
+            palavra_limpa = palavra.strip('.,;:()[]')
+            if len(palavra_limpa) > 5 and palavra_limpa.lower() not in [
+                'aquisicao', 'aquisição', 'compra', 'fornecimento', 'registro', 
+                'pregao', 'pregão', 'licitacao', 'licitação'
+            ]:
+                return palavra_limpa.capitalize()
         
         return 'Medicamento não especificado'
     
