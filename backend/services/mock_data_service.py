@@ -86,7 +86,7 @@ class MockDataService:
                 'numero_processo': numero_processo,
                 'data_referencia': data_ref,
                 'data_abertura': data_abertura,
-                'link_origem': url_pncp_filtrada,  # URL PNCP filtrada (sempre funciona)
+                'link_origem': url_pncp_direta,  # URL DIRETA ao edital (sem 999 páginas)
                 'link_documento': None,  # Dados mockados não têm PDF real
                 'tags': random.choice(self.tags_pool),
                 'is_mock': True,
