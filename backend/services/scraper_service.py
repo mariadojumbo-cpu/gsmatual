@@ -2,6 +2,7 @@ from typing import List, Dict, Optional
 from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
+from scrapers.bec_sp_client import BECSpClient
 import logging
 import asyncio
 
@@ -14,7 +15,8 @@ class ScraperService:
     Implementa busca hierárquica:
     1. PNCP (nacional - estadual/municipal)
     2. ComprasNet/SIASG (federal)
-    3. Scrapers estaduais (CE, ES, SP)
+    3. BEC/e-NEGÓCIOS SP (regional - alto volume)
+    4. Scrapers estaduais (CE, ES, SP)
     """
     def __init__(self):
         # Scrapers estaduais
@@ -24,9 +26,10 @@ class ScraperService:
             'SP': SaoPauloScraper()
         }
         
-        # Agregadores nacionais (PRIORIDADE)
+        # Agregadores (PRIORIDADE)
         self.pncp_client = PNCPClient()
         self.comprasnet_client = ComprasNetClient()
+        self.bec_sp_client = BECSpClient()  # NOVO: Agregador regional SP
     
     async def buscar_medicamento(
         self, 
