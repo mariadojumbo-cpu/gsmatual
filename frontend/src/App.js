@@ -134,20 +134,41 @@ function App() {
 
       {/* Main */}
       <main className="max-w-7xl mx-auto px-4 py-8">
+        {/* Lista Selecionada */}
+        {listaSelecionada && (
+          <div className="bg-green-50 border-2 border-green-300 rounded-lg p-4 mb-6 flex items-center justify-between">
+            <div>
+              <p className="text-sm text-green-700 font-medium">📋 Buscando por lista:</p>
+              <p className="text-lg font-bold text-green-900">{listaSelecionada.nome}</p>
+              <p className="text-sm text-green-600 mt-1">
+                {listaSelecionada.medicamentos.length} medicamento(s): {listaSelecionada.medicamentos.slice(0, 3).join(', ')}
+                {listaSelecionada.medicamentos.length > 3 && '...'}
+              </p>
+            </div>
+            <button
+              onClick={limparListaSelecionada}
+              className="px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 transition-colors font-medium"
+            >
+              Limpar Lista
+            </button>
+          </div>
+        )}
+        
         {/* Search */}
         <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
           <form onSubmit={handleSearch} className="space-y-4">
             <div className="flex gap-4">
               <div className="flex-1">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Nome do Medicamento ou Princípio Ativo <span className="text-gray-400 font-normal">(opcional se usar filtros)</span>
+                  Nome do Medicamento ou Princípio Ativo <span className="text-gray-400 font-normal">(opcional se usar filtros ou lista)</span>
                 </label>
                 <input
                   type="text"
                   value={medicamento}
                   onChange={(e) => setMedicamento(e.target.value)}
-                  placeholder="Ex: Adalimumabe OU deixe vazio e use os filtros abaixo"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  placeholder="Ex: Adalimumabe OU use 'Minhas Listas' acima"
+                  disabled={!!listaSelecionada}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
                 />
               </div>
               <div className="flex items-end">
