@@ -15,6 +15,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
 from models.licitacao import Licitacao, LicitacaoCreate, SearchQuery
+from models.lista_medicamentos import (
+    ListaMedicamentos, 
+    ListaMedicamentosCreate, 
+    ListaMedicamentosUpdate
+)
 from services.scraper_service import ScraperService
 from services.mock_data_service import MockDataService
 
