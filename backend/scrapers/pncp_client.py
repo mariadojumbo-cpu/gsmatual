@@ -211,14 +211,42 @@ class PNCPClient:
         return 'Medicamento não especificado'
     
     def _extrair_tags(self, texto: str) -> List[str]:
-        """Extrai tags do objeto da compra"""
+        """Extrai tags do objeto da compra com critérios ESPECÍFICOS"""
         texto_lower = texto.lower()
         tags = []
         
         if any(k in texto_lower for k in ['alto custo', 'especializado', 'ceaf']):
             tags.append('alto_custo')
         
-        if 'importado' in texto_lower or 'importação' in texto_lower:
+        # IMPORTADO - CRITÉRIOS EXCLUSIVOS E ESPECÍFICOS
+        # Só marca como importado se encontrar termos MUITO específicos de importação
+        termos_importacao = [
+            'aquisição de medicamentos importados',
+            'aquisição de produtos importados',
+            'núcleo de importação',
+            'proforma invoice',
+            'regulamento aduaneiro',
+            'importacao.ce@saude.ce.gov.br',
+            'importacao@saude',
+            'sem registro no país',
+            'ausência de registro anvisa',
+            'sem registro anvisa',
+            'rdc 660/2022',
+            'rdc 660',
+            'rdc 81/2009',
+            'rdc 81',
+            'portaria anvisa',
+            'siscomex',
+            'declaração de importação',
+            'di - declaração',
+            'excepcionalidade',
+            'importação em caráter excepcional',
+            'importação excepcional',
+            'inexigibilidade',  # Forte indicativo de importado
+            'dispensa de licitação'  # Forte indicativo
+        ]
+        
+        if any(termo in texto_lower for termo in termos_importacao):
             tags.append('importado')
         
         if any(k in texto_lower for k in ['judicial', 'liminar', 'mandado']):
