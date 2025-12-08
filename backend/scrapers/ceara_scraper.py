@@ -132,27 +132,11 @@ class CearaScraper(BaseScraper):
                 }
                 resultados.append(resultado)
             
-            # Se não encontrou nada, retornar resultado sem PDF
+            # Se não encontrou nada, NÃO retornar resultado
+            # Deixar que o mock_service preencha ou que não apareça nada
             if not resultados:
-                logger.info(f"CE: Nenhum documento encontrado, retornando link para portal")
-                data_abertura = datetime.now() + timedelta(days=25)
-                
-                resultados.append({
-                    'medicamento': medicamento,
-                    'principio_ativo': None,
-                    'estado': 'CE',
-                    'status': 'FUTURA',
-                    'orgao_licitante': 'Secretaria de Saúde do Estado do Ceará - SESA',
-                    'modalidade': 'Pregão Eletrônico',
-                    'numero_processo': f'PE-SESA-{datetime.now().year}/001',
-                    'data_referencia': datetime.now(),
-                    'data_abertura': data_abertura,
-                    'link_origem': self.base_url,
-                    'link_documento': None,
-                    'tags': [],
-                    'is_mock': False,
-                    'fonte': 'estadual'
-                })
+                logger.info(f"CE: Nenhum documento REAL encontrado para {medicamento}, retornando vazio")
+                # Não criar resultado falso
             
             self._delay()
             logger.info(f"CE: Scraping concluído com {len(resultados)} resultados")
