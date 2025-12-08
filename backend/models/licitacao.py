@@ -99,9 +99,17 @@ class LicitacaoCreate(BaseModel):
     fonte: str = 'estadual'
 
 class SearchQuery(BaseModel):
+    """Query de busca expandida com filtros avançados"""
     medicamento: Optional[str] = None
     estado: Optional[str] = None
     tags: Optional[List[str]] = None
     apenas_reais: bool = False
     apenas_futuras: bool = False  # Filtrar apenas licitações futuras
-    lista_id: Optional[str] = None  # NOVO: Filtrar por lista customizada
+    lista_id: Optional[str] = None  # Filtrar por lista customizada
+    
+    # Novos filtros avançados (inspirados em Effecti/eLicitacao)
+    status_filtro: Optional[str] = Field(None, description="Filtrar por status: Ativa, Encerrada, Todas")
+    modalidade_filtro: Optional[List[str]] = Field(None, description="Filtrar por modalidade: Pregão, Concorrência, Cotação, etc")
+    esfera_filtro: Optional[str] = Field(None, description="Filtrar por esfera: Estadual, Municipal, Federal")
+    data_limite_inicio: Optional[datetime] = Field(None, description="Filtrar licitações com data final >= esta data")
+    data_limite_fim: Optional[datetime] = Field(None, description="Filtrar licitações com data final <= esta data")
