@@ -43,4 +43,5 @@ class SearchQuery(BaseModel):
     estado: Optional[str] = None
     tags: Optional[List[str]] = None
     apenas_reais: bool = False
-    apenas_futuras: bool = False  # NOVO: Filtrar apenas licitações futuras
+    apenas_futuras: bool = False  # Filtrar apenas licitações futuras
+    lista_id: Optional[str] = None  # NOVO: Filtrar por lista customizada
