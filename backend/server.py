@@ -406,9 +406,20 @@ async def search_medicamentos(query: SearchQuery):
         
         logger.info(f"Encontrados {len(resultados)} resultados totais")
         
+        # Preparar mensagem de resposta
+        if query.lista_id and medicamentos_lista:
+            lista_info = await db.listas_medicamentos.find_one({"id": query.lista_id}, {"_id": 0})
+            mensagem = f"Lista: {lista_info.get('nome')} ({len(medicamentos_lista)} medicamentos)"
+        elif query.medicamento:
+            mensagem = query.medicamento
+        elif query.tags:
+            mensagem = f"Busca por tags: {', '.join(query.tags)}"
+        else:
+            mensagem = "Busca geral"
+        
         return {
             "total": len(resultados),
-            "medicamento": query.medicamento or f"Busca por tags: {', '.join(query.tags)}",
+            "medicamento": mensagem,
             "resultados": resultados
         }
         
