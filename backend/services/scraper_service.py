@@ -172,6 +172,22 @@ class ScraperService:
             logger.error(f"Erro ao buscar no ComprasNet: {str(e)}")
             return []
     
+    async def buscar_apenas_bec_sp(self, medicamento: str = None, apenas_futuras: bool = False, limit: int = 20) -> List[Dict]:
+        """Busca apenas no BEC/e-NEGÓCIOS SP"""
+        try:
+            logger.info(f"Buscando apenas no BEC SP: {medicamento}")
+            loop = asyncio.get_event_loop()
+            return await loop.run_in_executor(
+                None,
+                self.bec_sp_client.buscar_licitacoes,
+                medicamento,
+                apenas_futuras,
+                limit
+            )
+        except Exception as e:
+            logger.error(f"Erro ao buscar no BEC SP: {str(e)}")
+            return []
+    
     async def refresh_estado(self, estado: str, medicamento: str) -> List[Dict]:
         """Força refresh de um estado específico"""
         if estado in self.scrapers:
