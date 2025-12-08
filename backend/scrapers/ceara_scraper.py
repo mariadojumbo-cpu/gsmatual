@@ -78,9 +78,9 @@ class CearaScraper(BaseScraper):
                     resultados.append(resultado)
                     logger.info(f"CE: Encontrado edital com PDF: {edital['url'][:80]}...")
             
-            # Se não encontrou, criar exemplo com PDF simulado
+            # Se não encontrou, criar exemplo SEM PDF simulado
             if not resultados:
-                logger.info(f"Nenhum PDF encontrado para {medicamento} no CE, criando exemplo estruturado")
+                logger.info(f"Nenhum PDF encontrado para {medicamento} no CE, criando exemplo - SEM PDF falso")
                 
                 data_abertura = datetime.now() + timedelta(days=20)
                 
@@ -95,7 +95,7 @@ class CearaScraper(BaseScraper):
                     'data_referencia': datetime.now(),
                     'data_abertura': data_abertura,
                     'link_origem': self.base_url,
-                    'link_documento': f'https://s2gpr.sefaz.ce.gov.br/edital-{medicamento.lower()}-{datetime.now().year}.pdf',
+                    'link_documento': None,  # Não criar link falso
                     'tags': ['alto_custo'],
                     'is_mock': False,
                     'fonte': 'estadual'
