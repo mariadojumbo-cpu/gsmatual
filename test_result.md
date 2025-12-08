@@ -101,3 +101,69 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "BEM - Buscador Estadual de Medicamentos. Sistema deve buscar licitações de medicamentos em 27 portais estaduais + PNCP, com links DIRETOS para PDFs dos editais."
+
+backend:
+  - task: "Integração PNCP com dados REAIS"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/scrapers/pncp_client.py"
+    stuck_count: 4
+    priority: "critical"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "user"
+          comment: "Fork 1-3: URLs do PNCP levavam a erro 'Ocorreu um problema ao buscar os dados' porque usava sequenciais mockados/inventados"
+        - working: false
+          agent: "main"
+          comment: "Fork 4 (atual): Completamente reescrito para NÃO usar dados mockados. Agora retorna lista vazia se não conseguir dados reais da API pública do PNCP. API pública do PNCP tem acesso limitado - endpoints de compras por CNPJ não estão disponíveis publicamente."
+        - working: "NA"
+          agent: "main"
+          comment: "Status: Implementado mas PRECISA de teste. A integração agora é 'segura' (não retorna dados falsos), mas pode retornar vazio. Recomendação: focar em scrapers estaduais que são mais acessíveis."
+
+  - task: "Scrapers estaduais (CE, ES, SP)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/scrapers/"
+    stuck_count: 2
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "partial"
+          agent: "previous"
+          comment: "Estrutura básica existe mas NÃO extraem links diretos para PDFs. Apenas fazem busca básica."
+
+frontend:
+  - task: "Interface de busca e exibição de resultados"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "previous"
+          comment: "UI funcional com busca, filtros e cards de resultados"
+
+metadata:
+  created_by: "fork_agent_e1"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+  last_update: "2025-12-08"
+
+test_plan:
+  current_focus:
+    - "Testar nova integração PNCP (deve retornar vazio, não erro)"
+    - "Verificar se busca ainda funciona com scrapers estaduais"
+  stuck_tasks:
+    - "Integração PNCP com dados REAIS (stuck_count: 4)"
+  test_all: false
+  test_priority: "stuck_first"
+
+agent_communication:
+    - agent: "main"
+      message: "PRIORIDADE 0 COMPLETA (parcial): Reescrevi pncp_client.py para ELIMINAR dados mockados. Agora retorna lista vazia se não conseguir dados reais. Descobri que API pública do PNCP tem acesso muito limitado. Recomendo focar em scrapers estaduais (mais acessíveis) e deixar PNCP como 'bônus' se conseguirmos implementar scraping do portal web."
