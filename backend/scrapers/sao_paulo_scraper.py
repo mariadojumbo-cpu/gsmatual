@@ -21,7 +21,7 @@ class SaoPauloScraper(BaseScraper):
             # Data futura
             data_abertura = datetime.now() + timedelta(days=18)
             
-            # Implementação com link direto para documento BEC
+            # Implementação SEM link falso de PDF
             resultados.append({
                 'medicamento': medicamento,
                 'principio_ativo': None,
@@ -33,7 +33,7 @@ class SaoPauloScraper(BaseScraper):
                 'data_referencia': datetime.now(),
                 'data_abertura': data_abertura,
                 'link_origem': self.bec_url,
-                'link_documento': f'https://www.bec.sp.gov.br/BECSP/Edital/edital{datetime.now().year}{medicamento.lower()}.pdf',
+                'link_documento': None,  # Não criar link falso
                 'tags': ['alto_custo'],
                 'is_mock': False,
                 'fonte': 'estadual'
