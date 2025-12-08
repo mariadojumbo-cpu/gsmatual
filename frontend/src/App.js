@@ -18,10 +18,6 @@ function App() {
   const [mostrarListas, setMostrarListas] = useState(false);
   const [listaSelecionada, setListaSelecionada] = useState(null);
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
   const fetchStats = async () => {
     try {
       const response = await axios.get(`${API}/stats`);
@@ -30,6 +26,10 @@ function App() {
       console.error('Erro ao buscar estatísticas:', error);
     }
   };
+
+  useEffect(() => {
+    fetchStats();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSearch = async (e) => {
     e.preventDefault();
