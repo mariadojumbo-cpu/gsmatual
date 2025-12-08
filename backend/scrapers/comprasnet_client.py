@@ -96,11 +96,11 @@ class ComprasNetClient:
                             data_final = lic_completa.get('data_final')
                             if data_final and isinstance(data_final, datetime):
                                 if data_final < datetime.now():
-                                    logger.debug(f"  ⏭️ Pulando licitação encerrada")
+                                    logger.debug("  ⏭️ Pulando licitação encerrada")
                                     continue
                         
                         resultados.append(lic_completa)
-                        logger.info(f"  ✅ Licitação processada")
+                        logger.info("  ✅ Licitação processada")
                     
                     # Rate limiting
                     if idx < len(licitacoes_encontradas):
@@ -333,7 +333,7 @@ class ComprasNetClient:
             uf = lic_basica.get('uasg_uf', 'BR')
             
             # Link de origem
-            link_origem = link_pdf or f"https://www.comprasnet.gov.br"
+            link_origem = link_pdf or "https://www.comprasnet.gov.br"
             
             return {
                 'medicamento': medicamento,
