@@ -21,6 +21,23 @@ class BaseScraper(ABC):
         """Rate limiting com delay aleatório"""
         time.sleep(random.uniform(min_seconds, max_seconds))
     
+    def _validar_url(self, url: str) -> bool:
+        """Valida se é URL HTTP(S) pública válida"""
+        if not url:
+            return False
+        
+        # CRÍTICO: Nunca permitir caminhos internos como /api/edital/...
+        if url.startswith('/api/') or url.startswith('/edital/'):
+            logger.error(f"URL inválida (caminho interno): {url}")
+            return False
+        
+        # Deve começar com http:// ou https://
+        if not url.startswith('http://') and not url.startswith('https://'):
+            logger.error(f"URL inválida (não é HTTP/HTTPS): {url}")
+            return False
+        
+        return True
+    
     def _extract_tags(self, text: str) -> List[str]:
         """Extrai tags baseado em palavras-chave ESPECÍFICAS"""
         text_lower = text.lower()
