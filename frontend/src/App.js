@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import axios from 'axios';
+import ListasManager from './components/ListasManager';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -14,6 +15,8 @@ function App() {
   const [apenasReais, setApenasReais] = useState(false);
   const [apenasFuturas, setApenasFuturas] = useState(false);
   const [stats, setStats] = useState(null);
+  const [mostrarListas, setMostrarListas] = useState(false);
+  const [listaSelecionada, setListaSelecionada] = useState(null);
 
   useEffect(() => {
     fetchStats();
