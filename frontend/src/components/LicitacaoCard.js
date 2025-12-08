@@ -1,0 +1,303 @@
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag } from 'lucide-react';
+
+export default function LicitacaoCard({ licitacao }) {
+  const [expandido, setExpandido] = useState(false);
+
+  // Formatar data
+  const formatarData = (data) => {
+    if (!data) return 'N/A';
+    try {
+      const date = new Date(data);
+      return date.toLocaleDateString('pt-BR', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch {
+      return 'N/A';
+    }
+  };
+
+  // Determinar cor do status
+  const getStatusColor = (status) => {
+    const cores = {
+      'Ativa': 'bg-green-100 text-green-800 border-green-300',
+      'FUTURA': 'bg-blue-100 text-blue-800 border-blue-300',
+      'Encerrada': 'bg-gray-100 text-gray-800 border-gray-300',
+      'Em Licitação': 'bg-yellow-100 text-yellow-800 border-yellow-300'
+    };
+    return cores[status] || 'bg-gray-100 text-gray-800 border-gray-300';
+  };
+
+  // Badge de fonte
+  const getFonteBadge = (fonte) => {
+    const badges = {
+      'PNCP': { cor: 'bg-purple-600', texto: 'PNCP' },
+      'ComprasNet': { cor: 'bg-blue-600', texto: 'ComprasNet' },
+      'estadual': { cor: 'bg-green-600', texto: 'Estadual' }
+    };
+    const badge = badges[fonte] || { cor: 'bg-gray-600', texto: fonte };
+    return (
+      <span className={`${badge.cor} text-white text-xs px-2 py-1 rounded-full font-medium`}>
+        {badge.texto}
+      </span>
+    );
+  };
+
+  // Calcular urgência
+  const calcularUrgencia = () => {
+    if (!licitacao.data_final) return null;
+    try {
+      const dataFinal = new Date(licitacao.data_final);
+      const hoje = new Date();
+      const diffDias = Math.ceil((dataFinal - hoje) / (1000 * 60 * 60 * 24));
+      
+      if (diffDias < 0) return { texto: 'Encerrada', cor: 'text-gray-600' };
+      if (diffDias === 0) return { texto: 'Hoje!', cor: 'text-red-600 font-bold' };
+      if (diffDias === 1) return { texto: 'Amanhã!', cor: 'text-red-600 font-bold' };
+      if (diffDias <= 3) return { texto: `${diffDias} dias`, cor: 'text-red-600 font-semibold' };
+      if (diffDias <= 7) return { texto: `${diffDias} dias`, cor: 'text-orange-600 font-semibold' };
+      return { texto: `${diffDias} dias`, cor: 'text-gray-600' };
+    } catch {
+      return null;
+    }
+  };
+
+  const urgencia = calcularUrgencia();
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow mb-4">
+      {/* CABEÇALHO COMPACTO (sempre visível) */}
+      <div 
+        className="p-4 cursor-pointer"
+        onClick={() => setExpandido(!expandido)}
+      >
+        <div className="flex items-start justify-between gap-4">
+          {/* Coluna esquerda: Info principal */}
+          <div className="flex-1 min-w-0">
+            {/* Linha 1: Status + Fonte */}
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
+              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(licitacao.status)}`}>
+                {licitacao.status === 'Ativa' && '🟢'} 
+                {licitacao.status === 'FUTURA' && '🔵'}
+                {licitacao.status === 'Encerrada' && '⚪'}
+                <span className="ml-1">{licitacao.status}</span>
+              </span>
+              {getFonteBadge(licitacao.fonte)}
+              {licitacao.esfera && (
+                <span className="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded">
+                  {licitacao.esfera}
+                </span>
+              )}
+            </div>
+
+            {/* Linha 2: Órgão + Estado */}
+            <div className="flex items-center gap-2 mb-2 text-sm">
+              <Building2 size={16} className="text-gray-500 flex-shrink-0" />
+              <span className="font-semibold text-gray-900 truncate">
+                {licitacao.orgao_licitante}
+              </span>
+              <MapPin size={14} className="text-gray-400 flex-shrink-0" />
+              <span className="text-gray-600">{licitacao.estado}</span>
+            </div>
+
+            {/* Linha 3: Medicamento */}
+            <div className="mb-2">
+              <span className="text-lg font-bold text-blue-900">
+                💊 {licitacao.medicamento}
+              </span>
+              {licitacao.itens && licitacao.itens.length > 0 && (
+                <span className="ml-2 text-sm text-gray-600">
+                  ({licitacao.itens.length} {licitacao.itens.length === 1 ? 'item' : 'itens'})
+                </span>
+              )}
+            </div>
+
+            {/* Linha 4: Modalidade + Número */}
+            <div className="flex items-center gap-3 text-sm text-gray-600 flex-wrap">
+              <span>{licitacao.modalidade}</span>
+              {licitacao.numero_pregao && (
+                <span>• Nº {licitacao.numero_pregao}</span>
+              )}
+              {licitacao.uasg && (
+                <span>• UASG: {licitacao.uasg}</span>
+              )}
+            </div>
+          </div>
+
+          {/* Coluna direita: Data + Botão expandir */}
+          <div className="flex flex-col items-end gap-2">
+            {/* Data de encerramento */}
+            {urgencia && (
+              <div className="text-right">
+                <div className="flex items-center gap-1 text-xs text-gray-500 mb-1">
+                  <Calendar size={14} />
+                  <span>Encerra em:</span>
+                </div>
+                <div className={`text-sm font-semibold ${urgencia.cor}`}>
+                  {urgencia.texto}
+                </div>
+                {licitacao.data_final && (
+                  <div className="text-xs text-gray-500 mt-1">
+                    {formatarData(licitacao.data_final)}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Botão expandir/recolher */}
+            <button
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              onClick={(e) => {
+                e.stopPropagation();
+                setExpandido(!expandido);
+              }}
+            >
+              {expandido ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Tags */}
+        {licitacao.tags && licitacao.tags.length > 0 && (
+          <div className="flex gap-2 mt-3 flex-wrap">
+            {licitacao.tags.map((tag, idx) => (
+              <span
+                key={idx}
+                className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 text-indigo-700 text-xs rounded-full"
+              >
+                <Tag size={12} />
+                {tag.replace('_', ' ').toUpperCase()}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* DETALHES EXPANDIDOS */}
+      {expandido && (
+        <div className="border-t border-gray-200 bg-gray-50">
+          <div className="p-4 space-y-4">
+            {/* Seção: Informações Detalhadas */}
+            <div className="bg-white rounded-lg p-4 border border-gray-200">
+              <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                <Building2 size={18} className="text-blue-600" />
+                Informações da Licitação
+              </h4>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                {licitacao.fonte_nome && (
+                  <div>
+                    <span className="text-gray-600">Fonte:</span>
+                    <span className="ml-2 font-medium text-gray-900">{licitacao.fonte_nome}</span>
+                  </div>
+                )}
+                
+                {licitacao.numero_processo && (
+                  <div>
+                    <span className="text-gray-600">Processo:</span>
+                    <span className="ml-2 font-medium text-gray-900">{licitacao.numero_processo}</span>
+                  </div>
+                )}
+
+                {licitacao.data_publicacao && (
+                  <div>
+                    <span className="text-gray-600">Publicação:</span>
+                    <span className="ml-2 font-medium text-gray-900">{formatarData(licitacao.data_publicacao)}</span>
+                  </div>
+                )}
+
+                {licitacao.data_abertura && (
+                  <div>
+                    <span className="text-gray-600">Abertura:</span>
+                    <span className="ml-2 font-medium text-gray-900">{formatarData(licitacao.data_abertura)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Seção: Objeto */}
+            {licitacao.objeto && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="font-semibold text-gray-900 mb-2">📄 Objeto da Licitação</h4>
+                <p className="text-sm text-gray-700 leading-relaxed">
+                  {licitacao.objeto}
+                </p>
+              </div>
+            )}
+
+            {/* Seção: Itens */}
+            {licitacao.itens && licitacao.itens.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="font-semibold text-gray-900 mb-3">💊 Itens da Licitação</h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50 border-b border-gray-200">
+                      <tr>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700">Item</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700">Descrição</th>
+                        <th className="px-3 py-2 text-right text-xs font-semibold text-gray-700">Qtd</th>
+                        {licitacao.itens.some(item => item.unidade) && (
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700">Un.</th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {licitacao.itens.slice(0, 5).map((item, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                          <td className="px-3 py-2 text-gray-900 font-medium">{item.numero}</td>
+                          <td className="px-3 py-2 text-gray-700">{item.descricao}</td>
+                          <td className="px-3 py-2 text-right text-gray-900 font-medium">
+                            {item.quantidade || 'N/A'}
+                          </td>
+                          {licitacao.itens.some(item => item.unidade) && (
+                            <td className="px-3 py-2 text-gray-600">{item.unidade || '-'}</td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {licitacao.itens.length > 5 && (
+                    <p className="text-xs text-gray-500 mt-2 text-center">
+                      + {licitacao.itens.length - 5} itens adicionais
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Seção: Ações (Botões) */}
+            <div className="flex gap-3 flex-wrap">
+              {licitacao.link_documento && (
+                <a
+                  href={licitacao.link_documento}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium shadow-sm"
+                >
+                  <FileText size={18} />
+                  Baixar Edital (PDF)
+                </a>
+              )}
+              
+              {licitacao.link_origem && (
+                <a
+                  href={licitacao.link_origem}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm"
+                >
+                  <ExternalLink size={18} />
+                  Ver no Portal Origem
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
