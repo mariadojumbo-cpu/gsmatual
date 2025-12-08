@@ -31,8 +31,9 @@ class PNCPClient:
             
             logger.info(f"Consultando PNCP API para: {termo_busca if termo_busca else 'medicamentos'}")
             
-            # Endpoint correto da API PNCP v1
-            url_api = 'https://pncp.gov.br/api/consulta/v1/contratacoes'
+            # Endpoint correto da API PNCP
+            # Documentação: https://pncp.gov.br/api/consulta/swagger-ui/index.html
+            url_api = 'https://pncp.gov.br/api/pncp/v1/orgaos/00394528000143/compras'
             
             # Parâmetros de busca
             params = {
