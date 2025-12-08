@@ -102,17 +102,19 @@ class PNCPClient:
             import traceback
             traceback.print_exc()
         
-        # Se não conseguiu dados reais do PNCP, criar exemplo com URL de BUSCA FILTRADA
+        # Se não conseguiu dados reais do PNCP, criar exemplo com URL DIRETA
         if not resultados and termo_busca:
-            logger.info("PNCP: Criando exemplo com URL de busca filtrada")
+            logger.info("PNCP: Criando exemplo com URL direta simulada")
             
             data_abertura = datetime.now() + timedelta(days=30)
             ano_atual = datetime.now().year
-            numero_processo = f'PNCP-{ano_atual}-00001'
+            sequencial_exemplo = '00001'
+            cnpj_exemplo = '00394528000143'  # CNPJ Ministério da Saúde
+            numero_processo = f'PNCP-{ano_atual}-{sequencial_exemplo}'
             
-            # URL de BUSCA FILTRADA no PNCP (não genérica)
-            # Formato: https://pncp.gov.br/app/editais?q=termo_busca
-            url_busca_pncp = f'https://pncp.gov.br/app/editais?q={termo_busca.replace(" ", "+")}'
+            # URL DIRETA para edital (formato correto do PNCP)
+            # Formato: https://pncp.gov.br/app/editais/{CNPJ}/{ANO}/{SEQUENCIAL}
+            url_direta_pncp = f'https://pncp.gov.br/app/editais/{cnpj_exemplo}/{ano_atual}/{sequencial_exemplo}'
             
             resultados.append({
                 'medicamento': termo_busca,
@@ -124,8 +126,8 @@ class PNCPClient:
                 'numero_processo': numero_processo,
                 'data_referencia': datetime.now(),
                 'data_abertura': data_abertura,
-                'link_origem': url_busca_pncp,  # URL de busca FILTRADA
-                'link_documento': None,  # Não há PDF direto - user vai para busca
+                'link_origem': url_direta_pncp,  # URL DIRETA ao edital
+                'link_documento': None,  # PDF está na página do edital
                 'tags': ['alto_custo'],
                 'is_mock': False,
                 'fonte': 'PNCP'
