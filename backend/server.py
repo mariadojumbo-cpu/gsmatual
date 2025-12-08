@@ -496,7 +496,7 @@ async def search_medicamentos(query: SearchQuery):
             return (-prioridade_fonte, -prioridade_status, timestamp_final, -timestamp_abertura)
         
         resultados = sorted(resultados, key=sort_key)
-        logger.info(f"Resultados ordenados por urgência")
+        logger.info("Resultados ordenados por urgência")
         
         # Salvar no MongoDB apenas se for busca por medicamento
         if query.medicamento:
