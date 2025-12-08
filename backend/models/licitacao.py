@@ -33,7 +33,7 @@ class LicitacaoCreate(BaseModel):
     is_mock: bool = False
 
 class SearchQuery(BaseModel):
-    medicamento: str
+    medicamento: Optional[str] = None
     estado: Optional[str] = None
     tags: Optional[List[str]] = None
     apenas_reais: bool = False
