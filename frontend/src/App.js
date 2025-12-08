@@ -111,15 +111,23 @@ function App() {
               <h1 className="text-4xl font-bold text-blue-900">BEM 🏥</h1>
               <p className="text-sm text-gray-600 mt-1">Buscador Estadual de Medicamentos</p>
             </div>
-            {stats && (
-              <div className="text-right">
-                <p className="text-sm text-gray-600">Total de Licitações</p>
-                <p className="text-2xl font-bold text-blue-900">{stats.total_licitacoes}</p>
-                <p className="text-xs text-gray-500">
-                  {stats.licitacoes_reais} reais | {stats.licitacoes_mock} mockadas
-                </p>
-              </div>
-            )}
+            <div className="flex items-center gap-6">
+              <button
+                onClick={() => setMostrarListas(true)}
+                className="px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-md font-medium flex items-center gap-2"
+              >
+                📋 Minhas Listas
+              </button>
+              {stats && (
+                <div className="text-right">
+                  <p className="text-sm text-gray-600">Total de Licitações</p>
+                  <p className="text-2xl font-bold text-blue-900">{stats.total_licitacoes}</p>
+                  <p className="text-xs text-gray-500">
+                    {stats.licitacoes_reais} reais | {stats.licitacoes_mock} mockadas
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
