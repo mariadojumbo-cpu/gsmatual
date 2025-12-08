@@ -51,6 +51,13 @@ class MockDataService:
             dias_futuros = random.randint(10, 60)
             data_abertura = datetime.now() + timedelta(days=dias_futuros)
             
+            # CORREÇÃO CRÍTICA: Usar URL de busca PNCP ao invés de portais estaduais inexistentes
+            # Muitos estados não têm portal no formato https://compras.[UF].gov.br
+            numero_processo = f'{estado}-{datetime.now().year}-{random.randint(1000, 9999)}'
+            
+            # URL de busca filtrada no PNCP (funciona sempre)
+            url_pncp_filtrada = f'https://pncp.gov.br/app/editais?processo={numero_processo}'
+            
             resultado = {
                 'medicamento': medicamento,
                 'principio_ativo': None,
@@ -58,14 +65,14 @@ class MockDataService:
                 'status': 'FUTURA' if random.random() > 0.5 else random.choice(self.status_list),
                 'orgao_licitante': f'Secretaria de Saúde do Estado - {estado}',
                 'modalidade': random.choice(self.modalidades),
-                'numero_processo': f'{estado}-{datetime.now().year}-{random.randint(1000, 9999)}',
+                'numero_processo': numero_processo,
                 'data_referencia': data_ref,
                 'data_abertura': data_abertura,
-                'link_origem': f'https://compras.{estado.lower()}.gov.br',
+                'link_origem': url_pncp_filtrada,  # URL PNCP filtrada (sempre funciona)
                 'link_documento': None,  # Dados mockados não têm PDF real
                 'tags': random.choice(self.tags_pool),
                 'is_mock': True,
-                'fonte': 'estadual'
+                'fonte': 'PNCP'  # Indicar que vem do PNCP
             }
             resultados.append(resultado)
         
