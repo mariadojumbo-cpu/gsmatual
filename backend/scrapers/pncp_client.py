@@ -162,16 +162,22 @@ class PNCPClient:
             # Objeto da compra
             objeto = item.get('objetoCompra', '')
             
-            # CRÍTICO: Link FILTRADO para busca no PNCP
-            # Prioridade 1: Buscar por número de processo
-            if numero_processo_completo and numero_processo_completo != f'{ano_compra}/{sequencial}':
-                # URL de busca filtrada por PROCESSO
-                link_edital = f'https://pncp.gov.br/app/editais?processo={numero_processo_completo}'
+            # CRÍTICO: Link DIRETO para a página do edital específico
+            # Formato: https://pncp.gov.br/app/editais/{CNPJ}/{ANO}/{SEQUENCIAL}
+            # Exemplo: https://pncp.gov.br/app/editais/45270188000126/2025/41
+            
+            cnpj = orgao_entidade.get('cnpj')
+            
+            if cnpj and ano_compra and sequencial:
+                # URL DIRETA para o edital (SEM busca, SEM 999 páginas)
+                link_edital = f'https://pncp.gov.br/app/editais/{cnpj}/{ano_compra}/{sequencial}'
+                logger.info(f"PNCP: URL DIRETA gerada: {link_edital}")
             else:
-                # URL de busca filtrada por OBJETO (primeiras palavras do medicamento)
+                # Fallback: se não tiver dados completos, usar busca por medicamento
                 medicamento = self._extrair_medicamento(objeto)
                 termo_busca = medicamento.replace(' ', '+')
                 link_edital = f'https://pncp.gov.br/app/editais?q={termo_busca}'
+                logger.warning(f"PNCP: Faltam dados para URL direta, usando busca: {link_edital}")
             
             # Extrair tags
             tags = self._extrair_tags(objeto)
