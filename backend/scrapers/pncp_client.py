@@ -515,7 +515,50 @@ class PNCPClient:
             logger.error(f"❌ Erro ao processar item PNCP: {str(e)}")
             return None
     
-    def _extrair_medicamento(self, texto: str) -> str:
+    def _parse_date(self, date_str: Optional[str]) -> Optional[datetime]:
+        """Converte string de data para datetime"""
+        if not date_str:
+            return None
+        try:
+            # Remover timezone 'Z' se presente
+            clean_str = date_str.replace('Z', '').replace('+00:00', '')
+            return datetime.fromisoformat(clean_str)
+        except (ValueError, AttributeError):
+            return None
+    
+    def _determinar_status(self, data_final: Optional[datetime], situacao_api: Optional[str]) -> str:
+        """Determina status da licitação baseado em data final e situação"""
+        if data_final:
+            if data_final > datetime.now():
+                return 'Ativa'
+            else:
+                return 'Encerrada'
+        
+        if situacao_api:
+            situacao_lower = situacao_api.lower()
+            if 'encerrada' in situacao_lower or 'finalizada' in situacao_lower:
+                return 'Encerrada'
+            elif 'ativa' in situacao_lower or 'aberta' in situacao_lower:
+                return 'Ativa'
+        
+        return 'Em Licitação'
+    
+    def _determinar_esfera(self, orgao: Dict, uf: str) -> str:
+        """Determina esfera administrativa do órgão"""
+        razao = orgao.get('razaoSocial', '').lower()
+        
+        if 'federal' in razao or 'ministério' in razao or 'ministerio' in razao:
+            return 'Federal'
+        elif 'municipal' in razao or 'prefeitura' in razao or 'município' in razao:
+            return 'Municipal'
+        elif uf and uf != 'BR':
+            return 'Estadual'
+        
+        return 'Não identificada'
+    
+    def _extrair_medicamento(self, objeto: str, itens: List[Dict] = None) -> str:
+        """Extrai nome do medicamento do objeto ou dos itens"""
+        texto = objeto
         """
         Extrai nome do medicamento do objeto da compra
         
