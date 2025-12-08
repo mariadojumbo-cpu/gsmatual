@@ -112,13 +112,13 @@ function App() {
             <div className="flex gap-4">
               <div className="flex-1">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Nome do Medicamento ou Princípio Ativo
+                  Nome do Medicamento ou Princípio Ativo <span className="text-gray-400 font-normal">(opcional se usar filtros)</span>
                 </label>
                 <input
                   type="text"
                   value={medicamento}
                   onChange={(e) => setMedicamento(e.target.value)}
-                  placeholder="Ex: Adalimumabe, Pembrolizumabe..."
+                  placeholder="Ex: Adalimumabe OU deixe vazio e use os filtros abaixo"
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
