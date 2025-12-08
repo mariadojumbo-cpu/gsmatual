@@ -22,7 +22,7 @@ class BaseScraper(ABC):
         time.sleep(random.uniform(min_seconds, max_seconds))
     
     def _extract_tags(self, text: str) -> List[str]:
-        """Extrai tags baseado em palavras-chave"""
+        """Extrai tags baseado em palavras-chave ESPECÍFICAS"""
         text_lower = text.lower()
         tags = []
         
@@ -32,16 +32,41 @@ class BaseScraper(ABC):
         ]):
             tags.append('alto_custo')
         
-        # Importado
-        if any(keyword in text_lower for keyword in [
-            'importado', 'importação'
-        ]):
+        # IMPORTADO - CRITÉRIOS EXCLUSIVOS E ESPECÍFICOS
+        # Só marca como importado se encontrar termos MUITO específicos de importação
+        termos_importacao = [
+            'aquisição de medicamentos importados',
+            'aquisição de produtos importados',
+            'núcleo de importação',
+            'proforma invoice',
+            'regulamento aduaneiro',
+            'importacao.ce@saude.ce.gov.br',
+            'importacao@saude',
+            'sem registro no país',
+            'ausência de registro anvisa',
+            'sem registro anvisa',
+            'rdc 660/2022',
+            'rdc 660',
+            'rdc 81/2009',
+            'rdc 81',
+            'portaria anvisa',
+            'siscomex',
+            'declaração de importação',
+            'di - declaração',
+            'excepcionalidade',
+            'importação em caráter excepcional',
+            'importação excepcional',
+            'inexigibilidade',  # Forte indicativo de importado
+            'dispensa de licitação'  # Forte indicativo
+        ]
+        
+        if any(termo in text_lower for termo in termos_importacao):
             tags.append('importado')
         
         # Judicial
         if any(keyword in text_lower for keyword in [
             'judicial', 'ação judicial', 'determinação judicial', 
-            'liminar', 'mandado de segurança'
+            'liminar', 'mandado de segurança', 'fornecimento via judicial'
         ]):
             tags.append('judicial')
         
