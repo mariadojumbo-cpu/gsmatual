@@ -238,23 +238,47 @@ function App() {
                 </div>
 
                 <div className="bg-green-50 p-3 rounded-lg mb-3">
-                  <p className="text-xs text-green-600 font-semibold mb-1">DATA:</p>
+                  <p className="text-xs text-green-600 font-semibold mb-1">DATA PUBLICAÇÃO:</p>
                   <p className="font-bold text-gray-900">{formatDate(res.data_referencia)}</p>
                 </div>
 
-                <div className="text-sm text-gray-600 mb-4">
+                {res.data_abertura && (
+                  <div className="bg-yellow-50 p-3 rounded-lg mb-3 border-2 border-yellow-400">
+                    <p className="text-xs text-yellow-700 font-semibold mb-1">⏰ DATA DE ABERTURA:</p>
+                    <p className="font-bold text-gray-900 text-lg">{formatDate(res.data_abertura)}</p>
+                  </div>
+                )}
+
+                <div className="text-sm text-gray-600 mb-3">
                   <p className="font-medium">{res.modalidade}</p>
                   <p className="text-xs">Processo: {res.numero_processo}</p>
+                  {res.fonte && (
+                    <p className="text-xs mt-1">
+                      <span className={`px-2 py-1 rounded ${res.fonte === 'PNCP' ? 'bg-purple-100 text-purple-700 font-semibold' : 'bg-gray-100 text-gray-600'}`}>
+                        {res.fonte === 'PNCP' ? '🏛️ PNCP' : '🏢 ' + res.estado}
+                      </span>
+                    </p>
+                  )}
                 </div>
 
                 <a
-                  href={res.link_origem}
+                  href={res.link_documento || res.link_origem}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg text-center"
+                  className={`block w-full ${res.link_documento ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-bold py-3 px-4 rounded-lg text-center mb-2`}
                 >
-                  🔗 ACESSAR EDITAL
+                  {res.link_documento ? '📄 BAIXAR EDITAL (PDF)' : '🔗 ACESSAR PORTAL'}
                 </a>
+                {res.link_documento && (
+                  <a
+                    href={res.link_origem}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block w-full text-center text-sm text-blue-600 hover:underline"
+                  >
+                    Ver no portal oficial
+                  </a>
+                )}
               </div>
             ))}
           </div>
