@@ -34,9 +34,9 @@ function App() {
   const handleSearch = async (e) => {
     e.preventDefault();
     
-    // Permitir busca apenas com filtros (sem medicamento)
-    if (!medicamento.trim() && tagsFiltro.length === 0) {
-      alert('Digite um medicamento OU selecione pelo menos um filtro (Alto Custo, Importado ou Judicial)');
+    // Permitir busca apenas com filtros (sem medicamento) ou por lista
+    if (!medicamento.trim() && tagsFiltro.length === 0 && !listaSelecionada) {
+      alert('Digite um medicamento OU selecione pelo menos um filtro (Alto Custo, Importado ou Judicial) OU use uma lista');
       return;
     }
 
@@ -48,7 +48,8 @@ function App() {
         medicamento: medicamento.trim() || null,
         tags: tagsFiltro.length > 0 ? tagsFiltro : null,
         apenas_reais: apenasReais,
-        apenas_futuras: apenasFuturas
+        apenas_futuras: apenasFuturas,
+        lista_id: listaSelecionada?.id || null
       });
 
       setTimeout(() => {
@@ -62,6 +63,20 @@ function App() {
       alert('Erro ao buscar medicamento. Tente novamente.');
       setLoading(false);
     }
+  };
+
+  const handleListaSelecionada = (lista) => {
+    setListaSelecionada(lista);
+    setMedicamento(''); // Limpar campo de medicamento quando selecionar lista
+    // Automaticamente fazer a busca
+    setTimeout(() => {
+      const event = new Event('submit', { cancelable: true, bubbles: true });
+      document.querySelector('form')?.dispatchEvent(event);
+    }, 100);
+  };
+
+  const limparListaSelecionada = () => {
+    setListaSelecionada(null);
   };
 
   const toggleTag = (tag) => {
