@@ -24,24 +24,32 @@
 ## 🎯 VISÃO GERAL
 
 ### Objetivo da v3.0
-Transformar o BEM de uma **estrutura hierárquica funcional** para um **sistema de agregação completo e robusto** com:
-- ✅ Cobertura real de São Paulo (BEC SP)
-- ✅ Scrapers estaduais funcionais com links diretos
-- ✅ Monitoramento de saúde do sistema
-- ✅ Exportação de dados para análise
+Transformar o BEM de uma **estrutura hierárquica funcional (v2.0)** para um **agregador completo com cobertura real de dados (v3.0)**.
 
-### Estado Atual (v2.0)
-- ✅ Arquitetura hierárquica implementada
-- ✅ PNCP + ComprasNet integrados (com limitações de API)
-- ✅ BEC SP estruturado (retorna vazio)
-- ✅ Interface v2.0 com filtros avançados
-- ✅ Listas customizadas funcionais
+**Meta Principal:** Passar de "Estrutura Implementada" para "Cobertura Real Funcionando"
 
-### Limitações a Resolver
-1. 🔴 BEC SP retorna vazio (scraping complexo pendente)
-2. 🟡 Scrapers estaduais não extraem links diretos
-3. 🟡 Sem visibilidade de saúde do sistema
-4. 🟡 Impossível exportar resultados para análise externa
+**Pilares da v3.0:**
+- ✅ Cobertura real de São Paulo (BEC SP com Playwright)
+- ✅ Scrapers estaduais funcionais com links diretos (navegação dupla)
+- ✅ Monitoramento de saúde do sistema (dashboard operacional)
+- ✅ Exportação de dados para análise (CSV/JSON)
+
+### Estado Atual (v2.0 - Deployment Ready)
+- ✅ Arquitetura hierárquica implementada e testada
+- ✅ PNCP + ComprasNet integrados (APIs públicas com limitações de acesso)
+- ✅ BEC SP estruturado (retorna vazio - aguardando implementação real)
+- ✅ Interface v2.0 com 7 filtros avançados
+- ✅ Listas customizadas funcionais (CRUD completo)
+- ✅ Modelo de dados expandido (23+ campos)
+- ✅ Ordenação por urgência implementada
+- ✅ Testes E2E: 8/10 passou (backend 9/10)
+
+### Limitações a Resolver na v3.0
+1. 🔴 **CRÍTICO:** BEC SP retorna vazio (scraping de SPA complexo pendente)
+2. 🔴 **CRÍTICO:** Scrapers estaduais não extraem links diretos para PDFs
+3. 🟡 **IMPORTANTE:** Sem visibilidade de saúde do sistema (não sabemos se scrapers estão UP/DOWN)
+4. 🟡 **IMPORTANTE:** Impossível exportar resultados para análise externa
+5. 🟢 **DESEJÁVEL:** Apenas 3 estados (CE, ES, SP) - expandir para 27
 
 ---
 
