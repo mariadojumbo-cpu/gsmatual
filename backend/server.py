@@ -111,13 +111,16 @@ async def criar_lista(lista: ListaMedicamentosCreate):
         lista_dict['created_at'] = lista_dict['created_at'].isoformat()
         lista_dict['updated_at'] = lista_dict['updated_at'].isoformat()
         
+        # Criar cópia para retorno (sem _id do MongoDB)
+        lista_response = lista_dict.copy()
+        
         await db.listas_medicamentos.insert_one(lista_dict)
         
         logger.info(f"Lista criada: {nova_lista.nome} (ID: {nova_lista.id})")
         
         return {
             "message": "Lista criada com sucesso",
-            "lista": lista_dict
+            "lista": lista_response
         }
         
     except HTTPException:
