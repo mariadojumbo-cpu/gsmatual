@@ -135,7 +135,7 @@ class PNCPClient:
             
             # Validação CRÍTICA: CNPJ é obrigatório para construir URL
             if not cnpj:
-                logger.warning(f"⚠️ Item do PNCP sem CNPJ - ignorado")
+                logger.warning("⚠️ Item do PNCP sem CNPJ - ignorado")
                 return None
             
             # Datas
