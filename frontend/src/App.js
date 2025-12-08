@@ -261,24 +261,38 @@ function App() {
                   )}
                 </div>
 
-                <a
-                  href={res.link_documento || res.link_origem}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`block w-full ${res.link_documento ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-bold py-3 px-4 rounded-lg text-center mb-2`}
-                >
-                  {res.link_documento ? '📄 BAIXAR EDITAL (PDF)' : '🔗 ACESSAR PORTAL'}
-                </a>
-                {res.link_documento && (
+                {res.link_documento ? (
+                  <>
+                    <a
+                      href={res.link_documento}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg text-center mb-2"
+                    >
+                      📄 BAIXAR EDITAL (PDF)
+                    </a>
+                    <a
+                      href={res.link_origem}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full text-center text-sm text-blue-600 hover:underline"
+                    >
+                      Ver no portal oficial
+                    </a>
+                  </>
+                ) : (
                   <a
                     href={res.link_origem}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block w-full text-center text-sm text-blue-600 hover:underline"
+                    className="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg text-center mb-2"
                   >
-                    Ver no portal oficial
+                    🔗 ACESSAR PÁGINA DO EDITAL
                   </a>
                 )}
+                <p className="text-xs text-gray-500 text-center mt-1">
+                  {res.link_documento ? 'PDF disponível para download' : 'Consulte o edital no portal oficial'}
+                </p>
               </div>
             ))}
           </div>
