@@ -351,40 +351,152 @@ async def search_medicamentos(query: SearchQuery):
             
             logger.info(f"Encontrados {len(resultados)} resultados no banco para tags: {query.tags}")
         
-        # Filtrar por estado se especificado
+        # ========== APLICAR FILTROS AVANÇADOS ==========
+        
+        # Filtro 1: Estado
         if query.estado:
-            resultados = [r for r in resultados if r['estado'] == query.estado]
+            resultados = [r for r in resultados if r.get('estado') == query.estado]
+            logger.info(f"Após filtro de estado ({query.estado}): {len(resultados)} resultados")
         
-        # Filtrar por tags se especificado E tem medicamento
+        # Filtro 2: Tags
         if query.tags and query.medicamento:
-            resultados = [r for r in resultados if any(tag in r['tags'] for tag in query.tags)]
+            resultados = [r for r in resultados if any(tag in r.get('tags', []) for tag in query.tags)]
+            logger.info(f"Após filtro de tags ({query.tags}): {len(resultados)} resultados")
         
-        # NOVO: Filtrar apenas licitações futuras se solicitado
+        # Filtro 3: Status (Ativa/Encerrada) - NOVO
+        if query.status_filtro and query.status_filtro != 'Todas':
+            resultados = [r for r in resultados if r.get('status') == query.status_filtro]
+            logger.info(f"Após filtro de status ({query.status_filtro}): {len(resultados)} resultados")
+        
+        # Filtro 4: Modalidade - NOVO
+        if query.modalidade_filtro:
+            resultados = [r for r in resultados if r.get('modalidade') in query.modalidade_filtro]
+            logger.info(f"Após filtro de modalidade ({query.modalidade_filtro}): {len(resultados)} resultados")
+        
+        # Filtro 5: Esfera (Federal/Estadual/Municipal) - NOVO
+        if query.esfera_filtro:
+            resultados = [r for r in resultados if r.get('esfera') == query.esfera_filtro]
+            logger.info(f"Após filtro de esfera ({query.esfera_filtro}): {len(resultados)} resultados")
+        
+        # Filtro 6: Apenas licitações futuras
         if query.apenas_futuras:
             def is_futura(r):
-                if r.get('status') == 'FUTURA':
+                # Verificar status
+                if r.get('status') in ['FUTURA', 'Ativa']:
                     return True
+                
+                # Verificar data_final (prioritária)
+                data_final = r.get('data_final')
+                if data_final:
+                    if isinstance(data_final, str):
+                        try:
+                            data_final = datetime.fromisoformat(data_final.replace('Z', ''))
+                        except (ValueError, AttributeError):
+                            pass
+                    if isinstance(data_final, datetime):
+                        return data_final > datetime.now()
+                
+                # Fallback: verificar data_abertura
                 data_ab = r.get('data_abertura')
                 if data_ab:
-                    # Converter string para datetime se necessário
                     if isinstance(data_ab, str):
                         try:
                             data_ab = datetime.fromisoformat(data_ab.replace('Z', ''))
                         except (ValueError, AttributeError):
                             return False
-                    return data_ab > datetime.now()
+                    if isinstance(data_ab, datetime):
+                        return data_ab > datetime.now()
+                
                 return False
             
             resultados = [r for r in resultados if is_futura(r)]
+            logger.info(f"Após filtro de futuras: {len(resultados)} resultados")
         
-        # Ordenar: PNCP primeiro, depois futuras, depois por data
+        # Filtro 7: Período de data limite - NOVO
+        if query.data_limite_inicio or query.data_limite_fim:
+            def dentro_periodo(r):
+                data_final = r.get('data_final')
+                if not data_final:
+                    return False
+                
+                if isinstance(data_final, str):
+                    try:
+                        data_final = datetime.fromisoformat(data_final.replace('Z', ''))
+                    except (ValueError, AttributeError):
+                        return False
+                
+                if query.data_limite_inicio and data_final < query.data_limite_inicio:
+                    return False
+                if query.data_limite_fim and data_final > query.data_limite_fim:
+                    return False
+                
+                return True
+            
+            resultados = [r for r in resultados if dentro_periodo(r)]
+            logger.info(f"Após filtro de período: {len(resultados)} resultados")
+        
+        # ========== ORDENAÇÃO (PRIORIDADE POR URGÊNCIA) ==========
+        
         def sort_key(r):
-            is_pncp = 1 if r.get('fonte') == 'PNCP' else 0
-            is_futura = 1 if r.get('status') == 'FUTURA' else 0
-            data = r.get('data_abertura') or r.get('data_referencia') or datetime.min
-            return (-is_pncp, -is_futura, -data.timestamp() if isinstance(data, datetime) else 0)
+            """
+            Ordenação hierárquica:
+            1. Agregadores primeiro (PNCP, ComprasNet)
+            2. Status Ativa > Encerrada
+            3. Data final (mais urgente primeiro)
+            4. Data de abertura
+            """
+            # Prioridade de fonte
+            fonte = r.get('fonte', '')
+            if fonte == 'PNCP':
+                prioridade_fonte = 3
+            elif fonte == 'ComprasNet':
+                prioridade_fonte = 2
+            else:
+                prioridade_fonte = 1
+            
+            # Status (Ativa = maior prioridade)
+            status = r.get('status', '')
+            if status in ['Ativa', 'FUTURA']:
+                prioridade_status = 2
+            elif status == 'Encerrada':
+                prioridade_status = 0
+            else:
+                prioridade_status = 1
+            
+            # Data final (urgência - quanto mais próxima, maior prioridade)
+            data_final = r.get('data_final')
+            if data_final:
+                if isinstance(data_final, str):
+                    try:
+                        data_final = datetime.fromisoformat(data_final.replace('Z', ''))
+                    except:
+                        data_final = None
+                
+                if isinstance(data_final, datetime):
+                    # Inverter: quanto menor o timestamp, mais urgente
+                    timestamp_final = data_final.timestamp()
+                else:
+                    timestamp_final = 9999999999  # Baixa prioridade
+            else:
+                timestamp_final = 9999999999
+            
+            # Data de abertura (secundário)
+            data_abertura = r.get('data_abertura') or r.get('data_referencia')
+            if data_abertura:
+                if isinstance(data_abertura, str):
+                    try:
+                        data_abertura = datetime.fromisoformat(data_abertura.replace('Z', ''))
+                    except:
+                        data_abertura = datetime.min
+                timestamp_abertura = data_abertura.timestamp() if isinstance(data_abertura, datetime) else 0
+            else:
+                timestamp_abertura = 0
+            
+            # Retornar tupla de ordenação (negativo para ordem decrescente)
+            return (-prioridade_fonte, -prioridade_status, timestamp_final, -timestamp_abertura)
         
         resultados = sorted(resultados, key=sort_key)
+        logger.info(f"Resultados ordenados por urgência")
         
         # Salvar no MongoDB apenas se for busca por medicamento
         if query.medicamento:
