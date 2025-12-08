@@ -353,15 +353,25 @@ function App() {
 
         {/* Info */}
         <div className="mt-12 bg-blue-50 border border-blue-200 rounded-lg p-6">
-          <h3 className="font-semibold text-blue-900 mb-2">Sobre os Dados</h3>
+          <h3 className="font-semibold text-blue-900 mb-2">💡 Nova Funcionalidade: Listas Customizadas</h3>
           <p className="text-sm text-gray-700">
-            <strong>Estados com scraping real:</strong> Ceará (CE), Espírito Santo (ES) e São Paulo (SP)
+            Crie até <strong>5 listas personalizadas</strong> com seus medicamentos de interesse! 
+            Clique em "Minhas Listas" no topo da página.
           </p>
           <p className="text-sm text-gray-600 mt-2">
+            <strong>Estados com scraping real:</strong> Ceará (CE), Espírito Santo (ES) e São Paulo (SP). 
             Os demais estados apresentam dados de exemplo.
           </p>
         </div>
       </main>
+
+      {/* Modal de Listas */}
+      {mostrarListas && (
+        <ListasManager
+          onClose={() => setMostrarListas(false)}
+          onListaSelected={handleListaSelecionada}
+        />
+      )}
     </div>
   );
 }
