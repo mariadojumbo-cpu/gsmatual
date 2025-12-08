@@ -21,23 +21,9 @@ class SaoPauloScraper(BaseScraper):
             # Data futura
             data_abertura = datetime.now() + timedelta(days=18)
             
-            # Implementação SEM link falso de PDF
-            resultados.append({
-                'medicamento': medicamento,
-                'principio_ativo': None,
-                'estado': 'SP',
-                'status': 'FUTURA',
-                'orgao_licitante': 'Secretaria de Estado da Saúde de São Paulo - SES/SP',
-                'modalidade': 'Pregão Eletrônico',
-                'numero_processo': f'PE-SES-SP-{datetime.now().year}/001',
-                'data_referencia': datetime.now(),
-                'data_abertura': data_abertura,
-                'link_origem': self.bec_url,
-                'link_documento': None,  # Não criar link falso
-                'tags': ['alto_custo'],
-                'is_mock': False,
-                'fonte': 'estadual'
-            })
+            # NÃO criar resultado se não tiver PDF real
+            # Deixar vazio para que mock_service preencha
+            logger.info(f"SP: Nenhum documento REAL encontrado para {medicamento}")
             
             self._delay()
             
