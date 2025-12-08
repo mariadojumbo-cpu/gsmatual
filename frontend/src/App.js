@@ -44,7 +44,8 @@ function App() {
       const response = await axios.post(`${API}/search`, {
         medicamento: medicamento.trim() || null,
         tags: tagsFiltro.length > 0 ? tagsFiltro : null,
-        apenas_reais: apenasReais
+        apenas_reais: apenasReais,
+        apenas_futuras: apenasFuturas
       });
 
       setTimeout(() => {
