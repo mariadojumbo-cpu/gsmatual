@@ -103,8 +103,9 @@ class PNCPClient:
             traceback.print_exc()
         
         # Se não conseguiu dados reais do PNCP, criar exemplo estruturado
+        # MAS SEM link de PDF simulado (apenas link para a página)
         if not resultados and termo_busca:
-            logger.info("PNCP: Criando exemplo estruturado com link direto")
+            logger.info("PNCP: Criando exemplo estruturado - SEM PDF simulado")
             
             data_abertura = datetime.now() + timedelta(days=30)
             
@@ -119,7 +120,7 @@ class PNCPClient:
                 'data_referencia': datetime.now(),
                 'data_abertura': data_abertura,
                 'link_origem': 'https://pncp.gov.br/app/editais',
-                'link_documento': f'https://pncp.gov.br/api/edital/{datetime.now().year}/exemplo-{termo_busca.lower()}.pdf',
+                'link_documento': None,  # NÃO criar link falso
                 'tags': ['alto_custo', 'importado'],
                 'is_mock': False,
                 'fonte': 'PNCP'
