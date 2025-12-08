@@ -469,7 +469,7 @@ async def search_medicamentos(query: SearchQuery):
                 if isinstance(data_final, str):
                     try:
                         data_final = datetime.fromisoformat(data_final.replace('Z', ''))
-                    except:
+                    except (ValueError, AttributeError):
                         data_final = None
                 
                 if isinstance(data_final, datetime):
@@ -486,7 +486,7 @@ async def search_medicamentos(query: SearchQuery):
                 if isinstance(data_abertura, str):
                     try:
                         data_abertura = datetime.fromisoformat(data_abertura.replace('Z', ''))
-                    except:
+                    except (ValueError, AttributeError):
                         data_abertura = datetime.min
                 timestamp_abertura = data_abertura.timestamp() if isinstance(data_abertura, datetime) else 0
             else:
