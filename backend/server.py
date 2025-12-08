@@ -55,14 +55,216 @@ logger = logging.getLogger(__name__)
 async def root():
     return {
         "message": "BEM - Buscador Estadual de Medicamentos API",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "endpoints": {
             "search": "/api/search",
             "states": "/api/states",
             "refresh": "/api/refresh",
-            "stats": "/api/stats"
+            "stats": "/api/stats",
+            "listas": "/api/listas"
         }
     }
+
+# ==================== ROTAS DE LISTAS CUSTOMIZADAS ====================
+
+@api_router.post("/listas", response_model=dict, status_code=201)
+async def criar_lista(lista: ListaMedicamentosCreate):
+    """
+    Cria uma nova lista customizada de medicamentos
+    
+    Limite: Máximo 5 listas por usuário
+    """
+    try:
+        # TODO: Quando implementar autenticação, usar user_id real
+        user_id = "default_user"
+        
+        # Verificar limite de 5 listas
+        count = await db.listas_medicamentos.count_documents({"user_id": user_id})
+        if count >= 5:
+            raise HTTPException(
+                status_code=400, 
+                detail="Limite de 5 listas atingido. Delete uma lista existente para criar nova."
+            )
+        
+        # Verificar se já existe lista com mesmo nome
+        existing = await db.listas_medicamentos.find_one({
+            "user_id": user_id,
+            "nome": lista.nome
+        })
+        if existing:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Já existe uma lista com o nome '{lista.nome}'"
+            )
+        
+        # Criar nova lista
+        nova_lista = ListaMedicamentos(
+            **lista.dict(),
+            user_id=user_id,
+            id=str(uuid.uuid4()),
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow()
+        )
+        
+        # Converter para dict e inserir no MongoDB
+        lista_dict = nova_lista.dict()
+        lista_dict['created_at'] = lista_dict['created_at'].isoformat()
+        lista_dict['updated_at'] = lista_dict['updated_at'].isoformat()
+        
+        await db.listas_medicamentos.insert_one(lista_dict)
+        
+        logger.info(f"Lista criada: {nova_lista.nome} (ID: {nova_lista.id})")
+        
+        return {
+            "message": "Lista criada com sucesso",
+            "lista": lista_dict
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao criar lista: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao criar lista: {str(e)}")
+
+
+@api_router.get("/listas", response_model=dict)
+async def listar_listas():
+    """
+    Lista todas as listas customizadas do usuário
+    """
+    try:
+        # TODO: Quando implementar autenticação, usar user_id real
+        user_id = "default_user"
+        
+        listas = await db.listas_medicamentos.find(
+            {"user_id": user_id},
+            {"_id": 0}
+        ).sort("created_at", -1).to_list(5)
+        
+        logger.info(f"Listando {len(listas)} listas")
+        
+        return {
+            "total": len(listas),
+            "listas": listas
+        }
+        
+    except Exception as e:
+        logger.error(f"Erro ao listar listas: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao listar listas: {str(e)}")
+
+
+@api_router.get("/listas/{lista_id}", response_model=dict)
+async def buscar_lista(lista_id: str):
+    """
+    Busca uma lista específica por ID
+    """
+    try:
+        lista = await db.listas_medicamentos.find_one(
+            {"id": lista_id},
+            {"_id": 0}
+        )
+        
+        if not lista:
+            raise HTTPException(status_code=404, detail="Lista não encontrada")
+        
+        return {"lista": lista}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao buscar lista: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao buscar lista: {str(e)}")
+
+
+@api_router.put("/listas/{lista_id}", response_model=dict)
+async def atualizar_lista(lista_id: str, lista_update: ListaMedicamentosUpdate):
+    """
+    Atualiza uma lista existente
+    """
+    try:
+        # Verificar se lista existe
+        lista_existente = await db.listas_medicamentos.find_one({"id": lista_id})
+        if not lista_existente:
+            raise HTTPException(status_code=404, detail="Lista não encontrada")
+        
+        # Preparar dados para atualização
+        update_data = {
+            k: v for k, v in lista_update.dict(exclude_unset=True).items() 
+            if v is not None
+        }
+        
+        if not update_data:
+            raise HTTPException(status_code=400, detail="Nenhum dado para atualizar")
+        
+        # Se está mudando o nome, verificar duplicação
+        if 'nome' in update_data:
+            user_id = lista_existente.get('user_id', 'default_user')
+            duplicata = await db.listas_medicamentos.find_one({
+                "user_id": user_id,
+                "nome": update_data['nome'],
+                "id": {"$ne": lista_id}
+            })
+            if duplicata:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Já existe outra lista com o nome '{update_data['nome']}'"
+                )
+        
+        # Adicionar timestamp de atualização
+        update_data['updated_at'] = datetime.utcnow().isoformat()
+        
+        # Atualizar no MongoDB
+        result = await db.listas_medicamentos.update_one(
+            {"id": lista_id},
+            {"$set": update_data}
+        )
+        
+        if result.modified_count == 0:
+            logger.warning(f"Lista {lista_id} não foi modificada")
+        
+        # Buscar lista atualizada
+        lista_atualizada = await db.listas_medicamentos.find_one(
+            {"id": lista_id},
+            {"_id": 0}
+        )
+        
+        logger.info(f"Lista atualizada: {lista_id}")
+        
+        return {
+            "message": "Lista atualizada com sucesso",
+            "lista": lista_atualizada
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao atualizar lista: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao atualizar lista: {str(e)}")
+
+
+@api_router.delete("/listas/{lista_id}", response_model=dict)
+async def deletar_lista(lista_id: str):
+    """
+    Deleta uma lista customizada
+    """
+    try:
+        result = await db.listas_medicamentos.delete_one({"id": lista_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Lista não encontrada")
+        
+        logger.info(f"Lista deletada: {lista_id}")
+        
+        return {
+            "message": "Lista deletada com sucesso",
+            "lista_id": lista_id
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao deletar lista: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao deletar lista: {str(e)}")
 
 @api_router.post("/search")
 async def search_medicamentos(query: SearchQuery):
