@@ -115,6 +115,19 @@ async def search_medicamentos(query: SearchQuery):
         if query.tags and query.medicamento:
             resultados = [r for r in resultados if any(tag in r['tags'] for tag in query.tags)]
         
+        # NOVO: Filtrar apenas licitações futuras se solicitado
+        if query.apenas_futuras:
+            resultados = [r for r in resultados if r.get('status') == 'FUTURA' or (r.get('data_abertura') and r['data_abertura'] > datetime.now())]
+        
+        # Ordenar: PNCP primeiro, depois futuras, depois por data
+        def sort_key(r):
+            is_pncp = 1 if r.get('fonte') == 'PNCP' else 0
+            is_futura = 1 if r.get('status') == 'FUTURA' else 0
+            data = r.get('data_abertura') or r.get('data_referencia') or datetime.min
+            return (-is_pncp, -is_futura, -data.timestamp() if isinstance(data, datetime) else 0)
+        
+        resultados = sorted(resultados, key=sort_key)
+        
         # Salvar no MongoDB apenas se for busca por medicamento
         if query.medicamento:
             for resultado in resultados:
@@ -129,6 +142,8 @@ async def search_medicamentos(query: SearchQuery):
                     # Converter datetime para ISO string para MongoDB
                     doc = resultado.copy()
                     doc['data_referencia'] = doc['data_referencia'].isoformat()
+                    if doc.get('data_abertura'):
+                        doc['data_abertura'] = doc['data_abertura'].isoformat()
                     doc['created_at'] = datetime.now().isoformat()
                     doc['updated_at'] = datetime.now().isoformat()
                     doc['id'] = str(uuid.uuid4())
