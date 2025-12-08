@@ -114,6 +114,14 @@ class CearaScraper(BaseScraper):
                     except Exception as e:
                         logger.error(f"CE: Erro ao acessar página intermediária: {str(e)}")
                 
+                # VALIDAÇÃO CRÍTICA: Garantir que link_documento é URL válida
+                link_doc_valido = None
+                if link_final and '.pdf' in link_final.lower():
+                    if self._validar_url(link_final):
+                        link_doc_valido = link_final
+                    else:
+                        logger.warning(f"CE: Link de documento inválido, ignorando: {link_final}")
+                
                 resultado = {
                     'medicamento': medicamento,
                     'principio_ativo': None,
@@ -125,7 +133,7 @@ class CearaScraper(BaseScraper):
                     'data_referencia': datetime.now(),
                     'data_abertura': data_abertura,
                     'link_origem': self.base_url,
-                    'link_documento': link_final if '.pdf' in link_final.lower() else None,
+                    'link_documento': link_doc_valido,  # Apenas se for URL válida
                     'tags': tags,
                     'is_mock': False,
                     'fonte': 'estadual'
