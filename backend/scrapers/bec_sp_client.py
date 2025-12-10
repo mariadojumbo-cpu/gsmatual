@@ -24,19 +24,46 @@ logger = logging.getLogger(__name__)
 
 class BECSpClient:
     """
-    Cliente robusto para scraping do BEC/e-NEGÓCIOS SP
+    Cliente robusto para scraping do BEC/e-NEGÓCIOS SP - ATUALIZADO 2024/2025
     
     Implementa:
-    - Navegação com Playwright (browser real)
-    - Busca em Pregão Eletrônico
+    - Navegação assíncrona com Playwright (browser real)
+    - Busca em Pregão Eletrônico e Dispensas
     - Navegação dupla: Lista → Detalhes → PDF
     - Extração completa de metadados
+    - Múltiplas estratégias de seletores para resiliência
     """
     
     def __init__(self):
         self.base_url = 'https://www.bec.sp.gov.br'
         self.pregao_url = f'{self.base_url}/bec_pregao_UI/OC/pesquisa_publica.aspx'
         self.dispensa_url = f'{self.base_url}/BEC_Dispensa_UI/ui/BEC_DL_Pesquisa.aspx'
+        
+        # Seletores comuns atualizados (fallbacks múltiplos)
+        self.selectors = {
+            'campo_busca': [
+                'input[name*="objeto"]',
+                'input[name*="Objeto"]',
+                'input[id*="objeto"]',
+                'input[type="text"]',
+                'textarea[name*="objeto"]'
+            ],
+            'botao_buscar': [
+                'input[type="submit"][value*="Pesquisar"]',
+                'button[type="submit"]',
+                'input[type="submit"]',
+                'button:has-text("Pesquisar")',
+                'input[value*="Buscar"]'
+            ],
+            'links_licitacao': [
+                'a[href*="BecPR"]',
+                'a[href*="becpr"]',
+                'a[href*="Detalhe"]',
+                'table tr td a[href*="OC"]',
+                'div.resultado a',
+                'table.tabela a'
+            ]
+        }
     
     def buscar_licitacoes(
         self, 
