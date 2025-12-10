@@ -10,6 +10,9 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 function App() {
+  // Navegação
+  const [currentPage, setCurrentPage] = useState('search'); // 'search' ou 'dashboard'
+  
   // Estados básicos
   const [medicamento, setMedicamento] = useState('');
   const [loading, setLoading] = useState(false);
