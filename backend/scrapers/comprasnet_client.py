@@ -335,7 +335,12 @@ class ComprasNetClient:
             # Link de origem
             link_origem = link_pdf or "https://www.comprasnet.gov.br"
             
+            # Gerar ID único para o frontend
+            import uuid
+            licitacao_id = str(uuid.uuid4())
+            
             return {
+                'id': licitacao_id,
                 'medicamento': medicamento,
                 'principio_ativo': None,
                 'estado': uf,
