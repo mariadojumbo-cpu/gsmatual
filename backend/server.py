@@ -371,7 +371,8 @@ async def search_medicamentos(query: SearchQuery):
             if query.apenas_reais:
                 query_db['is_mock'] = False
             
-            licitacoes_db = await db.licitacoes.find(query_db, {"_id": 0}).to_list(100)
+            # P1: Aplicar projeção para otimizar
+            licitacoes_db = await db.licitacoes.find(query_db, PROJECTION_FIELDS).to_list(1000)
             
             # Converter timestamps de volta
             for lic in licitacoes_db:
