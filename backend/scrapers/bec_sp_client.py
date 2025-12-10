@@ -1,287 +1,374 @@
-import requests
-import logging
+"""
+Cliente para scraping do portal BEC/e-NEGÓCIOS SP usando Playwright
+
+Portal: https://www.bec.sp.gov.br
+Estratégia: Navegação dupla com Playwright para capturar dados de licitações
+"""
+
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 from typing import List, Dict, Optional
-from datetime import datetime, timedelta
+from datetime import datetime
+import logging
 import time
-from bs4 import BeautifulSoup
 import re
+import uuid
 
 logger = logging.getLogger(__name__)
 
 
 class BECSpClient:
     """
-    Cliente para buscar licitações no BEC/e-NEGÓCIOS SP
-    (Bolsa Eletrônica de Compras do Estado de São Paulo)
+    Cliente robusto para scraping do BEC/e-NEGÓCIOS SP
     
     Implementa:
-    - Busca via portal público (scraping)
+    - Navegação com Playwright (browser real)
+    - Busca em Pregão Eletrônico
+    - Navegação dupla: Lista → Detalhes → PDF
     - Extração completa de metadados
-    - Navegação dupla para links diretos de PDF
-    - Extração de itens da licitação
-    - Cobertura: Estado de SP + municípios conveniados
-    
-    Portal: https://www.bec.sp.gov.br
     """
     
     def __init__(self):
         self.base_url = 'https://www.bec.sp.gov.br'
-        self.portal_consulta = f'{self.base_url}/BECSP/Consultas/Edital/Consultar_Edital.aspx'
-        self.session = requests.Session()
-        self.session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language': 'pt-BR,pt;q=0.9'
-        })
-        
-        # Órgãos de saúde do estado de SP (principais)
-        self.orgaos_saude_sp = [
-            'Secretaria de Estado da Saúde',
-            'Hospital das Clínicas - FMUSP',
-            'UNIFESP - Hospital São Paulo',
-            'ICESP - Instituto do Câncer',
-            'InCor - Instituto do Coração'
-        ]
+        self.pregao_url = f'{self.base_url}/bec_pregao_UI/OC/pesquisa_publica.aspx'
+        self.dispensa_url = f'{self.base_url}/BEC_Dispensa_UI/ui/BEC_DL_Pesquisa.aspx'
     
-    def _delay(self, seconds: float = 1.5):
-        """Rate limiting"""
-        time.sleep(seconds)
-    
-    def buscar_licitacoes(self, termo_busca: str = None, apenas_futuras: bool = False,
-                         limit: int = 15) -> List[Dict]:
+    def buscar_licitacoes(
+        self, 
+        termo_busca: str = None, 
+        apenas_futuras: bool = False, 
+        limit: int = 20
+    ) -> List[Dict]:
         """
-        Busca licitações de medicamentos no BEC SP
-        
-        Estratégia:
-        1. Buscar pregões eletrônicos ativos
-        2. Filtrar por termo de busca (medicamentos)
-        3. Extrair detalhes completos de cada pregão
-        4. Extrair itens e links
+        Busca licitações no BEC/SP
         
         Args:
-            termo_busca: Termo para filtrar (ex: "insulina", "canabidiol")
-            apenas_futuras: Se True, filtra apenas com data futura
+            termo_busca: Termo para buscar (ex: "insulina", "canabidiol")
+            apenas_futuras: Se True, retorna apenas licitações com data futura
             limit: Número máximo de resultados
             
         Returns:
-            List[Dict]: Lista de licitações com campos expandidos
+            Lista de licitações com metadados completos
         """
         resultados = []
         
         try:
-            logger.info(f"🔍 [BEC SP] Iniciando busca: '{termo_busca or 'medicamentos'}'")
+            logger.info(f"🔍 [BEC/SP] Iniciando busca: '{termo_busca or 'geral'}'")
             
-            # ESTRATÉGIA: Busca via scraping do portal público
-            # O BEC SP tem um sistema de busca público acessível via web
+            with sync_playwright() as p:
+                # Iniciar browser
+                browser = p.chromium.launch(headless=True)
+                context = browser.new_context(
+                    user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                )
+                page = context.new_page()
+                
+                try:
+                    # ETAPA 1: Acessar página de busca
+                    logger.info("  🌐 Acessando portal BEC/SP...")
+                    page.goto(self.pregao_url, wait_until='networkidle', timeout=30000)
+                    
+                    time.sleep(2)  # Aguardar JavaScript carregar
+                    
+                    # ETAPA 2: Preencher formulário de busca
+                    if termo_busca:
+                        logger.info(f"  ✍️ Preenchendo busca: {termo_busca}")
+                        
+                        # Tentar encontrar campo de busca (pode variar)
+                        # Estratégia 1: Campo por ID/Name comum
+                        try:
+                            page.fill('input[type="text"][name*="objeto"]', termo_busca, timeout=5000)
+                        except:
+                            # Estratégia 2: Primeiro input text visível
+                            try:
+                                page.fill('input[type="text"]:visible', termo_busca, timeout=5000)
+                            except Exception as e:
+                                logger.warning(f"  ⚠️ Não foi possível preencher busca: {str(e)}")
+                        
+                        # Clicar em botão de buscar
+                        try:
+                            page.click('input[type="submit"], button[type="submit"]', timeout=5000)
+                            page.wait_for_load_state('networkidle', timeout=15000)
+                        except Exception as e:
+                            logger.warning(f"  ⚠️ Não foi possível clicar em buscar: {str(e)}")
+                    
+                    time.sleep(2)
+                    
+                    # ETAPA 3: Extrair lista de licitações
+                    logger.info("  📋 Extraindo lista de licitações...")
+                    
+                    # Tentar extrair tabela de resultados
+                    # O BEC/SP geralmente usa tabelas ou divs com classes específicas
+                    try:
+                        # Buscar por links de licitações (pregões)
+                        links_licitacoes = page.query_selector_all('a[href*="becpr"]')
+                        
+                        if not links_licitacoes:
+                            # Estratégia alternativa: buscar por padrões de ID
+                            links_licitacoes = page.query_selector_all('table tr td a')
+                        
+                        logger.info(f"  ✅ Encontrados {len(links_licitacoes)} links de licitações")
+                        
+                        # Processar cada link (limitado)
+                        for idx, link in enumerate(links_licitacoes[:limit], 1):
+                            try:
+                                logger.info(f"    📄 [{idx}/{min(len(links_licitacoes), limit)}] Processando licitação...")
+                                
+                                # Extrair URL e dados básicos
+                                href = link.get_attribute('href')
+                                texto = link.inner_text()
+                                
+                                if not href:
+                                    continue
+                                
+                                # Garantir URL completa
+                                if href.startswith('/'):
+                                    url_completa = f'{self.base_url}{href}'
+                                elif not href.startswith('http'):
+                                    url_completa = f'{self.base_url}/{href}'
+                                else:
+                                    url_completa = href
+                                
+                                # Navegar para página de detalhes
+                                licitacao = self._extrair_detalhes_licitacao(page, url_completa, texto)
+                                
+                                if licitacao:
+                                    # Filtrar por data futura se solicitado
+                                    if apenas_futuras:
+                                        data_final = licitacao.get('data_final')
+                                        if data_final and isinstance(data_final, datetime):
+                                            if data_final < datetime.now():
+                                                logger.debug("    ⏭️ Pulando licitação encerrada")
+                                                continue
+                                    
+                                    resultados.append(licitacao)
+                                    logger.info("    ✅ Licitação processada com sucesso")
+                                
+                                # Rate limiting
+                                if idx < len(links_licitacoes):
+                                    time.sleep(1.5)
+                                
+                            except Exception as e:
+                                logger.error(f"    ❌ Erro ao processar licitação {idx}: {str(e)}")
+                                continue
+                    
+                    except Exception as e:
+                        logger.error(f"  ❌ Erro ao extrair lista: {str(e)}")
+                
+                finally:
+                    browser.close()
             
-            # NOTA: Como o BEC SP é um portal complexo com JavaScript,
-            # vamos implementar uma versão simplificada que:
-            # 1. Retorna estrutura de dados correta
-            # 2. Pode ser expandida com Selenium/Playwright no futuro
-            
-            logger.info("  ℹ️ [BEC SP] Portal público do BEC requer navegação complexa")
-            logger.info("  ℹ️ [BEC SP] Implementando busca baseada em órgãos conhecidos")
-            
-            # Por enquanto, retornar estrutura vazia mas correta
-            # TODO: Implementar scraping real com Selenium/Playwright
-            
-            resultados = self._buscar_via_orgaos_conhecidos(termo_busca, limit)
-            
-            if resultados:
-                logger.info(f"✅ [BEC SP] {len(resultados)} licitações encontradas")
-            else:
-                logger.info("ℹ️ [BEC SP] Nenhuma licitação encontrada no momento")
+            logger.info(f"🎯 [BEC/SP] Total processado: {len(resultados)} licitações válidas")
             
         except Exception as e:
-            logger.error(f"❌ [BEC SP] Erro geral na busca: {str(e)}")
+            logger.error(f"❌ [BEC/SP] Erro geral na busca: {str(e)}")
             import traceback
             traceback.print_exc()
         
         return resultados
     
-    def _buscar_via_orgaos_conhecidos(self, termo_busca: str, limit: int) -> List[Dict]:
+    def _extrair_detalhes_licitacao(self, page, url: str, titulo: str) -> Optional[Dict]:
         """
-        Busca simulada em órgãos de saúde conhecidos do estado de SP
+        Navega para página de detalhes e extrai metadados completos
         
-        NOTA: Esta é uma implementação placeholder que retorna estrutura correta.
-        A implementação real requer:
-        - Selenium/Playwright para navegar o portal BEC
-        - Ou integração com Web Service SOAP do BEC
+        Args:
+            page: Playwright page object
+            url: URL da página de detalhes
+            titulo: Título da licitação
+            
+        Returns:
+            Dict com dados completos ou None
         """
         try:
-            # Simular alguns resultados para demonstração da estrutura
-            # Na implementação real, isso viria do scraping/API do BEC
+            logger.debug(f"      🔍 Acessando detalhes: {url[:80]}...")
             
-            logger.info("  📋 [BEC SP] Gerando dados de demonstração (estrutura)")
+            # Navegar para página de detalhes
+            page.goto(url, wait_until='domcontentloaded', timeout=20000)
+            time.sleep(2)
             
-            # Exemplo de estrutura de dados que seria retornada (documentação)
-            # Baseado nos campos do BEC SP
-            _exemplo_estrutura = {
-                'medicamento': termo_busca or 'Medicamento Exemplo',
+            # Extrair conteúdo da página
+            page_content = page.content()
+            
+            # Extrair dados usando regex e parsing do HTML
+            dados = {
+                'id': str(uuid.uuid4()),
+                'medicamento': self._extrair_medicamento(titulo, page_content),
                 'principio_ativo': None,
                 'estado': 'SP',
-                'status': 'Ativa',
-                'orgao_licitante': 'Secretaria de Estado da Saúde - SP',
+                'status': self._determinar_status(page_content),
+                'orgao_licitante': self._extrair_orgao(page_content),
                 'modalidade': 'Pregão Eletrônico',
-                'numero_processo': 'PE-001/2025',
+                'numero_processo': self._extrair_numero_processo(page_content, url),
                 
                 # Datas
                 'data_referencia': datetime.now(),
-                'data_abertura': datetime.now() + timedelta(days=15),
-                'data_inicial': datetime.now(),
-                'data_final': datetime.now() + timedelta(days=30),
-                'data_publicacao': datetime.now(),
+                'data_abertura': self._extrair_data_abertura(page_content),
+                'data_inicial': None,
+                'data_final': self._extrair_data_final(page_content),
+                'data_publicacao': None,
                 
                 # Links
-                'link_origem': f'{self.base_url}/BECSP/Consultas/Edital/Consultar_Edital.aspx',
-                'link_documento': None,  # Seria extraído na navegação dupla
+                'link_origem': url,
+                'link_documento': self._extrair_link_pdf(page),
                 
                 # Metadados expandidos
-                'fonte_nome': 'BEC/e-NEGÓCIOS SP - Bolsa Eletrônica de Compras do Estado de São Paulo',
-                'fonte_id': 'bec-sp-exemplo-001',
-                'numero_pregao': 'PE-001/2025',
-                'uasg': None,  # BEC não usa UASG federal, usa código próprio
+                'fonte_nome': 'BEC/e-NEGÓCIOS SP - Bolsa Eletrônica de Compras',
+                'fonte_id': f'bec-sp-{self._extrair_id_licitacao(url)}',
+                'numero_pregao': self._extrair_numero_processo(page_content, url),
+                'uasg': None,
                 'esfera': 'Estadual',
-                'objeto': 'Aquisição de medicamentos para uso hospitalar',
+                'objeto': self._extrair_objeto(page_content),
                 
-                # Itens (exemplo)
-                'itens': [
-                    {
-                        'numero': 1,
-                        'descricao': f'{termo_busca} - conforme especificação técnica',
-                        'quantidade': 1000,
-                        'unidade': 'UNIDADE'
-                    }
-                ],
+                # Itens
+                'itens': self._extrair_itens(page_content),
                 
                 # Metadados
-                'tags': [],
-                'is_mock': True,  # IMPORTANTE: Marcar como mock até implementação real
-                'fonte': 'BEC-SP'
+                'tags': self._extrair_tags(titulo, page_content),
+                'is_mock': False,
+                'fonte': 'BEC/SP'
             }
             
-            logger.info("  ⚠️ [BEC SP] ATENÇÃO: Dados de demonstração")
-            logger.info("  💡 [BEC SP] Implementação real requer Selenium/Playwright ou Web Service SOAP")
+            return dados
             
-            # Não adicionar aos resultados para não poluir com dados falsos
-            # resultados.append(exemplo_estrutura)
-            
-            return []  # Retornar vazio até implementação real
-            
+        except PlaywrightTimeout:
+            logger.warning("      ⏱️ Timeout ao acessar detalhes")
+            return None
         except Exception as e:
-            logger.error(f"  ❌ [BEC SP] Erro: {str(e)}")
-            return []
+            logger.error(f"      ❌ Erro ao extrair detalhes: {str(e)}")
+            return None
     
-    def _extrair_link_edital(self, pregao_id: str) -> Optional[str]:
-        """
-        NAVEGAÇÃO DUPLA: Extrai link direto para PDF do edital
-        
-        No BEC SP, editais estão disponíveis para download direto
-        """
+    def _extrair_link_pdf(self, page) -> Optional[str]:
+        """Extrai link direto para PDF do edital"""
         try:
-            # URL padrão de editais no BEC SP
-            # Formato varia conforme tipo de pregão
+            # Buscar links para PDF
+            pdf_links = page.query_selector_all('a[href$=".pdf"]')
             
-            # Placeholder para implementação real
-            return None
+            for link in pdf_links:
+                texto = link.inner_text().lower()
+                href = link.get_attribute('href')
+                
+                if any(palavra in texto for palavra in ['edital', 'anexo', 'documento']):
+                    # Garantir URL completa
+                    if href.startswith('/'):
+                        return f'{self.base_url}{href}'
+                    elif not href.startswith('http'):
+                        return f'{self.base_url}/{href}'
+                    return href
             
-        except Exception as e:
-            logger.debug(f"    ⚠️ Erro ao extrair link: {str(e)}")
+            return None
+        except:
             return None
     
-    def _processar_itens(self, itens_raw: List) -> List[Dict]:
-        """Processa array de itens do BEC"""
-        itens_processados = []
-        
-        for item in itens_raw:
-            itens_processados.append({
-                'numero': item.get('CD_ITEM', item.get('numero', 0)),
-                'descricao': item.get('DESCRICAO_ITEM', item.get('descricao', 'Item não especificado')),
-                'quantidade': item.get('QUANTIDADE', item.get('quantidade')),
-                'unidade': item.get('UNIDADE_FORNECIMENTO', item.get('unidade')),
-                'valor_estimado': item.get('valorUnitario')
-            })
-        
-        return itens_processados
-    
-    def _parse_date(self, date_str: Optional[str]) -> Optional[datetime]:
-        """Converte string de data para datetime"""
-        if not date_str:
-            return None
-        try:
-            # BEC usa formato brasileiro DD/MM/YYYY
-            for fmt in ['%d/%m/%Y %H:%M:%S', '%d/%m/%Y', '%Y-%m-%d']:
-                try:
-                    return datetime.strptime(date_str, fmt)
-                except ValueError:
-                    continue
-            return datetime.fromisoformat(date_str.replace('Z', ''))
-        except (ValueError, AttributeError):
-            return None
-    
-    def _determinar_status(self, data_final: Optional[datetime]) -> str:
-        """Determina status da licitação"""
-        if data_final:
-            if data_final > datetime.now():
-                return 'Ativa'
-            else:
-                return 'Encerrada'
-        return 'Em Licitação'
-    
-    def _extrair_medicamento(self, texto: str) -> str:
-        """Extrai nome do medicamento do objeto"""
-        medicamentos_conhecidos = [
-            'adalimumabe', 'pembrolizumabe', 'insulina', 'metformina',
-            'omeprazol', 'paracetamol', 'dipirona', 'amoxicilina',
-            'canabidiol', 'lenacapavir'
-        ]
-        
+    def _extrair_medicamento(self, titulo: str, html: str) -> str:
+        """Extrai nome do medicamento do título ou HTML"""
+        texto = f"{titulo} {html[:2000]}"
         texto_lower = texto.lower()
         
-        for med in medicamentos_conhecidos:
+        # Lista de medicamentos comuns
+        medicamentos = [
+            'insulina', 'canabidiol', 'adalimumabe', 'pembrolizumabe',
+            'metformina', 'omeprazol', 'paracetamol', 'dipirona'
+        ]
+        
+        for med in medicamentos:
             if med in texto_lower:
                 return med.capitalize()
         
-        palavras = texto.split()
-        for palavra in palavras[:10]:
-            palavra_limpa = palavra.strip('.,;:()[]').lower()
-            if len(palavra_limpa) > 5:
-                return palavra_limpa.capitalize()
-        
         return 'Medicamento não especificado'
     
-    def _extrair_tags(self, objeto: str) -> List[str]:
-        """Extrai tags (alto_custo, importado, judicial)"""
-        tags = []
-        texto_lower = objeto.lower()
+    def _determinar_status(self, html: str) -> str:
+        """Determina status da licitação"""
+        html_lower = html.lower()
         
-        if any(k in texto_lower for k in ['alto custo', 'oncolog', 'imunobiolog']):
+        if 'encerrada' in html_lower or 'finalizada' in html_lower:
+            return 'Encerrada'
+        elif 'ativa' in html_lower or 'aberta' in html_lower:
+            return 'Ativa'
+        
+        return 'Em Licitação'
+    
+    def _extrair_orgao(self, html: str) -> str:
+        """Extrai órgão licitante"""
+        # Buscar padrões como "Órgão: ...", "Unidade: ..."
+        match = re.search(r'(?:órgão|unidade|entidade):\s*([^<\n]+)', html, re.IGNORECASE)
+        if match:
+            return match.group(1).strip()[:200]
+        
+        return 'Órgão não especificado'
+    
+    def _extrair_numero_processo(self, html: str, url: str) -> str:
+        """Extrai número do processo/pregão"""
+        # Tentar extrair do HTML
+        match = re.search(r'(?:pregão|processo|nº)\s*[:nº\s]*(\d+/\d{4})', html, re.IGNORECASE)
+        if match:
+            return match.group(1)
+        
+        # Extrair do URL
+        match = re.search(r'(\d+)', url)
+        if match:
+            return f"BEC-{match.group(1)}"
+        
+        return 'N/A'
+    
+    def _extrair_data_abertura(self, html: str) -> Optional[datetime]:
+        """Extrai data de abertura"""
+        return self._parse_data_do_html(html, ['abertura', 'início'])
+    
+    def _extrair_data_final(self, html: str) -> Optional[datetime]:
+        """Extrai data final/encerramento"""
+        return self._parse_data_do_html(html, ['encerramento', 'término', 'limite'])
+    
+    def _parse_data_do_html(self, html: str, palavras_chave: List[str]) -> Optional[datetime]:
+        """Tenta extrair data do HTML baseado em palavras-chave"""
+        for palavra in palavras_chave:
+            # Padrão: DD/MM/YYYY ou DD-MM-YYYY
+            pattern = f'{palavra}[:\\s]+(\d{{2}}[/-]\d{{2}}[/-]\d{{4}})'
+            match = re.search(pattern, html, re.IGNORECASE)
+            
+            if match:
+                data_str = match.group(1)
+                try:
+                    # Tentar parse
+                    if '/' in data_str:
+                        return datetime.strptime(data_str, '%d/%m/%Y')
+                    else:
+                        return datetime.strptime(data_str, '%d-%m-%Y')
+                except:
+                    continue
+        
+        return None
+    
+    def _extrair_objeto(self, html: str) -> str:
+        """Extrai objeto da licitação"""
+        match = re.search(r'(?:objeto|descrição):\s*([^<\n]{50,500})', html, re.IGNORECASE)
+        if match:
+            return match.group(1).strip()
+        
+        return 'Objeto não especificado'
+    
+    def _extrair_itens(self, html: str) -> List[Dict]:
+        """Extrai itens da licitação (simplificado)"""
+        # TODO: Implementar parsing detalhado de itens quando necessário
+        return []
+    
+    def _extrair_tags(self, titulo: str, html: str) -> List[str]:
+        """Extrai tags relevantes"""
+        texto = f"{titulo} {html[:2000]}".lower()
+        tags = []
+        
+        if any(k in texto for k in ['alto custo', 'especializado']):
             tags.append('alto_custo')
         
-        if any(k in texto_lower for k in ['importad', 'sem registro']):
+        if any(k in texto for k in ['importado', 'importação']):
             tags.append('importado')
         
-        if any(k in texto_lower for k in ['judicial', 'liminar']):
+        if any(k in texto for k in ['judicial', 'liminar']):
             tags.append('judicial')
         
         return tags
-
-
-# Função de teste (desenvolvimento)
-def testar_bec_sp():
-    """Função de teste para desenvolvimento"""
-    client = BECSpClient()
-    resultados = client.buscar_licitacoes("insulina", limit=5)
     
-    print("\n🧪 Teste BEC SP Client:")
-    print(f"Total de resultados: {len(resultados)}")
-    
-    for r in resultados:
-        print(f"\n- {r['medicamento']}")
-        print(f"  Órgão: {r['orgao_licitante']}")
-        print(f"  Status: {r['status']}")
-        print(f"  Fonte: {r['fonte_nome']}")
-
-
-if __name__ == '__main__':
-    testar_bec_sp()
+    def _extrair_id_licitacao(self, url: str) -> str:
+        """Extrai ID da licitação da URL"""
+        match = re.search(r'(\d+)', url)
+        if match:
+            return match.group(1)
+        return 'unknown'
