@@ -330,55 +330,51 @@ class GSMTester:
             }
     
     def test_4_exportacao(self) -> Dict:
-        """TESTE 3: Filtro de Esfera"""
-        self.log("🧪 TESTE 3: Filtro de Esfera")
-        
-        payload = {
-            "medicamento": "insulina",
-            "apenas_reais": True,
-            "esfera_filtro": "Federal"
-        }
+        """TESTE 4: Exportação - GET /api/export"""
+        self.log("🧪 TESTE 4: Exportação - GET /api/export")
         
         try:
             start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
+            
+            # Teste formato CSV
+            self.log("   Testando exportação CSV...")
+            params = {
+                "formato": "csv",
+                "medicamento": "insulina"
+            }
+            response = self.session.get(f"{BACKEND_URL}/export", params=params, timeout=30)
+            csv_ok = response.status_code == 200 and 'text/csv' in response.headers.get('content-type', '')
+            
+            # Teste formato JSON
+            self.log("   Testando exportação JSON...")
+            params = {
+                "formato": "json",
+                "medicamento": "insulina"
+            }
+            response = self.session.get(f"{BACKEND_URL}/export", params=params, timeout=30)
+            json_ok = response.status_code == 200 and 'application/json' in response.headers.get('content-type', '')
+            
+            # Verificar se stream funciona (headers de download)
+            stream_ok = 'attachment' in response.headers.get('content-disposition', '')
+            
             response_time = time.time() - start_time
             
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text}",
-                    "tempo": response_time
-                }
+            # Validações
+            validacoes = {
+                "csv_funciona": csv_ok,
+                "json_funciona": json_ok,
+                "stream_funciona": stream_ok,
+                "performance_ok": response_time < 30
+            }
             
-            data = response.json()
-            resultados = data.get('resultados', [])
-            
-            # Verificar se todos têm esfera Federal
-            esfera_federal = 0
-            comprasnet_encontrado = False
-            
-            for resultado in resultados:
-                esfera = resultado.get('esfera', '')
-                fonte = resultado.get('fonte', '')
-                
-                if esfera == 'Federal':
-                    esfera_federal += 1
-                
-                if fonte == 'ComprasNet':
-                    comprasnet_encontrado = True
-            
-            filtro_funcionou = (esfera_federal == len(resultados)) and (len(resultados) == 0 or esfera_federal > 0)
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
-                "status": "✅ PASSOU" if filtro_funcionou else "❌ FALHOU",
-                "total_resultados": len(resultados),
-                "esfera_federal": esfera_federal,
-                "comprasnet_encontrado": comprasnet_encontrado,
+                "status": status,
+                "csv_ok": csv_ok,
+                "json_ok": json_ok,
+                "stream_ok": stream_ok,
+                "validacoes": validacoes,
                 "tempo": response_time
             }
             
@@ -386,7 +382,7 @@ class GSMTester:
             return {
                 "status": "❌ FALHOU",
                 "erro": str(e),
-                "tempo": 0
+                "tempo": time.time() - start_time
             }
     
     def test_4_apenas_futuras(self) -> Dict:
