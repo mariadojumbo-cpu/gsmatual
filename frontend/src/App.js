@@ -85,6 +85,46 @@ function App() {
     }
   };
 
+  const handleExport = async (formato) => {
+    try {
+      // Construir query string com os filtros atuais
+      const params = new URLSearchParams();
+      params.append('formato', formato);
+      
+      if (medicamento.trim()) {
+        params.append('medicamento', medicamento.trim());
+      }
+      
+      if (statusFiltro && statusFiltro !== 'Todas') {
+        params.append('status', statusFiltro);
+      }
+      
+      if (modalidadeFiltro.length > 0) {
+        modalidadeFiltro.forEach(mod => params.append('modalidade', mod));
+      }
+      
+      if (esferaFiltro) {
+        params.append('esfera', esferaFiltro);
+      }
+      
+      if (listaSelecionada?.id) {
+        params.append('lista_id', listaSelecionada.id);
+      }
+      
+      // Fazer download do arquivo
+      const url = `${API}/export?${params.toString()}`;
+      console.log('Exportando:', url);
+      
+      // Abrir em nova aba para download
+      window.open(url, '_blank');
+      
+    } catch (error) {
+      console.error('Erro ao exportar:', error);
+      alert('Erro ao exportar dados. Tente novamente.');
+    }
+  };
+
+
   const handleListaSelecionada = (lista) => {
     setListaSelecionada(lista);
     setMedicamento('');
