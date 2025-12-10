@@ -385,7 +385,7 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
     
-    def test_4_apenas_futuras(self) -> Dict:
+    def test_5_estatisticas(self) -> Dict:
         """TESTE 4: Apenas Futuras"""
         self.log("🧪 TESTE 4: Apenas Futuras")
         
