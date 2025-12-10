@@ -613,8 +613,16 @@ class GSMTester:
             self.log(f"\n❌ FALHA! Sistema GSM passou em apenas {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
         
         self.log("=" * 60)
-    
-    def test_9_links_diretos(self) -> Dict:
+
+
+def main():
+    """Função principal"""
+    tester = GSMTester()
+    tester.run_all_tests()
+
+
+if __name__ == "__main__":
+    main()
         """TESTE 9: Links Diretos (Navegação Dupla)"""
         self.log("🧪 TESTE 9: Links Diretos (Navegação Dupla)")
         
