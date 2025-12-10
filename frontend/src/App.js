@@ -228,8 +228,13 @@ function App() {
         </div>
       </header>
 
-      {/* Main */}
-      <main className="max-w-7xl mx-auto px-4 py-6 md:py-8">
+      {/* Renderização Condicional */}
+      {currentPage === 'dashboard' ? (
+        <HealthDashboard />
+      ) : (
+        <>
+          {/* Main Content - Busca */}
+          <main className="max-w-7xl mx-auto px-4 py-6 md:py-8">
         {/* Lista Selecionada Banner */}
         {listaSelecionada && (
           <div className="bg-green-50 border-2 border-green-300 rounded-lg p-4 mb-6 flex items-center justify-between">
