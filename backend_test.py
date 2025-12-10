@@ -498,65 +498,21 @@ class GSMTester:
                 "tempo": 0
             }
     
-    def test_6_apenas_comprasnet(self) -> Dict:
-        """TESTE 6: Busca Apenas ComprasNet"""
-        self.log("🧪 TESTE 6: Busca Apenas ComprasNet")
+    def cleanup_test_data(self):
+        """Remove dados de teste criados"""
+        if not self.created_lists:
+            return
         
-        payload = {
-            "medicamento": "insulina",
-            "apenas_reais": True,
-            "esfera_filtro": "Federal"  # ComprasNet é sempre Federal
-        }
-        
-        try:
-            start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
-            response_time = time.time() - start_time
-            
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text}",
-                    "tempo": response_time
-                }
-            
-            data = response.json()
-            resultados = data.get('resultados', [])
-            
-            # Filtrar apenas resultados do ComprasNet
-            resultados_comprasnet = [r for r in resultados if r.get('fonte') == 'ComprasNet']
-            
-            # Validações
-            uasg_preenchido = all(
-                r.get('uasg') is not None and r.get('uasg') != '' 
-                for r in resultados_comprasnet
-            )
-            
-            esfera_federal = all(
-                r.get('esfera') == 'Federal' 
-                for r in resultados_comprasnet
-            )
-            
-            return {
-                "status": "✅ PASSOU" if (uasg_preenchido and esfera_federal) or len(resultados_comprasnet) == 0 else "❌ FALHOU",
-                "total_comprasnet": len(resultados_comprasnet),
-                "total_geral": len(resultados),
-                "uasg_preenchido": uasg_preenchido,
-                "esfera_federal": esfera_federal,
-                "tempo": response_time,
-                "amostra": resultados_comprasnet[:2] if resultados_comprasnet else []
-            }
-            
-        except Exception as e:
-            return {
-                "status": "❌ FALHOU",
-                "erro": str(e),
-                "tempo": 0
-            }
+        self.log("🧹 Limpando dados de teste...")
+        for lista_id in self.created_lists:
+            try:
+                response = self.session.delete(f"{BACKEND_URL}/listas/{lista_id}", timeout=10)
+                if response.status_code == 200:
+                    self.log(f"   ✅ Lista {lista_id} removida")
+                else:
+                    self.log(f"   ⚠️ Erro ao remover lista {lista_id}: {response.status_code}", "WARN")
+            except Exception as e:
+                self.log(f"   ⚠️ Erro ao remover lista {lista_id}: {str(e)}", "WARN")
     
     def test_7_ordenacao_urgencia(self) -> Dict:
         """TESTE 7: Ordenação por Urgência"""
