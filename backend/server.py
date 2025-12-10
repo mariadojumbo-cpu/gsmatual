@@ -308,7 +308,9 @@ async def search_medicamentos(query: SearchQuery):
             'apenas_futuras': query.apenas_futuras,
             'status_filtro': query.status_filtro,
             'modalidade_filtro': str(query.modalidade_filtro) if query.modalidade_filtro else None,
-            'esfera_filtro': query.esfera_filtro
+            'esfera_filtro': query.esfera_filtro,
+            'page': query.page,
+            'per_page': query.per_page
         }
         
         cached_result = search_cache.get(**cache_params)
