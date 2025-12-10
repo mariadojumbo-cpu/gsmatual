@@ -34,7 +34,7 @@ def get_backend_url():
 BACKEND_URL = get_backend_url()
 TIMEOUT = 30
 
-class BEMTester:
+class GSMTester:
     def __init__(self):
         self.session = requests.Session()
         self.session.headers.update({
@@ -42,6 +42,7 @@ class BEMTester:
             'Accept': 'application/json'
         })
         self.results = {}
+        self.created_lists = []  # Para cleanup
         
     def log(self, message: str, level: str = "INFO"):
         """Log com timestamp"""
@@ -52,14 +53,17 @@ class BEMTester:
         """Testa conectividade básica com a API"""
         try:
             self.log("🔌 Testando conectividade com API...")
+            self.log(f"   URL: {BACKEND_URL}")
             response = self.session.get(f"{BACKEND_URL}/", timeout=10)
             
             if response.status_code == 200:
                 data = response.json()
-                self.log(f"✅ API conectada: {data.get('message', 'BEM API')}")
+                self.log(f"✅ API conectada: {data.get('message', 'GSM API')}")
+                self.log(f"   Versão: {data.get('version', 'N/A')}")
                 return True
             else:
                 self.log(f"❌ API retornou status {response.status_code}", "ERROR")
+                self.log(f"   Response: {response.text[:200]}", "ERROR")
                 return False
                 
         except Exception as e:
