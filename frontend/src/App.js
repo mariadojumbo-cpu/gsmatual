@@ -373,15 +373,39 @@ function App() {
         {!loading && resultados.length > 0 && (
           <div>
             <div className="mb-4 flex items-center justify-between flex-wrap gap-2">
-              <h2 className="text-xl md:text-2xl font-bold text-gray-900">
-                {totalResultados} resultado{totalResultados !== 1 ? 's' : ''} encontrado{totalResultados !== 1 ? 's' : ''}
-                {medicamento && ` para "${medicamento}"`}
-              </h2>
-              {contadorFiltrosAtivos() > 0 && (
-                <span className="text-sm text-gray-600 bg-blue-50 px-3 py-1 rounded-full">
-                  {contadorFiltrosAtivos()} filtro{contadorFiltrosAtivos() !== 1 ? 's' : ''} ativo{contadorFiltrosAtivos() !== 1 ? 's' : ''}
-                </span>
-              )}
+              <div>
+                <h2 className="text-xl md:text-2xl font-bold text-gray-900">
+                  {totalResultados} resultado{totalResultados !== 1 ? 's' : ''} encontrado{totalResultados !== 1 ? 's' : ''}
+                  {medicamento && ` para "${medicamento}"`}
+                </h2>
+                {contadorFiltrosAtivos() > 0 && (
+                  <span className="text-sm text-gray-600 bg-blue-50 px-3 py-1 rounded-full mt-2 inline-block">
+                    {contadorFiltrosAtivos()} filtro{contadorFiltrosAtivos() !== 1 ? 's' : ''} ativo{contadorFiltrosAtivos() !== 1 ? 's' : ''}
+                  </span>
+                )}
+              </div>
+              
+              {/* Botões de Exportação */}
+              <div className="flex gap-2">
+                <button
+                  onClick={() => handleExport('csv')}
+                  className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm font-medium"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Exportar CSV
+                </button>
+                <button
+                  onClick={() => handleExport('json')}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Exportar JSON
+                </button>
+              </div>
             </div>
             
             <div className="space-y-4">
