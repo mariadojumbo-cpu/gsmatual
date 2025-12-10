@@ -142,7 +142,8 @@ class PNCPClient:
         
         for orgao in orgaos_saude[:3]:  # Limitar para não sobrecarregar
             try:
-                # Buscar compras do ano atual para este órgão
+                # ATUALIZADO: Endpoint correto da API PNCP 2024/2025
+                # GET /api/pncp/v1/orgaos/{cnpj}/compras/{ano}
                 url = f"{self.base_url_api}/orgaos/{orgao['cnpj']}/compras/{ano_atual}"
                 
                 response = self.session.get(url, params={'pagina': 1, 'tamanhoPagina': 5}, timeout=10)
