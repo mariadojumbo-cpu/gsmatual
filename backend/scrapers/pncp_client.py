@@ -416,7 +416,7 @@ class PNCPClient:
                 'itens': itens,
                 
                 # Metadados
-                'tags': self._extrair_tags(objeto, itens),
+                'tags': self._extrair_tags(objeto),
                 'is_mock': False,
                 'fonte': 'PNCP'
             }
