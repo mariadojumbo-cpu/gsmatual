@@ -447,7 +447,7 @@ class GSMTester:
                 "tempo": 0
             }
     
-    def test_5_apenas_pncp(self) -> Dict:
+    def test_6_cache_stats(self) -> Dict:
         """TESTE 5: Busca Apenas PNCP"""
         self.log("🧪 TESTE 5: Busca Apenas PNCP")
         
