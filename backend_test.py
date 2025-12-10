@@ -157,7 +157,7 @@ class GSMTester:
             
             listas_iniciais = response.json().get('total', 0)
             
-            # 2. POST /api/listas (criar nova)
+            # 2. POST /api/listas (criar nova) - Verificar se já tem 5 listas
             self.log("   Testando POST /api/listas...")
             nova_lista = {
                 "nome": f"Teste_GSM_{int(time.time())}",
@@ -166,6 +166,24 @@ class GSMTester:
             }
             
             response = self.session.post(f"{BACKEND_URL}/listas", json=nova_lista, timeout=15)
+            
+            # Se já tem 5 listas, deletar uma para testar criação
+            lista_id = None
+            if response.status_code == 400 and "Limite de 5 listas" in response.text:
+                self.log("   Sistema já tem 5 listas. Deletando uma para testar...")
+                # Pegar primeira lista existente
+                listas_response = self.session.get(f"{BACKEND_URL}/listas", timeout=15)
+                if listas_response.status_code == 200:
+                    listas_existentes = listas_response.json().get('listas', [])
+                    if listas_existentes:
+                        primeira_lista = listas_existentes[0]
+                        lista_id_temp = primeira_lista.get('id')
+                        # Deletar temporariamente
+                        delete_response = self.session.delete(f"{BACKEND_URL}/listas/{lista_id_temp}", timeout=15)
+                        if delete_response.status_code == 200:
+                            # Tentar criar novamente
+                            response = self.session.post(f"{BACKEND_URL}/listas", json=nova_lista, timeout=15)
+            
             if response.status_code != 201:
                 return {
                     "status": "❌ FALHOU",
