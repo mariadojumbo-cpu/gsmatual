@@ -74,3 +74,6 @@ tzlocal==5.3.1
 urllib3==2.5.0
 uvicorn==0.25.0
 watchfiles==1.1.1
+greenlet==3.3.0
+playwright==1.57.0
+pyee==13.0.0
