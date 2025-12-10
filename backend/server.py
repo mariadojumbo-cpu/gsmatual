@@ -943,6 +943,60 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# ==================== EVENTOS DE LIFECYCLE ====================
+
+@app.on_event("startup")
+async def startup_db_indexes():
+    """
+    P0: Criar índices MongoDB no startup
+    Garante otimização de performance em todas as queries
+    """
+    try:
+        logger.info("🚀 Iniciando criação de índices MongoDB...")
+        collection = db.licitacoes
+        
+        # 1. Índice de texto em medicamento (busca full-text)
+        await collection.create_index(
+            [("medicamento", "text"), ("objeto", "text")],
+            name="idx_medicamento_text",
+            default_language="portuguese"
+        )
+        
+        # 2. Índice em estado (filtro comum)
+        await collection.create_index("estado", name="idx_estado")
+        
+        # 3. Índice em status (filtro comum)
+        await collection.create_index("status", name="idx_status")
+        
+        # 4. Índice em data_final (ordenação por urgência)
+        await collection.create_index("data_final", name="idx_data_final")
+        
+        # 5. Índice em modalidade (filtro)
+        await collection.create_index("modalidade", name="idx_modalidade")
+        
+        # 6. Índice em esfera (filtro)
+        await collection.create_index("esfera", name="idx_esfera")
+        
+        # 7. Índice composto: medicamento + estado
+        await collection.create_index(
+            [("medicamento", 1), ("estado", 1)],
+            name="idx_medicamento_estado"
+        )
+        
+        # 8. Índice composto: fonte + is_mock
+        await collection.create_index(
+            [("fonte", 1), ("is_mock", 1)],
+            name="idx_fonte_mock"
+        )
+        
+        # 9. Índice em id (unique)
+        await collection.create_index("id", name="idx_id", unique=True)
+        
+        logger.info("✅ Índices MongoDB criados com sucesso!")
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao criar índices: {str(e)}")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
