@@ -274,7 +274,7 @@ class BECSpClient:
                 
                 # Links
                 'link_origem': url,
-                'link_documento': self._extrair_link_pdf(page),
+                'link_documento': await self._extrair_link_pdf(page),
                 
                 # Metadados expandidos
                 'fonte_nome': 'BEC/e-NEGÓCIOS SP - Bolsa Eletrônica de Compras',
