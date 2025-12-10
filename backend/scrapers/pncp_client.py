@@ -23,8 +23,7 @@ class PNCPClient:
     
     def __init__(self):
         # ATUALIZADO 2024/2025: Endpoints corretos conforme documentação oficial
-        self.base_url_api = 'https://pncp.gov.br/api/pncp/v1'
-        self.base_url_consulta = 'https://pncp.gov.br/api/consulta/v1'
+        self.base_url_api = 'https://pncp.gov.br/pncp-api/v1'
         self.base_url_app = 'https://pncp.gov.br/app'
         self.session = requests.Session()
         self.session.headers.update({
@@ -34,6 +33,18 @@ class PNCPClient:
             'Origin': 'https://pncp.gov.br',
             'Referer': 'https://pncp.gov.br/'
         })
+        
+        # Expandir lista de CNPJs de órgãos de saúde conhecidos
+        self.orgaos_saude_cnpj = [
+            '00394544000145',  # Ministério da Saúde
+            '26990000000119',  # FIOCRUZ
+            '61144955000130',  # FUNASA
+            '33530486000109',  # ANVISA
+            '00360305000104',  # ANS
+            '03426420000118',  # Hospital das Clínicas SP
+            '60979457000167',  # INCA
+            '00394494000138',  # FUNAI
+        ]
     
     def _delay(self, seconds: float = 1.5):
         """Rate limiting para não sobrecarregar o servidor"""
@@ -140,13 +151,18 @@ class PNCPClient:
         resultados = []
         ano_atual = datetime.now().year
         
-        for orgao in orgaos_saude[:3]:  # Limitar para não sobrecarregar
+        for orgao in orgaos_saude[:5]:  # Aumentado para 5 órgãos
             try:
-                # ATUALIZADO: Endpoint correto da API PNCP 2024/2025
-                # GET /api/pncp/v1/orgaos/{cnpj}/compras/{ano}
+                # Endpoint correto: /pncp-api/v1/orgaos/{cnpj}/compras/{ano}
                 url = f"{self.base_url_api}/orgaos/{orgao['cnpj']}/compras/{ano_atual}"
                 
-                response = self.session.get(url, params={'pagina': 1, 'tamanhoPagina': 5}, timeout=10)
+                logger.debug(f"  Consultando: {orgao.get('nome', orgao['cnpj'])}")
+                
+                response = self.session.get(
+                    url, 
+                    params={'pagina': 1, 'tamanhoPagina': 10}, 
+                    timeout=15
+                )
                 
                 if response.status_code == 200:
                     compras = response.json()
