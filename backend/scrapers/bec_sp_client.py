@@ -3,15 +3,21 @@ Cliente para scraping do portal BEC/e-NEGÓCIOS SP usando Playwright
 
 Portal: https://www.bec.sp.gov.br
 Estratégia: Navegação dupla com Playwright para capturar dados de licitações
+
+ATUALIZADO 2024/2025:
+- Seletores ajustados para integração com Compras.gov
+- Estratégias múltiplas para resiliência
+- Fallbacks para mudanças de DOM
 """
 
-from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
+from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeout
 from typing import List, Dict, Optional
 from datetime import datetime
 import logging
 import time
 import re
 import uuid
+import asyncio
 
 logger = logging.getLogger(__name__)
 
