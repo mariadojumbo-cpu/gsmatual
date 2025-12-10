@@ -172,28 +172,42 @@ class BECSpClient:
                         
                         logger.info(f"  ✅ Encontrados {len(links_licitacoes)} links de licitações")
                         
-                        # Processar cada link (limitado)
-                        for idx, link in enumerate(links_licitacoes[:limit], 1):
+                        # IMPORTANTE: Extrair todos os dados dos links ANTES de navegar
+                        # (o contexto é destruído durante navegação)
+                        links_data = []
+                        for link in links_licitacoes[:limit]:
                             try:
-                                logger.info(f"    📄 [{idx}/{min(len(links_licitacoes), limit)}] Processando licitação...")
-                                
-                                # Extrair URL e dados básicos
                                 href = await link.get_attribute('href')
                                 texto = await link.inner_text()
                                 
-                                if not href or href == '#':
-                                    continue
-                                
-                                # Garantir URL completa
-                                if href.startswith('/'):
-                                    url_completa = f'{self.base_url}{href}'
-                                elif not href.startswith('http'):
-                                    url_completa = f'{self.base_url}/{href}'
-                                else:
-                                    url_completa = href
+                                if href and href != '#':
+                                    # Garantir URL completa
+                                    if href.startswith('/'):
+                                        url_completa = f'{self.base_url}{href}'
+                                    elif not href.startswith('http'):
+                                        url_completa = f'{self.base_url}/{href}'
+                                    else:
+                                        url_completa = href
+                                    
+                                    links_data.append({
+                                        'url': url_completa,
+                                        'texto': texto
+                                    })
+                            except Exception as e:
+                                logger.debug(f"    ⚠️ Erro ao extrair dados do link: {str(e)}")
+                                continue
+                        
+                        # Processar cada link
+                        for idx, link_info in enumerate(links_data, 1):
+                            try:
+                                logger.info(f"    📄 [{idx}/{len(links_data)}] Processando licitação...")
                                 
                                 # Navegar para página de detalhes
-                                licitacao = await self._extrair_detalhes_licitacao(page, url_completa, texto)
+                                licitacao = await self._extrair_detalhes_licitacao(
+                                    page, 
+                                    link_info['url'], 
+                                    link_info['texto']
+                                )
                                 
                                 if licitacao:
                                     # Filtrar por data futura se solicitado
