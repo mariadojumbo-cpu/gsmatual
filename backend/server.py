@@ -306,25 +306,15 @@ async def search_medicamentos(query: SearchQuery):
         if medicamentos_lista:
             for medicamento in medicamentos_lista:
                 logger.info(f"Buscando medicamento da lista: {medicamento}")
-                # Buscar nos scrapers reais
+                # Buscar nos scrapers reais (PNCP, ComprasNet, BEC SP, Estados)
                 dados_reais = await scraper_service.buscar_medicamento(medicamento)
                 resultados.extend(dados_reais)
-                
-                # Se não for apenas_reais, adicionar dados mockados
-                if not query.apenas_reais:
-                    dados_mock = mock_service.gerar_dados_mock(medicamento, quantidade=5)
-                    resultados.extend(dados_mock)
         
         # Se tem medicamento, buscar normalmente
         elif query.medicamento:
-            # Buscar nos scrapers reais (CE, ES, SP)
+            # Buscar nos scrapers reais (PNCP, ComprasNet, BEC SP, Estados)
             dados_reais = await scraper_service.buscar_medicamento(query.medicamento)
             resultados.extend(dados_reais)
-            
-            # Se não for apenas_reais, adicionar dados mockados
-            if not query.apenas_reais:
-                dados_mock = mock_service.gerar_dados_mock(query.medicamento, quantidade=10)
-                resultados.extend(dados_mock)
         
         # Se busca APENAS por tags (sem medicamento), buscar no banco de dados
         elif query.tags:
