@@ -209,7 +209,7 @@ class BECSpClient:
                                 
                                 # Rate limiting
                                 if idx < len(links_licitacoes):
-                                    time.sleep(1.5)
+                                    await asyncio.sleep(1.5)
                                 
                             except Exception as e:
                                 logger.error(f"    ❌ Erro ao processar licitação {idx}: {str(e)}")
@@ -217,9 +217,11 @@ class BECSpClient:
                     
                     except Exception as e:
                         logger.error(f"  ❌ Erro ao extrair lista: {str(e)}")
+                        import traceback
+                        logger.debug(traceback.format_exc())
                 
                 finally:
-                    browser.close()
+                    await browser.close()
             
             logger.info(f"🎯 [BEC/SP] Total processado: {len(resultados)} licitações válidas")
             
