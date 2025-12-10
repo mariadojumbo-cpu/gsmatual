@@ -548,11 +548,18 @@ async def search_medicamentos(query: SearchQuery):
         else:
             mensagem = "Busca geral"
         
-        return {
+        # Preparar resposta
+        response = {
             "total": len(resultados),
             "medicamento": mensagem,
             "resultados": resultados
         }
+        
+        # 💾 CACHE: Armazenar resultado em cache
+        search_cache.set(response, **cache_params)
+        logger.info("💾 Resultado armazenado em cache")
+        
+        return response
         
     except Exception as e:
         logger.error(f"Erro na busca: {str(e)}")
