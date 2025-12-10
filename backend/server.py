@@ -615,6 +615,51 @@ async def get_stats():
         raise HTTPException(status_code=500, detail=f"Erro ao buscar estat\u00edsticas: {str(e)}")
 
 
+
+@api_router.get("/status/scrapers")
+async def get_scrapers_status():
+    """
+    Retorna status de saúde de todos os scrapers
+    
+    Métricas incluem:
+    - Status geral (UP/DOWN/DEGRADED)
+    - Última execução com sucesso
+    - Total de execuções nas últimas 24h
+    - Taxa de sucesso
+    - Total de resultados obtidos
+    """
+    try:
+        system_health = await health_monitor.get_system_health()
+        return system_health.dict()
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar status dos scrapers: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Erro ao buscar status: {str(e)}"
+        )
+
+
+@api_router.get("/status/scrapers/{fonte}")
+async def get_scraper_status(fonte: str):
+    """
+    Retorna status detalhado de um scraper específico
+    
+    Args:
+        fonte: Nome da fonte (PNCP, ComprasNet, BEC/SP)
+    """
+    try:
+        health = await health_monitor.get_scraper_health(fonte)
+        return health.dict()
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar status de {fonte}: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Erro ao buscar status: {str(e)}"
+        )
+
+
 def _get_estado_nome(uf: str) -> str:
     """Retorna nome completo do estado"""
     estados = {
