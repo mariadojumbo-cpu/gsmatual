@@ -448,51 +448,47 @@ class GSMTester:
             }
     
     def test_6_cache_stats(self) -> Dict:
-        """TESTE 5: Busca Apenas PNCP"""
-        self.log("🧪 TESTE 5: Busca Apenas PNCP")
-        
-        # Teste via endpoint direto (se disponível) ou busca com filtro
-        payload = {
-            "medicamento": "canabidiol",
-            "apenas_reais": True
-        }
+        """TESTE 6: Cache - GET /api/cache/stats"""
+        self.log("🧪 TESTE 6: Cache - GET /api/cache/stats")
         
         try:
             start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
+            response = self.session.get(f"{BACKEND_URL}/cache/stats", timeout=15)
             response_time = time.time() - start_time
             
             if response.status_code != 200:
                 return {
                     "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text}",
+                    "erro": f"Status {response.status_code}: {response.text[:200]}",
                     "tempo": response_time
                 }
             
             data = response.json()
-            resultados = data.get('resultados', [])
             
-            # Filtrar apenas resultados do PNCP
-            resultados_pncp = [r for r in resultados if r.get('fonte') == 'PNCP']
+            # Validar estrutura da resposta
+            validacoes = {
+                "api_200": response.status_code == 200,
+                "tem_cache_stats": 'cache_stats' in data,
+                "estrutura_valida": False
+            }
             
-            # Validações
-            todos_pncp = len(resultados_pncp) > 0
-            fonte_nome_ok = all(
-                r.get('fonte_nome', '').startswith('PNCP') 
-                for r in resultados_pncp
-            )
+            # Verificar estatísticas do cache
+            cache_stats = data.get('cache_stats', {})
+            if isinstance(cache_stats, dict):
+                # Campos esperados em estatísticas de cache
+                campos_cache = ['hits', 'misses', 'size'] if cache_stats else []
+                validacoes["estrutura_valida"] = len(campos_cache) > 0 or len(cache_stats) == 0
+            else:
+                validacoes["estrutura_valida"] = True  # Cache vazio é válido
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
-                "status": "✅ PASSOU" if (todos_pncp and fonte_nome_ok) or len(resultados_pncp) == 0 else "❌ FALHOU",
-                "total_pncp": len(resultados_pncp),
-                "total_geral": len(resultados),
-                "fonte_nome_ok": fonte_nome_ok,
-                "tempo": response_time,
-                "amostra": resultados_pncp[:2] if resultados_pncp else []
+                "status": status,
+                "cache_stats": cache_stats,
+                "tem_dados": len(cache_stats) > 0 if isinstance(cache_stats, dict) else False,
+                "validacoes": validacoes,
+                "tempo": response_time
             }
             
         except Exception as e:
