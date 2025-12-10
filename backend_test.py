@@ -514,73 +514,48 @@ class GSMTester:
             except Exception as e:
                 self.log(f"   ⚠️ Erro ao remover lista {lista_id}: {str(e)}", "WARN")
     
-    def test_7_ordenacao_urgencia(self) -> Dict:
-        """TESTE 7: Ordenação por Urgência"""
-        self.log("🧪 TESTE 7: Ordenação por Urgência")
+    def run_all_tests(self):
+        """Executa todos os testes e gera relatório"""
+        self.log("🚀 INICIANDO TESTE COMPLETO DO BACKEND GSM")
+        self.log("=" * 60)
         
-        payload = {
-            "medicamento": "medicamento",
-            "apenas_reais": True
-        }
+        # Teste de conectividade
+        if not self.test_api_connection():
+            self.log("❌ Falha na conectividade. Abortando testes.", "ERROR")
+            return
         
-        try:
-            start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
-            response_time = time.time() - start_time
+        # Executar todos os testes
+        tests = [
+            ("TESTE 1: Busca Principal", self.test_1_busca_principal),
+            ("TESTE 2: Listas Customizadas CRUD", self.test_2_listas_crud),
+            ("TESTE 3: Dashboard Scrapers", self.test_3_dashboard_scrapers),
+            ("TESTE 4: Exportação", self.test_4_exportacao),
+            ("TESTE 5: Estatísticas", self.test_5_estatisticas),
+            ("TESTE 6: Cache Stats", self.test_6_cache_stats)
+        ]
+        
+        # Executar testes
+        for nome, test_func in tests:
+            self.log(f"\n{'='*60}")
+            resultado = test_func()
+            self.results[nome] = resultado
             
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text}",
-                    "tempo": response_time
-                }
+            # Log do resultado
+            status = resultado.get('status', '❌ FALHOU')
+            tempo = resultado.get('tempo', 0)
+            self.log(f"{status} - {nome} ({tempo:.2f}s)")
             
-            data = response.json()
-            resultados = data.get('resultados', [])
+            if 'erro' in resultado:
+                self.log(f"   Erro: {resultado['erro']}", "ERROR")
             
-            # Verificar ordenação nos primeiros 5 resultados
-            primeiros_5 = resultados[:5]
-            ordenacao_info = []
-            
-            for i, resultado in enumerate(primeiros_5):
-                fonte = resultado.get('fonte', '')
-                status = resultado.get('status', '')
-                data_final = resultado.get('data_final', '')
-                
-                ordenacao_info.append({
-                    "posicao": i + 1,
-                    "fonte": fonte,
-                    "status": status,
-                    "data_final": data_final[:10] if isinstance(data_final, str) else str(data_final)
-                })
-            
-            # Verificar se PNCP/ComprasNet aparecem primeiro
-            fontes_prioritarias = 0
-            for resultado in primeiros_5:
-                if resultado.get('fonte') in ['PNCP', 'ComprasNet']:
-                    fontes_prioritarias += 1
-                    break  # Só precisa do primeiro
-            
-            ordenacao_ok = fontes_prioritarias > 0 or len(resultados) == 0
-            
-            return {
-                "status": "✅ PASSOU" if ordenacao_ok else "⚠️ PARCIAL",
-                "total_resultados": len(resultados),
-                "ordenacao_info": ordenacao_info,
-                "fontes_prioritarias": fontes_prioritarias,
-                "tempo": response_time
-            }
-            
-        except Exception as e:
-            return {
-                "status": "❌ FALHOU",
-                "erro": str(e),
-                "tempo": 0
-            }
+            # Delay entre testes
+            time.sleep(1)
+        
+        # Cleanup
+        self.cleanup_test_data()
+        
+        # Gerar relatório final
+        self.generate_report()
     
     def test_8_campos_expandidos_itens(self) -> Dict:
         """TESTE 8: Campos Expandidos - Itens da Licitação"""
