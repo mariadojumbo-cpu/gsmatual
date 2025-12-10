@@ -102,16 +102,14 @@ class ScraperService:
                 logger.error(f"  ❌ Erro no ComprasNet: {str(e)}")
         
         # PRIORIDADE 3: BEC/e-NEGÓCIOS SP (regional - alto volume)
+        # ATUALIZADO: Agora usando método async diretamente
         if incluir_agregadores:
             try:
                 logger.info("  🏢 [3/4] Consultando BEC/e-NEGÓCIOS SP...")
-                loop = asyncio.get_event_loop()
-                dados_bec_sp = await loop.run_in_executor(
-                    None,
-                    self.bec_sp_client.buscar_licitacoes,
-                    medicamento,
-                    apenas_futuras,
-                    limit_por_fonte
+                dados_bec_sp = await self.bec_sp_client.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_futuras=apenas_futuras,
+                    limit=limit_por_fonte
                 )
                 if dados_bec_sp:
                     resultados.extend(dados_bec_sp)
@@ -120,6 +118,8 @@ class ScraperService:
                     logger.info("  ℹ️ BEC SP: 0 resultados")
             except Exception as e:
                 logger.error(f"  ❌ Erro no BEC SP: {str(e)}")
+                import traceback
+                logger.debug(traceback.format_exc())
         
         # PRIORIDADE 4: Scrapers estaduais (CE, ES, SP)
         if not estados:
