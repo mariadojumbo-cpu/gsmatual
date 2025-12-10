@@ -19,8 +19,19 @@ from typing import Dict, List, Optional
 import sys
 import os
 
-# Configuração
-BACKEND_URL = "https://editalsearch.preview.emergentagent.com/api"
+# Ler URL do backend do arquivo .env
+def get_backend_url():
+    try:
+        with open('/app/frontend/.env', 'r') as f:
+            for line in f:
+                if line.startswith('REACT_APP_BACKEND_URL='):
+                    url = line.split('=', 1)[1].strip()
+                    return f"{url}/api"
+        return "https://editalsearch.preview.emergentagent.com/api"
+    except:
+        return "https://editalsearch.preview.emergentagent.com/api"
+
+BACKEND_URL = get_backend_url()
 TIMEOUT = 30
 
 class BEMTester:
