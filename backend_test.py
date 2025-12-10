@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE DE INTEGRAÇÃO COMPLETO - Agregadores PNCP + ComprasNet
+🧪 TESTE COMPLETO DO BACKEND GSM - Buscador de Editais
 
-Testa os 10 cenários especificados na review request:
-1. Busca Básica com Agregadores
-2. Filtro de Status
-3. Filtro de Esfera
-4. Apenas Futuras
-5. Busca Apenas PNCP
-6. Busca Apenas ComprasNet
-7. Ordenação por Urgência
-8. Campos Expandidos - Itens da Licitação
-9. Links Diretos (Navegação Dupla)
-10. Stress Test - Busca com Lista Customizada
+Testa os endpoints críticos conforme review request:
+1. Busca Principal - POST /api/search
+2. Listas Customizadas - CRUD /api/listas  
+3. Dashboard - GET /api/status/scrapers
+4. Exportação - GET /api/export
+5. Estatísticas - GET /api/stats
+6. Cache - GET /api/cache/stats
 """
 
 import requests
