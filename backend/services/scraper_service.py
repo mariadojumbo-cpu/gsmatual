@@ -24,14 +24,18 @@ class ScraperService:
         self.scrapers = {
             'CE': CearaScraper(),
             'ES': EspiritoSantoScraper(),
-            'SP': SaoPauloScraper()
+            'SP': SaoPauloScraper(),
+            'MG': None  # Será atribuído abaixo
         }
         
         # Agregadores (PRIORIDADE)
         self.pncp_client = PNCPClient()
         self.comprasnet_client = ComprasNetClient()
         self.bec_sp_client = BECSpClient()  # Agregador regional SP
-        self.mg_scraper = MinasGeraisScraper()  # NOVO: Scraper estadual MG
+        
+        # Scrapers estaduais individuais
+        self.mg_scraper = MinasGeraisScraper()  # NOVO: Minas Gerais
+        self.scrapers['MG'] = self.mg_scraper  # Adicionar ao dicionário
     
     async def buscar_medicamento(
         self, 
