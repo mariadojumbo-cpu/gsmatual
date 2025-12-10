@@ -22,6 +22,7 @@ from models.lista_medicamentos import (
 )
 from services.scraper_service import ScraperService
 from services.mock_data_service import MockDataService
+from services.health_monitor_service import HealthMonitorService
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
