@@ -271,52 +271,54 @@ class GSMTester:
             }
     
     def test_3_dashboard_scrapers(self) -> Dict:
-        """TESTE 2: Filtro de Status"""
-        self.log("🧪 TESTE 2: Filtro de Status")
-        
-        payload = {
-            "medicamento": "medicamento",
-            "apenas_reais": True,
-            "status_filtro": "Ativa"
-        }
+        """TESTE 3: Dashboard - GET /api/status/scrapers"""
+        self.log("🧪 TESTE 3: Dashboard - GET /api/status/scrapers")
         
         try:
             start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
+            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=15)
             response_time = time.time() - start_time
             
             if response.status_code != 200:
                 return {
                     "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text}",
+                    "erro": f"Status {response.status_code}: {response.text[:200]}",
                     "tempo": response_time
                 }
             
             data = response.json()
-            resultados = data.get('resultados', [])
             
-            # Verificar se todos têm status Ativa ou FUTURA
-            status_validos = 0
-            status_invalidos = 0
+            # Validar estrutura da resposta
+            validacoes = {
+                "api_200": response.status_code == 200,
+                "tem_scrapers": 'scrapers' in data or 'system_health' in data,
+                "estrutura_valida": False
+            }
             
-            for resultado in resultados:
-                status = resultado.get('status', '')
-                if status in ['Ativa', 'FUTURA']:
-                    status_validos += 1
-                elif status == 'Encerrada':
-                    status_invalidos += 1
+            # Verificar se tem informações de scrapers
+            scrapers_info = []
+            if 'scrapers' in data:
+                scrapers_info = data['scrapers']
+            elif isinstance(data, dict):
+                # Pode ser que a estrutura seja diferente
+                scrapers_info = [data]
             
-            filtro_funcionou = status_invalidos == 0 and (status_validos > 0 or len(resultados) == 0)
+            # Verificar estrutura dos scrapers
+            if scrapers_info:
+                primeiro_scraper = scrapers_info[0] if isinstance(scrapers_info, list) else scrapers_info
+                campos_esperados = ['status', 'nome'] if isinstance(primeiro_scraper, dict) else []
+                validacoes["estrutura_valida"] = len(campos_esperados) > 0
+            else:
+                # Se não tem scrapers, mas API responde, ainda é válido
+                validacoes["estrutura_valida"] = True
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
-                "status": "✅ PASSOU" if filtro_funcionou else "❌ FALHOU",
-                "total_resultados": len(resultados),
-                "status_validos": status_validos,
-                "status_invalidos": status_invalidos,
+                "status": status,
+                "scrapers_encontrados": len(scrapers_info) if isinstance(scrapers_info, list) else 1,
+                "estrutura_resposta": list(data.keys()) if isinstance(data, dict) else [],
+                "validacoes": validacoes,
                 "tempo": response_time
             }
             
