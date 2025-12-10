@@ -113,3 +113,7 @@ class SearchQuery(BaseModel):
     esfera_filtro: Optional[str] = Field(None, description="Filtrar por esfera: Estadual, Municipal, Federal")
     data_limite_inicio: Optional[datetime] = Field(None, description="Filtrar licitações com data final >= esta data")
     data_limite_fim: Optional[datetime] = Field(None, description="Filtrar licitações com data final <= esta data")
+    
+    # Parâmetros de paginação (P1 - Otimização de Performance)
+    page: int = Field(1, ge=1, description="Número da página (inicia em 1)")
+    per_page: int = Field(50, ge=1, le=200, description="Quantidade de resultados por página (máx: 200)")
