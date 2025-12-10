@@ -185,6 +185,29 @@ function App() {
               <p className="text-sm text-gray-600 mt-1">Buscador de Editais</p>
             </div>
             <div className="flex items-center gap-4">
+              {/* Navegação */}
+              <button
+                onClick={() => setCurrentPage('search')}
+                className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                  currentPage === 'search'
+                    ? 'bg-blue-600 text-white shadow-md'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                <Search className="w-4 h-4" />
+                Buscar
+              </button>
+              <button
+                onClick={() => setCurrentPage('dashboard')}
+                className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                  currentPage === 'dashboard'
+                    ? 'bg-blue-600 text-white shadow-md'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                <Activity className="w-4 h-4" />
+                Dashboard
+              </button>
               <button
                 onClick={() => setMostrarListas(true)}
                 className="px-4 md:px-6 py-2 md:py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-md font-medium flex items-center gap-2 text-sm md:text-base"
