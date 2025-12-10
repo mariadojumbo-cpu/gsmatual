@@ -22,8 +22,9 @@ class PNCPClient:
     """
     
     def __init__(self):
-        self.base_url_api = 'https://pncp.gov.br/pncp-api/v1'
-        self.base_url_search = 'https://pncp.gov.br/api/search/v1'
+        # ATUALIZADO 2024/2025: Endpoints corretos conforme documentação oficial
+        self.base_url_api = 'https://pncp.gov.br/api/pncp/v1'
+        self.base_url_consulta = 'https://pncp.gov.br/api/consulta/v1'
         self.base_url_app = 'https://pncp.gov.br/app'
         self.session = requests.Session()
         self.session.headers.update({
