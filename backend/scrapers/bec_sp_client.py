@@ -65,14 +65,14 @@ class BECSpClient:
             ]
         }
     
-    def buscar_licitacoes(
+    async def buscar_licitacoes(
         self, 
         termo_busca: str = None, 
         apenas_futuras: bool = False, 
         limit: int = 20
     ) -> List[Dict]:
         """
-        Busca licitações no BEC/SP
+        Busca licitações no BEC/SP - MÉTODO ASSÍNCRONO ATUALIZADO
         
         Args:
             termo_busca: Termo para buscar (ex: "insulina", "canabidiol")
@@ -87,18 +87,22 @@ class BECSpClient:
         try:
             logger.info(f"🔍 [BEC/SP] Iniciando busca: '{termo_busca or 'geral'}'")
             
-            with sync_playwright() as p:
-                # Iniciar browser
-                browser = p.chromium.launch(headless=True)
-                context = browser.new_context(
-                    user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            async with async_playwright() as p:
+                # Iniciar browser com configurações robustas
+                browser = await p.chromium.launch(
+                    headless=True,
+                    args=['--no-sandbox', '--disable-setuid-sandbox']
                 )
-                page = context.new_page()
+                context = await browser.new_context(
+                    user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    viewport={'width': 1920, 'height': 1080}
+                )
+                page = await context.new_page()
                 
                 try:
                     # ETAPA 1: Acessar página de busca
                     logger.info("  🌐 Acessando portal BEC/SP...")
-                    page.goto(self.pregao_url, wait_until='networkidle', timeout=30000)
+                    await page.goto(self.pregao_url, wait_until='domcontentloaded', timeout=30000)
                     
                     time.sleep(2)  # Aguardar JavaScript carregar
                     
