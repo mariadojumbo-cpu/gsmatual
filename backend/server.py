@@ -664,6 +664,187 @@ async def get_scraper_status(fonte: str):
         )
 
 
+
+@api_router.get("/export")
+async def export_results(
+    formato: str = Query(..., description="Formato de exportação: csv ou json"),
+    medicamento: str = Query(None),
+    estado: str = Query(None),
+    status: str = Query(None),
+    modalidade: str = Query(None),
+    esfera: str = Query(None),
+    lista_id: str = Query(None)
+):
+    """
+    Exporta resultados de busca em CSV ou JSON
+    
+    Args:
+        formato: 'csv' ou 'json'
+        medicamento: Termo de busca (opcional)
+        estado: Filtro por estado (opcional)
+        status: Filtro por status (opcional)
+        modalidade: Filtro por modalidade (opcional)
+        esfera: Filtro por esfera (opcional)
+        lista_id: ID de lista customizada (opcional)
+    
+    Returns:
+        StreamingResponse com arquivo CSV ou JSON
+    """
+    try:
+        logger.info(f"📥 Exportação solicitada - Formato: {formato}")
+        
+        # Validar formato
+        if formato not in ['csv', 'json']:
+            raise HTTPException(
+                status_code=400,
+                detail="Formato inválido. Use 'csv' ou 'json'"
+            )
+        
+        # Construir query de busca (reutilizar lógica do /search)
+        filtros = {}
+        
+        if medicamento:
+            filtros['medicamento'] = {'$regex': medicamento, '$options': 'i'}
+        
+        if estado:
+            filtros['estado'] = estado
+        
+        if status:
+            filtros['status'] = {'$regex': status, '$options': 'i'}
+        
+        if modalidade:
+            filtros['modalidade'] = {'$regex': modalidade, '$options': 'i'}
+        
+        if esfera:
+            filtros['esfera'] = esfera
+        
+        # Se tem lista, buscar medicamentos da lista
+        medicamentos_lista = []
+        if lista_id:
+            lista = await db.listas_medicamentos.find_one(
+                {'id': lista_id},
+                {'_id': 0}
+            )
+            if lista:
+                medicamentos_lista = lista.get('medicamentos', [])
+                if medicamentos_lista:
+                    filtros['medicamento'] = {
+                        '$in': [
+                            {'$regex': med, '$options': 'i'} 
+                            for med in medicamentos_lista
+                        ]
+                    }
+        
+        # Buscar resultados
+        logger.info(f"   Aplicando filtros: {filtros}")
+        resultados = await db.licitacoes.find(filtros, {'_id': 0}).to_list(10000)
+        
+        logger.info(f"   ✅ {len(resultados)} resultados encontrados")
+        
+        if not resultados:
+            raise HTTPException(
+                status_code=404,
+                detail="Nenhum resultado encontrado com os filtros aplicados"
+            )
+        
+        # Gerar arquivo
+        if formato == 'csv':
+            return _gerar_csv(resultados)
+        else:
+            return _gerar_json(resultados)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro na exportação: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Erro ao exportar dados: {str(e)}"
+        )
+
+
+def _gerar_csv(resultados: List[Dict]) -> StreamingResponse:
+    """
+    Gera arquivo CSV com os resultados
+    
+    Args:
+        resultados: Lista de licitações
+        
+    Returns:
+        StreamingResponse com CSV
+    """
+    output = StringIO()
+    
+    # Definir campos do CSV (principais campos)
+    campos = [
+        'id', 'medicamento', 'estado', 'status', 'orgao_licitante',
+        'modalidade', 'numero_processo', 'data_abertura', 'data_final',
+        'link_origem', 'link_documento', 'fonte', 'esfera', 'objeto'
+    ]
+    
+    writer = csv.DictWriter(output, fieldnames=campos, extrasaction='ignore')
+    writer.writeheader()
+    
+    # Escrever resultados
+    for resultado in resultados:
+        # Converter datas para string
+        row = resultado.copy()
+        for campo in ['data_abertura', 'data_final', 'data_publicacao', 'data_referencia']:
+            if campo in row and row[campo]:
+                if isinstance(row[campo], datetime):
+                    row[campo] = row[campo].strftime('%Y-%m-%d %H:%M:%S')
+        
+        writer.writerow(row)
+    
+    # Preparar streaming response
+    output.seek(0)
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type='text/csv',
+        headers={
+            'Content-Disposition': f'attachment; filename="licitacoes_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv"'
+        }
+    )
+
+
+def _gerar_json(resultados: List[Dict]) -> StreamingResponse:
+    """
+    Gera arquivo JSON com os resultados
+    
+    Args:
+        resultados: Lista de licitações
+        
+    Returns:
+        StreamingResponse com JSON
+    """
+    # Converter datas para string para serialização JSON
+    for resultado in resultados:
+        for campo in ['data_abertura', 'data_final', 'data_publicacao', 'data_referencia']:
+            if campo in resultado and resultado[campo]:
+                if isinstance(resultado[campo], datetime):
+                    resultado[campo] = resultado[campo].isoformat()
+    
+    # Gerar JSON
+    json_data = json.dumps(
+        {
+            'total': len(resultados),
+            'data_exportacao': datetime.now().isoformat(),
+            'resultados': resultados
+        },
+        ensure_ascii=False,
+        indent=2
+    )
+    
+    return StreamingResponse(
+        iter([json_data]),
+        media_type='application/json',
+        headers={
+            'Content-Disposition': f'attachment; filename="licitacoes_export_{datetime.now().strftime("%Y%m%d_%H%M%S")}.json"'
+        }
+    )
+
+
 def _get_estado_nome(uf: str) -> str:
     """Retorna nome completo do estado"""
     estados = {
