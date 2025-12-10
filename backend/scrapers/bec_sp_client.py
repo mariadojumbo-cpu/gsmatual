@@ -302,15 +302,15 @@ class BECSpClient:
             logger.error(f"      ❌ Erro ao extrair detalhes: {str(e)}")
             return None
     
-    def _extrair_link_pdf(self, page) -> Optional[str]:
-        """Extrai link direto para PDF do edital"""
+    async def _extrair_link_pdf(self, page) -> Optional[str]:
+        """Extrai link direto para PDF do edital - ASYNC"""
         try:
             # Buscar links para PDF
-            pdf_links = page.query_selector_all('a[href$=".pdf"]')
+            pdf_links = await page.query_selector_all('a[href$=".pdf"]')
             
             for link in pdf_links:
-                texto = link.inner_text().lower()
-                href = link.get_attribute('href')
+                texto = (await link.inner_text()).lower()
+                href = await link.get_attribute('href')
                 
                 if any(palavra in texto for palavra in ['edital', 'anexo', 'documento']):
                     # Garantir URL completa
