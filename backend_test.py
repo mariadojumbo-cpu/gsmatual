@@ -70,35 +70,73 @@ class GSMTester:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
     
-    def create_test_list(self) -> Optional[str]:
-        """Cria uma lista de teste para o cenário 10"""
+    def test_1_busca_principal(self) -> Dict:
+        """TESTE 1: Busca Principal - POST /api/search"""
+        self.log("🧪 TESTE 1: Busca Principal - POST /api/search")
+        
+        # Teste com medicamento: "insulina"
+        payload = {
+            "medicamento": "insulina",
+            "page": 1,
+            "per_page": 10
+        }
+        
         try:
-            self.log("📝 Criando lista de teste 'Canabidiol'...")
+            start_time = time.time()
+            response = self.session.post(
+                f"{BACKEND_URL}/search",
+                json=payload,
+                timeout=TIMEOUT
+            )
+            response_time = time.time() - start_time
             
-            payload = {
-                "nome": "Canabidiol",
-                "descricao": "Lista para teste de integração",
-                "medicamentos": ["Canabidiol", "Mevatyl", "CBD"]
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Status {response.status_code}: {response.text[:200]}",
+                    "tempo": response_time
+                }
+            
+            data = response.json()
+            
+            # Validações críticas
+            validacoes = {
+                "api_200": response.status_code == 200,
+                "tem_total": 'total' in data and isinstance(data['total'], int),
+                "tem_resultados": 'resultados' in data and isinstance(data['resultados'], list),
+                "tem_paginacao": 'pagination' in data,
+                "multiplos_scrapers": False,
+                "performance_ok": response_time < 5.0
             }
             
-            response = self.session.post(
-                f"{BACKEND_URL}/listas",
-                json=payload,
-                timeout=15
-            )
+            # Verificar metadados de paginação
+            pagination = data.get('pagination', {})
+            paginacao_ok = all(key in pagination for key in ['page', 'per_page', 'total_pages', 'total_items'])
+            validacoes["paginacao_completa"] = paginacao_ok
             
-            if response.status_code == 201:
-                data = response.json()
-                lista_id = data.get('lista', {}).get('id')
-                self.log(f"✅ Lista criada com ID: {lista_id}")
-                return lista_id
-            else:
-                self.log(f"⚠️ Erro ao criar lista: {response.status_code} - {response.text}", "WARN")
-                return None
-                
+            # Verificar múltiplos scrapers
+            resultados = data.get('resultados', [])
+            fontes = set(r.get('fonte', '') for r in resultados if r.get('fonte'))
+            validacoes["multiplos_scrapers"] = len(fontes) > 1 or len(resultados) == 0
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "total_resultados": data.get('total', 0),
+                "fontes_encontradas": list(fontes),
+                "paginacao": pagination,
+                "validacoes": validacoes,
+                "tempo": response_time,
+                "performance_ok": response_time < 5.0
+            }
+            
         except Exception as e:
-            self.log(f"❌ Erro ao criar lista: {str(e)}", "ERROR")
-            return None
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": 0
+            }
     
     def test_1_busca_basica_agregadores(self) -> Dict:
         """TESTE 1: Busca Básica com Agregadores"""
