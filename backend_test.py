@@ -623,7 +623,6 @@ def main():
 
 if __name__ == "__main__":
     main()
-        """TESTE 9: Links Diretos (Navegação Dupla)"""
         self.log("🧪 TESTE 9: Links Diretos (Navegação Dupla)")
         
         payload = {
