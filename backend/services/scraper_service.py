@@ -30,7 +30,8 @@ class ScraperService:
         # Agregadores (PRIORIDADE)
         self.pncp_client = PNCPClient()
         self.comprasnet_client = ComprasNetClient()
-        self.bec_sp_client = BECSpClient()  # NOVO: Agregador regional SP
+        self.bec_sp_client = BECSpClient()  # Agregador regional SP
+        self.mg_scraper = MinasGeraisScraper()  # NOVO: Scraper estadual MG
     
     async def buscar_medicamento(
         self, 
