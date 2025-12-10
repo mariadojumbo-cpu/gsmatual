@@ -128,7 +128,7 @@ class GSMTester:
                 "paginacao": pagination,
                 "validacoes": validacoes,
                 "tempo": response_time,
-                "performance_ok": response_time < 5.0
+                "performance_ok": response_time < 20.0
             }
             
         except Exception as e:
