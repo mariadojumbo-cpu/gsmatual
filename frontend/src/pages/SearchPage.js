@@ -1,0 +1,307 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { Search, Filter, X } from 'lucide-react';
+import LicitacaoCard from '../components/LicitacaoCard';
+import ListasManager from '../components/ListasManager';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const SearchPage = () => {
+  const [medicamento, setMedicamento] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [resultados, setResultados] = useState([]);
+  const [totalResultados, setTotalResultados] = useState(0);
+  const [paginationInfo, setPaginationInfo] = useState(null);
+  
+  // Filtros
+  const [tagsFiltro, setTagsFiltro] = useState([]);
+  const [apenasReais, setApenasReais] = useState(false);
+  const [apenasFuturas, setApenasFuturas] = useState(false);
+  const [statusFiltro, setStatusFiltro] = useState('Todas');
+  const [modalidadeFiltro, setModalidadeFiltro] = useState([]);
+  const [esferaFiltro, setEsferaFiltro] = useState('');
+  const [mostrarFiltros, setMostrarFiltros] = useState(false);
+  
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage] = useState(20);
+  
+  // Listas
+  const [mostrarListas, setMostrarListas] = useState(false);
+  const [listaSelecionada, setListaSelecionada] = useState(null);
+
+  const handleSearch = async (e, page = 1) => {
+    if (e) e.preventDefault();
+    
+    if (!medicamento.trim() && tagsFiltro.length === 0 && !listaSelecionada) {
+      alert('Digite um medicamento OU selecione um filtro OU use uma lista');
+      return;
+    }
+
+    setLoading(true);
+    setResultados([]);
+    
+    try {
+      const payload = {
+        medicamento: medicamento.trim() || null,
+        tags: tagsFiltro.length > 0 ? tagsFiltro : null,
+        apenas_reais: apenasReais,
+        apenas_futuras: apenasFuturas,
+        lista_id: listaSelecionada?.id || null,
+        status_filtro: statusFiltro !== 'Todas' ? statusFiltro : null,
+        modalidade_filtro: modalidadeFiltro.length > 0 ? modalidadeFiltro : null,
+        esfera_filtro: esferaFiltro || null,
+        page: page,
+        per_page: perPage
+      };
+
+      const response = await axios.post(`${API}/search`, payload);
+
+      setResultados(response.data.resultados || []);
+      setTotalResultados(response.data.total || 0);
+      setPaginationInfo(response.data.pagination);
+      setCurrentPage(page);
+      setLoading(false);
+    } catch (error) {
+      console.error('Erro na busca:', error);
+      alert('Erro ao buscar. Tente novamente.');
+      setLoading(false);
+    }
+  };
+
+  const handlePageChange = (newPage) => {
+    handleSearch(null, newPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleExport = async (formato) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('formato', formato);
+      
+      if (medicamento.trim()) params.append('medicamento', medicamento.trim());
+      if (tagsFiltro.length > 0) params.append('tags', tagsFiltro.join(','));
+      if (apenasReais) params.append('apenas_reais', 'true');
+      if (apenasFuturas) params.append('apenas_futuras', 'true');
+      if (statusFiltro !== 'Todas') params.append('status_filtro', statusFiltro);
+      if (esferaFiltro) params.append('esfera_filtro', esferaFiltro);
+      if (listaSelecionada) params.append('lista_id', listaSelecionada.id);
+
+      window.open(`${API}/export?${params.toString()}`, '_blank');
+    } catch (error) {
+      console.error('Erro ao exportar:', error);
+      alert('Erro ao exportar dados.');
+    }
+  };
+
+  const limparListaSelecionada = () => {
+    setListaSelecionada(null);
+    setMedicamento('');
+    setResultados([]);
+  };
+
+  const toggleTag = (tag) => {
+    setTagsFiltro(prev =>
+      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const toggleModalidade = (mod) => {
+    setModalidadeFiltro(prev =>
+      prev.includes(mod) ? prev.filter(m => m !== mod) : [...prev, mod]
+    );
+  };
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 py-6 md:py-8">
+      {listaSelecionada && (
+        <div className="bg-green-50 border-2 border-green-300 rounded-lg p-4 mb-6 flex items-center justify-between">
+          <div>
+            <p className="text-sm text-green-700 font-medium">📋 Buscando por lista:</p>
+            <p className="text-lg font-bold text-green-900">{listaSelecionada.nome}</p>
+            <p className="text-sm text-green-600 mt-1">
+              {listaSelecionada.medicamentos.length} medicamento(s): {listaSelecionada.medicamentos.slice(0, 3).join(', ')}
+              {listaSelecionada.medicamentos.length > 3 && '...'}
+            </p>
+          </div>
+          <button
+            onClick={limparListaSelecionada}
+            className="px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 transition-colors font-medium text-sm md:text-base"
+          >
+            Limpar Lista
+          </button>
+        </div>
+      )}
+
+      <div className="bg-white rounded-lg shadow-lg p-4 md:p-6 mb-6 md:mb-8">
+        <form onSubmit={handleSearch} className="space-y-4">
+          <div className="flex gap-2 md:gap-4">
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Nome do Medicamento 
+                <span className="text-gray-400 font-normal ml-1">(opcional se usar filtros ou lista)</span>
+              </label>
+              <input
+                type="text"
+                value={medicamento}
+                onChange={(e) => setMedicamento(e.target.value)}
+                placeholder="Ex: Canabidiol, Insulina, Adalimumabe"
+                disabled={!!listaSelecionada}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-500 text-sm md:text-base"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-6 md:px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 transition-colors font-semibold shadow-md flex items-center gap-2 text-sm md:text-base"
+            >
+              <Search className="w-4 h-4 md:w-5 md:h-5" />
+              {loading ? 'Buscando...' : 'Buscar'}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMostrarFiltros(!mostrarFiltros)}
+            className="flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium transition-colors text-sm md:text-base"
+          >
+            <Filter className="w-4 h-4" />
+            {mostrarFiltros ? 'Ocultar' : 'Mostrar'} Filtros Avançados
+          </button>
+
+          {mostrarFiltros && (
+            <div className="bg-gray-50 p-4 rounded-lg space-y-4 border border-gray-200">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={apenasReais}
+                      onChange={(e) => setApenasReais(e.target.checked)}
+                      className="w-4 h-4 text-blue-600"
+                    />
+                    Apenas Dados Reais (sem mock)
+                  </label>
+                </div>
+                <div>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={apenasFuturas}
+                      onChange={(e) => setApenasFuturas(e.target.checked)}
+                      className="w-4 h-4 text-blue-600"
+                    />
+                    Apenas Futuras
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                <select
+                  value={statusFiltro}
+                  onChange={(e) => setStatusFiltro(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                >
+                  <option value="Todas">Todas</option>
+                  <option value="Ativa">Ativa</option>
+                  <option value="Encerrada">Encerrada</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Esfera</label>
+                <select
+                  value={esferaFiltro}
+                  onChange={(e) => setEsferaFiltro(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                >
+                  <option value="">Todas</option>
+                  <option value="Federal">Federal</option>
+                  <option value="Estadual">Estadual</option>
+                  <option value="Municipal">Municipal</option>
+                </select>
+              </div>
+            </div>
+          )}
+        </form>
+      </div>
+
+      {loading && (
+        <div className="text-center py-12">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
+          <p className="mt-4 text-gray-600">Buscando licitações...</p>
+        </div>
+      )}
+
+      {!loading && resultados.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl md:text-2xl font-bold text-gray-800">
+              {totalResultados} resultado(s) encontrado(s)
+            </h2>
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleExport('csv')}
+                className="px-3 py-1 md:px-4 md:py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs md:text-sm font-medium"
+              >
+                📥 CSV
+              </button>
+              <button
+                onClick={() => handleExport('json')}
+                className="px-3 py-1 md:px-4 md:py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-xs md:text-sm font-medium"
+              >
+                📥 JSON
+              </button>
+            </div>
+          </div>
+
+          {resultados.map((licitacao, index) => (
+            <LicitacaoCard key={`${licitacao.id}-${index}`} licitacao={licitacao} />
+          ))}
+
+          {paginationInfo && paginationInfo.total_pages > 1 && (
+            <div className="flex justify-center items-center gap-2 mt-8">
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={!paginationInfo.has_prev}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
+              >
+                ← Anterior
+              </button>
+              <span className="px-4 py-2 text-gray-700">
+                Página {paginationInfo.page} de {paginationInfo.total_pages}
+              </span>
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={!paginationInfo.has_next}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
+              >
+                Próxima →
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!loading && resultados.length === 0 && totalResultados === 0 && medicamento && (
+        <div className="text-center py-12 bg-gray-50 rounded-lg">
+          <p className="text-gray-600 text-lg">Nenhum resultado encontrado para "{medicamento}"</p>
+        </div>
+      )}
+
+      {mostrarListas && (
+        <ListasManager
+          onClose={() => setMostrarListas(false)}
+          onSelectLista={(lista) => {
+            setListaSelecionada(lista);
+            setMostrarListas(false);
+          }}
+        />
+      )}
+    </main>
+  );
+};
+
+export default SearchPage;
