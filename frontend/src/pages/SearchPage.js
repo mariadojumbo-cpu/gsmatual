@@ -307,6 +307,8 @@ const SearchPage = React.forwardRef((props, ref) => {
       )}
     </main>
   );
-};
+});
+
+SearchPage.displayName = 'SearchPage';
 
 export default SearchPage;
