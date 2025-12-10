@@ -379,7 +379,12 @@ class PNCPClient:
             # Determinar esfera
             esfera = self._determinar_esfera(orgao, uf)
             
+            # Gerar ID único para o frontend
+            import uuid
+            licitacao_id = str(uuid.uuid4())
+            
             return {
+                'id': licitacao_id,
                 'medicamento': medicamento,
                 'principio_ativo': None,
                 'estado': uf,
