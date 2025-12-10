@@ -663,6 +663,40 @@ async def get_scrapers_status():
         system_health = await health_monitor.get_system_health()
         return system_health.dict()
         
+
+
+@api_router.get("/cache/stats")
+async def get_cache_stats():
+    """
+    Retorna estatísticas do cache de buscas
+    
+    Útil para monitoramento e debugging
+    """
+    try:
+        stats = search_cache.get_stats()
+        return {
+            "cache_stats": stats,
+            "message": "Estatísticas do cache de buscas"
+        }
+    except Exception as e:
+        logger.error(f"Erro ao buscar stats do cache: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/cache/clear")
+async def clear_cache():
+    """
+    Limpa todo o cache de buscas
+    
+    Útil para forçar atualização dos dados
+    """
+    try:
+        search_cache.clear()
+        return {"message": "Cache limpo com sucesso"}
+    except Exception as e:
+        logger.error(f"Erro ao limpar cache: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
     except Exception as e:
         logger.error(f"❌ Erro ao buscar status dos scrapers: {str(e)}")
         raise HTTPException(
