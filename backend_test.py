@@ -139,84 +139,135 @@ class GSMTester:
             }
     
     def test_2_listas_crud(self) -> Dict:
-        """TESTE 1: Busca Básica com Agregadores"""
-        self.log("🧪 TESTE 1: Busca Básica com Agregadores")
-        
-        payload = {
-            "medicamento": "insulina",
-            "apenas_reais": True
-        }
+        """TESTE 2: Listas Customizadas - CRUD /api/listas"""
+        self.log("🧪 TESTE 2: Listas Customizadas - CRUD /api/listas")
         
         try:
             start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
-            response_time = time.time() - start_time
             
+            # 1. GET /api/listas (listar todas)
+            self.log("   Testando GET /api/listas...")
+            response = self.session.get(f"{BACKEND_URL}/listas", timeout=15)
             if response.status_code != 200:
                 return {
                     "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text}",
-                    "tempo": response_time
+                    "erro": f"GET /listas falhou: {response.status_code}",
+                    "tempo": time.time() - start_time
                 }
             
-            data = response.json()
-            total = data.get('total', 0)
-            resultados = data.get('resultados', [])
+            listas_iniciais = response.json().get('total', 0)
+            
+            # 2. POST /api/listas (criar nova)
+            self.log("   Testando POST /api/listas...")
+            nova_lista = {
+                "nome": f"Teste_GSM_{int(time.time())}",
+                "descricao": "Lista de teste para GSM",
+                "medicamentos": ["insulina", "dipirona", "paracetamol"]
+            }
+            
+            response = self.session.post(f"{BACKEND_URL}/listas", json=nova_lista, timeout=15)
+            if response.status_code != 201:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"POST /listas falhou: {response.status_code} - {response.text[:200]}",
+                    "tempo": time.time() - start_time
+                }
+            
+            lista_criada = response.json().get('lista', {})
+            lista_id = lista_criada.get('id')
+            if not lista_id:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": "Lista criada sem ID",
+                    "tempo": time.time() - start_time
+                }
+            
+            self.created_lists.append(lista_id)  # Para cleanup
+            
+            # 3. GET /api/listas/{id} (buscar específica)
+            self.log("   Testando GET /api/listas/{id}...")
+            response = self.session.get(f"{BACKEND_URL}/listas/{lista_id}", timeout=15)
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"GET /listas/{lista_id} falhou: {response.status_code}",
+                    "tempo": time.time() - start_time
+                }
+            
+            # 4. PUT /api/listas/{id} (atualizar)
+            self.log("   Testando PUT /api/listas/{id}...")
+            update_data = {
+                "descricao": "Lista atualizada pelo teste GSM"
+            }
+            response = self.session.put(f"{BACKEND_URL}/listas/{lista_id}", json=update_data, timeout=15)
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"PUT /listas/{lista_id} falhou: {response.status_code}",
+                    "tempo": time.time() - start_time
+                }
+            
+            # 5. Verificar limite de 5 listas (criar mais 4)
+            self.log("   Testando limite de 5 listas...")
+            listas_extras = []
+            for i in range(4):
+                lista_extra = {
+                    "nome": f"Extra_{i}_{int(time.time())}",
+                    "descricao": f"Lista extra {i}",
+                    "medicamentos": ["teste"]
+                }
+                response = self.session.post(f"{BACKEND_URL}/listas", json=lista_extra, timeout=15)
+                if response.status_code == 201:
+                    extra_id = response.json().get('lista', {}).get('id')
+                    if extra_id:
+                        listas_extras.append(extra_id)
+                        self.created_lists.append(extra_id)
+            
+            # Tentar criar a 6ª lista (deve falhar)
+            lista_sexta = {
+                "nome": f"Sexta_{int(time.time())}",
+                "descricao": "Esta deve falhar",
+                "medicamentos": ["teste"]
+            }
+            response = self.session.post(f"{BACKEND_URL}/listas", json=lista_sexta, timeout=15)
+            limite_funcionou = response.status_code == 400
+            
+            # 6. DELETE /api/listas/{id} (deletar)
+            self.log("   Testando DELETE /api/listas/{id}...")
+            response = self.session.delete(f"{BACKEND_URL}/listas/{lista_id}", timeout=15)
+            delete_ok = response.status_code == 200
+            
+            if delete_ok:
+                self.created_lists.remove(lista_id)
+            
+            response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "api_200": response.status_code == 200,
-                "tem_total": 'total' in data and isinstance(total, int),
-                "tem_resultados": 'resultados' in data and isinstance(resultados, list),
-                "fontes_diferentes": False,
-                "campos_expandidos": False,
-                "ordenacao_urgencia": False
+                "get_listas": True,
+                "post_lista": True,
+                "get_lista_id": True,
+                "put_lista": True,
+                "delete_lista": delete_ok,
+                "limite_5_listas": limite_funcionou
             }
             
-            # Verificar fontes diferentes
-            fontes_encontradas = set()
-            campos_ok = 0
-            
-            for resultado in resultados[:5]:  # Verificar primeiros 5
-                fonte = resultado.get('fonte', '')
-                if fonte:
-                    fontes_encontradas.add(fonte)
-                
-                # Verificar campos expandidos
-                campos_necessarios = ['medicamento', 'estado', 'status', 'modalidade', 
-                                    'data_final', 'fonte_nome', 'esfera', 'objeto']
-                campos_presentes = sum(1 for campo in campos_necessarios if campo in resultado)
-                if campos_presentes >= 6:  # Pelo menos 6 dos 8 campos
-                    campos_ok += 1
-            
-            validacoes["fontes_diferentes"] = len(fontes_encontradas) > 1
-            validacoes["campos_expandidos"] = campos_ok >= min(3, len(resultados))
-            
-            # Verificar ordenação (PNCP > ComprasNet > estaduais)
-            if len(resultados) >= 2:
-                primeira_fonte = resultados[0].get('fonte', '')
-                validacoes["ordenacao_urgencia"] = primeira_fonte in ['PNCP', 'ComprasNet']
-            
-            status = "✅ PASSOU" if all(validacoes.values()) else "⚠️ PARCIAL"
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_resultados": total,
-                "fontes_encontradas": list(fontes_encontradas),
+                "lista_id_criado": lista_id,
+                "listas_extras": len(listas_extras),
+                "limite_funcionou": limite_funcionou,
                 "validacoes": validacoes,
-                "tempo": response_time,
-                "amostra": resultados[:2] if resultados else []
+                "tempo": response_time
             }
             
         except Exception as e:
             return {
                 "status": "❌ FALHOU",
                 "erro": str(e),
-                "tempo": 0
+                "tempo": time.time() - start_time
             }
     
     def test_2_filtro_status(self) -> Dict:
