@@ -249,10 +249,10 @@ frontend:
 
 metadata:
   created_by: "fork_agent_e1"
-  version: "2.1"
-  test_sequence: 2
+  version: "3.0"
+  test_sequence: 3
   run_ui: false
-  last_update: "2025-12-08 20:25"
+  last_update: "2025-12-10 20:32"
 
 test_plan:
   current_focus:
