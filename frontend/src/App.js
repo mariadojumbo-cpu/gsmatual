@@ -507,6 +507,8 @@ function App() {
           </ul>
         </div>
       </main>
+        </>
+      )}
 
       {/* Modal de Listas */}
       {mostrarListas && (
