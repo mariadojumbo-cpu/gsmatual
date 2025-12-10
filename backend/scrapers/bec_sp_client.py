@@ -104,31 +104,42 @@ class BECSpClient:
                     logger.info("  🌐 Acessando portal BEC/SP...")
                     await page.goto(self.pregao_url, wait_until='domcontentloaded', timeout=30000)
                     
-                    time.sleep(2)  # Aguardar JavaScript carregar
+                    await asyncio.sleep(2)  # Aguardar JavaScript carregar
                     
-                    # ETAPA 2: Preencher formulário de busca
+                    # ETAPA 2: Preencher formulário de busca com múltiplas estratégias
                     if termo_busca:
                         logger.info(f"  ✍️ Preenchendo busca: {termo_busca}")
                         
-                        # Tentar encontrar campo de busca (pode variar)
-                        # Estratégia 1: Campo por ID/Name comum
-                        try:
-                            page.fill('input[type="text"][name*="objeto"]', termo_busca, timeout=5000)
-                        except:
-                            # Estratégia 2: Primeiro input text visível
+                        # Tentar múltiplas estratégias para campo de busca
+                        campo_preenchido = False
+                        for selector in self.selectors['campo_busca']:
                             try:
-                                page.fill('input[type="text"]:visible', termo_busca, timeout=5000)
-                            except Exception as e:
-                                logger.warning(f"  ⚠️ Não foi possível preencher busca: {str(e)}")
+                                await page.fill(selector, termo_busca, timeout=3000)
+                                campo_preenchido = True
+                                logger.debug(f"    ✅ Campo preenchido com seletor: {selector}")
+                                break
+                            except Exception:
+                                continue
                         
-                        # Clicar em botão de buscar
-                        try:
-                            page.click('input[type="submit"], button[type="submit"]', timeout=5000)
-                            page.wait_for_load_state('networkidle', timeout=15000)
-                        except Exception as e:
-                            logger.warning(f"  ⚠️ Não foi possível clicar em buscar: {str(e)}")
+                        if not campo_preenchido:
+                            logger.warning("  ⚠️ Não foi possível preencher campo de busca com nenhum seletor")
+                        
+                        # Tentar múltiplas estratégias para botão de buscar
+                        botao_clicado = False
+                        for selector in self.selectors['botao_buscar']:
+                            try:
+                                await page.click(selector, timeout=3000)
+                                await page.wait_for_load_state('domcontentloaded', timeout=10000)
+                                botao_clicado = True
+                                logger.debug(f"    ✅ Botão clicado com seletor: {selector}")
+                                break
+                            except Exception:
+                                continue
+                        
+                        if not botao_clicado:
+                            logger.warning("  ⚠️ Não foi possível clicar em buscar, usando página atual")
                     
-                    time.sleep(2)
+                    await asyncio.sleep(2)
                     
                     # ETAPA 3: Extrair lista de licitações
                     logger.info("  📋 Extraindo lista de licitações...")
