@@ -24,7 +24,7 @@ import sys
 import os
 
 # Configuração
-BACKEND_URL = "https://findmeds-2.preview.emergentagent.com/api"
+BACKEND_URL = "https://editalsearch.preview.emergentagent.com/api"
 TIMEOUT = 30
 
 class BEMTester:
