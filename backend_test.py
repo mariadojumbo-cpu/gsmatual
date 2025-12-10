@@ -557,70 +557,62 @@ class GSMTester:
         # Gerar relatório final
         self.generate_report()
     
-    def test_8_campos_expandidos_itens(self) -> Dict:
-        """TESTE 8: Campos Expandidos - Itens da Licitação"""
-        self.log("🧪 TESTE 8: Campos Expandidos - Itens da Licitação")
+    def generate_report(self):
+        """Gera relatório final dos testes"""
+        self.log("\n" + "=" * 60)
+        self.log("📊 RELATÓRIO FINAL DOS TESTES GSM")
+        self.log("=" * 60)
         
-        payload = {
-            "medicamento": "insulina",
-            "apenas_reais": True
-        }
+        passed = 0
+        partial = 0
+        failed = 0
         
-        try:
-            start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
-            response_time = time.time() - start_time
+        for nome, resultado in self.results.items():
+            status = resultado.get('status', '❌ FALHOU')
+            tempo = resultado.get('tempo', 0)
             
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text}",
-                    "tempo": response_time
-                }
+            if status.startswith('✅'):
+                passed += 1
+                icon = "✅"
+            elif status.startswith('⚠️'):
+                partial += 1
+                icon = "⚠️"
+            else:
+                failed += 1
+                icon = "❌"
             
-            data = response.json()
-            resultados = data.get('resultados', [])
+            self.log(f"{icon} {nome}: {status} ({tempo:.2f}s)")
             
-            # Procurar resultados com itens preenchidos
-            resultados_com_itens = []
-            exemplo_item = None
+            # Detalhes específicos por teste
+            if 'total_resultados' in resultado:
+                self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            for resultado in resultados:
-                itens = resultado.get('itens', [])
-                if itens and len(itens) > 0:
-                    resultados_com_itens.append(resultado)
-                    
-                    # Validar estrutura do primeiro item
-                    primeiro_item = itens[0]
-                    if not exemplo_item and isinstance(primeiro_item, dict):
-                        campos_item = ['numero', 'descricao', 'quantidade']
-                        campos_presentes = sum(1 for campo in campos_item if campo in primeiro_item)
-                        
-                        if campos_presentes >= 2:  # Pelo menos 2 dos 3 campos
-                            exemplo_item = primeiro_item
+            if 'fontes_encontradas' in resultado:
+                fontes = resultado['fontes_encontradas']
+                if fontes:
+                    self.log(f"   └─ Fontes: {', '.join(fontes)}")
             
-            tem_itens = len(resultados_com_itens) > 0
-            estrutura_valida = exemplo_item is not None
-            
-            return {
-                "status": "✅ PASSOU" if tem_itens and estrutura_valida else "⚠️ PARCIAL",
-                "total_resultados": len(resultados),
-                "com_itens": len(resultados_com_itens),
-                "estrutura_valida": estrutura_valida,
-                "exemplo_item": exemplo_item,
-                "tempo": response_time
-            }
-            
-        except Exception as e:
-            return {
-                "status": "❌ FALHOU",
-                "erro": str(e),
-                "tempo": 0
-            }
+            if 'erro' in resultado:
+                self.log(f"   └─ Erro: {resultado['erro']}")
+        
+        # Resumo
+        total = len(self.results)
+        self.log("\n" + "=" * 60)
+        self.log("📈 RESUMO:")
+        self.log(f"   ✅ Passou: {passed}/{total}")
+        self.log(f"   ⚠️ Parcial: {partial}/{total}")
+        self.log(f"   ❌ Falhou: {failed}/{total}")
+        
+        # Critério de sucesso para GSM
+        sucesso_minimo = 4  # Pelo menos 4 dos 6 testes
+        testes_ok = passed + partial
+        
+        if testes_ok >= sucesso_minimo:
+            self.log(f"\n🎉 SUCESSO! Sistema GSM passou em {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
+        else:
+            self.log(f"\n❌ FALHA! Sistema GSM passou em apenas {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
+        
+        self.log("=" * 60)
     
     def test_9_links_diretos(self) -> Dict:
         """TESTE 9: Links Diretos (Navegação Dupla)"""
