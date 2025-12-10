@@ -554,7 +554,23 @@ async def search_medicamentos(query: SearchQuery):
                     doc['id'] = str(uuid.uuid4())
                     await db.licitacoes.insert_one(doc)
         
-        logger.info(f"Encontrados {len(resultados)} resultados totais")
+        total_resultados = len(resultados)
+        logger.info(f"Encontrados {total_resultados} resultados totais")
+        
+        # ========== P1: APLICAR PAGINAÇÃO ==========
+        # Calcular índices de paginação
+        skip = (query.page - 1) * query.per_page
+        limit = query.per_page
+        
+        # Aplicar paginação nos resultados
+        resultados_paginados = resultados[skip:skip + limit]
+        
+        # Calcular metadados de paginação
+        total_pages = (total_resultados + query.per_page - 1) // query.per_page
+        has_next = query.page < total_pages
+        has_prev = query.page > 1
+        
+        logger.info(f"📄 Paginação: página {query.page}/{total_pages} ({len(resultados_paginados)} resultados)")
         
         # Preparar mensagem de resposta
         if query.lista_id and medicamentos_lista:
@@ -567,11 +583,20 @@ async def search_medicamentos(query: SearchQuery):
         else:
             mensagem = "Busca geral"
         
-        # Preparar resposta
+        # Preparar resposta com paginação
         response = {
-            "total": len(resultados),
+            "total": total_resultados,
             "medicamento": mensagem,
-            "resultados": resultados
+            "resultados": resultados_paginados,
+            # Metadados de paginação
+            "pagination": {
+                "page": query.page,
+                "per_page": query.per_page,
+                "total_pages": total_pages,
+                "total_items": total_resultados,
+                "has_next": has_next,
+                "has_prev": has_prev
+            }
         }
         
         # 💾 CACHE: Armazenar resultado em cache
