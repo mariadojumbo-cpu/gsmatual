@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import './App.css';
 import axios from 'axios';
@@ -15,7 +15,8 @@ const API = `${BACKEND_URL}/api`;
 
 function App() {
   const [stats, setStats] = useState(null);
-  const [showListas, setShowListas] = useState(false);
+  // Ref para comunicar com SearchPage
+  const searchPageRef = useRef(null);
 
   const fetchStats = async () => {
     try {
@@ -30,18 +31,25 @@ function App() {
     fetchStats();
   }, []);
 
+  const handleShowListas = () => {
+    // Trigger listas modal via ref
+    if (searchPageRef.current) {
+      searchPageRef.current.showListas();
+    }
+  };
+
   return (
     <Router>
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
         <Header 
           stats={stats} 
-          onShowListas={() => setShowListas(true)}
+          onShowListas={handleShowListas}
         />
         
         <Routes>
           <Route 
             path="/" 
-            element={<SearchPage />} 
+            element={<SearchPage ref={searchPageRef} />} 
           />
           <Route 
             path="/dashboard" 
