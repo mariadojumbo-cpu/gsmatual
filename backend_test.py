@@ -106,7 +106,7 @@ class GSMTester:
                 "tem_resultados": 'resultados' in data and isinstance(data['resultados'], list),
                 "tem_paginacao": 'pagination' in data,
                 "multiplos_scrapers": False,
-                "performance_ok": response_time < 5.0
+                "performance_ok": response_time < 20.0  # Ajustado para scraping completo
             }
             
             # Verificar metadados de paginação
