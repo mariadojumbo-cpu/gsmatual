@@ -11,6 +11,9 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 import sys
+import csv
+import json
+from io import StringIO
 
 # Adicionar path para importar m\u00f3dulos locais
 sys.path.insert(0, str(Path(__file__).parent))
