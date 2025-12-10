@@ -141,18 +141,34 @@ class BECSpClient:
                     
                     await asyncio.sleep(2)
                     
-                    # ETAPA 3: Extrair lista de licitações
+                    # ETAPA 3: Extrair lista de licitações com múltiplas estratégias
                     logger.info("  📋 Extraindo lista de licitações...")
                     
-                    # Tentar extrair tabela de resultados
-                    # O BEC/SP geralmente usa tabelas ou divs com classes específicas
                     try:
-                        # Buscar por links de licitações (pregões)
-                        links_licitacoes = page.query_selector_all('a[href*="becpr"]')
+                        links_licitacoes = []
+                        
+                        # Tentar múltiplas estratégias para encontrar links
+                        for selector in self.selectors['links_licitacao']:
+                            try:
+                                links = await page.query_selector_all(selector)
+                                if links:
+                                    links_licitacoes = links
+                                    logger.debug(f"    ✅ Links encontrados com seletor: {selector}")
+                                    break
+                            except Exception:
+                                continue
                         
                         if not links_licitacoes:
-                            # Estratégia alternativa: buscar por padrões de ID
-                            links_licitacoes = page.query_selector_all('table tr td a')
+                            logger.warning("  ⚠️ Nenhum link de licitação encontrado com os seletores configurados")
+                            # Tentar capturar todos os links como fallback
+                            links_licitacoes = await page.query_selector_all('a[href]')
+                            # Filtrar apenas links relevantes
+                            links_filtrados = []
+                            for link in links_licitacoes:
+                                href = await link.get_attribute('href')
+                                if href and any(x in href.lower() for x in ['oc', 'pr', 'detalhe', 'pregao']):
+                                    links_filtrados.append(link)
+                            links_licitacoes = links_filtrados
                         
                         logger.info(f"  ✅ Encontrados {len(links_licitacoes)} links de licitações")
                         
@@ -162,10 +178,10 @@ class BECSpClient:
                                 logger.info(f"    📄 [{idx}/{min(len(links_licitacoes), limit)}] Processando licitação...")
                                 
                                 # Extrair URL e dados básicos
-                                href = link.get_attribute('href')
-                                texto = link.inner_text()
+                                href = await link.get_attribute('href')
+                                texto = await link.inner_text()
                                 
-                                if not href:
+                                if not href or href == '#':
                                     continue
                                 
                                 # Garantir URL completa
@@ -177,7 +193,7 @@ class BECSpClient:
                                     url_completa = href
                                 
                                 # Navegar para página de detalhes
-                                licitacao = self._extrair_detalhes_licitacao(page, url_completa, texto)
+                                licitacao = await self._extrair_detalhes_licitacao(page, url_completa, texto)
                                 
                                 if licitacao:
                                     # Filtrar por data futura se solicitado
