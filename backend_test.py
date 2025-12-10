@@ -138,7 +138,7 @@ class GSMTester:
                 "tempo": 0
             }
     
-    def test_1_busca_basica_agregadores(self) -> Dict:
+    def test_2_listas_crud(self) -> Dict:
         """TESTE 1: Busca Básica com Agregadores"""
         self.log("🧪 TESTE 1: Busca Básica com Agregadores")
         
