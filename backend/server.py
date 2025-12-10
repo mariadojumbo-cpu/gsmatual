@@ -663,6 +663,12 @@ async def get_scrapers_status():
         system_health = await health_monitor.get_system_health()
         return system_health.dict()
         
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar status dos scrapers: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Erro ao buscar status: {str(e)}"
+        )
 
 
 @api_router.get("/cache/stats")
