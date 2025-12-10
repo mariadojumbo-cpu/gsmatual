@@ -232,12 +232,12 @@ class BECSpClient:
         
         return resultados
     
-    def _extrair_detalhes_licitacao(self, page, url: str, titulo: str) -> Optional[Dict]:
+    async def _extrair_detalhes_licitacao(self, page, url: str, titulo: str) -> Optional[Dict]:
         """
-        Navega para página de detalhes e extrai metadados completos
+        Navega para página de detalhes e extrai metadados completos - ASYNC
         
         Args:
-            page: Playwright page object
+            page: Playwright page object (async)
             url: URL da página de detalhes
             titulo: Título da licitação
             
@@ -248,11 +248,11 @@ class BECSpClient:
             logger.debug(f"      🔍 Acessando detalhes: {url[:80]}...")
             
             # Navegar para página de detalhes
-            page.goto(url, wait_until='domcontentloaded', timeout=20000)
-            time.sleep(2)
+            await page.goto(url, wait_until='domcontentloaded', timeout=20000)
+            await asyncio.sleep(2)
             
             # Extrair conteúdo da página
-            page_content = page.content()
+            page_content = await page.content()
             
             # Extrair dados usando regex e parsing do HTML
             dados = {
