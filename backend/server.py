@@ -280,6 +280,25 @@ async def deletar_lista(lista_id: str):
 async def search_medicamentos(query: SearchQuery):
     """Busca medicamentos nas bases estaduais ou por lista customizada"""
     try:
+        # 🗄️ CACHE: Verificar se resultado está em cache
+        cache_params = {
+            'medicamento': query.medicamento,
+            'tags': str(query.tags) if query.tags else None,
+            'lista_id': query.lista_id,
+            'apenas_reais': query.apenas_reais,
+            'apenas_futuras': query.apenas_futuras,
+            'status_filtro': query.status_filtro,
+            'modalidade_filtro': str(query.modalidade_filtro) if query.modalidade_filtro else None,
+            'esfera_filtro': query.esfera_filtro
+        }
+        
+        cached_result = search_cache.get(**cache_params)
+        if cached_result is not None:
+            logger.info("✅ Retornando resultado do cache")
+            return cached_result
+        
+        logger.info("❌ Cache MISS - Executando busca completa")
+        
         # NOVO: Se tem lista_id, buscar medicamentos da lista
         medicamentos_lista = []
         if query.lista_id:
