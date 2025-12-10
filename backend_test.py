@@ -386,84 +386,57 @@ class GSMTester:
             }
     
     def test_5_estatisticas(self) -> Dict:
-        """TESTE 4: Apenas Futuras"""
-        self.log("🧪 TESTE 4: Apenas Futuras")
-        
-        payload = {
-            "medicamento": "medicamento",
-            "apenas_reais": True,
-            "apenas_futuras": True
-        }
+        """TESTE 5: Estatísticas - GET /api/stats"""
+        self.log("🧪 TESTE 5: Estatísticas - GET /api/stats")
         
         try:
             start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
+            response = self.session.get(f"{BACKEND_URL}/stats", timeout=15)
             response_time = time.time() - start_time
             
             if response.status_code != 200:
                 return {
                     "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text}",
+                    "erro": f"Status {response.status_code}: {response.text[:200]}",
                     "tempo": response_time
                 }
             
             data = response.json()
-            resultados = data.get('resultados', [])
             
-            # Verificar se todos são futuros
-            futuras_validas = 0
-            agora = datetime.now()
+            # Validar estrutura da resposta
+            validacoes = {
+                "api_200": response.status_code == 200,
+                "tem_total_licitacoes": 'total_licitacoes' in data,
+                "tem_scrapers_ativos": 'estados_com_scraping' in data or 'scrapers_ativos' in data,
+                "estrutura_valida": False
+            }
             
-            for resultado in resultados:
-                status = resultado.get('status', '')
-                data_final = resultado.get('data_final')
-                data_abertura = resultado.get('data_abertura')
-                
-                is_valida = False
-                
-                # Verificar status
-                if status in ['Ativa', 'FUTURA']:
-                    is_valida = True
-                
-                # Verificar data_final
-                if data_final:
-                    try:
-                        if isinstance(data_final, str):
-                            data_final_dt = datetime.fromisoformat(data_final.replace('Z', ''))
-                        else:
-                            data_final_dt = data_final
-                        
-                        if data_final_dt > agora:
-                            is_valida = True
-                    except:
-                        pass
-                
-                # Verificar data_abertura
-                if data_abertura:
-                    try:
-                        if isinstance(data_abertura, str):
-                            data_abertura_dt = datetime.fromisoformat(data_abertura.replace('Z', ''))
-                        else:
-                            data_abertura_dt = data_abertura
-                        
-                        if data_abertura_dt > agora:
-                            is_valida = True
-                    except:
-                        pass
-                
-                if is_valida:
-                    futuras_validas += 1
+            # Verificar contagem de licitações
+            total_licitacoes = data.get('total_licitacoes', 0)
+            validacoes["contagem_valida"] = isinstance(total_licitacoes, int) and total_licitacoes >= 0
             
-            filtro_funcionou = futuras_validas == len(resultados)
+            # Verificar dados de scrapers ativos
+            scrapers_ativos = data.get('estados_com_scraping', [])
+            validacoes["scrapers_info_ok"] = isinstance(scrapers_ativos, list)
+            
+            # Verificar se tem informações por estado
+            por_estado = data.get('por_estado', [])
+            validacoes["por_estado_ok"] = isinstance(por_estado, list)
+            
+            validacoes["estrutura_valida"] = all([
+                validacoes["contagem_valida"],
+                validacoes["scrapers_info_ok"],
+                validacoes["por_estado_ok"]
+            ])
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
-                "status": "✅ PASSOU" if filtro_funcionou else "❌ FALHOU",
-                "total_resultados": len(resultados),
-                "futuras_validas": futuras_validas,
+                "status": status,
+                "total_licitacoes": total_licitacoes,
+                "scrapers_ativos": len(scrapers_ativos) if isinstance(scrapers_ativos, list) else 0,
+                "estados_com_dados": len(por_estado) if isinstance(por_estado, list) else 0,
+                "validacoes": validacoes,
                 "tempo": response_time
             }
             
