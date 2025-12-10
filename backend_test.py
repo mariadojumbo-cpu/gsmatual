@@ -270,7 +270,7 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
     
-    def test_2_filtro_status(self) -> Dict:
+    def test_3_dashboard_scrapers(self) -> Dict:
         """TESTE 2: Filtro de Status"""
         self.log("🧪 TESTE 2: Filtro de Status")
         
