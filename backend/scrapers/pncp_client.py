@@ -110,60 +110,15 @@ class PNCPClient:
     
     def _buscar_via_api_search(self, termo_busca: str, limit: int = 20) -> List[Dict]:
         """
-        Busca inicial via API de pesquisa do PNCP
+        Busca inicial via API do PNCP - ATUALIZADO 2024/2025
+        
+        Estratégia: A API pública do PNCP não possui endpoint de busca livre sem autenticação.
+        Portanto, vamos buscar diretamente em órgãos de saúde conhecidos.
         
         Retorna lista com dados básicos (CNPJ, ano, sequencial) para busca detalhada posterior
         """
-        try:
-            # Endpoint de busca do PNCP
-            # Nota: Este endpoint pode ter limitações de acesso
-            url = f"{self.base_url_search}/contratacoes"
-            
-            params = {
-                'q': termo_busca or 'medicamento',
-                'tipos_documento': 'edital',
-                'pagina': 1,
-                'tam_pagina': limit
-            }
-            
-            logger.info(f"  🌐 Consultando API de busca: {url}")
-            
-            response = self.session.get(url, params=params, timeout=15)
-            
-            if response.status_code != 200:
-                logger.warning(f"  ⚠️ API de busca retornou status {response.status_code}")
-                # Tentar estratégia alternativa: buscar órgãos conhecidos
-                return self._buscar_via_orgaos_conhecidos(termo_busca, limit)
-            
-            data = response.json()
-            
-            # Extrair resultados
-            resultados = []
-            items = data.get('items', []) or data.get('data', []) or data.get('resultados', [])
-            
-            for item in items:
-                # Extrair identificadores básicos
-                cnpj = item.get('cnpj') or item.get('orgaoCnpj')
-                ano = item.get('ano') or item.get('anoCompra')
-                sequencial = item.get('sequencial') or item.get('sequencialCompra')
-                
-                if cnpj and ano and sequencial:
-                    resultados.append({
-                        'cnpj': cnpj,
-                        'ano': ano,
-                        'sequencial': sequencial,
-                        '_raw': item  # Guardar dados brutos
-                    })
-            
-            logger.info(f"  ✅ API de busca retornou {len(resultados)} resultados")
-            return resultados
-            
-        except requests.exceptions.Timeout:
-            logger.warning("  ⏱️ Timeout na API de busca")
-            return self._buscar_via_orgaos_conhecidos(termo_busca, limit)
-        except Exception as e:
-            logger.error(f"  ❌ Erro na API de busca: {str(e)}")
-            return self._buscar_via_orgaos_conhecidos(termo_busca, limit)
+        logger.info(f"  🔄 Buscando em órgãos de saúde conhecidos (API PNCP 2024/2025)")
+        return self._buscar_via_orgaos_conhecidos(termo_busca, limit)
     
     def _buscar_via_orgaos_conhecidos(self, termo_busca: str, limit: int = 10) -> List[Dict]:
         """
