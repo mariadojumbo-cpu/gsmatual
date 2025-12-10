@@ -3,7 +3,8 @@ import './App.css';
 import axios from 'axios';
 import ListasManager from './components/ListasManager';
 import LicitacaoCard from './components/LicitacaoCard';
-import { Search, Filter, X } from 'lucide-react';
+import HealthDashboard from './pages/HealthDashboard';
+import { Search, Filter, X, Activity } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
