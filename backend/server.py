@@ -276,6 +276,25 @@ async def deletar_lista(lista_id: str):
         logger.error(f"Erro ao deletar lista: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Erro ao deletar lista: {str(e)}")
 
+# Campos essenciais para projeção (P1 - Otimização)
+PROJECTION_FIELDS = {
+    "_id": 0,
+    "id": 1,
+    "medicamento": 1,
+    "estado": 1,
+    "status": 1,
+    "orgao_licitante": 1,
+    "modalidade": 1,
+    "numero_processo": 1,
+    "data_final": 1,
+    "data_abertura": 1,
+    "link_origem": 1,
+    "link_documento": 1,
+    "fonte": 1,
+    "esfera": 1,
+    "objeto": 1
+}
+
 @api_router.post("/search")
 async def search_medicamentos(query: SearchQuery):
     """Busca medicamentos nas bases estaduais ou por lista customizada"""
