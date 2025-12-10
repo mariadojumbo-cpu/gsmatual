@@ -17,11 +17,10 @@ from datetime import datetime
 import logging
 import time
 import re
-from .base_scraper import BaseScraper
 
 logger = logging.getLogger(__name__)
 
-class MinasGeraisScraper(BaseScraper):
+class MinasGeraisScraper:
     """
     Scraper para Portal de Compras de Minas Gerais
     
@@ -30,7 +29,6 @@ class MinasGeraisScraper(BaseScraper):
     """
     
     def __init__(self):
-        super().__init__()
         self.base_url = 'https://compras.mg.gov.br'
         self.search_url = f'{self.base_url}/acesso-a-informacoes/consultas/'
         self.estado = 'MG'
