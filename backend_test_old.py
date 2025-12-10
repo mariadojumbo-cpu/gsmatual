@@ -69,7 +69,7 @@ class GSMTester:
         except Exception as e:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
-
+    
     def test_1_busca_principal(self) -> Dict:
         """TESTE 1: Busca Principal - POST /api/search"""
         self.log("🧪 TESTE 1: Busca Principal - POST /api/search")
@@ -137,7 +137,7 @@ class GSMTester:
                 "erro": str(e),
                 "tempo": 0
             }
-
+    
     def test_2_listas_crud(self) -> Dict:
         """TESTE 2: Listas Customizadas - CRUD /api/listas"""
         self.log("🧪 TESTE 2: Listas Customizadas - CRUD /api/listas")
@@ -269,7 +269,7 @@ class GSMTester:
                 "erro": str(e),
                 "tempo": time.time() - start_time
             }
-
+    
     def test_3_dashboard_scrapers(self) -> Dict:
         """TESTE 3: Dashboard - GET /api/status/scrapers"""
         self.log("🧪 TESTE 3: Dashboard - GET /api/status/scrapers")
@@ -328,7 +328,7 @@ class GSMTester:
                 "erro": str(e),
                 "tempo": 0
             }
-
+    
     def test_4_exportacao(self) -> Dict:
         """TESTE 4: Exportação - GET /api/export"""
         self.log("🧪 TESTE 4: Exportação - GET /api/export")
@@ -384,7 +384,7 @@ class GSMTester:
                 "erro": str(e),
                 "tempo": time.time() - start_time
             }
-
+    
     def test_5_estatisticas(self) -> Dict:
         """TESTE 5: Estatísticas - GET /api/stats"""
         self.log("🧪 TESTE 5: Estatísticas - GET /api/stats")
@@ -446,7 +446,7 @@ class GSMTester:
                 "erro": str(e),
                 "tempo": 0
             }
-
+    
     def test_6_cache_stats(self) -> Dict:
         """TESTE 6: Cache - GET /api/cache/stats"""
         self.log("🧪 TESTE 6: Cache - GET /api/cache/stats")
@@ -497,7 +497,7 @@ class GSMTester:
                 "erro": str(e),
                 "tempo": 0
             }
-
+    
     def cleanup_test_data(self):
         """Remove dados de teste criados"""
         if not self.created_lists:
@@ -513,7 +513,7 @@ class GSMTester:
                     self.log(f"   ⚠️ Erro ao remover lista {lista_id}: {response.status_code}", "WARN")
             except Exception as e:
                 self.log(f"   ⚠️ Erro ao remover lista {lista_id}: {str(e)}", "WARN")
-
+    
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
         self.log("🚀 INICIANDO TESTE COMPLETO DO BACKEND GSM")
@@ -556,7 +556,7 @@ class GSMTester:
         
         # Gerar relatório final
         self.generate_report()
-
+    
     def generate_report(self):
         """Gera relatório final dos testes"""
         self.log("\n" + "=" * 60)
@@ -618,6 +618,285 @@ class GSMTester:
 def main():
     """Função principal"""
     tester = GSMTester()
+    tester.run_all_tests()
+
+
+if __name__ == "__main__":
+    main()
+        self.log("🧪 TESTE 9: Links Diretos (Navegação Dupla)")
+        
+        payload = {
+            "medicamento": "medicamento",
+            "apenas_reais": True
+        }
+        
+        try:
+            start_time = time.time()
+            response = self.session.post(
+                f"{BACKEND_URL}/search",
+                json=payload,
+                timeout=TIMEOUT
+            )
+            response_time = time.time() - start_time
+            
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Status {response.status_code}: {response.text}",
+                    "tempo": response_time
+                }
+            
+            data = response.json()
+            resultados = data.get('resultados', [])
+            
+            # Verificar links
+            com_link_origem = 0
+            com_link_documento = 0
+            exemplos_links = []
+            
+            for resultado in resultados[:10]:  # Verificar primeiros 10
+                link_origem = resultado.get('link_origem', '')
+                link_documento = resultado.get('link_documento', '')
+                
+                if link_origem:
+                    com_link_origem += 1
+                
+                if link_documento:
+                    com_link_documento += 1
+                    
+                    # Verificar se é link direto de PDF
+                    link_lower = link_documento.lower()
+                    is_pdf_direto = any(palavra in link_lower for palavra in ['.pdf', 'arquivo', 'download'])
+                    is_pagina_detalhes = 'app/editais' in link_lower or 'detalhes' in link_lower
+                    
+                    if is_pdf_direto and not is_pagina_detalhes:
+                        exemplos_links.append({
+                            "tipo": "PDF_DIRETO",
+                            "url": link_documento[:80] + "..." if len(link_documento) > 80 else link_documento
+                        })
+                    else:
+                        exemplos_links.append({
+                            "tipo": "PAGINA_DETALHES",
+                            "url": link_documento[:80] + "..." if len(link_documento) > 80 else link_documento
+                        })
+            
+            links_ok = com_link_origem > 0
+            
+            return {
+                "status": "✅ PASSOU" if links_ok else "⚠️ PARCIAL",
+                "total_resultados": len(resultados),
+                "com_link_origem": com_link_origem,
+                "com_link_documento": com_link_documento,
+                "exemplos_links": exemplos_links[:3],  # Primeiros 3 exemplos
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": 0
+            }
+    
+    def test_10_stress_lista_customizada(self, lista_id: Optional[str]) -> Dict:
+        """TESTE 10: Stress Test - Busca com Lista Customizada"""
+        self.log("🧪 TESTE 10: Stress Test - Busca com Lista Customizada")
+        
+        if not lista_id:
+            return {
+                "status": "❌ FALHOU",
+                "erro": "Lista de teste não foi criada",
+                "tempo": 0
+            }
+        
+        payload = {
+            "lista_id": lista_id,
+            "apenas_reais": True
+        }
+        
+        try:
+            start_time = time.time()
+            response = self.session.post(
+                f"{BACKEND_URL}/search",
+                json=payload,
+                timeout=45  # Timeout maior para stress test
+            )
+            response_time = time.time() - start_time
+            
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Status {response.status_code}: {response.text}",
+                    "tempo": response_time
+                }
+            
+            data = response.json()
+            resultados = data.get('resultados', [])
+            medicamento_info = data.get('medicamento', '')
+            
+            # Verificar se buscou múltiplos medicamentos
+            medicamentos_esperados = ["Canabidiol", "Mevatyl", "CBD"]
+            medicamentos_encontrados = set()
+            
+            for resultado in resultados:
+                med = resultado.get('medicamento', '').lower()
+                for esperado in medicamentos_esperados:
+                    if esperado.lower() in med:
+                        medicamentos_encontrados.add(esperado)
+            
+            # Verificar fontes agregadas
+            fontes_encontradas = set(r.get('fonte', '') for r in resultados)
+            
+            # Validações
+            busca_multipla = len(medicamentos_encontrados) >= 2 or "Lista:" in medicamento_info
+            tempo_aceitavel = response_time < 30
+            agregacao_ok = len(fontes_encontradas) > 1 or len(resultados) == 0
+            
+            return {
+                "status": "✅ PASSOU" if busca_multipla and tempo_aceitavel else "⚠️ PARCIAL",
+                "total_resultados": len(resultados),
+                "medicamentos_encontrados": list(medicamentos_encontrados),
+                "fontes_encontradas": list(fontes_encontradas),
+                "tempo": response_time,
+                "tempo_aceitavel": tempo_aceitavel,
+                "medicamento_info": medicamento_info
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": 0
+            }
+    
+    def cleanup_test_list(self, lista_id: Optional[str]):
+        """Remove a lista de teste criada"""
+        if not lista_id:
+            return
+        
+        try:
+            self.log("🧹 Removendo lista de teste...")
+            response = self.session.delete(f"{BACKEND_URL}/listas/{lista_id}", timeout=10)
+            
+            if response.status_code == 200:
+                self.log("✅ Lista de teste removida")
+            else:
+                self.log(f"⚠️ Erro ao remover lista: {response.status_code}", "WARN")
+                
+        except Exception as e:
+            self.log(f"⚠️ Erro ao remover lista: {str(e)}", "WARN")
+    
+    def run_all_tests(self):
+        """Executa todos os testes e gera relatório"""
+        self.log("🚀 INICIANDO TESTE DE INTEGRAÇÃO COMPLETO - BEM")
+        self.log("=" * 60)
+        
+        # Teste de conectividade
+        if not self.test_api_connection():
+            self.log("❌ Falha na conectividade. Abortando testes.", "ERROR")
+            return
+        
+        # Criar lista de teste
+        lista_id = self.create_test_list()
+        
+        # Executar todos os testes
+        tests = [
+            ("TESTE 1: Busca Básica com Agregadores", self.test_1_busca_basica_agregadores),
+            ("TESTE 2: Filtro de Status", self.test_2_filtro_status),
+            ("TESTE 3: Filtro de Esfera", self.test_3_filtro_esfera),
+            ("TESTE 4: Apenas Futuras", self.test_4_apenas_futuras),
+            ("TESTE 5: Busca Apenas PNCP", self.test_5_apenas_pncp),
+            ("TESTE 6: Busca Apenas ComprasNet", self.test_6_apenas_comprasnet),
+            ("TESTE 7: Ordenação por Urgência", self.test_7_ordenacao_urgencia),
+            ("TESTE 8: Campos Expandidos - Itens", self.test_8_campos_expandidos_itens),
+            ("TESTE 9: Links Diretos", self.test_9_links_diretos),
+            ("TESTE 10: Stress Test - Lista Customizada", lambda: self.test_10_stress_lista_customizada(lista_id))
+        ]
+        
+        # Executar testes
+        for nome, test_func in tests:
+            self.log(f"\n{'='*60}")
+            resultado = test_func()
+            self.results[nome] = resultado
+            
+            # Log do resultado
+            status = resultado.get('status', '❌ FALHOU')
+            tempo = resultado.get('tempo', 0)
+            self.log(f"{status} - {nome} ({tempo:.2f}s)")
+            
+            if 'erro' in resultado:
+                self.log(f"   Erro: {resultado['erro']}", "ERROR")
+            
+            # Delay entre testes
+            time.sleep(1)
+        
+        # Cleanup
+        self.cleanup_test_list(lista_id)
+        
+        # Gerar relatório final
+        self.generate_report()
+    
+    def generate_report(self):
+        """Gera relatório final dos testes"""
+        self.log("\n" + "=" * 60)
+        self.log("📊 RELATÓRIO FINAL DOS TESTES")
+        self.log("=" * 60)
+        
+        passed = 0
+        partial = 0
+        failed = 0
+        
+        for nome, resultado in self.results.items():
+            status = resultado.get('status', '❌ FALHOU')
+            tempo = resultado.get('tempo', 0)
+            
+            if status.startswith('✅'):
+                passed += 1
+                icon = "✅"
+            elif status.startswith('⚠️'):
+                partial += 1
+                icon = "⚠️"
+            else:
+                failed += 1
+                icon = "❌"
+            
+            self.log(f"{icon} {nome}: {status} ({tempo:.2f}s)")
+            
+            # Detalhes específicos por teste
+            if 'total_resultados' in resultado:
+                self.log(f"   └─ Resultados: {resultado['total_resultados']}")
+            
+            if 'fontes_encontradas' in resultado:
+                fontes = resultado['fontes_encontradas']
+                if fontes:
+                    self.log(f"   └─ Fontes: {', '.join(fontes)}")
+            
+            if 'erro' in resultado:
+                self.log(f"   └─ Erro: {resultado['erro']}")
+        
+        # Resumo
+        total = len(self.results)
+        self.log("\n" + "=" * 60)
+        self.log("📈 RESUMO:")
+        self.log(f"   ✅ Passou: {passed}/{total}")
+        self.log(f"   ⚠️ Parcial: {partial}/{total}")
+        self.log(f"   ❌ Falhou: {failed}/{total}")
+        
+        # Critério de sucesso
+        sucesso_minimo = 7  # Pelo menos 7 dos 10 testes
+        testes_ok = passed + partial
+        
+        if testes_ok >= sucesso_minimo:
+            self.log(f"\n🎉 SUCESSO! Sistema passou em {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
+        else:
+            self.log(f"\n❌ FALHA! Sistema passou em apenas {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
+        
+        self.log("=" * 60)
+
+
+def main():
+    """Função principal"""
+    tester = BEMTester()
     tester.run_all_tests()
 
 
