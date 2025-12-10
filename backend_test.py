@@ -329,7 +329,7 @@ class GSMTester:
                 "tempo": 0
             }
     
-    def test_3_filtro_esfera(self) -> Dict:
+    def test_4_exportacao(self) -> Dict:
         """TESTE 3: Filtro de Esfera"""
         self.log("🧪 TESTE 3: Filtro de Esfera")
         
