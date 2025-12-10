@@ -3,6 +3,7 @@ from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
+from scrapers.minas_gerais_scraper import MinasGeraisScraper
 import logging
 import asyncio
 
