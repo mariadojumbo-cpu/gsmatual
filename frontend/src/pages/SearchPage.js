@@ -7,7 +7,7 @@ import ListasManager from '../components/ListasManager';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const SearchPage = () => {
+const SearchPage = React.forwardRef((props, ref) => {
   const [medicamento, setMedicamento] = useState('');
   const [loading, setLoading] = useState(false);
   const [resultados, setResultados] = useState([]);
@@ -30,6 +30,11 @@ const SearchPage = () => {
   // Listas
   const [mostrarListas, setMostrarListas] = useState(false);
   const [listaSelecionada, setListaSelecionada] = useState(null);
+
+  // Expor função para abrir modal via ref
+  React.useImperativeHandle(ref, () => ({
+    showListas: () => setMostrarListas(true)
+  }));
 
   const handleSearch = async (e, page = 1) => {
     if (e) e.preventDefault();
