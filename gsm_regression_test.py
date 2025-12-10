@@ -207,7 +207,8 @@ class GSMRegressionTester:
                 "api_200": response.status_code == 200,
                 "total_zero": data.get('total', -1) == 0,
                 "lista_vazia": len(data.get('resultados', [])) == 0,
-                "performance_ok": response_time < 5.0
+                "performance_ok": response_time < 15.0,  # Ajustado para APIs externas
+                "medicamento_correto": data.get('medicamento') == 'medicamento_inexistente_xyz123'
             }
             
             return {
