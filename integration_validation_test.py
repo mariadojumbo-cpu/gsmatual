@@ -10,7 +10,7 @@ import requests
 import json
 from datetime import datetime
 
-BACKEND_URL = "https://med-finder-5.preview.emergentagent.com/api"
+BACKEND_URL = "https://bid-compass-1.preview.emergentagent.com/api"
 
 def test_integration_structure():
     """Testa a estrutura da integração com dados mock para validar funcionalidade"""
