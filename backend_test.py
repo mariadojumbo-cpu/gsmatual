@@ -228,59 +228,96 @@ class HealthMonitorTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_2_scraper_service_pr(self) -> Dict:
-        """TESTE 2: Teste via ScraperService - buscar_apenas_pr"""
-        self.log("🧪 TESTE 2: Teste via ScraperService - buscar_apenas_pr")
+    def test_2_estrutura_health_monitor(self) -> Dict:
+        """TESTE 2: Estrutura do Health Monitor"""
+        self.log("🧪 TESTE 2: Estrutura do Health Monitor")
         
         try:
             start_time = time.time()
             
-            # Importar e testar o ScraperService
-            self.log("   Importando ScraperService...")
-            from services.scraper_service import ScraperService
+            # Testar endpoint de status dos scrapers
+            self.log("   Testando GET /api/status/scrapers...")
+            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
             
-            service = ScraperService()
-            self.log("   ✅ ScraperService importado com sucesso")
-            
-            # Verificar se método buscar_apenas_pr existe
-            if not hasattr(service, 'buscar_apenas_pr'):
+            if response.status_code != 200:
                 return {
                     "status": "❌ FALHOU",
-                    "erro": "Método buscar_apenas_pr não encontrado no ScraperService",
+                    "erro": f"Status {response.status_code}: {response.text[:200]}",
                     "tempo": time.time() - start_time
                 }
             
-            # Testar busca via ScraperService
-            self.log("   Executando busca via ScraperService.buscar_apenas_pr('medicamento')...")
-            resultados = asyncio.run(service.buscar_apenas_pr(medicamento='medicamento', limit=5))
-            
+            data = response.json()
             response_time = time.time() - start_time
             
-            # Validações
+            # Validar estrutura de resposta
+            campos_obrigatorios = [
+                'status_geral', 'total_fontes', 'fontes_up', 
+                'fontes_down', 'fontes_degraded', 'scrapers'
+            ]
+            
             validacoes = {
-                "service_importado": True,
-                "metodo_existe": True,
-                "busca_executada": True,
-                "retorna_lista": isinstance(resultados, list),
-                "integracao_ok": True
+                "endpoint_funciona": True,
+                "estrutura_completa": True,
+                "scrapers_array": isinstance(data.get('scrapers'), list),
+                "campos_scrapers_corretos": True,
+                "total_fontes_7": data.get('total_fontes') == 7
             }
             
-            if resultados:
-                self.log(f"   ✅ ScraperService retornou {len(resultados)} resultados")
-                # Verificar se resultados têm fonte PR
-                for resultado in resultados:
-                    if resultado.get('fonte') != 'PR' and resultado.get('estado_uf') != 'PR':
-                        validacoes["integracao_ok"] = False
-                        self.log(f"   ❌ Resultado com fonte incorreta: {resultado.get('fonte')} / {resultado.get('estado_uf')}")
+            # Verificar campos obrigatórios
+            for campo in campos_obrigatorios:
+                if campo not in data:
+                    validacoes["estrutura_completa"] = False
+                    self.log(f"   ❌ Campo obrigatório ausente: {campo}")
+            
+            # Verificar estrutura dos scrapers
+            scrapers = data.get('scrapers', [])
+            campos_scraper = [
+                'fonte', 'status', 'total_execucoes_24h', 
+                'total_sucessos_24h', 'total_erros_24h', 'taxa_sucesso_24h'
+            ]
+            
+            for scraper in scrapers:
+                for campo in campos_scraper:
+                    if campo not in scraper:
+                        validacoes["campos_scrapers_corretos"] = False
+                        self.log(f"   ❌ Campo ausente no scraper {scraper.get('fonte', 'N/A')}: {campo}")
                         break
+                if not validacoes["campos_scrapers_corretos"]:
+                    break
+            
+            # Log da estrutura encontrada
+            self.log(f"   ✅ Status geral: {data.get('status_geral')}")
+            self.log(f"   Total fontes: {data.get('total_fontes')}")
+            self.log(f"   Fontes UP: {data.get('fontes_up')}")
+            self.log(f"   Fontes DOWN: {data.get('fontes_down')}")
+            self.log(f"   Fontes DEGRADED: {data.get('fontes_degraded')}")
+            self.log(f"   Scrapers encontrados: {len(scrapers)}")
+            
+            # Listar scrapers encontrados
+            fontes_encontradas = []
+            for scraper in scrapers:
+                fonte = scraper.get('fonte', 'N/A')
+                status_scraper = scraper.get('status', 'N/A')
+                fontes_encontradas.append(fonte)
+                self.log(f"     {fonte}: {status_scraper}")
+            
+            # Verificar se todas as 7 fontes esperadas estão presentes
+            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR']
+            fontes_faltando = [f for f in fontes_esperadas if f not in fontes_encontradas]
+            
+            if fontes_faltando:
+                self.log(f"   ⚠️ Fontes faltando: {fontes_faltando}")
             else:
-                self.log("   ℹ️ ScraperService retornou 0 resultados (normal para termo específico)")
+                self.log("   ✅ Todas as 7 fontes esperadas encontradas")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_resultados": len(resultados),
+                "estrutura_valida": validacoes["estrutura_completa"],
+                "total_scrapers": len(scrapers),
+                "fontes_encontradas": fontes_encontradas,
+                "fontes_faltando": fontes_faltando,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
