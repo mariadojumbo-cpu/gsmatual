@@ -940,14 +940,14 @@ class GSMTester:
         self.log(f"   ⚠️ Parcial: {partial}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para GSM
-        sucesso_minimo = 4  # Pelo menos 4 dos 6 testes
+        # Critério de sucesso para GSM v4.0 (com RJ)
+        sucesso_minimo = 7  # Pelo menos 7 dos 10 testes
         testes_ok = passed + partial
         
         if testes_ok >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Sistema GSM passou em {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log(f"\n🎉 SUCESSO! Sistema GSM v4.0 passou em {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
         else:
-            self.log(f"\n❌ FALHA! Sistema GSM passou em apenas {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log(f"\n❌ FALHA! Sistema GSM v4.0 passou em apenas {testes_ok}/{total} testes (mínimo: {sucesso_minimo})")
         
         self.log("=" * 60)
 
