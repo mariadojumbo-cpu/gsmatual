@@ -393,11 +393,13 @@ class RioDeJaneiroScraper:
             page: Playwright page object
             url: URL da página de detalhes
             titulo: Título/texto do link original
-            dados_linha: Dados extraídos da linha da tabela
+            dados_linha: Dados extraídos da linha da tabela (já contém órgão, modalidade, etc.)
             
         Returns:
             Dict com dados completos ou None
         """
+        dados_linha = dados_linha or {}
+        
         try:
             logger.debug(f"      🔍 Acessando detalhes: {url[:80]}...")
             
@@ -409,8 +411,19 @@ class RioDeJaneiroScraper:
             content = await page.content()
             soup = BeautifulSoup(content, 'html.parser')
             
-            # Extrair metadados
-            dados = self._extrair_metadados(soup, titulo, dados_linha or {})
+            # Extrair metadados adicionais da página de detalhes
+            dados_detalhe = self._extrair_metadados(soup, titulo, dados_linha)
+            
+            # Mesclar dados da linha com dados do detalhe (linha tem prioridade para campos já preenchidos)
+            orgao = dados_linha.get('unidade', '') or dados_detalhe.get('orgao', 'Órgão RJ')
+            modalidade = dados_linha.get('modalidade', '') or dados_detalhe.get('modalidade', 'Pregão Eletrônico')
+            status = dados_linha.get('status', '') or dados_detalhe.get('status', 'Em Licitação')
+            numero_processo = dados_linha.get('processo', '') or dados_linha.get('identificador', '') or dados_detalhe.get('numero_processo', 'N/A')
+            objeto = dados_linha.get('objeto', '') or dados_detalhe.get('objeto', titulo)
+            
+            # Parse de data de publicação
+            data_pub_str = dados_linha.get('data_publicacao', '')
+            data_publicacao = self._parse_date(data_pub_str) if data_pub_str else dados_detalhe.get('data_publicacao')
             
             # CRÍTICO: Extrair link direto do PDF (NAVEGAÇÃO DUPLA)
             link_documento = await self._extrair_link_pdf(page, soup)
@@ -420,23 +433,23 @@ class RioDeJaneiroScraper:
                 'id': str(uuid.uuid4()),
                 
                 # CAMPOS MANDATÓRIOS
-                'titulo_licitacao': dados.get('titulo', titulo),
-                'medicamento': dados.get('medicamento', 'Não especificado'),
+                'titulo_licitacao': objeto[:200] if objeto else titulo[:200],
+                'medicamento': self._extrair_medicamento_texto(f"{objeto} {titulo}"),
                 'estado': self.estado,
                 'estado_uf': self.estado,
-                'orgao_licitante': dados.get('orgao', 'Órgão RJ'),
-                'status': dados.get('status', 'Em Licitação'),
-                'status_aquisicao': dados.get('status', 'Em Licitação'),
-                'modalidade': dados.get('modalidade', 'Pregão Eletrônico'),
-                'numero_processo': dados.get('numero_processo', 'N/A'),
+                'orgao_licitante': orgao[:200] if orgao else 'Órgão RJ',
+                'status': status if status else 'Em Licitação',
+                'status_aquisicao': status if status else 'Em Licitação',
+                'modalidade': modalidade if modalidade else 'Pregão Eletrônico',
+                'numero_processo': numero_processo if numero_processo else 'N/A',
                 
                 # Datas
                 'data_referencia': datetime.now(),
-                'data_abertura': dados.get('data_abertura'),
-                'data_inicial': dados.get('data_abertura'),
-                'data_final': dados.get('data_final'),
-                'data_limite': dados.get('data_final'),
-                'data_publicacao': dados.get('data_publicacao'),
+                'data_abertura': dados_detalhe.get('data_abertura'),
+                'data_inicial': dados_detalhe.get('data_abertura'),
+                'data_final': dados_detalhe.get('data_final'),
+                'data_limite': dados_detalhe.get('data_final'),
+                'data_publicacao': data_publicacao,
                 
                 # Links (NAVEGAÇÃO DUPLA)
                 'link_origem': url,
@@ -444,17 +457,17 @@ class RioDeJaneiroScraper:
                 
                 # Metadados expandidos
                 'fonte_nome': self.fonte,
-                'fonte_id': f'rj-siga-{dados.get("identificador", str(uuid.uuid4())[:8])}',
-                'numero_pregao': dados.get('numero_processo'),
+                'fonte_id': f'rj-siga-{dados_linha.get("identificador", str(uuid.uuid4())[:8])}',
+                'numero_pregao': numero_processo,
                 'uasg': None,
                 'esfera': 'Estadual',
-                'objeto': dados.get('objeto', titulo),
+                'objeto': objeto[:500] if objeto else titulo[:500],
                 
                 # Itens
                 'itens': [],
                 
                 # Metadados extras
-                'tags': self._extrair_tags(titulo, content),
+                'tags': self._extrair_tags(f"{titulo} {objeto}", content),
                 'is_mock': False,
                 'fonte': 'RJ'
             }
