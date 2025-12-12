@@ -303,19 +303,19 @@ frontend:
 
 metadata:
   created_by: "fork_agent_e1"
-  version: "5.0"
-  test_sequence: 5
+  version: "5.1"
+  test_sequence: 6
   run_ui: false
-  last_update: "2025-12-12 16:20"
+  last_update: "2025-12-12 16:55"
 
 test_plan:
   current_focus:
-    - "Scraper RJ TESTADO E APROVADO ✅"
-    - "Integração RJ no scraper_service.py FUNCIONANDO ✅"
-    - "Busca hierárquica com RJ VALIDADA ✅"
+    - "Scraper RJ 100% testado e aprovado"
+    - "Scraper BEC/SP melhorado mas com limitações de CAPTCHA"
+    - "Sistema de monitoramento atualizado com RJ"
   stuck_tasks: []
   test_all: false
-  test_priority: "rj_scraper_completed"
+  test_priority: "bec_sp_improvement"
 
 agent_communication:
     - agent: "main"
