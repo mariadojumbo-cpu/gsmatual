@@ -979,6 +979,226 @@ def _get_estado_nome(uf: str) -> str:
     }
     return estados.get(uf, uf)
 
+
+# ==================== ENDPOINTS DE NOTIFICAÇÕES (P2) ====================
+
+@api_router.get("/alertas", response_model=AlertaListResponse)
+async def listar_alertas(apenas_ativos: bool = Query(False, description="Filtrar apenas alertas ativos")):
+    """
+    Lista todos os alertas de notificação configurados
+    
+    Args:
+        apenas_ativos: Se True, retorna apenas alertas ativos
+        
+    Returns:
+        Lista de alertas com metadados
+    """
+    try:
+        alertas = await notificacao_service.listar_alertas(apenas_ativos=apenas_ativos)
+        ativos = sum(1 for a in alertas if a.ativo)
+        
+        return AlertaListResponse(
+            alertas=alertas,
+            total=len(alertas),
+            ativos=ativos
+        )
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao listar alertas: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/alertas", response_model=AlertaConfig)
+async def criar_alerta(alerta: AlertaConfigCreate):
+    """
+    Cria um novo alerta de notificação
+    
+    Args:
+        alerta: Configuração do alerta (nome, palavras-chave, filtros)
+        
+    Returns:
+        Alerta criado com ID
+        
+    Raises:
+        400: Se limite de alertas atingido ou dados inválidos
+    """
+    try:
+        novo_alerta = await notificacao_service.criar_alerta(alerta)
+        return novo_alerta
+        
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"❌ Erro ao criar alerta: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/alertas/{alerta_id}", response_model=AlertaConfig)
+async def obter_alerta(alerta_id: str):
+    """Obtém um alerta específico por ID"""
+    alerta = await notificacao_service.obter_alerta(alerta_id)
+    
+    if not alerta:
+        raise HTTPException(status_code=404, detail="Alerta não encontrado")
+    
+    return alerta
+
+
+@api_router.put("/alertas/{alerta_id}", response_model=AlertaConfig)
+async def atualizar_alerta(alerta_id: str, update_data: AlertaConfigUpdate):
+    """
+    Atualiza um alerta existente
+    
+    Args:
+        alerta_id: ID do alerta
+        update_data: Campos a atualizar
+        
+    Returns:
+        Alerta atualizado
+    """
+    try:
+        alerta = await notificacao_service.atualizar_alerta(alerta_id, update_data)
+        
+        if not alerta:
+            raise HTTPException(status_code=404, detail="Alerta não encontrado")
+        
+        return alerta
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao atualizar alerta: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.delete("/alertas/{alerta_id}")
+async def deletar_alerta(alerta_id: str):
+    """Deleta um alerta e suas notificações"""
+    deletado = await notificacao_service.deletar_alerta(alerta_id)
+    
+    if not deletado:
+        raise HTTPException(status_code=404, detail="Alerta não encontrado")
+    
+    return {"message": "Alerta deletado com sucesso", "id": alerta_id}
+
+
+@api_router.get("/notificacoes", response_model=NotificacaoListResponse)
+async def listar_notificacoes(
+    status: Optional[str] = Query(None, description="Filtrar por status: pendente, lida, arquivada"),
+    alerta_id: Optional[str] = Query(None, description="Filtrar por alerta específico"),
+    pagina: int = Query(1, ge=1, description="Número da página"),
+    por_pagina: int = Query(20, ge=1, le=100, description="Itens por página")
+):
+    """
+    Lista notificações com filtros e paginação
+    
+    Args:
+        status: Filtrar por status
+        alerta_id: Filtrar por alerta
+        pagina: Página atual
+        por_pagina: Itens por página
+        
+    Returns:
+        Lista de notificações com metadados de paginação
+    """
+    try:
+        # Converter status string para enum
+        status_enum = None
+        if status:
+            try:
+                status_enum = StatusNotificacao(status)
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Status inválido: {status}")
+        
+        result = await notificacao_service.listar_notificacoes(
+            status=status_enum,
+            alerta_id=alerta_id,
+            limite=por_pagina,
+            pagina=pagina
+        )
+        
+        return NotificacaoListResponse(**result)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao listar notificações: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/notificacoes/stats", response_model=NotificacaoStats)
+async def obter_estatisticas_notificacoes():
+    """
+    Obtém estatísticas de notificações
+    
+    Returns:
+        Contadores de notificações e status dos alertas
+    """
+    try:
+        stats = await notificacao_service.obter_estatisticas()
+        return stats
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao obter estatísticas: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/notificacoes/{notificacao_id}/lida")
+async def marcar_notificacao_lida(notificacao_id: str):
+    """Marca uma notificação como lida"""
+    sucesso = await notificacao_service.marcar_como_lida(notificacao_id)
+    
+    if not sucesso:
+        raise HTTPException(status_code=404, detail="Notificação não encontrada")
+    
+    return {"message": "Notificação marcada como lida", "id": notificacao_id}
+
+
+@api_router.post("/notificacoes/marcar-todas-lidas")
+async def marcar_todas_lidas(alerta_id: Optional[str] = Query(None)):
+    """
+    Marca todas as notificações pendentes como lidas
+    
+    Args:
+        alerta_id: Se informado, marca apenas notificações deste alerta
+    """
+    total = await notificacao_service.marcar_todas_como_lidas(alerta_id)
+    return {"message": f"{total} notificações marcadas como lidas", "total": total}
+
+
+@api_router.post("/notificacoes/{notificacao_id}/arquivar")
+async def arquivar_notificacao(notificacao_id: str):
+    """Arquiva uma notificação"""
+    sucesso = await notificacao_service.arquivar_notificacao(notificacao_id)
+    
+    if not sucesso:
+        raise HTTPException(status_code=404, detail="Notificação não encontrada")
+    
+    return {"message": "Notificação arquivada", "id": notificacao_id}
+
+
+@api_router.post("/notificacoes/verificar")
+async def verificar_novas_licitacoes(forcar: bool = Query(False, description="Forçar verificação ignorando frequência")):
+    """
+    Dispara verificação manual de novas licitações para alertas
+    
+    Este endpoint é chamado manualmente ou por um job scheduler.
+    Verifica todos os alertas ativos e cria notificações para licitações
+    que correspondem aos critérios.
+    
+    Args:
+        forcar: Se True, ignora o intervalo de frequência dos alertas
+        
+    Returns:
+        Resultado da verificação com contadores
+    """
+    try:
+        resultado = await notificacao_service.verificar_novas_licitacoes(forcar=forcar)
+        return resultado
+        
+    except Exception as e:
+        logger.error(f"❌ Erro na verificação: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
