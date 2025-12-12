@@ -139,7 +139,7 @@ class ScraperService:
         # PRIORIDADE 4: Portal SIGA RJ (regional - Rio de Janeiro)
         if incluir_agregadores:
             try:
-                logger.info("  🏖️ [4/5] Consultando Portal RJ (SIGA)...")
+                logger.info("  🏖️ [4/6] Consultando Portal RJ (SIGA)...")
                 dados_rj = await self.rj_scraper.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_futuras=apenas_futuras,
@@ -155,11 +155,30 @@ class ScraperService:
                 import traceback
                 logger.debug(traceback.format_exc())
         
-        # PRIORIDADE 5: Scrapers estaduais (CE, ES, SP)
+        # PRIORIDADE 5: Compras Eletrônicas RS (regional - Rio Grande do Sul)
+        if incluir_agregadores:
+            try:
+                logger.info("  🌾 [5/6] Consultando Portal RS (CELIC)...")
+                dados_rs = await self.rs_scraper.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_futuras=apenas_futuras,
+                    limit=limit_por_fonte
+                )
+                if dados_rs:
+                    resultados.extend(dados_rs)
+                    logger.info(f"  ✅ RS (CELIC): {len(dados_rs)} resultados")
+                else:
+                    logger.info("  ℹ️ RS (CELIC): 0 resultados")
+            except Exception as e:
+                logger.error(f"  ❌ Erro no RS (CELIC): {str(e)}")
+                import traceback
+                logger.debug(traceback.format_exc())
+        
+        # PRIORIDADE 6: Scrapers estaduais (CE, ES, SP)
         if not estados:
             estados = ['CE', 'ES', 'SP']
         
-        logger.info(f"  🗺️ [5/5] Consultando estados: {', '.join(estados)}...")
+        logger.info(f"  🗺️ [6/6] Consultando estados: {', '.join(estados)}...")
         for estado in estados:
             if estado in self.scrapers:
                 try:
