@@ -548,7 +548,7 @@ class PRImporterTester:
 
 def main():
     """Função principal"""
-    tester = SCScraperTester()
+    tester = PRImporterTester()
     tester.run_all_tests()
 
 
