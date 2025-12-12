@@ -80,34 +80,34 @@ class PRImporterTester:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
 
-    def test_1_scraper_sc_direto(self) -> Dict:
-        """TESTE 1: Teste Direto do Scraper SC"""
-        self.log("🧪 TESTE 1: Teste Direto do Scraper SC")
+    def test_1_importador_pr_direto(self) -> Dict:
+        """TESTE 1: Teste Direto do Importador PR"""
+        self.log("🧪 TESTE 1: Teste Direto do Importador PR")
         
         try:
             start_time = time.time()
             
-            # Importar e testar o scraper diretamente
-            self.log("   Importando SantaCatarinaScraper...")
-            from scrapers.santa_catarina_scraper import SantaCatarinaScraper
+            # Importar e testar o importador diretamente
+            self.log("   Importando ParanaCsvImporter...")
+            from scrapers.parana_csv_importer import ParanaCsvImporter
             
-            scraper = SantaCatarinaScraper()
-            self.log("   ✅ Scraper importado com sucesso")
+            importer = ParanaCsvImporter()
+            self.log("   ✅ Importador importado com sucesso")
             
             # Testar busca com termo específico
             self.log("   Executando busca com termo 'medicamento'...")
-            resultados = asyncio.run(scraper.buscar_licitacoes(termo_busca='medicamento', limit=5))
+            resultados = asyncio.run(importer.buscar_licitacoes(termo_busca='medicamento', apenas_saude=True, limit=5))
             
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "scraper_importado": True,
+                "importador_importado": True,
                 "busca_executada": True,
                 "sem_erro_execucao": True,
                 "retorna_lista": isinstance(resultados, list),
                 "campos_mandatorios": True,
-                "estado_sc": True
+                "estado_pr": True
             }
             
             # Verificar campos mandatórios se há resultados
@@ -115,7 +115,7 @@ class PRImporterTester:
                 primeiro_resultado = resultados[0]
                 campos_obrigatorios = [
                     'titulo_licitacao', 'orgao_licitante', 'modalidade', 
-                    'numero_processo', 'estado_uf', 'data_inicial', 'data_final'
+                    'numero_processo', 'estado_uf', 'data_abertura'
                 ]
                 
                 for campo in campos_obrigatorios:
@@ -124,10 +124,10 @@ class PRImporterTester:
                         self.log(f"   ❌ Campo mandatório ausente: {campo}")
                         break
                 
-                # Verificar se estado é SC
-                if primeiro_resultado.get('estado_uf') != 'SC':
-                    validacoes["estado_sc"] = False
-                    self.log(f"   ❌ Estado incorreto: {primeiro_resultado.get('estado_uf')} (esperado: SC)")
+                # Verificar se estado é PR
+                if primeiro_resultado.get('estado_uf') != 'PR':
+                    validacoes["estado_pr"] = False
+                    self.log(f"   ❌ Estado incorreto: {primeiro_resultado.get('estado_uf')} (esperado: PR)")
                 
                 self.log(f"   ✅ Encontrados {len(resultados)} resultados")
                 self.log(f"   Primeiro resultado: {primeiro_resultado.get('titulo_licitacao', 'N/A')[:50]}...")
