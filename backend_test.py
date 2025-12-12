@@ -691,82 +691,85 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_9_busca_hierarquica_rj(self) -> Dict:
-        """TESTE 9: Busca Hierárquica - RJ integrado na API /search"""
-        self.log("🧪 TESTE 9: Busca Hierárquica - RJ na API /search")
+    def test_9_endpoints_existentes(self) -> Dict:
+        """TESTE 9: Endpoints Existentes Continuam Funcionando"""
+        self.log("🧪 TESTE 9: Endpoints Existentes Continuam Funcionando")
         
         try:
             start_time = time.time()
             
-            # Testar busca via API com incluir_agregadores=true
-            payload = {
-                "medicamento": "medicamento",
-                "incluir_agregadores": True,
-                "page": 1,
-                "per_page": 20
-            }
+            endpoints_teste = [
+                ("/", "GET", "Root endpoint"),
+                ("/search", "POST", "Busca principal", {"medicamento": "insulina", "page": 1, "per_page": 5}),
+                ("/listas", "GET", "Listar listas"),
+                ("/status/scrapers", "GET", "Status scrapers"),
+                ("/stats", "GET", "Estatísticas"),
+                ("/states", "GET", "Estados disponíveis")
+            ]
             
-            self.log("   Executando POST /api/search com agregadores...")
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=60  # Timeout maior para scraping completo
-            )
+            resultados_endpoints = {}
+            
+            for endpoint_info in endpoints_teste:
+                endpoint = endpoint_info[0]
+                method = endpoint_info[1]
+                descricao = endpoint_info[2]
+                payload = endpoint_info[3] if len(endpoint_info) > 3 else None
+                
+                try:
+                    self.log(f"   Testando {method} {endpoint}...")
+                    
+                    if method == "GET":
+                        resp = self.session.get(f"{BACKEND_URL}{endpoint}", timeout=20)
+                    elif method == "POST":
+                        resp = self.session.post(f"{BACKEND_URL}{endpoint}", json=payload, timeout=20)
+                    else:
+                        resp = self.session.request(method, f"{BACKEND_URL}{endpoint}", timeout=20)
+                    
+                    resultados_endpoints[endpoint] = {
+                        "status_code": resp.status_code,
+                        "ok": resp.status_code == 200,
+                        "descricao": descricao,
+                        "method": method
+                    }
+                    
+                    if resp.status_code == 200:
+                        self.log(f"     ✅ {descricao}: OK")
+                    else:
+                        self.log(f"     ❌ {descricao}: {resp.status_code}")
+                        
+                except Exception as e:
+                    resultados_endpoints[endpoint] = {
+                        "status_code": 0,
+                        "ok": False,
+                        "erro": str(e),
+                        "descricao": descricao,
+                        "method": method
+                    }
+                    self.log(f"     ❌ {descricao}: Erro - {str(e)}")
             
             response_time = time.time() - start_time
             
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text[:200]}",
-                    "tempo": response_time
-                }
+            # Validações
+            endpoints_ok = sum(1 for r in resultados_endpoints.values() if r.get('ok', False))
+            total_endpoints = len(endpoints_teste)
             
-            data = response.json()
-            
-            # Validações críticas
             validacoes = {
-                "api_200": response.status_code == 200,
-                "tem_resultados": 'resultados' in data,
-                "estrutura_valida": 'total' in data and 'pagination' in data,
-                "sem_erro_500": True,  # Se chegou aqui, não teve erro 500
-                "rj_pode_estar_presente": True  # RJ pode ou não ter resultados
+                "todos_endpoints_testados": len(resultados_endpoints) == total_endpoints,
+                "maioria_funcionando": endpoints_ok >= (total_endpoints * 0.8),  # 80% devem funcionar
+                "sem_quebra_critica": endpoints_ok > 0,  # Pelo menos 1 deve funcionar
+                "busca_funciona": resultados_endpoints.get('/search', {}).get('ok', False)
             }
-            
-            resultados = data.get('resultados', [])
-            
-            # Verificar se há resultados do RJ
-            resultados_rj = [r for r in resultados if r.get('fonte') == 'RJ' or r.get('estado_uf') == 'RJ']
-            
-            if resultados_rj:
-                self.log(f"   ✅ {len(resultados_rj)} resultados do RJ encontrados!")
-                # Verificar campos mandatórios do RJ
-                primeiro_rj = resultados_rj[0]
-                campos_rj = ['titulo_licitacao', 'orgao_licitante', 'modalidade', 'estado_uf']
-                validacoes["campos_rj_ok"] = all(campo in primeiro_rj for campo in campos_rj)
-            else:
-                self.log("   ℹ️ Nenhum resultado específico do RJ (pode ser normal)")
-                validacoes["campos_rj_ok"] = True  # Aceitar como válido
-            
-            # Verificar se a busca hierárquica não quebrou
-            total_resultados = data.get('total', 0)
-            self.log(f"   Total de resultados: {total_resultados}")
-            
-            # Verificar fontes presentes
-            fontes = set(r.get('fonte', '') for r in resultados if r.get('fonte'))
-            if fontes:
-                self.log(f"   Fontes encontradas: {', '.join(fontes)}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_resultados": total_resultados,
-                "resultados_rj": len(resultados_rj),
-                "fontes_encontradas": list(fontes),
+                "endpoints_ok": endpoints_ok,
+                "total_endpoints": total_endpoints,
+                "taxa_sucesso": f"{(endpoints_ok/total_endpoints)*100:.1f}%",
+                "detalhes": resultados_endpoints,
                 "validacoes": validacoes,
-                "tempo": response_time,
-                "performance_ok": response_time < 90
+                "tempo": response_time
             }
             
         except Exception as e:
