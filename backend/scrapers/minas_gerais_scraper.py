@@ -296,7 +296,6 @@ class MinasGeraisScraper:
             link_documento = self._extrair_link_pdf(soup)
             
             # Montar resultado
-            import uuid
             return {
                 'id': str(uuid.uuid4()),
                 'medicamento': dados.get('medicamento', 'Medicamento não especificado'),
