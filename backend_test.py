@@ -508,8 +508,8 @@ class PRImporterTester:
             if 'total_resultados' in resultado:
                 self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            if 'sc_encontrado' in resultado:
-                self.log(f"   └─ SC no Health Monitor: {resultado['sc_encontrado']}")
+            if 'pr_encontrado' in resultado:
+                self.log(f"   └─ PR no Health Monitor: {resultado['pr_encontrado']}")
             
             if 'status_code' in resultado:
                 self.log(f"   └─ Status Code: {resultado['status_code']}")
