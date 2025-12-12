@@ -1,21 +1,62 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE COMPLETO DO BACKEND GSM v8.0 - Importador CSV Paraná (PR)
+🧪 TESTE HEALTH MONITOR INTEGRATION GSM v9.0 - VALIDAÇÃO COMPLETA
 
-Testa o novo importador PR conforme review request:
-1. Teste Direto do Importador PR - ParanaCsvImporter
-2. Teste via ScraperService - buscar_apenas_pr
-3. Teste de Integração - Health Monitor (PR na lista)
-4. Teste Busca Hierárquica - API /search com estado PR
-5. Teste de Regressão - Endpoints existentes continuam funcionando
+A integração do Health Monitor foi corrigida. Agora cada execução de scraper é registrada automaticamente.
 
-Critérios de Sucesso:
-- ✅ Importador PR executa sem erros
-- ✅ Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (PR), data_abertura
-- ✅ ScraperService integra PR corretamente
-- ✅ PR aparece no health monitor
-- ✅ Busca hierárquica inclui PR
-- ✅ Endpoints existentes não quebrados
+## 1. TESTE REGISTRO AUTOMÁTICO
+Execute uma busca para gerar registros:
+```
+POST /api/search com body {"medicamento": "medicamento", "estados": [], "page": 1, "per_page": 5}
+```
+
+Após a busca, verificar no Health Monitor:
+```
+GET /api/status/scrapers
+```
+
+Validar:
+- Retorna status_geral (HEALTHY, DEGRADED, ou DOWN)
+- total_fontes = 7 (PNCP, ComprasNet, BEC/SP, RJ, RS, SC, PR)
+- Cada scraper tem total_execucoes_24h >= 1
+- Cada scraper tem taxa_sucesso_24h > 0
+
+## 2. TESTE ESTRUTURA DO HEALTH MONITOR
+Verificar endpoint: GET /api/status/scrapers
+
+Validar estrutura de resposta:
+- status_geral: string
+- total_fontes: int
+- fontes_up: int
+- fontes_down: int
+- fontes_degraded: int
+- scrapers: array com objetos contendo:
+  - fonte: string
+  - status: string (UP, DOWN, DEGRADED, UNKNOWN)
+  - total_execucoes_24h: int
+  - total_sucessos_24h: int
+  - total_erros_24h: int
+  - taxa_sucesso_24h: float
+
+## 3. TESTE SAÚDE POR FONTE
+Verificar endpoint: GET /api/status/scrapers/{fonte}
+
+Testar para fonte='PR':
+- Retorna dados específicos do PR
+- Contém tempo_medio_execucao_ms se houver execuções
+
+## 4. TESTE REGRESSÃO
+Verificar que endpoints existentes continuam funcionando:
+- GET / (health check)
+- GET /api/listas
+- GET /api/stats
+- POST /api/search
+
+## CRITÉRIO DE SUCESSO
+- Health Monitor registra execuções automaticamente
+- Dashboard mostra dados reais de execução
+- Todos os 7 scrapers aparecem com dados
+- Sem regressão em endpoints existentes
 """
 
 import requests
