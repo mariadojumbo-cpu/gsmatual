@@ -256,13 +256,13 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_3_dashboard_scrapers(self) -> Dict:
-        """TESTE 3: Dashboard - GET /api/status/scrapers"""
-        self.log("🧪 TESTE 3: Dashboard - GET /api/status/scrapers")
+    def test_3_estatisticas_notificacoes(self) -> Dict:
+        """TESTE 3: Estatísticas de Notificações - /api/notificacoes/stats"""
+        self.log("🧪 TESTE 3: Estatísticas de Notificações - /api/notificacoes/stats")
         
         try:
             start_time = time.time()
-            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=15)
+            response = self.session.get(f"{BACKEND_URL}/notificacoes/stats", timeout=15)
             response_time = time.time() - start_time
             
             if response.status_code != 200:
@@ -275,35 +275,26 @@ class GSMTester:
             data = response.json()
             
             # Validar estrutura da resposta
+            campos_esperados = [
+                'total_pendentes', 'total_lidas', 'total_arquivadas', 
+                'total_alertas_ativos'
+            ]
+            
             validacoes = {
                 "api_200": response.status_code == 200,
-                "tem_scrapers": 'scrapers' in data or 'system_health' in data,
-                "estrutura_valida": False
+                "estrutura_valida": all(campo in data for campo in campos_esperados),
+                "tipos_corretos": all(isinstance(data.get(campo, 0), int) for campo in campos_esperados),
+                "valores_validos": all(data.get(campo, 0) >= 0 for campo in campos_esperados)
             }
-            
-            # Verificar se tem informações de scrapers
-            scrapers_info = []
-            if 'scrapers' in data:
-                scrapers_info = data['scrapers']
-            elif isinstance(data, dict):
-                # Pode ser que a estrutura seja diferente
-                scrapers_info = [data]
-            
-            # Verificar estrutura dos scrapers
-            if scrapers_info:
-                primeiro_scraper = scrapers_info[0] if isinstance(scrapers_info, list) else scrapers_info
-                campos_esperados = ['status', 'nome'] if isinstance(primeiro_scraper, dict) else []
-                validacoes["estrutura_valida"] = len(campos_esperados) > 0
-            else:
-                # Se não tem scrapers, mas API responde, ainda é válido
-                validacoes["estrutura_valida"] = True
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "scrapers_encontrados": len(scrapers_info) if isinstance(scrapers_info, list) else 1,
-                "estrutura_resposta": list(data.keys()) if isinstance(data, dict) else [],
+                "total_pendentes": data.get('total_pendentes', 0),
+                "total_lidas": data.get('total_lidas', 0),
+                "total_arquivadas": data.get('total_arquivadas', 0),
+                "total_alertas_ativos": data.get('total_alertas_ativos', 0),
                 "validacoes": validacoes,
                 "tempo": response_time
             }
