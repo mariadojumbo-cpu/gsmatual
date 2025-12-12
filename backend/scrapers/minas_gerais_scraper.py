@@ -165,13 +165,14 @@ class MinasGeraisScraper:
             content = await page.content()
             soup = BeautifulSoup(content, 'html.parser')
             
-            # Buscar tabelas ou cards com licitações
-            # A estrutura pode variar, então usar múltiplas estratégias
+            # React geralmente usa divs, tables ou grids
             seletores = [
-                    'table tr',
-                    'div.card',
-                    'div.licitacao',
-                'ul.lista li'
+                'table tbody tr',  # Tabelas React
+                'div[role="row"]',  # Grid React
+                'div.MuiDataGrid-row',  # Material-UI
+                'div.row-item',
+                'table tr',
+                'div.card'
             ]
             
             for seletor in seletores:
