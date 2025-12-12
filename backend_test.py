@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE COMPLETO DO BACKEND GSM v4.0 - Buscador de Editais
+🧪 TESTE COMPLETO DO BACKEND GSM v5.0 - Sistema de Notificações
 
-Testa os endpoints críticos conforme review request:
-1. Busca Principal - POST /api/search
-2. Listas Customizadas - CRUD /api/listas  
-3. Dashboard - GET /api/status/scrapers
-4. Exportação - GET /api/export
-5. Estatísticas - GET /api/stats
-6. Cache - GET /api/cache/stats
-7. NOVO: Scraper Rio de Janeiro (RJ) - Portal SIGA
-8. NOVO: Integração RJ no ScraperService
-9. NOVO: Busca hierárquica com RJ
+Testa os endpoints críticos conforme review request P2:
+1. CRUD de Alertas - /api/alertas
+2. Listagem de Notificações - /api/notificacoes
+3. Estatísticas - /api/notificacoes/stats
+4. Marcar como lida - /api/notificacoes/{id}/lida
+5. Arquivar - /api/notificacoes/{id}/arquivar
+6. Verificação - /api/notificacoes/verificar
+7. Marcar todas como lidas - /api/notificacoes/marcar-todas-lidas
+8. Limite de 10 alertas
+9. Endpoints existentes continuam funcionando
 """
 
 import requests
