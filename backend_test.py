@@ -687,8 +687,14 @@ class HealthMonitorTester:
             if 'total_resultados' in resultado:
                 self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            if 'pr_encontrado' in resultado:
-                self.log(f"   └─ PR no Health Monitor: {resultado['pr_encontrado']}")
+            if 'status_geral' in resultado:
+                self.log(f"   └─ Status Geral: {resultado['status_geral']}")
+            
+            if 'total_fontes' in resultado:
+                self.log(f"   └─ Total Fontes: {resultado['total_fontes']}")
+            
+            if 'scrapers_com_execucoes' in resultado:
+                self.log(f"   └─ Scrapers com Execuções: {resultado['scrapers_com_execucoes']}")
             
             if 'status_code' in resultado:
                 self.log(f"   └─ Status Code: {resultado['status_code']}")
