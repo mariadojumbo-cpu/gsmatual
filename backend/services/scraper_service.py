@@ -201,11 +201,30 @@ class ScraperService:
                 import traceback
                 logger.debug(traceback.format_exc())
         
-        # PRIORIDADE 7: Scrapers estaduais (CE, ES, SP)
+        # PRIORIDADE 7: Portal Transparência PR (regional - Paraná via CSV)
+        if incluir_agregadores:
+            try:
+                logger.info("  🌲 [7/8] Consultando Portal Transparência PR (CSV)...")
+                dados_pr = await self.pr_importer.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_saude=True,
+                    limit=limit_por_fonte
+                )
+                if dados_pr:
+                    resultados.extend(dados_pr)
+                    logger.info(f"  ✅ PR (CSV): {len(dados_pr)} resultados")
+                else:
+                    logger.info("  ℹ️ PR (CSV): 0 resultados")
+            except Exception as e:
+                logger.error(f"  ❌ Erro no PR (CSV): {str(e)}")
+                import traceback
+                logger.debug(traceback.format_exc())
+        
+        # PRIORIDADE 8: Scrapers estaduais (CE, ES, SP)
         if not estados:
             estados = ['CE', 'ES', 'SP']
         
-        logger.info(f"  🗺️ [7/7] Consultando estados: {', '.join(estados)}...")
+        logger.info(f"  🗺️ [8/8] Consultando estados: {', '.join(estados)}...")
         for estado in estados:
             if estado in self.scrapers:
                 try:
