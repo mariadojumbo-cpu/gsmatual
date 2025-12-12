@@ -295,28 +295,42 @@ class RioDeJaneiroScraper:
             content = await page.content()
             soup = BeautifulSoup(content, 'html.parser')
             
-            # Buscar tabelas de dados
+            # Buscar tabelas de dados - a tabela de resultados geralmente é a segunda
             tabelas = soup.find_all('table')
             
             for tabela in tabelas:
-                # Verificar se é uma tabela de dados (tem tbody ou mais de 2 linhas)
                 linhas = tabela.find_all('tr')
                 if len(linhas) < 2:
                     continue
                 
-                # Pular header
+                # Verificar se é a tabela correta (tem header com 'Identificador' ou 'Objeto')
+                header_row = linhas[0]
+                header_text = header_row.get_text().lower()
+                if 'identificador' not in header_text and 'objeto' not in header_text:
+                    continue
+                
+                # Extrair headers para mapear colunas
+                headers = []
+                for th in header_row.find_all(['th', 'td']):
+                    h = th.get_text(strip=True).lower()
+                    # Limpar caracteres especiais
+                    h = ''.join(c for c in h if c.isalnum() or c == ' ')
+                    headers.append(h)
+                
+                logger.debug(f"    📊 Headers encontrados: {headers}")
+                
+                # Processar linhas de dados
                 for linha in linhas[1:]:
-                    colunas = linha.find_all(['td', 'th'])
+                    colunas = linha.find_all('td')
                     if not colunas:
                         continue
                     
-                    # Extrair dados da linha
+                    # Extrair dados de cada coluna
                     dados_linha = {}
-                    textos = []
-                    
                     for idx, col in enumerate(colunas):
                         texto = col.get_text(strip=True)
-                        textos.append(texto)
+                        if idx < len(headers):
+                            dados_linha[headers[idx]] = texto
                         dados_linha[f'col_{idx}'] = texto
                     
                     # Buscar link na linha
@@ -333,42 +347,30 @@ class RioDeJaneiroScraper:
                             else:
                                 url_completa = href
                             
-                            # Extrair título do link ou da primeira coluna
-                            titulo = link_elem.get_text(strip=True) or textos[0] if textos else 'Sem título'
+                            # Extrair título - usar Objeto ou Identificador
+                            titulo = dados_linha.get('objeto', '') or dados_linha.get('col_3', '')
+                            if not titulo:
+                                titulo = link_elem.get_text(strip=True) or dados_linha.get('identificador', 'Sem título')
                             
+                            # Extrair dados já disponíveis na linha
                             links.append({
                                 'url': url_completa,
-                                'titulo': titulo,
-                                'dados_linha': dados_linha
+                                'titulo': titulo[:200],
+                                'dados_linha': {
+                                    'identificador': dados_linha.get('identificador', dados_linha.get('col_0', '')),
+                                    'unidade': dados_linha.get('unidade', dados_linha.get('col_1', '')),
+                                    'processo': dados_linha.get('processo', dados_linha.get('col_2', '')),
+                                    'objeto': dados_linha.get('objeto', dados_linha.get('col_3', '')),
+                                    'modalidade': dados_linha.get('modalidade', dados_linha.get('col_4', '')),
+                                    'data_publicacao': dados_linha.get('data de publicao', dados_linha.get('col_5', '')),
+                                    'status': dados_linha.get('status', dados_linha.get('col_6', ''))
+                                }
                             })
                 
-                # Se encontrou links, parar
+                # Se encontrou links nesta tabela, parar
                 if links:
+                    logger.info(f"    ✅ {len(links)} licitações encontradas na tabela")
                     break
-            
-            # Fallback: buscar links diretos na página
-            if not links:
-                logger.debug("    🔄 Tentando fallback: links diretos na página...")
-                all_links = soup.find_all('a', href=True)
-                
-                for link_elem in all_links:
-                    href = link_elem.get('href', '')
-                    texto = link_elem.get_text(strip=True)
-                    
-                    # Filtrar links relevantes (editais, detalhes, etc.)
-                    if any(kw in href.lower() for kw in ['detalhar', 'visualizar', 'edital', 'licitacao']):
-                        if href.startswith('/'):
-                            url_completa = f'{self.base_url}{href}'
-                        elif not href.startswith('http'):
-                            url_completa = f'{self.base_url}/{href}'
-                        else:
-                            url_completa = href
-                        
-                        links.append({
-                            'url': url_completa,
-                            'titulo': texto or 'Licitação',
-                            'dados_linha': {}
-                        })
             
             return links
             
