@@ -394,13 +394,13 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Sistema de Notificações GSM v5.0 COMPLETO E APROVADO"
-    - "Frontend interface 100% funcional e testado"
-    - "Backend CRUD alertas e notificações operacional"
-    - "Integração frontend-backend validada"
+    - "Scraper Rio Grande do Sul (RS) GSM v6.0 COMPLETO E APROVADO"
+    - "RioGrandeDoSulScraper integrado com Playwright"
+    - "ScraperService.buscar_apenas_rs operacional"
+    - "Health Monitor inclui RS na lista de scrapers"
   stuck_tasks: []
   test_all: false
-  test_priority: "notification_system_frontend_complete"
+  test_priority: "rs_scraper_integration_complete"
 
 agent_communication:
     - agent: "main"
