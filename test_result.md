@@ -394,14 +394,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Scraper Santa Catarina (SC) GSM v7.0 COMPLETO E APROVADO"
-    - "SantaCatarinaScraper integrado com Playwright"
-    - "ScraperService.buscar_apenas_sc operacional"
-    - "Health Monitor inclui SC na lista de scrapers"
-    - "Busca hierárquica integra SC corretamente"
+    - "Importador CSV Paraná (PR) GSM v8.0 COMPLETO E APROVADO"
+    - "ParanaCsvImporter integrado com Playwright"
+    - "ScraperService.buscar_apenas_pr operacional"
+    - "Health Monitor inclui PR na lista de scrapers"
+    - "Busca hierárquica integra PR corretamente"
   stuck_tasks: []
   test_all: false
-  test_priority: "sc_scraper_integration_complete"
+  test_priority: "pr_importer_integration_complete"
 
 agent_communication:
     - agent: "testing"
