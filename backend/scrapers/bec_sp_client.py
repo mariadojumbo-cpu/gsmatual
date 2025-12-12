@@ -305,7 +305,7 @@ class BECSpClient:
                 'numero_pregao': self._extrair_numero_processo(page_content, url),
                 'uasg': None,
                 'esfera': 'Estadual',
-                'objeto': self._extrair_objeto(page_content),
+                'objeto': objeto_extraido,
                 
                 # Itens
                 'itens': self._extrair_itens(page_content),
