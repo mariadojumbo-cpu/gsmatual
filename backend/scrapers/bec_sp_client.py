@@ -344,7 +344,7 @@ class BECSpClient:
                     return href
             
             return None
-        except:
+        except Exception:
             return None
     
     def _extrair_medicamento(self, titulo: str, html: str) -> str:
