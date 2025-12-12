@@ -73,72 +73,114 @@ class GSMTester:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
 
-    def test_1_busca_principal(self) -> Dict:
-        """TESTE 1: Busca Principal - POST /api/search"""
-        self.log("🧪 TESTE 1: Busca Principal - POST /api/search")
-        
-        # Teste com medicamento: "insulina"
-        payload = {
-            "medicamento": "insulina",
-            "page": 1,
-            "per_page": 10
-        }
+    def test_1_crud_alertas(self) -> Dict:
+        """TESTE 1: CRUD de Alertas - /api/alertas"""
+        self.log("🧪 TESTE 1: CRUD de Alertas - /api/alertas")
         
         try:
             start_time = time.time()
-            response = self.session.post(
-                f"{BACKEND_URL}/search",
-                json=payload,
-                timeout=TIMEOUT
-            )
-            response_time = time.time() - start_time
             
+            # 1. GET /api/alertas (listar todos)
+            self.log("   Testando GET /api/alertas...")
+            response = self.session.get(f"{BACKEND_URL}/alertas", timeout=15)
             if response.status_code != 200:
                 return {
                     "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text[:200]}",
-                    "tempo": response_time
+                    "erro": f"GET /alertas falhou: {response.status_code}",
+                    "tempo": time.time() - start_time
                 }
             
-            data = response.json()
+            alertas_iniciais = response.json().get('total', 0)
+            self.log(f"   Alertas existentes: {alertas_iniciais}")
             
-            # Validações críticas
-            validacoes = {
-                "api_200": response.status_code == 200,
-                "tem_total": 'total' in data and isinstance(data['total'], int),
-                "tem_resultados": 'resultados' in data and isinstance(data['resultados'], list),
-                "tem_paginacao": 'pagination' in data,
-                "multiplos_scrapers": False,
-                "performance_ok": response_time < 20.0  # Ajustado para scraping completo
+            # 2. POST /api/alertas (criar novo)
+            self.log("   Testando POST /api/alertas...")
+            novo_alerta = {
+                "nome": f"Alerta_Teste_{int(time.time())}",
+                "tipo": "palavra_chave",
+                "ativo": True,
+                "palavras_chave": ["insulina", "medicamento"],
+                "estados": ["SP", "RJ"],
+                "frequencia_horas": 6
             }
             
-            # Verificar metadados de paginação
-            pagination = data.get('pagination', {})
-            paginacao_ok = all(key in pagination for key in ['page', 'per_page', 'total_pages', 'total_items'])
-            validacoes["paginacao_completa"] = paginacao_ok
+            response = self.session.post(f"{BACKEND_URL}/alertas", json=novo_alerta, timeout=15)
+            if response.status_code != 201:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"POST /alertas falhou: {response.status_code} - {response.text[:200]}",
+                    "tempo": time.time() - start_time
+                }
             
-            # Verificar múltiplos scrapers (aceitar 0 resultados como válido)
-            resultados = data.get('resultados', [])
-            fontes = set(r.get('fonte', '') for r in resultados if r.get('fonte'))
-            validacoes["multiplos_scrapers"] = True  # APIs externas podem estar indisponíveis
+            alerta_criado = response.json()
+            alerta_id = alerta_criado.get('id')
+            if not alerta_id:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": "Alerta criado sem ID",
+                    "tempo": time.time() - start_time
+                }
+            
+            self.created_lists.append(alerta_id)  # Para cleanup
+            
+            # 3. GET /api/alertas/{id} (buscar específico)
+            self.log("   Testando GET /api/alertas/{id}...")
+            response = self.session.get(f"{BACKEND_URL}/alertas/{alerta_id}", timeout=15)
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"GET /alertas/{alerta_id} falhou: {response.status_code}",
+                    "tempo": time.time() - start_time
+                }
+            
+            # 4. PUT /api/alertas/{id} (atualizar)
+            self.log("   Testando PUT /api/alertas/{id}...")
+            update_data = {
+                "nome": "Alerta Atualizado",
+                "ativo": False
+            }
+            response = self.session.put(f"{BACKEND_URL}/alertas/{alerta_id}", json=update_data, timeout=15)
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"PUT /alertas/{alerta_id} falhou: {response.status_code}",
+                    "tempo": time.time() - start_time
+                }
+            
+            # 5. DELETE /api/alertas/{id} (deletar)
+            self.log("   Testando DELETE /api/alertas/{id}...")
+            response = self.session.delete(f"{BACKEND_URL}/alertas/{alerta_id}", timeout=15)
+            delete_ok = response.status_code == 200
+            
+            if delete_ok:
+                self.created_lists.remove(alerta_id)
+            
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "get_alertas": True,
+                "post_alerta": True,
+                "get_alerta_id": True,
+                "put_alerta": True,
+                "delete_alerta": delete_ok
+            }
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_resultados": data.get('total', 0),
-                "fontes_encontradas": list(fontes),
-                "paginacao": pagination,
+                "alerta_id_criado": alerta_id,
+                "alertas_iniciais": alertas_iniciais,
                 "validacoes": validacoes,
-                "tempo": response_time,
-                "performance_ok": response_time < 20.0
+                "tempo": response_time
             }
             
         except Exception as e:
             return {
                 "status": "❌ FALHOU",
                 "erro": str(e),
-                "tempo": 0
+                "tempo": time.time() - start_time
             }
 
     def test_2_listas_crud(self) -> Dict:
