@@ -474,3 +474,19 @@ agent_communication:
       message: "🌲 IMPORTADOR PR (CSV) GSM v8.0 IMPLEMENTADO! Criado parana_csv_importer.py usando Portal da Transparência PR (download de banco de dados CSV compactado em ZIP). Metadados extraídos: titulo_licitacao, orgao_licitante, modalidade, numero_processo, data_abertura, status, estado_uf=PR, link e-protocolo. Integrado ao scraper_service.py na posição 7/8 da hierarquia. Health monitor inclui PR. Testado localmente com sucesso - 10 licitações de medicamentos/saúde. SOLICITO TESTE E2E BACKEND para validar integração completa."
     - agent: "testing"
       message: "🧪 TESTE IMPORTADOR PR GSM v8.0 EXECUTADO COM SUCESSO TOTAL! Resultados: 5/5 testes CRÍTICOS PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) IMPORTADOR DIRETO: ParanaCsvImporter funciona perfeitamente, importação OK, busca com Playwright executada sem erros, retorna 5 resultados reais com todos os campos mandatórios presentes (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=PR, data_abertura), primeiro resultado da FUNEAS: 'CONTRATAÇÃO DE PESSOA JURÍDICA ESPECIALIZADA NO SE...', 2) SCRAPERSERVICE: Método buscar_apenas_pr integrado e operacional, retorna 5 resultados, 3) HEALTH MONITOR: PR aparece na lista de scrapers monitorados, 4) BUSCA HIERÁRQUICA: PR integrado na busca via API /search - resultados aparecem com fonte='PR', sem erro 500, 5) REGRESSÃO: Todos endpoints existentes (/, /listas, /stats) continuam funcionando. Performance 14s aceitável para importação CSV com Playwright. 🎯 CONCLUSÃO FINAL: IMPORTADOR PR 100% INTEGRADO E FUNCIONAL - APROVADO PARA PRODUÇÃO!"
+
+  - task: "Health Monitor Integration (P1)"
+    implemented: true
+    working: true
+    file: "/app/backend/services/scraper_service.py, /app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ IMPLEMENTADO GSM v9.0: Health Monitor Integration corrigida. ScraperService agora aceita health_monitor como parâmetro e registra cada execução de scraper com tempo e status. server.py atualizado para passar health_monitor ao ScraperService. Teste local passou: todos os 7 scrapers (PNCP, ComprasNet, BEC/SP, RJ, RS, SC, PR) registrando execuções com taxa de sucesso 100%. Status geral: HEALTHY."
+
+agent_communication:
+    - agent: "main"
+      message: "📊 HEALTH MONITOR INTEGRATION (P1) IMPLEMENTADA GSM v9.0! ScraperService._registrar_execucao() agora chama health_monitor.registrar_execucao() após cada execução de scraper. Dados capturados: fonte, status (success/error), resultados_count, termo_busca, tempo_execucao_ms, erro_mensagem. Teste local: 7/7 scrapers registrando com 100% taxa sucesso. Dashboard agora mostra dados reais. SOLICITO TESTE E2E BACKEND."
