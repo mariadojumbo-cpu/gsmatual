@@ -310,12 +310,12 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Scraper RJ implementado - PRECISA TESTE E2E"
-    - "Integração RJ no scraper_service.py"
-    - "Verificar busca hierárquica com novo scraper"
+    - "Scraper RJ TESTADO E APROVADO ✅"
+    - "Integração RJ no scraper_service.py FUNCIONANDO ✅"
+    - "Busca hierárquica com RJ VALIDADA ✅"
   stuck_tasks: []
   test_all: false
-  test_priority: "new_feature_rj_scraper"
+  test_priority: "rj_scraper_completed"
 
 agent_communication:
     - agent: "main"
