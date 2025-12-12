@@ -548,7 +548,7 @@ class SCScraperTester:
 
 def main():
     """Função principal"""
-    tester = RSScraperTester()
+    tester = SCScraperTester()
     tester.run_all_tests()
 
 
