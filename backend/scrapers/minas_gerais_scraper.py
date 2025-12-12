@@ -157,42 +157,42 @@ class MinasGeraisScraper:
             # Extrair conteúdo HTML após JavaScript
             content = await page.content()
             soup = BeautifulSoup(content, 'html.parser')
-                
-                # Buscar tabelas ou cards com licitações
-                # A estrutura pode variar, então usar múltiplas estratégias
-                seletores = [
+            
+            # Buscar tabelas ou cards com licitações
+            # A estrutura pode variar, então usar múltiplas estratégias
+            seletores = [
                     'table tr',
                     'div.card',
                     'div.licitacao',
-                    'ul.lista li'
-                ]
-                
-                for seletor in seletores:
-                    elementos = soup.select(seletor)
-                    if elementos:
-                        for elem in elementos[:10]:  # Limitar a 10 primeiros
-                            # Buscar link dentro do elemento
-                            link_elem = elem.find('a')
-                            if link_elem:
-                                href = link_elem.get('href', '')
-                                texto = elem.get_text(strip=True)
+                'ul.lista li'
+            ]
+            
+            for seletor in seletores:
+                elementos = soup.select(seletor)
+                if elementos:
+                    for elem in elementos[:10]:  # Limitar a 10 primeiros
+                        # Buscar link dentro do elemento
+                        link_elem = elem.find('a')
+                        if link_elem:
+                            href = link_elem.get('href', '')
+                            texto = elem.get_text(strip=True)
+                            
+                            if href and href != '#':
+                                # Filtrar por termo
+                                if termo_busca and termo_busca.lower() not in texto.lower():
+                                    continue
                                 
-                                if href and href != '#':
-                                    # Filtrar por termo
-                                    if termo_busca and termo_busca.lower() not in texto.lower():
-                                        continue
-                                    
-                                    # URL completa
-                                    if not href.startswith('http'):
-                                        href = f'{self.base_url}{href}' if href.startswith('/') else f'{self.base_url}/{href}'
-                                    
-                                    links.append({
-                                        'url': href,
-                                        'texto': texto[:200]
-                                    })
-                        
-                        if links:
-                            break
+                                # URL completa
+                                if not href.startswith('http'):
+                                    href = f'{self.base_url}{href}' if href.startswith('/') else f'{self.base_url}/{href}'
+                                
+                                links.append({
+                                    'url': href,
+                                    'texto': texto[:200]
+                                })
+                    
+                    if links:
+                        break
             
             return links
             
@@ -222,37 +222,37 @@ class MinasGeraisScraper:
             # Extrair HTML após JavaScript
             content = await page.content()
             soup = BeautifulSoup(content, 'html.parser')
-                
-                # Sistema antigo geralmente usa tabelas
-                tabelas = soup.find_all('table')
-                for tabela in tabelas:
-                    linhas = tabela.find_all('tr')
-                    for linha in linhas[1:11]:  # Pular header, pegar 10
-                        colunas = linha.find_all('td')
-                        if colunas:
-                            # Buscar link na linha
-                            link_elem = linha.find('a')
-                            if link_elem:
-                                href = link_elem.get('href', '')
-                                texto = linha.get_text(strip=True)
+            
+            # Sistema antigo geralmente usa tabelas
+            tabelas = soup.find_all('table')
+            for tabela in tabelas:
+                linhas = tabela.find_all('tr')
+                for linha in linhas[1:11]:  # Pular header, pegar 10
+                    colunas = linha.find_all('td')
+                    if colunas:
+                        # Buscar link na linha
+                        link_elem = linha.find('a')
+                        if link_elem:
+                            href = link_elem.get('href', '')
+                            texto = linha.get_text(strip=True)
+                            
+                            if href and href != '#':
+                                # Filtrar por termo
+                                if termo_busca and termo_busca.lower() not in texto.lower():
+                                    continue
                                 
-                                if href and href != '#':
-                                    # Filtrar por termo
-                                    if termo_busca and termo_busca.lower() not in texto.lower():
-                                        continue
-                                    
-                                    # URL completa
-                                    base_sistema = 'https://www1.compras.mg.gov.br'
-                                    if not href.startswith('http'):
-                                        href = f'{base_sistema}{href}' if href.startswith('/') else f'{base_sistema}/{href}'
-                                    
-                                    links.append({
-                                        'url': href,
-                                        'texto': texto[:200]
-                                    })
-                    
-                    if links:
-                        break
+                                # URL completa
+                                base_sistema = 'https://www1.compras.mg.gov.br'
+                                if not href.startswith('http'):
+                                    href = f'{base_sistema}{href}' if href.startswith('/') else f'{base_sistema}/{href}'
+                                
+                                links.append({
+                                    'url': href,
+                                    'texto': texto[:200]
+                                })
+                
+                if links:
+                    break
             
             return links
             
