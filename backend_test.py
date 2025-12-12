@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE COMPLETO DO BACKEND GSM - Buscador de Editais
+🧪 TESTE COMPLETO DO BACKEND GSM v4.0 - Buscador de Editais
 
 Testa os endpoints críticos conforme review request:
 1. Busca Principal - POST /api/search
@@ -9,6 +9,9 @@ Testa os endpoints críticos conforme review request:
 4. Exportação - GET /api/export
 5. Estatísticas - GET /api/stats
 6. Cache - GET /api/cache/stats
+7. NOVO: Scraper Rio de Janeiro (RJ) - Portal SIGA
+8. NOVO: Integração RJ no ScraperService
+9. NOVO: Busca hierárquica com RJ
 """
 
 import requests
