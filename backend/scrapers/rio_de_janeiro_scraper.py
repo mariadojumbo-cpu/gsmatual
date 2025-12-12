@@ -229,6 +229,35 @@ class RioDeJaneiroScraper:
         Returns:
             True se clicou com sucesso
         """
+        # Método 1: Tentar clicar no link PESQUISAR via JavaScript
+        try:
+            # O portal RJ usa links <a> com onclick para pesquisa
+            result = await page.evaluate('''
+                () => {
+                    const links = document.querySelectorAll('a');
+                    for (let link of links) {
+                        if (link.textContent && link.textContent.trim().toUpperCase().includes('PESQUISAR')) {
+                            link.click();
+                            return true;
+                        }
+                    }
+                    // Tentar submeter o formulário
+                    const form = document.querySelector('form');
+                    if (form) {
+                        form.submit();
+                        return true;
+                    }
+                    return false;
+                }
+            ''')
+            if result:
+                await page.wait_for_load_state('networkidle', timeout=15000)
+                logger.debug("    ✅ Pesquisa via JavaScript")
+                return True
+        except Exception as e:
+            logger.debug(f"    ⚠️ Erro JS: {str(e)}")
+        
+        # Método 2: Tentar seletores CSS
         for selector in self.selectors['botao_pesquisar']:
             try:
                 await page.click(selector, timeout=3000)
@@ -238,7 +267,7 @@ class RioDeJaneiroScraper:
             except Exception:
                 continue
         
-        # Fallback: tentar submeter formulário via Enter
+        # Método 3: Fallback via Enter
         try:
             await page.keyboard.press('Enter')
             await page.wait_for_load_state('networkidle', timeout=15000)
