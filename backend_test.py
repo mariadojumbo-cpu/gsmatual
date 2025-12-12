@@ -509,7 +509,7 @@ class HealthMonitorTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_5_regressao_endpoints(self) -> Dict:
+    def test_5_validacao_completa_health_monitor(self) -> Dict:
         """TESTE 5: Teste de Regressão - Endpoints Existentes"""
         self.log("🧪 TESTE 5: Teste de Regressão - Endpoints Existentes")
         
