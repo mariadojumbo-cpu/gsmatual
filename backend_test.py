@@ -218,7 +218,7 @@ class PRImporterTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_3_health_monitor_sc(self) -> Dict:
+    def test_3_health_monitor_pr(self) -> Dict:
         """TESTE 3: Teste de Integração - Health Monitor"""
         self.log("🧪 TESTE 3: Teste de Integração - Health Monitor")
         
@@ -239,39 +239,39 @@ class PRImporterTester:
             data = response.json()
             response_time = time.time() - start_time
             
-            # Verificar se SC aparece na lista de scrapers
+            # Verificar se PR aparece na lista de scrapers
             scrapers = data.get('scrapers', [])
-            sc_encontrado = False
-            sc_scraper_info = None
+            pr_encontrado = False
+            pr_scraper_info = None
             
             for scraper in scrapers:
-                if scraper.get('fonte') == 'SC' or 'SC' in scraper.get('nome', ''):
-                    sc_encontrado = True
-                    sc_scraper_info = scraper
+                if scraper.get('fonte') == 'PR' or 'PR' in scraper.get('nome', '') or 'Paraná' in scraper.get('nome', ''):
+                    pr_encontrado = True
+                    pr_scraper_info = scraper
                     break
             
             # Validações
             validacoes = {
                 "endpoint_funciona": response.status_code == 200,
                 "estrutura_valida": 'scrapers' in data,
-                "sc_na_lista": sc_encontrado,
-                "sc_tem_status": sc_scraper_info.get('status') is not None if sc_scraper_info else False
+                "pr_na_lista": pr_encontrado,
+                "pr_tem_status": pr_scraper_info.get('status') is not None if pr_scraper_info else False
             }
             
-            if sc_encontrado:
-                self.log(f"   ✅ SC encontrado no health monitor")
-                self.log(f"   Status SC: {sc_scraper_info.get('status', 'N/A')}")
-                self.log(f"   Nome SC: {sc_scraper_info.get('nome', 'N/A')}")
+            if pr_encontrado:
+                self.log(f"   ✅ PR encontrado no health monitor")
+                self.log(f"   Status PR: {pr_scraper_info.get('status', 'N/A')}")
+                self.log(f"   Nome PR: {pr_scraper_info.get('nome', 'N/A')}")
             else:
-                self.log("   ❌ SC não encontrado na lista de scrapers monitorados")
+                self.log("   ❌ PR não encontrado na lista de scrapers monitorados")
                 self.log(f"   Scrapers disponíveis: {[s.get('fonte') or s.get('nome') for s in scrapers]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "sc_encontrado": sc_encontrado,
-                "sc_status": sc_scraper_info.get('status') if sc_scraper_info else None,
+                "pr_encontrado": pr_encontrado,
+                "pr_status": pr_scraper_info.get('status') if pr_scraper_info else None,
                 "total_scrapers": len(scrapers),
                 "validacoes": validacoes,
                 "tempo": response_time
