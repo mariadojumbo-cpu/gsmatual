@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE COMPLETO DO BACKEND GSM v6.0 - Scraper Rio Grande do Sul (RS)
+🧪 TESTE COMPLETO DO BACKEND GSM v7.0 - Scraper Santa Catarina (SC)
 
-Testa o novo scraper RS conforme review request:
-1. Teste Direto do Scraper RS - RioGrandeDoSulScraper
-2. Teste via ScraperService - buscar_apenas_rs
-3. Teste de Integração - Health Monitor (RS na lista)
-4. Teste de Regressão - Endpoints existentes continuam funcionando
+Testa o novo scraper SC conforme review request:
+1. Teste Direto do Scraper SC - SantaCatarinaScraper
+2. Teste via ScraperService - buscar_apenas_sc
+3. Teste de Integração - Health Monitor (SC na lista)
+4. Teste Busca Hierárquica - API /search com estado SC
+5. Teste de Regressão - Endpoints existentes continuam funcionando
 
 Critérios de Sucesso:
-- ✅ Scraper RS executa sem erros
-- ✅ Campos mandatórios presentes (mesmo se alguns vazios)
-- ✅ ScraperService integra RS corretamente
-- ✅ RS aparece no health monitor
+- ✅ Scraper SC executa sem erros
+- ✅ Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (SC), data_inicial, data_final
+- ✅ ScraperService integra SC corretamente
+- ✅ SC aparece no health monitor
+- ✅ Busca hierárquica inclui SC
 - ✅ Endpoints existentes não quebrados
 """
 
