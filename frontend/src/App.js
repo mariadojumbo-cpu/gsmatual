@@ -9,6 +9,7 @@ import Header from './components/layout/Header';
 // Pages
 import SearchPage from './pages/SearchPage';
 import HealthDashboard from './pages/HealthDashboard';
+import NotificacoesPage from './pages/NotificacoesPage';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
