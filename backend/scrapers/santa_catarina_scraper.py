@@ -288,64 +288,53 @@ class SantaCatarinaScraper:
             content = await page.content()
             soup = BeautifulSoup(content, 'html.parser')
             
-            # Buscar tabela do Mural (geralmente tem id ou classe específica)
-            # A tabela tem colunas: Código, Processo, Edital, Unidade, Objeto, Modalidade, Data Inicial, Data Final, Situação, etc.
+            # Buscar tabela do Mural
             tabelas = soup.find_all('table')
             
             for tabela in tabelas:
-                # Verificar se é a tabela correta (tem headers específicos)
-                header_row = tabela.find('tr')
-                if not header_row:
+                rows = tabela.find_all('tr')
+                if len(rows) < 3:
                     continue
                 
+                # Verificar se é a tabela correta (tem header com Código)
+                header_row = rows[0]
                 header_text = header_row.get_text().lower()
-                if 'código' not in header_text and 'processo' not in header_text:
+                if 'código' not in header_text and 'codigo' not in header_text:
                     continue
                 
-                # Extrair headers
-                headers = []
-                header_cells = header_row.find_all(['th', 'td'])
-                for cell in header_cells:
-                    h = cell.get_text(strip=True).lower()
-                    h = re.sub(r'[^a-z0-9]', '_', h)  # Normalizar
-                    headers.append(h)
+                logger.debug(f"    📊 Tabela encontrada com {len(rows)} linhas")
                 
-                logger.debug(f"    📊 Headers encontrados: {headers[:10]}")
-                
-                # Processar linhas de dados
-                rows = tabela.find_all('tr')[1:]  # Pular header
-                
-                for row in rows:
+                # Processar linhas de dados (pular header)
+                for row in rows[1:]:
                     cells = row.find_all('td')
                     if not cells or len(cells) < 5:
                         continue
                     
-                    # Mapear dados das células
-                    dados = {}
-                    for idx, cell in enumerate(cells):
-                        texto = cell.get_text(strip=True)
-                        if idx < len(headers):
-                            dados[headers[idx]] = texto
-                        dados[f'col_{idx}'] = texto
-                        
-                        # Verificar imagens de status
-                        img = cell.find('img')
+                    # Estrutura real da tabela SC:
+                    # [0] Código (ex: 16333)
+                    # [1] Processo (ex: CE-0263/2025)
+                    # [2] Edital/Unidade (ex: SIE)
+                    # [3] Objeto (descrição completa)
+                    # [4] Modalidade (ex: Pregão eletrônico)
+                    # [5] Data/Hora inicial
+                    # [6] Data/Hora final
+                    # [7] Ícones de status
+                    
+                    codigo = cells[0].get_text(strip=True) if len(cells) > 0 else ''
+                    processo = cells[1].get_text(strip=True) if len(cells) > 1 else ''
+                    unidade = cells[2].get_text(strip=True) if len(cells) > 2 else ''
+                    objeto = cells[3].get_text(strip=True) if len(cells) > 3 else ''
+                    modalidade = cells[4].get_text(strip=True) if len(cells) > 4 else ''
+                    data_inicial = cells[5].get_text(strip=True) if len(cells) > 5 else ''
+                    data_final = cells[6].get_text(strip=True) if len(cells) > 6 else ''
+                    
+                    # Extrair status da última célula (ícones)
+                    status = 'Em Licitação'
+                    if len(cells) > 7:
+                        status_cell = cells[7]
+                        img = status_cell.find('img')
                         if img:
-                            src = img.get('src', '')
-                            dados['status_img'] = src
-                    
-                    # Extrair código/número
-                    codigo = dados.get('c_digo', '') or dados.get('codigo', '') or dados.get('col_0', '')
-                    
-                    # Extrair processo
-                    processo = dados.get('processo', '') or dados.get('col_1', '')
-                    
-                    # Extrair edital/unidade
-                    edital = dados.get('edital', '') or dados.get('col_2', '')
-                    unidade = dados.get('unidade_compradora', '') or dados.get('unidade', '') or dados.get('col_3', '')
-                    
-                    # Extrair objeto
-                    objeto = dados.get('objeto', '') or dados.get('col_4', '')
+                            status = self._extrair_status_imagem(img.get('src', '')) or 'Em Licitação'
                     
                     # Filtrar por termo de busca se especificado
                     if termo_busca:
@@ -353,18 +342,6 @@ class SantaCatarinaScraper:
                         texto_completo = f"{objeto} {unidade} {processo}".lower()
                         if termo_lower not in texto_completo:
                             continue
-                    
-                    # Extrair modalidade
-                    modalidade = dados.get('modalidade', '') or dados.get('col_5', '')
-                    
-                    # Extrair datas
-                    data_inicial = dados.get('data_hora_inicial', '') or dados.get('col_8', '')
-                    data_final = dados.get('data_hora_final', '') or dados.get('col_9', '')
-                    
-                    # Extrair status da imagem
-                    status = self._extrair_status_imagem(dados.get('status_img', ''))
-                    if not status:
-                        status = dados.get('situa__o', '') or dados.get('situacao', '') or 'Em Licitação'
                     
                     # Buscar link para detalhes
                     link = row.find('a', href=True)
@@ -378,15 +355,14 @@ class SantaCatarinaScraper:
                     licitacoes.append({
                         'codigo': codigo,
                         'processo': processo,
-                        'edital': edital,
+                        'edital': unidade,  # No SC, a coluna "Edital" mostra a sigla da unidade
                         'unidade': unidade,
-                        'objeto': objeto[:300],
+                        'objeto': objeto[:500],
                         'modalidade': modalidade,
                         'data_inicial': data_inicial,
                         'data_final': data_final,
                         'status': status,
-                        'link_detalhes': link_url,
-                        'dados_brutos': dados
+                        'link_detalhes': link_url
                     })
                 
                 # Se encontrou licitações, parar
