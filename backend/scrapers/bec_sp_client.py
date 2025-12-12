@@ -339,41 +339,133 @@ class BECSpClient:
             return None
     
     def _extrair_medicamento(self, titulo: str, html: str) -> str:
-        """Extrai nome do medicamento do título ou HTML"""
-        texto = f"{titulo} {html[:2000]}"
+        """Extrai nome do medicamento do título ou HTML - VERSÃO MELHORADA"""
+        texto = f"{titulo} {html[:5000]}"
         texto_lower = texto.lower()
         
-        # Lista de medicamentos comuns
+        # Lista expandida de medicamentos comuns em licitações
         medicamentos = [
-            'insulina', 'canabidiol', 'adalimumabe', 'pembrolizumabe',
-            'metformina', 'omeprazol', 'paracetamol', 'dipirona'
+            # Alto custo / especiais
+            'insulina', 'canabidiol', 'adalimumabe', 'pembrolizumabe', 'infliximabe',
+            'rituximabe', 'trastuzumabe', 'bevacizumabe', 'etanercepte', 'tocilizumabe',
+            # Comum
+            'metformina', 'omeprazol', 'paracetamol', 'dipirona', 'amoxicilina',
+            'azitromicina', 'losartana', 'atenolol', 'captopril', 'enalapril',
+            'ibuprofeno', 'cetoprofeno', 'diclofenaco', 'nimesulida', 'meloxicam',
+            # Analgésicos/controle especial
+            'tramadol', 'morfina', 'fentanil', 'codeína', 'oxicodona',
+            # Psiquiátricos
+            'clonazepam', 'sertralina', 'fluoxetina', 'amitriptilina', 'risperidona',
+            'quetiapina', 'haloperidol', 'carbamazepina', 'fenitoína',
+            # Antibióticos
+            'ciprofloxacino', 'levofloxacino', 'cefalexina', 'ceftriaxona',
+            'meropenem', 'vancomicina', 'gentamicina', 'clindamicina',
+            # Outros
+            'prednisona', 'dexametasona', 'hidrocortisona', 'omeprazol',
+            'ranitidina', 'levotiroxina', 'sinvastatina', 'atorvastatina'
         ]
         
         for med in medicamentos:
             if med in texto_lower:
                 return med.capitalize()
         
-        return 'Medicamento não especificado'
+        # Tentar extrair da descrição/objeto
+        import re
+        # Padrão: "aquisição de [MEDICAMENTO]" ou similar
+        patterns = [
+            r'(?:aquisição|compra|fornecimento)\s+(?:de\s+)?([a-záéíóúâêôãõç]+(?:\s+[a-záéíóúâêôãõç]+)?)',
+            r'medicamento[:\s]+([a-záéíóúâêôãõç]+)',
+            r'fármaco[:\s]+([a-záéíóúâêôãõç]+)',
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, texto_lower)
+            if match:
+                nome = match.group(1).strip()
+                if len(nome) > 3 and nome not in ['de', 'para', 'com', 'em', 'por']:
+                    return nome.capitalize()
+        
+        # Se encontrou palavras-chave de saúde, indicar
+        if any(kw in texto_lower for kw in ['medicamento', 'fármaco', 'hospitalar', 'saúde', 'farmácia']):
+            return 'Medicamento (ver objeto)'
+        
+        return 'Não especificado'
     
     def _determinar_status(self, html: str) -> str:
-        """Determina status da licitação"""
+        """Determina status da licitação - VERSÃO MELHORADA"""
         html_lower = html.lower()
         
-        if 'encerrada' in html_lower or 'finalizada' in html_lower:
-            return 'Encerrada'
-        elif 'ativa' in html_lower or 'aberta' in html_lower:
-            return 'Ativa'
+        status_map = {
+            'encerrada': 'Encerrada',
+            'finalizada': 'Encerrada',
+            'homologada': 'Homologada',
+            'adjudicada': 'Adjudicada',
+            'ativa': 'Ativa',
+            'aberta': 'Ativa',
+            'em andamento': 'Em Andamento',
+            'suspensa': 'Suspensa',
+            'cancelada': 'Cancelada',
+            'revogada': 'Revogada',
+            'deserta': 'Deserta',
+            'fracassada': 'Fracassada',
+            'em disputa': 'Em Disputa',
+            'aguardando': 'Aguardando'
+        }
+        
+        for key, value in status_map.items():
+            if key in html_lower:
+                return value
         
         return 'Em Licitação'
     
     def _extrair_orgao(self, html: str) -> str:
-        """Extrai órgão licitante"""
-        # Buscar padrões como "Órgão: ...", "Unidade: ..."
-        match = re.search(r'(?:órgão|unidade|entidade):\s*([^<\n]+)', html, re.IGNORECASE)
-        if match:
-            return match.group(1).strip()[:200]
+        """Extrai órgão licitante - VERSÃO MELHORADA"""
+        import re
         
-        return 'Órgão não especificado'
+        # Padrões para encontrar órgão
+        patterns = [
+            r'(?:órgão|unidade|entidade|uge)[\s:]+([^<\n,]{10,150})',
+            r'(?:secretaria|prefeitura|fundação|instituto|hospital|autarquia)[^<\n,]{5,100}',
+            r'(?:uasg|uge)[\s:]+(\d+)',
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, html, re.IGNORECASE)
+            if match:
+                orgao = match.group(1) if match.groups() else match.group(0)
+                orgao = orgao.strip()
+                # Limpar caracteres especiais
+                orgao = re.sub(r'[<>].*', '', orgao).strip()
+                if len(orgao) > 5:
+                    return orgao[:200]
+        
+        # Buscar em tags específicas
+        from bs4 import BeautifulSoup
+        try:
+            soup = BeautifulSoup(html, 'html.parser')
+            
+            # Buscar em spans/divs com class/id contendo 'orgao', 'uge', 'unidade'
+            for selector in ['[class*="orgao"]', '[id*="orgao"]', '[class*="uge"]', '[class*="unidade"]']:
+                elem = soup.select_one(selector)
+                if elem:
+                    texto = elem.get_text(strip=True)
+                    if len(texto) > 5:
+                        return texto[:200]
+            
+            # Buscar em tabelas - comum ter "Órgão:" seguido do nome
+            tds = soup.find_all('td')
+            for i, td in enumerate(tds):
+                texto = td.get_text(strip=True).lower()
+                if 'órgão' in texto or 'unidade' in texto:
+                    # Próximo td geralmente tem o valor
+                    if i + 1 < len(tds):
+                        valor = tds[i + 1].get_text(strip=True)
+                        if len(valor) > 3:
+                            return valor[:200]
+        except Exception:
+            pass
+        
+        return 'Órgão SP'
     
     def _extrair_numero_processo(self, html: str, url: str) -> str:
         """Extrai número do processo/pregão"""
