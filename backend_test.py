@@ -183,145 +183,68 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_2_listas_crud(self) -> Dict:
-        """TESTE 2: Listas Customizadas - CRUD /api/listas"""
-        self.log("🧪 TESTE 2: Listas Customizadas - CRUD /api/listas")
+    def test_2_listagem_notificacoes(self) -> Dict:
+        """TESTE 2: Listagem de Notificações - /api/notificacoes"""
+        self.log("🧪 TESTE 2: Listagem de Notificações - /api/notificacoes")
         
         try:
             start_time = time.time()
             
-            # 1. GET /api/listas (listar todas)
-            self.log("   Testando GET /api/listas...")
-            response = self.session.get(f"{BACKEND_URL}/listas", timeout=15)
+            # 1. GET /api/notificacoes (listar todas)
+            self.log("   Testando GET /api/notificacoes...")
+            response = self.session.get(f"{BACKEND_URL}/notificacoes", timeout=15)
             if response.status_code != 200:
                 return {
                     "status": "❌ FALHOU",
-                    "erro": f"GET /listas falhou: {response.status_code}",
+                    "erro": f"GET /notificacoes falhou: {response.status_code}",
                     "tempo": time.time() - start_time
                 }
             
-            listas_iniciais = response.json().get('total', 0)
+            data = response.json()
+            total_notificacoes = data.get('total', 0)
+            self.log(f"   Total de notificações: {total_notificacoes}")
             
-            # 2. POST /api/listas (criar nova) - Verificar se já tem 5 listas
-            self.log("   Testando POST /api/listas...")
-            nova_lista = {
-                "nome": f"Teste_GSM_{int(time.time())}",
-                "descricao": "Lista de teste para GSM",
-                "medicamentos": ["insulina", "dipirona", "paracetamol"]
-            }
+            # 2. Testar filtros
+            self.log("   Testando filtros...")
             
-            response = self.session.post(f"{BACKEND_URL}/listas", json=nova_lista, timeout=15)
+            # Filtro por status
+            params = {"status": "pendente"}
+            response = self.session.get(f"{BACKEND_URL}/notificacoes", params=params, timeout=15)
+            filtro_status_ok = response.status_code == 200
             
-            # Se já tem 5 listas, deletar uma para testar criação
-            lista_id = None
-            if response.status_code == 400 and "Limite de 5 listas" in response.text:
-                self.log("   Sistema já tem 5 listas. Deletando uma para testar...")
-                # Pegar primeira lista existente
-                listas_response = self.session.get(f"{BACKEND_URL}/listas", timeout=15)
-                if listas_response.status_code == 200:
-                    listas_existentes = listas_response.json().get('listas', [])
-                    if listas_existentes:
-                        primeira_lista = listas_existentes[0]
-                        lista_id_temp = primeira_lista.get('id')
-                        # Deletar temporariamente
-                        delete_response = self.session.delete(f"{BACKEND_URL}/listas/{lista_id_temp}", timeout=15)
-                        if delete_response.status_code == 200:
-                            # Tentar criar novamente
-                            response = self.session.post(f"{BACKEND_URL}/listas", json=nova_lista, timeout=15)
+            # Filtro por paginação
+            params = {"pagina": 1, "por_pagina": 10}
+            response = self.session.get(f"{BACKEND_URL}/notificacoes", params=params, timeout=15)
+            paginacao_ok = response.status_code == 200
             
-            if response.status_code != 201:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"POST /listas falhou: {response.status_code} - {response.text[:200]}",
-                    "tempo": time.time() - start_time
-                }
+            if paginacao_ok:
+                data_pag = response.json()
+                paginacao_valida = all(key in data_pag for key in ['notificacoes', 'total', 'pagina', 'por_pagina'])
+            else:
+                paginacao_valida = False
             
-            lista_criada = response.json().get('lista', {})
-            lista_id = lista_criada.get('id')
-            if not lista_id:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": "Lista criada sem ID",
-                    "tempo": time.time() - start_time
-                }
-            
-            self.created_lists.append(lista_id)  # Para cleanup
-            
-            # 3. GET /api/listas/{id} (buscar específica)
-            self.log("   Testando GET /api/listas/{id}...")
-            response = self.session.get(f"{BACKEND_URL}/listas/{lista_id}", timeout=15)
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"GET /listas/{lista_id} falhou: {response.status_code}",
-                    "tempo": time.time() - start_time
-                }
-            
-            # 4. PUT /api/listas/{id} (atualizar)
-            self.log("   Testando PUT /api/listas/{id}...")
-            update_data = {
-                "descricao": "Lista atualizada pelo teste GSM"
-            }
-            response = self.session.put(f"{BACKEND_URL}/listas/{lista_id}", json=update_data, timeout=15)
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"PUT /listas/{lista_id} falhou: {response.status_code}",
-                    "tempo": time.time() - start_time
-                }
-            
-            # 5. Verificar limite de 5 listas (criar mais 4)
-            self.log("   Testando limite de 5 listas...")
-            listas_extras = []
-            for i in range(4):
-                lista_extra = {
-                    "nome": f"Extra_{i}_{int(time.time())}",
-                    "descricao": f"Lista extra {i}",
-                    "medicamentos": ["teste"]
-                }
-                response = self.session.post(f"{BACKEND_URL}/listas", json=lista_extra, timeout=15)
-                if response.status_code == 201:
-                    extra_id = response.json().get('lista', {}).get('id')
-                    if extra_id:
-                        listas_extras.append(extra_id)
-                        self.created_lists.append(extra_id)
-            
-            # Tentar criar a 6ª lista (deve falhar)
-            lista_sexta = {
-                "nome": f"Sexta_{int(time.time())}",
-                "descricao": "Esta deve falhar",
-                "medicamentos": ["teste"]
-            }
-            response = self.session.post(f"{BACKEND_URL}/listas", json=lista_sexta, timeout=15)
-            limite_funcionou = response.status_code == 400
-            
-            # 6. DELETE /api/listas/{id} (deletar)
-            self.log("   Testando DELETE /api/listas/{id}...")
-            response = self.session.delete(f"{BACKEND_URL}/listas/{lista_id}", timeout=15)
-            delete_ok = response.status_code == 200
-            
-            if delete_ok:
-                self.created_lists.remove(lista_id)
+            # 3. Testar apenas_ativos para alertas
+            self.log("   Testando GET /api/alertas?apenas_ativos=true...")
+            params = {"apenas_ativos": True}
+            response = self.session.get(f"{BACKEND_URL}/alertas", params=params, timeout=15)
+            apenas_ativos_ok = response.status_code == 200
             
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "get_listas": True,
-                "post_lista": True,
-                "get_lista_id": True,
-                "put_lista": True,
-                "delete_lista": delete_ok,
-                "limite_5_listas": limite_funcionou
+                "get_notificacoes": True,
+                "estrutura_resposta": 'notificacoes' in data and 'total' in data,
+                "filtro_status": filtro_status_ok,
+                "paginacao": paginacao_ok and paginacao_valida,
+                "apenas_ativos": apenas_ativos_ok
             }
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "lista_id_criado": lista_id,
-                "listas_extras": len(listas_extras),
-                "limite_funcionou": limite_funcionou,
+                "total_notificacoes": total_notificacoes,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
