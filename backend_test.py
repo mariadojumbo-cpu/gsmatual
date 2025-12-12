@@ -355,8 +355,8 @@ class SCScraperTester:
             }
 
     def test_5_regressao_endpoints(self) -> Dict:
-        """TESTE 4: Teste de Regressão - Endpoints Existentes"""
-        self.log("🧪 TESTE 4: Teste de Regressão - Endpoints Existentes")
+        """TESTE 5: Teste de Regressão - Endpoints Existentes"""
+        self.log("🧪 TESTE 5: Teste de Regressão - Endpoints Existentes")
         
         try:
             start_time = time.time()
