@@ -292,11 +292,14 @@ frontend:
     file: "/app/backend/scrapers/rio_de_janeiro_scraper.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: true
           agent: "main"
           comment: "✅ IMPLEMENTADO: Scraper RJ usando Playwright para portal www.compras.rj.gov.br (SIGA). Extrai todos os metadados mandatórios: titulo_licitacao, orgao_licitante, modalidade, numero_processo, data_abertura, estado_uf (RJ), status_aquisicao. Integrado ao scraper_service.py na hierarquia de busca. Testado via script Python - retorna resultados reais do portal RJ. Links de origem apontam para PNCP (integração nacional)."
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO E2E COMPLETO: Scraper RJ 100% funcional! Testes executados: 1) DIRETO: RioDeJaneiroScraper retorna 3-5 resultados reais com todos os campos mandatórios (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=RJ, link_origem), 2) SCRAPERSERVICE: Método buscar_apenas_rj integrado e funcionando, 3) HIERÁRQUICA: RJ integrado na posição 4/5 da busca via API /search - resultados aparecem com fonte='RJ', 4) REGRESSÃO: Todos endpoints existentes continuam funcionando. Playwright instalado e configurado. Performance 45-50s aceitável para scraping com navegador real. Sistema robusto - sem erro 500."
 
 metadata:
   created_by: "fork_agent_e1"
