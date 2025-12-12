@@ -423,18 +423,22 @@ class ParanaCsvImporter:
             
             for row in reader:
                 try:
-                    # Normalizar keys (remover espaços e acentos)
-                    row_normalized = {self._normalizar_key(k): v for k, v in row.items()}
+                    # Colunas reais do CSV do Portal Transparência PR:
+                    # numprocesso, ano, modalidade, situacao, objeto, orgao, registrodepreco,
+                    # vigenciaata, revogacaoata, criteriojulgamento, valor_estimado, 
+                    # valor_ou_desconto_homologado, dataabertura, datahomologacao, 
+                    # localdisputa, idlicitacoes, protocolo, tempoprazocontrato
                     
-                    # Extrair campos principais
-                    modalidade = row_normalized.get('modalidade', '')
-                    edital = row_normalized.get('resumo_do_edital', '') or row_normalized.get('edital', '')
-                    orgao = row_normalized.get('orgao_responsavel', '') or row_normalized.get('orgao', '')
-                    objeto = row_normalized.get('objeto', '')
-                    data_abertura = row_normalized.get('data_de_abertura', '') or row_normalized.get('data_abertura', '')
-                    situacao = row_normalized.get('situacao', '')
-                    protocolo = row_normalized.get('protocolo', '')
-                    registro_preco = row_normalized.get('registro_de_preco', '') or row_normalized.get('registro_preco', '')
+                    modalidade = row.get('modalidade', '')
+                    numero_processo = row.get('numprocesso', '')
+                    ano = row.get('ano', '')
+                    orgao = row.get('orgao', '')
+                    objeto = row.get('objeto', '')
+                    data_abertura = row.get('dataabertura', '')
+                    situacao = row.get('situacao', '')
+                    protocolo = row.get('protocolo', '')
+                    registro_preco = row.get('registrodepreco', '')
+                    valor_estimado = row.get('valor_estimado', '')
                     
                     # Filtrar por termo de busca
                     if termo_busca:
@@ -448,22 +452,27 @@ class ParanaCsvImporter:
                         orgao_upper = orgao.upper()
                         is_saude = any(org in orgao_upper for org in self.orgaos_saude)
                         objeto_lower = objeto.lower()
-                        is_medicamento = any(kw in objeto_lower for kw in ['medicamento', 'fármaco', 'hospitalar', 'saúde', 'médico'])
+                        is_medicamento = any(kw in objeto_lower for kw in ['medicamento', 'fármaco', 'hospitalar', 'saúde', 'médico', 'farmacêutico', 'insumo'])
                         
                         if not (is_saude or is_medicamento):
                             continue
+                    
+                    # Formatar número do edital
+                    edital = f"{numero_processo}/{ano}" if numero_processo and ano else numero_processo
                     
                     # Adicionar à lista
                     licitacoes.append({
                         'modalidade': modalidade,
                         'edital': edital,
+                        'numero_processo': numero_processo,
+                        'ano': ano,
                         'orgao': orgao,
-                        'objeto': objeto[:500],
+                        'objeto': objeto[:500] if objeto else '',
                         'data_abertura': data_abertura,
                         'situacao': situacao,
                         'protocolo': protocolo,
                         'registro_preco': registro_preco,
-                        'dados_brutos': row
+                        'valor_estimado': valor_estimado
                     })
                     
                     if len(licitacoes) >= limit:
