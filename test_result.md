@@ -394,13 +394,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Scraper Rio Grande do Sul (RS) GSM v6.0 COMPLETO E APROVADO"
-    - "RioGrandeDoSulScraper integrado com Playwright"
-    - "ScraperService.buscar_apenas_rs operacional"
-    - "Health Monitor inclui RS na lista de scrapers"
+    - "Scraper Santa Catarina (SC) GSM v7.0 COMPLETO E APROVADO"
+    - "SantaCatarinaScraper integrado com Playwright"
+    - "ScraperService.buscar_apenas_sc operacional"
+    - "Health Monitor inclui SC na lista de scrapers"
+    - "Busca hierárquica integra SC corretamente"
   stuck_tasks: []
   test_all: false
-  test_priority: "rs_scraper_integration_complete"
+  test_priority: "sc_scraper_integration_complete"
 
 agent_communication:
     - agent: "testing"
