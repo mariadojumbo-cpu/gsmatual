@@ -284,18 +284,18 @@ class PRImporterTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_4_busca_hierarquica_sc(self) -> Dict:
-        """TESTE 4: Teste Busca Hierárquica - API /search com estado SC"""
-        self.log("🧪 TESTE 4: Teste Busca Hierárquica - API /search com estado SC")
+    def test_4_busca_hierarquica_pr(self) -> Dict:
+        """TESTE 4: Teste Busca Hierárquica - API /search com estado PR"""
+        self.log("🧪 TESTE 4: Teste Busca Hierárquica - API /search com estado PR")
         
         try:
             start_time = time.time()
             
             # Testar busca hierárquica via API
-            self.log("   Testando POST /api/search com estados=['SC']...")
+            self.log("   Testando POST /api/search com estados=['PR']...")
             payload = {
                 "medicamento": "medicamento",
-                "estados": ["SC"],
+                "estados": ["PR"],
                 "page": 1,
                 "per_page": 5
             }
@@ -309,7 +309,7 @@ class PRImporterTester:
                 "endpoint_funciona": response.status_code == 200,
                 "sem_erro_500": response.status_code != 500,
                 "estrutura_valida": False,
-                "resultados_sc": False
+                "resultados_pr": False
             }
             
             if response.status_code == 200:
@@ -317,18 +317,18 @@ class PRImporterTester:
                     data = response.json()
                     validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
                     
-                    # Verificar se há resultados com fonte SC
+                    # Verificar se há resultados com fonte PR
                     resultados = data.get('resultados', [])
                     for resultado in resultados:
-                        if resultado.get('fonte') == 'SC' or resultado.get('estado_uf') == 'SC':
-                            validacoes["resultados_sc"] = True
+                        if resultado.get('fonte') == 'PR' or resultado.get('estado_uf') == 'PR':
+                            validacoes["resultados_pr"] = True
                             break
                     
                     self.log(f"   ✅ Busca hierárquica executada: {len(resultados)} resultados")
-                    if validacoes["resultados_sc"]:
-                        self.log("   ✅ Resultados de SC encontrados na busca hierárquica")
+                    if validacoes["resultados_pr"]:
+                        self.log("   ✅ Resultados de PR encontrados na busca hierárquica")
                     else:
-                        self.log("   ℹ️ Nenhum resultado de SC (normal se não há dados)")
+                        self.log("   ℹ️ Nenhum resultado de PR (normal se não há dados)")
                         
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
@@ -337,7 +337,7 @@ class PRImporterTester:
                 self.log(f"   Response: {response.text[:200]}")
             
             # Para este teste, consideramos sucesso se não há erro 500 e estrutura é válida
-            # Resultados SC são opcionais (podem não existir dados)
+            # Resultados PR são opcionais (podem não existir dados)
             status = "✅ PASSOU" if validacoes["sem_erro_500"] and (validacoes["estrutura_valida"] or response.status_code == 200) else "❌ FALHOU"
             
             return {
