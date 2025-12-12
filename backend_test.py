@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE COMPLETO DO BACKEND GSM v7.0 - Scraper Santa Catarina (SC)
+🧪 TESTE COMPLETO DO BACKEND GSM v8.0 - Importador CSV Paraná (PR)
 
-Testa o novo scraper SC conforme review request:
-1. Teste Direto do Scraper SC - SantaCatarinaScraper
-2. Teste via ScraperService - buscar_apenas_sc
-3. Teste de Integração - Health Monitor (SC na lista)
-4. Teste Busca Hierárquica - API /search com estado SC
+Testa o novo importador PR conforme review request:
+1. Teste Direto do Importador PR - ParanaCsvImporter
+2. Teste via ScraperService - buscar_apenas_pr
+3. Teste de Integração - Health Monitor (PR na lista)
+4. Teste Busca Hierárquica - API /search com estado PR
 5. Teste de Regressão - Endpoints existentes continuam funcionando
 
 Critérios de Sucesso:
-- ✅ Scraper SC executa sem erros
-- ✅ Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (SC), data_inicial, data_final
-- ✅ ScraperService integra SC corretamente
-- ✅ SC aparece no health monitor
-- ✅ Busca hierárquica inclui SC
+- ✅ Importador PR executa sem erros
+- ✅ Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (PR), data_abertura
+- ✅ ScraperService integra PR corretamente
+- ✅ PR aparece no health monitor
+- ✅ Busca hierárquica inclui PR
 - ✅ Endpoints existentes não quebrados
 """
 
