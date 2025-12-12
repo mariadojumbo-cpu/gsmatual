@@ -733,7 +733,7 @@ class HealthMonitorTester:
 
 def main():
     """Função principal"""
-    tester = PRImporterTester()
+    tester = HealthMonitorTester()
     tester.run_all_tests()
 
 
