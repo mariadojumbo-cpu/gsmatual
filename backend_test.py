@@ -445,7 +445,7 @@ class SCScraperTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE COMPLETO DO SCRAPER RS - GSM v6.0")
+        self.log("🚀 INICIANDO TESTE COMPLETO DO SCRAPER SC - GSM v7.0")
         self.log("=" * 80)
         
         # Teste de conectividade
