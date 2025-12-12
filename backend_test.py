@@ -45,7 +45,7 @@ def get_backend_url():
 BACKEND_URL = get_backend_url()
 TIMEOUT = 60  # Aumentado para scrapers com Playwright
 
-class RSScraperTester:
+class SCScraperTester:
     def __init__(self):
         self.session = requests.Session()
         self.session.headers.update({
