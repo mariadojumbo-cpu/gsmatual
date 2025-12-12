@@ -41,9 +41,9 @@ class MinasGeraisScraper:
         self.sistema_cotep = 'https://www1.compras.mg.gov.br/processocompra/cotacao/consulta/pesquisaConsultaCotacoesEletronicas.html'
         self.sistema_processos = 'https://www1.compras.mg.gov.br/processocompra/processo/consultaProcessoCompra.html'
         
-        # URLs da nova lei (14.133/21)
-        self.sistema_pregao_nova_lei = 'https://compras.mg.gov.br/consulta-a-pregao-e-concorrencia/'
-        self.sistema_cotep_nova_lei = 'https://compras.mg.gov.br/consulta-a-cotep/'
+        # URLs da nova lei (14.133/21) - Sistema REACT
+        self.sistema_pregao_nova_lei = 'https://www1.compras.mg.gov.br/n/procedimentolei14133/consulta/publico'
+        self.sistema_cotep_nova_lei = 'https://www1.compras.mg.gov.br/n/cotacao/consulta/publico'
         
         self.estado = 'MG'
         self.fonte = 'Portal MG'
