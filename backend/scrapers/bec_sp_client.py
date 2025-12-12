@@ -468,54 +468,129 @@ class BECSpClient:
         return 'Órgão SP'
     
     def _extrair_numero_processo(self, html: str, url: str) -> str:
-        """Extrai número do processo/pregão"""
-        # Tentar extrair do HTML
-        match = re.search(r'(?:pregão|processo|nº)\s*[:nº\s]*(\d+/\d{4})', html, re.IGNORECASE)
-        if match:
-            return match.group(1)
+        """Extrai número do processo/pregão - VERSÃO MELHORADA"""
+        import re
         
-        # Extrair do URL
-        match = re.search(r'(\d+)', url)
-        if match:
-            return f"BEC-{match.group(1)}"
+        # Padrões comuns de número de pregão/processo
+        patterns = [
+            r'(?:pregão|pe|processo|oc|oferta\s+de\s+compra)[\s\-nº:]*(\d+[/-]?\d*[/-]?\d*)',
+            r'nº[\s:]*(\d+[/-]\d{4})',
+            r'(\d{4,}[/-]\d{4})',  # Formato 12345/2024
+            r'oc[\s\-]*(\d+)',     # OC seguido de número
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, html, re.IGNORECASE)
+            if match:
+                numero = match.group(1).strip()
+                if len(numero) >= 3:
+                    return numero
+        
+        # Tentar extrair do URL
+        url_patterns = [
+            r'oc=(\d+)',
+            r'id=(\d+)',
+            r'pregao=(\d+)',
+            r'/(\d{5,})',
+        ]
+        
+        for pattern in url_patterns:
+            match = re.search(pattern, url, re.IGNORECASE)
+            if match:
+                return f"BEC-{match.group(1)}"
         
         return 'N/A'
     
     def _extrair_data_abertura(self, html: str) -> Optional[datetime]:
-        """Extrai data de abertura"""
-        return self._parse_data_do_html(html, ['abertura', 'início'])
+        """Extrai data de abertura - VERSÃO MELHORADA"""
+        return self._parse_data_do_html(html, ['abertura', 'início', 'inicio', 'proposta', 'sessão', 'sessao'])
     
     def _extrair_data_final(self, html: str) -> Optional[datetime]:
-        """Extrai data final/encerramento"""
-        return self._parse_data_do_html(html, ['encerramento', 'término', 'limite'])
+        """Extrai data final/encerramento - VERSÃO MELHORADA"""
+        return self._parse_data_do_html(html, ['encerramento', 'término', 'termino', 'limite', 'final', 'até', 'ate'])
     
     def _parse_data_do_html(self, html: str, palavras_chave: List[str]) -> Optional[datetime]:
-        """Tenta extrair data do HTML baseado em palavras-chave"""
+        """Tenta extrair data do HTML baseado em palavras-chave - VERSÃO MELHORADA"""
+        import re
+        
         for palavra in palavras_chave:
-            # Padrão: DD/MM/YYYY ou DD-MM-YYYY
-            pattern = f'{palavra}[:\\s]+(\d{{2}}[/-]\d{{2}}[/-]\d{{4}})'
-            match = re.search(pattern, html, re.IGNORECASE)
+            # Padrões de data mais flexíveis
+            patterns = [
+                f'{palavra}[:\\s]+(\d{{2}}[/-]\d{{2}}[/-]\d{{4}})',
+                f'{palavra}[:\\s]+(\d{{2}}[/-]\d{{2}}[/-]\d{{2}})',
+                f'(\d{{2}}[/-]\d{{2}}[/-]\d{{4}})[\\s]+{palavra}',
+            ]
             
-            if match:
-                data_str = match.group(1)
-                try:
-                    # Tentar parse
-                    if '/' in data_str:
-                        return datetime.strptime(data_str, '%d/%m/%Y')
-                    else:
-                        return datetime.strptime(data_str, '%d-%m-%Y')
-                except:
-                    continue
+            for pattern in patterns:
+                match = re.search(pattern, html, re.IGNORECASE)
+                if match:
+                    data_str = match.group(1)
+                    try:
+                        # Tentar vários formatos
+                        for fmt in ['%d/%m/%Y', '%d-%m-%Y', '%d/%m/%y', '%d-%m-%y']:
+                            try:
+                                return datetime.strptime(data_str, fmt)
+                            except ValueError:
+                                continue
+                    except Exception:
+                        continue
+        
+        # Fallback: buscar qualquer data no formato brasileiro
+        match = re.search(r'(\d{2}[/-]\d{2}[/-]\d{4})', html)
+        if match:
+            try:
+                return datetime.strptime(match.group(1).replace('-', '/'), '%d/%m/%Y')
+            except Exception:
+                pass
         
         return None
     
     def _extrair_objeto(self, html: str) -> str:
-        """Extrai objeto da licitação"""
-        match = re.search(r'(?:objeto|descrição):\s*([^<\n]{50,500})', html, re.IGNORECASE)
-        if match:
-            return match.group(1).strip()
+        """Extrai objeto da licitação - VERSÃO MELHORADA"""
+        import re
         
-        return 'Objeto não especificado'
+        # Padrões para encontrar objeto/descrição
+        patterns = [
+            r'(?:objeto|descrição|descricao)[:\s]+([^<]{30,500})',
+            r'(?:aquisição|compra|fornecimento|contratação)\s+(?:de\s+)?([^<]{30,300})',
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, html, re.IGNORECASE)
+            if match:
+                objeto = match.group(1).strip()
+                # Limpar HTML e caracteres especiais
+                objeto = re.sub(r'<[^>]+>', '', objeto)
+                objeto = re.sub(r'\s+', ' ', objeto).strip()
+                if len(objeto) > 20:
+                    return objeto[:500]
+        
+        # Buscar em tags específicas
+        from bs4 import BeautifulSoup
+        try:
+            soup = BeautifulSoup(html, 'html.parser')
+            
+            # Buscar em elementos com class/id contendo 'objeto', 'descricao'
+            for selector in ['[class*="objeto"]', '[id*="objeto"]', '[class*="descr"]', '.resumo', '.item']:
+                elem = soup.select_one(selector)
+                if elem:
+                    texto = elem.get_text(strip=True)
+                    if len(texto) > 20:
+                        return texto[:500]
+            
+            # Buscar em tabelas
+            tds = soup.find_all('td')
+            for i, td in enumerate(tds):
+                texto = td.get_text(strip=True).lower()
+                if 'objeto' in texto or 'descrição' in texto:
+                    if i + 1 < len(tds):
+                        valor = tds[i + 1].get_text(strip=True)
+                        if len(valor) > 20:
+                            return valor[:500]
+        except Exception:
+            pass
+        
+        return 'Ver detalhes da licitação'
     
     def _extrair_itens(self, html: str) -> List[Dict]:
         """Extrai itens da licitação (simplificado)"""
