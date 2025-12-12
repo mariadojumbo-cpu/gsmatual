@@ -1008,7 +1008,7 @@ async def listar_alertas(apenas_ativos: bool = Query(False, description="Filtrar
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@api_router.post("/alertas", response_model=AlertaConfig)
+@api_router.post("/alertas", response_model=AlertaConfig, status_code=201)
 async def criar_alerta(alerta: AlertaConfigCreate):
     """
     Cria um novo alerta de notificação
