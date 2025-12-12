@@ -150,11 +150,18 @@ class MinasGeraisScraper:
         links = []
         
         try:
-            # Acessar página de pregões com Playwright
-            await page.goto(self.sistema_pregao_nova_lei, wait_until='domcontentloaded', timeout=20000)
-            await asyncio.sleep(3)  # Aguardar JavaScript carregar
+            # Acessar página de pregões com Playwright  
+            logger.debug("    Carregando aplicação React...")
+            await page.goto(self.sistema_pregao_nova_lei, wait_until='networkidle', timeout=30000)
             
-            # Extrair conteúdo HTML após JavaScript
+            # Aguardar React renderizar
+            try:
+                await page.wait_for_selector('#react-root', timeout=5000)
+                await asyncio.sleep(5)  # React App carregar
+            except:
+                await asyncio.sleep(8)
+            
+            # Extrair HTML após React
             content = await page.content()
             soup = BeautifulSoup(content, 'html.parser')
             
