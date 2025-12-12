@@ -779,71 +779,96 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_10_regressao_endpoints(self) -> Dict:
-        """TESTE 10: Regressão - Endpoints existentes continuam funcionando"""
-        self.log("🧪 TESTE 10: Regressão - Endpoints existentes")
+    def test_10_integracao_completa(self) -> Dict:
+        """TESTE 10: Integração Completa do Sistema de Notificações"""
+        self.log("🧪 TESTE 10: Integração Completa do Sistema de Notificações")
         
         try:
             start_time = time.time()
             
-            endpoints_teste = [
-                ("/", "GET", "Root endpoint"),
-                ("/listas", "GET", "Listar listas"),
-                ("/status/scrapers", "GET", "Status scrapers"),
-                ("/stats", "GET", "Estatísticas")
-            ]
+            # Fluxo completo: Criar alerta → Verificar → Listar notificações → Marcar como lida
             
-            resultados_endpoints = {}
+            # 1. Criar alerta de teste
+            self.log("   1. Criando alerta de integração...")
+            alerta_integracao = {
+                "nome": f"Integração_Completa_{int(time.time())}",
+                "tipo": "palavra_chave",
+                "ativo": True,
+                "palavras_chave": ["medicamento", "saúde"],
+                "estados": ["SP"],
+                "frequencia_horas": 1
+            }
             
-            for endpoint, method, descricao in endpoints_teste:
-                try:
-                    self.log(f"   Testando {method} {endpoint}...")
-                    
-                    if method == "GET":
-                        resp = self.session.get(f"{BACKEND_URL}{endpoint}", timeout=15)
-                    else:
-                        resp = self.session.post(f"{BACKEND_URL}{endpoint}", timeout=15)
-                    
-                    resultados_endpoints[endpoint] = {
-                        "status_code": resp.status_code,
-                        "ok": resp.status_code == 200,
-                        "descricao": descricao
-                    }
-                    
-                    if resp.status_code == 200:
-                        self.log(f"     ✅ {descricao}: OK")
-                    else:
-                        self.log(f"     ❌ {descricao}: {resp.status_code}")
-                        
-                except Exception as e:
-                    resultados_endpoints[endpoint] = {
-                        "status_code": 0,
-                        "ok": False,
-                        "erro": str(e),
-                        "descricao": descricao
-                    }
-                    self.log(f"     ❌ {descricao}: Erro - {str(e)}")
+            response = self.session.post(f"{BACKEND_URL}/alertas", json=alerta_integracao, timeout=15)
+            if response.status_code != 201:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Falha ao criar alerta: {response.status_code}",
+                    "tempo": time.time() - start_time
+                }
+            
+            alerta_id = response.json().get('id')
+            self.created_lists.append(alerta_id)
+            
+            # 2. Verificar licitações (forçado)
+            self.log("   2. Executando verificação forçada...")
+            params = {"forcar": True}
+            response = self.session.post(f"{BACKEND_URL}/notificacoes/verificar", params=params, timeout=30)
+            verificacao_ok = response.status_code == 200
+            
+            # 3. Listar notificações
+            self.log("   3. Listando notificações...")
+            response = self.session.get(f"{BACKEND_URL}/notificacoes", timeout=15)
+            listagem_ok = response.status_code == 200
+            
+            if listagem_ok:
+                notificacoes = response.json().get('notificacoes', [])
+                total_notificacoes = len(notificacoes)
+            else:
+                total_notificacoes = 0
+            
+            # 4. Obter estatísticas
+            self.log("   4. Obtendo estatísticas...")
+            response = self.session.get(f"{BACKEND_URL}/notificacoes/stats", timeout=15)
+            stats_ok = response.status_code == 200
+            
+            if stats_ok:
+                stats = response.json()
+                stats_validas = all(key in stats for key in ['total_pendentes', 'total_alertas_ativos'])
+            else:
+                stats_validas = False
+            
+            # 5. Testar marcar todas como lidas
+            self.log("   5. Marcando todas como lidas...")
+            response = self.session.post(f"{BACKEND_URL}/notificacoes/marcar-todas-lidas", timeout=15)
+            marcar_todas_ok = response.status_code == 200
+            
+            # 6. Verificar se alerta foi criado corretamente
+            self.log("   6. Verificando alerta criado...")
+            response = self.session.get(f"{BACKEND_URL}/alertas/{alerta_id}", timeout=15)
+            alerta_ok = response.status_code == 200
             
             response_time = time.time() - start_time
             
-            # Validações
-            endpoints_ok = sum(1 for r in resultados_endpoints.values() if r.get('ok', False))
-            total_endpoints = len(endpoints_teste)
-            
+            # Validações do fluxo completo
             validacoes = {
-                "todos_endpoints_testados": len(resultados_endpoints) == total_endpoints,
-                "maioria_funcionando": endpoints_ok >= (total_endpoints * 0.75),  # 75% devem funcionar
-                "sem_quebra_critica": endpoints_ok > 0  # Pelo menos 1 deve funcionar
+                "criar_alerta": True,  # Já validado acima
+                "verificacao_licitacoes": verificacao_ok,
+                "listagem_notificacoes": listagem_ok,
+                "estatisticas": stats_ok and stats_validas,
+                "marcar_todas_lidas": marcar_todas_ok,
+                "consultar_alerta": alerta_ok,
+                "fluxo_completo": True  # Se chegou até aqui
             }
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "endpoints_ok": endpoints_ok,
-                "total_endpoints": total_endpoints,
-                "taxa_sucesso": f"{(endpoints_ok/total_endpoints)*100:.1f}%",
-                "detalhes": resultados_endpoints,
+                "alerta_criado": alerta_id,
+                "total_notificacoes": total_notificacoes,
+                "verificacao_executada": verificacao_ok,
+                "stats_obtidas": stats_ok,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
