@@ -849,8 +849,8 @@ class GSMTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE COMPLETO DO BACKEND GSM")
-        self.log("=" * 60)
+        self.log("🚀 INICIANDO TESTE COMPLETO DO BACKEND GSM v5.0 - SISTEMA DE NOTIFICAÇÕES")
+        self.log("=" * 80)
         
         # Teste de conectividade
         if not self.test_api_connection():
@@ -859,16 +859,16 @@ class GSMTester:
         
         # Executar todos os testes
         tests = [
-            ("TESTE 1: Busca Principal", self.test_1_busca_principal),
-            ("TESTE 2: Listas Customizadas CRUD", self.test_2_listas_crud),
-            ("TESTE 3: Dashboard Scrapers", self.test_3_dashboard_scrapers),
-            ("TESTE 4: Exportação", self.test_4_exportacao),
-            ("TESTE 5: Estatísticas", self.test_5_estatisticas),
-            ("TESTE 6: Cache Stats", self.test_6_cache_stats),
-            ("TESTE 7: Scraper RJ Direto", self.test_7_scraper_rj_direto),
-            ("TESTE 8: ScraperService RJ", self.test_8_scraper_service_rj),
-            ("TESTE 9: Busca Hierárquica RJ", self.test_9_busca_hierarquica_rj),
-            ("TESTE 10: Regressão Endpoints", self.test_10_regressao_endpoints)
+            ("TESTE 1: CRUD de Alertas", self.test_1_crud_alertas),
+            ("TESTE 2: Listagem de Notificações", self.test_2_listagem_notificacoes),
+            ("TESTE 3: Estatísticas de Notificações", self.test_3_estatisticas_notificacoes),
+            ("TESTE 4: Marcar como Lida", self.test_4_marcar_como_lida),
+            ("TESTE 5: Arquivar Notificação", self.test_5_arquivar_notificacao),
+            ("TESTE 6: Verificação de Licitações", self.test_6_verificacao_licitacoes),
+            ("TESTE 7: Marcar Todas como Lidas", self.test_7_marcar_todas_lidas),
+            ("TESTE 8: Limite de 10 Alertas", self.test_8_limite_alertas),
+            ("TESTE 9: Endpoints Existentes", self.test_9_endpoints_existentes),
+            ("TESTE 10: Integração Completa", self.test_10_integracao_completa)
         ]
         
         # Executar testes
