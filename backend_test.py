@@ -481,46 +481,57 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_6_cache_stats(self) -> Dict:
-        """TESTE 6: Cache - GET /api/cache/stats"""
-        self.log("🧪 TESTE 6: Cache - GET /api/cache/stats")
+    def test_6_verificacao_licitacoes(self) -> Dict:
+        """TESTE 6: Verificação de Licitações - /api/notificacoes/verificar"""
+        self.log("🧪 TESTE 6: Verificação de Licitações - /api/notificacoes/verificar")
         
         try:
             start_time = time.time()
-            response = self.session.get(f"{BACKEND_URL}/cache/stats", timeout=15)
+            
+            # Teste 1: Verificação normal
+            self.log("   Testando verificação normal...")
+            response = self.session.post(f"{BACKEND_URL}/notificacoes/verificar", timeout=30)
+            verificacao_normal_ok = response.status_code == 200
+            
+            if verificacao_normal_ok:
+                data_normal = response.json()
+                estrutura_normal_ok = 'status' in data_normal
+            else:
+                estrutura_normal_ok = False
+                data_normal = {}
+            
+            # Teste 2: Verificação forçada
+            self.log("   Testando verificação forçada...")
+            params = {"forcar": True}
+            response = self.session.post(f"{BACKEND_URL}/notificacoes/verificar", params=params, timeout=30)
+            verificacao_forcada_ok = response.status_code == 200
+            
+            if verificacao_forcada_ok:
+                data_forcada = response.json()
+                estrutura_forcada_ok = 'status' in data_forcada
+            else:
+                estrutura_forcada_ok = False
+                data_forcada = {}
+            
             response_time = time.time() - start_time
             
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text[:200]}",
-                    "tempo": response_time
-                }
-            
-            data = response.json()
-            
-            # Validar estrutura da resposta
+            # Validações
             validacoes = {
-                "api_200": response.status_code == 200,
-                "tem_cache_stats": 'cache_stats' in data,
-                "estrutura_valida": False
+                "verificacao_normal": verificacao_normal_ok,
+                "verificacao_forcada": verificacao_forcada_ok,
+                "estrutura_normal": estrutura_normal_ok,
+                "estrutura_forcada": estrutura_forcada_ok,
+                "performance_ok": response_time < 60  # Verificação pode demorar
             }
-            
-            # Verificar estatísticas do cache
-            cache_stats = data.get('cache_stats', {})
-            if isinstance(cache_stats, dict):
-                # Campos esperados em estatísticas de cache
-                campos_cache = ['hits', 'misses', 'size'] if cache_stats else []
-                validacoes["estrutura_valida"] = len(campos_cache) > 0 or len(cache_stats) == 0
-            else:
-                validacoes["estrutura_valida"] = True  # Cache vazio é válido
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "cache_stats": cache_stats,
-                "tem_dados": len(cache_stats) > 0 if isinstance(cache_stats, dict) else False,
+                "verificacao_normal": data_normal.get('status', 'erro'),
+                "verificacao_forcada": data_forcada.get('status', 'erro'),
+                "alertas_verificados": data_forcada.get('alertas_verificados', 0),
+                "notificacoes_criadas": data_forcada.get('notificacoes_criadas', 0),
                 "validacoes": validacoes,
                 "tempo": response_time
             }
@@ -529,7 +540,7 @@ class GSMTester:
             return {
                 "status": "❌ FALHOU",
                 "erro": str(e),
-                "tempo": 0
+                "tempo": time.time() - start_time
             }
 
     def test_7_scraper_rj_direto(self) -> Dict:
