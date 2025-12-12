@@ -115,7 +115,7 @@ class ScraperService:
         # ATUALIZADO: Agora usando método async diretamente
         if incluir_agregadores:
             try:
-                logger.info("  🏢 [3/4] Consultando BEC/e-NEGÓCIOS SP...")
+                logger.info("  🏢 [3/5] Consultando BEC/e-NEGÓCIOS SP...")
                 dados_bec_sp = await self.bec_sp_client.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_futuras=apenas_futuras,
@@ -131,11 +131,30 @@ class ScraperService:
                 import traceback
                 logger.debug(traceback.format_exc())
         
-        # PRIORIDADE 4: Scrapers estaduais (CE, ES, SP)
+        # PRIORIDADE 4: Portal SIGA RJ (regional - Rio de Janeiro)
+        if incluir_agregadores:
+            try:
+                logger.info("  🏖️ [4/5] Consultando Portal RJ (SIGA)...")
+                dados_rj = await self.rj_scraper.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_futuras=apenas_futuras,
+                    limit=limit_por_fonte
+                )
+                if dados_rj:
+                    resultados.extend(dados_rj)
+                    logger.info(f"  ✅ RJ (SIGA): {len(dados_rj)} resultados")
+                else:
+                    logger.info("  ℹ️ RJ (SIGA): 0 resultados")
+            except Exception as e:
+                logger.error(f"  ❌ Erro no RJ (SIGA): {str(e)}")
+                import traceback
+                logger.debug(traceback.format_exc())
+        
+        # PRIORIDADE 5: Scrapers estaduais (CE, ES, SP)
         if not estados:
             estados = ['CE', 'ES', 'SP']
         
-        logger.info(f"  🗺️ [4/4] Consultando estados: {', '.join(estados)}...")
+        logger.info(f"  🗺️ [5/5] Consultando estados: {', '.join(estados)}...")
         for estado in estados:
             if estado in self.scrapers:
                 try:
