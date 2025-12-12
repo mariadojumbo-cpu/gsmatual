@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional
-from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper
+from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
@@ -17,7 +17,8 @@ class ScraperService:
     1. PNCP (nacional - estadual/municipal)
     2. ComprasNet/SIASG (federal)
     3. BEC/e-NEGÓCIOS SP (regional - alto volume)
-    4. Scrapers estaduais (CE, ES, SP)
+    4. RJ (regional - Portal SIGA RJ)
+    5. Scrapers estaduais (CE, ES, SP, MG)
     """
     def __init__(self):
         # Scrapers estaduais
@@ -25,7 +26,8 @@ class ScraperService:
             'CE': CearaScraper(),
             'ES': EspiritoSantoScraper(),
             'SP': SaoPauloScraper(),
-            'MG': None  # Será atribuído abaixo
+            'MG': None,  # Será atribuído abaixo (bloqueado 403)
+            'RJ': None   # Será atribuído abaixo
         }
         
         # Agregadores (PRIORIDADE)
@@ -34,8 +36,10 @@ class ScraperService:
         self.bec_sp_client = BECSpClient()  # Agregador regional SP
         
         # Scrapers estaduais individuais
-        self.mg_scraper = MinasGeraisScraper()  # NOVO: Minas Gerais
+        self.mg_scraper = MinasGeraisScraper()  # Minas Gerais (bloqueado 403)
+        self.rj_scraper = RioDeJaneiroScraper()  # NOVO: Rio de Janeiro
         self.scrapers['MG'] = self.mg_scraper  # Adicionar ao dicionário
+        self.scrapers['RJ'] = self.rj_scraper  # Adicionar ao dicionário
     
     async def buscar_medicamento(
         self, 
