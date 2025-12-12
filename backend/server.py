@@ -53,6 +53,7 @@ api_router = APIRouter(prefix="/api")
 scraper_service = ScraperService()
 mock_service = MockDataService()
 health_monitor = HealthMonitorService(db)
+notificacao_service = NotificacaoService(db)
 
 # Configure logging
 logging.basicConfig(
