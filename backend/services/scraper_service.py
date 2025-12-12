@@ -121,8 +121,9 @@ class ScraperService:
         
         # PRIORIDADE 1: PNCP (nacional - estadual/municipal)
         if incluir_agregadores:
+            inicio = time.time()
             try:
-                logger.info("  📍 [1/3] Consultando PNCP...")
+                logger.info("  📍 [1/8] Consultando PNCP...")
                 loop = asyncio.get_event_loop()
                 dados_pncp = await loop.run_in_executor(
                     None, 
@@ -131,18 +132,24 @@ class ScraperService:
                     apenas_futuras,
                     limit_por_fonte
                 )
+                tempo_ms = int((time.time() - inicio) * 1000)
                 if dados_pncp:
                     resultados.extend(dados_pncp)
                     logger.info(f"  ✅ PNCP: {len(dados_pncp)} resultados")
+                    await self._registrar_execucao('PNCP', 'success', len(dados_pncp), medicamento, tempo_ms)
                 else:
                     logger.info("  ℹ️ PNCP: 0 resultados")
+                    await self._registrar_execucao('PNCP', 'success', 0, medicamento, tempo_ms)
             except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
                 logger.error(f"  ❌ Erro no PNCP: {str(e)}")
+                await self._registrar_execucao('PNCP', 'error', 0, medicamento, tempo_ms, str(e))
         
         # PRIORIDADE 2: ComprasNet/SIASG (federal)
         if incluir_agregadores:
+            inicio = time.time()
             try:
-                logger.info("  🏛️ [2/4] Consultando ComprasNet/SIASG...")
+                logger.info("  🏛️ [2/8] Consultando ComprasNet/SIASG...")
                 loop = asyncio.get_event_loop()
                 dados_comprasnet = await loop.run_in_executor(
                     None,
@@ -151,31 +158,41 @@ class ScraperService:
                     apenas_futuras,
                     limit_por_fonte
                 )
+                tempo_ms = int((time.time() - inicio) * 1000)
                 if dados_comprasnet:
                     resultados.extend(dados_comprasnet)
                     logger.info(f"  ✅ ComprasNet: {len(dados_comprasnet)} resultados")
+                    await self._registrar_execucao('ComprasNet', 'success', len(dados_comprasnet), medicamento, tempo_ms)
                 else:
                     logger.info("  ℹ️ ComprasNet: 0 resultados")
+                    await self._registrar_execucao('ComprasNet', 'success', 0, medicamento, tempo_ms)
             except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
                 logger.error(f"  ❌ Erro no ComprasNet: {str(e)}")
+                await self._registrar_execucao('ComprasNet', 'error', 0, medicamento, tempo_ms, str(e))
         
         # PRIORIDADE 3: BEC/e-NEGÓCIOS SP (regional - alto volume)
-        # ATUALIZADO: Agora usando método async diretamente
         if incluir_agregadores:
+            inicio = time.time()
             try:
-                logger.info("  🏢 [3/5] Consultando BEC/e-NEGÓCIOS SP...")
+                logger.info("  🏢 [3/8] Consultando BEC/e-NEGÓCIOS SP...")
                 dados_bec_sp = await self.bec_sp_client.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 )
+                tempo_ms = int((time.time() - inicio) * 1000)
                 if dados_bec_sp:
                     resultados.extend(dados_bec_sp)
                     logger.info(f"  ✅ BEC SP: {len(dados_bec_sp)} resultados")
+                    await self._registrar_execucao('BEC/SP', 'success', len(dados_bec_sp), medicamento, tempo_ms)
                 else:
                     logger.info("  ℹ️ BEC SP: 0 resultados")
+                    await self._registrar_execucao('BEC/SP', 'success', 0, medicamento, tempo_ms)
             except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
                 logger.error(f"  ❌ Erro no BEC SP: {str(e)}")
+                await self._registrar_execucao('BEC/SP', 'error', 0, medicamento, tempo_ms, str(e))
                 import traceback
                 logger.debug(traceback.format_exc())
         
