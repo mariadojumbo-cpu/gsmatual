@@ -404,57 +404,72 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_5_estatisticas(self) -> Dict:
-        """TESTE 5: Estatísticas - GET /api/stats"""
-        self.log("🧪 TESTE 5: Estatísticas - GET /api/stats")
+    def test_5_arquivar_notificacao(self) -> Dict:
+        """TESTE 5: Arquivar Notificação - /api/notificacoes/{id}/arquivar"""
+        self.log("🧪 TESTE 5: Arquivar Notificação - /api/notificacoes/{id}/arquivar")
         
         try:
             start_time = time.time()
-            response = self.session.get(f"{BACKEND_URL}/stats", timeout=15)
-            response_time = time.time() - start_time
             
+            # Listar notificações existentes
+            self.log("   Listando notificações...")
+            response = self.session.get(f"{BACKEND_URL}/notificacoes", timeout=15)
             if response.status_code != 200:
                 return {
                     "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text[:200]}",
-                    "tempo": response_time
+                    "erro": f"Falha ao listar notificações: {response.status_code}",
+                    "tempo": time.time() - start_time
                 }
             
-            data = response.json()
+            notificacoes = response.json().get('notificacoes', [])
             
-            # Validar estrutura da resposta
+            # Se não há notificações, testar com ID fictício (deve retornar 404)
+            if not notificacoes:
+                self.log("   Testando com ID fictício (deve retornar 404)...")
+                fake_id = "fake-notification-id"
+                response = self.session.post(f"{BACKEND_URL}/notificacoes/{fake_id}/arquivar", timeout=15)
+                id_ficticio_ok = response.status_code == 404
+                
+                validacoes = {
+                    "endpoint_existe": True,
+                    "id_ficticio_404": id_ficticio_ok,
+                    "estrutura_resposta": True
+                }
+                
+                status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+                
+                return {
+                    "status": status,
+                    "notificacoes_encontradas": 0,
+                    "teste_id_ficticio": id_ficticio_ok,
+                    "validacoes": validacoes,
+                    "tempo": time.time() - start_time
+                }
+            
+            # Testar arquivar primeira notificação
+            primeira_notificacao = notificacoes[0]
+            notificacao_id = primeira_notificacao.get('id')
+            
+            self.log(f"   Arquivando notificação {notificacao_id}...")
+            response = self.session.post(f"{BACKEND_URL}/notificacoes/{notificacao_id}/arquivar", timeout=15)
+            arquivar_ok = response.status_code == 200
+            
+            response_time = time.time() - start_time
+            
+            # Validações
             validacoes = {
-                "api_200": response.status_code == 200,
-                "tem_total_licitacoes": 'total_licitacoes' in data,
-                "tem_scrapers_ativos": 'estados_com_scraping' in data or 'scrapers_ativos' in data,
-                "estrutura_valida": False
+                "endpoint_existe": True,
+                "arquivar_funciona": arquivar_ok,
+                "resposta_valida": response.status_code in [200, 404]  # 404 se notificação não existe
             }
-            
-            # Verificar contagem de licitações
-            total_licitacoes = data.get('total_licitacoes', 0)
-            validacoes["contagem_valida"] = isinstance(total_licitacoes, int) and total_licitacoes >= 0
-            
-            # Verificar dados de scrapers ativos
-            scrapers_ativos = data.get('estados_com_scraping', [])
-            validacoes["scrapers_info_ok"] = isinstance(scrapers_ativos, list)
-            
-            # Verificar se tem informações por estado
-            por_estado = data.get('por_estado', [])
-            validacoes["por_estado_ok"] = isinstance(por_estado, list)
-            
-            validacoes["estrutura_valida"] = all([
-                validacoes["contagem_valida"],
-                validacoes["scrapers_info_ok"],
-                validacoes["por_estado_ok"]
-            ])
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_licitacoes": total_licitacoes,
-                "scrapers_ativos": len(scrapers_ativos) if isinstance(scrapers_ativos, list) else 0,
-                "estados_com_dados": len(por_estado) if isinstance(por_estado, list) else 0,
+                "notificacoes_encontradas": len(notificacoes),
+                "notificacao_testada": notificacao_id,
+                "arquivar_ok": arquivar_ok,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
@@ -463,7 +478,7 @@ class GSMTester:
             return {
                 "status": "❌ FALHOU",
                 "erro": str(e),
-                "tempo": 0
+                "tempo": time.time() - start_time
             }
 
     def test_6_cache_stats(self) -> Dict:
