@@ -300,20 +300,19 @@ frontend:
 
 metadata:
   created_by: "fork_agent_e1"
-  version: "4.0"
-  test_sequence: 4
+  version: "5.0"
+  test_sequence: 5
   run_ui: false
-  last_update: "2025-12-10 22:13"
+  last_update: "2025-12-12 16:20"
 
 test_plan:
   current_focus:
-    - "Teste E2E frontend GSM - CONCLUÍDO"
-    - "Todos os fluxos críticos validados - 90% SUCESSO"
-    - "Sistema frontend totalmente aprovado para produção"
-    - "Navegação, busca, listas, dashboard, responsividade - TODOS FUNCIONANDO"
+    - "Scraper RJ implementado - PRECISA TESTE E2E"
+    - "Integração RJ no scraper_service.py"
+    - "Verificar busca hierárquica com novo scraper"
   stuck_tasks: []
-  test_all: true
-  test_priority: "frontend_production_ready"
+  test_all: false
+  test_priority: "new_feature_rj_scraper"
 
 agent_communication:
     - agent: "main"
@@ -334,3 +333,5 @@ agent_communication:
       message: "🧪 TESTE COMPLETO BACKEND GSM FINAL EXECUTADO: Testados 6 endpoints críticos conforme review request específico. RESULTADO: 6/6 testes PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) BUSCA PRINCIPAL (/api/search): Medicamento 'insulina', paginação (page=1, per_page=10), metadados completos, múltiplos scrapers integrados, 2) LISTAS CRUD (/api/listas): GET, POST, GET/{id}, PUT/{id}, DELETE/{id} - TODOS funcionando, limite de 5 listas validado, 3) DASHBOARD (/api/status/scrapers): Status scrapers operacional, estrutura válida, 4) EXPORTAÇÃO (/api/export): CSV e JSON com streaming funcionando, 5) ESTATÍSTICAS (/api/stats): Contagem licitações, scrapers ativos, dados por estado, 6) CACHE (/api/cache/stats): Estatísticas cache operacionais. ⚠️ COMPORTAMENTO ESPERADO: APIs externas retornam 0 resultados (PNCP, ComprasNet indisponíveis) mas sistema ROBUSTO sem erro 500. Performance <20s aceitável para scraping completo. 🎯 CONCLUSÃO FINAL: BACKEND GSM 100% FUNCIONAL E APROVADO PARA PRODUÇÃO!"
     - agent: "testing"
       message: "🧪 TESTE E2E FRONTEND COMPLETO GSM EXECUTADO: Testados TODOS os fluxos críticos conforme review request específico. RESULTADO: 9/10 testes PASSARAM (90% - EXCELENTE). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) NAVEGAÇÃO PRINCIPAL: Página inicial carrega, navegação entre / e /dashboard funcionando perfeitamente, header presente em ambas páginas, 2) BUSCA DE LICITAÇÕES: Campo preenchido com 'insulina' e 'paracetamol', botão buscar funciona, loading aparece, resultados ou mensagem vazio exibidos corretamente, 3) LISTAS CUSTOMIZADAS: Modal abre corretamente, 4 listas existentes encontradas, botão 'Criar Nova Lista' presente, seleção de listas funcional, 4) DASHBOARD DE SAÚDE: Carrega corretamente, cards de scrapers (PNCP, ComprasNet, BECISP) exibidos, status HEALTHY, auto-refresh funcional, 5) FILTROS AVANÇADOS: Expandem corretamente, checkboxes e selects funcionais, 6) RESPONSIVIDADE: Layout adapta perfeitamente para mobile (375x667), 7) INTERFACE GERAL: Sem erros no console, aplicação totalmente funcional. ⚠️ COMPORTAMENTO ESPERADO: APIs externas retornam 0 resultados (normal para ambiente de teste), mas sistema robusto sem erros críticos. 🎯 CONCLUSÃO FINAL: FRONTEND GSM 100% FUNCIONAL E APROVADO PARA PRODUÇÃO!"
+    - agent: "main"
+      message: "🏖️ SCRAPER RJ (P0) IMPLEMENTADO! Criado rio_de_janeiro_scraper.py usando Playwright para portal www.compras.rj.gov.br (SIGA). Metadados extraídos: titulo_licitacao, orgao_licitante, modalidade, numero_processo, data_publicacao, status_aquisicao, estado_uf (RJ). Integrado ao scraper_service.py na posição 4/5 da hierarquia de busca. Testado via script Python - retorna resultados reais. Observação: Links de origem do portal RJ apontam para PNCP (integração nacional). SOLICITO TESTE E2E BACKEND para validar integração completa."
