@@ -864,7 +864,11 @@ class GSMTester:
             ("TESTE 3: Dashboard Scrapers", self.test_3_dashboard_scrapers),
             ("TESTE 4: Exportação", self.test_4_exportacao),
             ("TESTE 5: Estatísticas", self.test_5_estatisticas),
-            ("TESTE 6: Cache Stats", self.test_6_cache_stats)
+            ("TESTE 6: Cache Stats", self.test_6_cache_stats),
+            ("TESTE 7: Scraper RJ Direto", self.test_7_scraper_rj_direto),
+            ("TESTE 8: ScraperService RJ", self.test_8_scraper_service_rj),
+            ("TESTE 9: Busca Hierárquica RJ", self.test_9_busca_hierarquica_rj),
+            ("TESTE 10: Regressão Endpoints", self.test_10_regressao_endpoints)
         ]
         
         # Executar testes
