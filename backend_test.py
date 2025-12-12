@@ -455,10 +455,10 @@ class PRImporterTester:
         
         # Executar todos os testes
         tests = [
-            ("TESTE 1: Scraper SC Direto", self.test_1_scraper_sc_direto),
-            ("TESTE 2: ScraperService SC", self.test_2_scraper_service_sc),
-            ("TESTE 3: Health Monitor SC", self.test_3_health_monitor_sc),
-            ("TESTE 4: Busca Hierárquica SC", self.test_4_busca_hierarquica_sc),
+            ("TESTE 1: Importador PR Direto", self.test_1_importador_pr_direto),
+            ("TESTE 2: ScraperService PR", self.test_2_scraper_service_pr),
+            ("TESTE 3: Health Monitor PR", self.test_3_health_monitor_pr),
+            ("TESTE 4: Busca Hierárquica PR", self.test_4_busca_hierarquica_pr),
             ("TESTE 5: Regressão Endpoints", self.test_5_regressao_endpoints)
         ]
         
