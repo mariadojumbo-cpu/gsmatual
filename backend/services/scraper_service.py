@@ -162,7 +162,7 @@ class ScraperService:
         # PRIORIDADE 5: Compras Eletrônicas RS (regional - Rio Grande do Sul)
         if incluir_agregadores:
             try:
-                logger.info("  🌾 [5/6] Consultando Portal RS (CELIC)...")
+                logger.info("  🌾 [5/7] Consultando Portal RS (CELIC)...")
                 dados_rs = await self.rs_scraper.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_futuras=apenas_futuras,
@@ -178,7 +178,26 @@ class ScraperService:
                 import traceback
                 logger.debug(traceback.format_exc())
         
-        # PRIORIDADE 6: Scrapers estaduais (CE, ES, SP)
+        # PRIORIDADE 6: Portal de Compras SC (regional - Santa Catarina)
+        if incluir_agregadores:
+            try:
+                logger.info("  🏝️ [6/7] Consultando Portal SC (CIASC)...")
+                dados_sc = await self.sc_scraper.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_futuras=apenas_futuras,
+                    limit=limit_por_fonte
+                )
+                if dados_sc:
+                    resultados.extend(dados_sc)
+                    logger.info(f"  ✅ SC (CIASC): {len(dados_sc)} resultados")
+                else:
+                    logger.info("  ℹ️ SC (CIASC): 0 resultados")
+            except Exception as e:
+                logger.error(f"  ❌ Erro no SC (CIASC): {str(e)}")
+                import traceback
+                logger.debug(traceback.format_exc())
+        
+        # PRIORIDADE 7: Scrapers estaduais (CE, ES, SP)
         if not estados:
             estados = ['CE', 'ES', 'SP']
         
