@@ -31,6 +31,16 @@ class MinasGeraisScraper:
     def __init__(self):
         self.base_url = 'https://compras.mg.gov.br'
         self.search_url = f'{self.base_url}/acesso-a-informacoes/consultas/'
+        
+        # URLs específicas dos sistemas de consulta
+        self.sistema_pregoes = 'https://www1.compras.mg.gov.br/processocompra/pregao/consulta/consultaPregoes.html'
+        self.sistema_cotep = 'https://www1.compras.mg.gov.br/processocompra/cotacao/consulta/pesquisaConsultaCotacoesEletronicas.html'
+        self.sistema_processos = 'https://www1.compras.mg.gov.br/processocompra/processo/consultaProcessoCompra.html'
+        
+        # URLs da nova lei (14.133/21)
+        self.sistema_pregao_nova_lei = 'https://compras.mg.gov.br/consulta-a-pregao-e-concorrencia/'
+        self.sistema_cotep_nova_lei = 'https://compras.mg.gov.br/consulta-a-cotep/'
+        
         self.estado = 'MG'
         self.fonte = 'Portal MG'
         
@@ -63,19 +73,14 @@ class MinasGeraisScraper:
         try:
             logger.info(f"🔍 [MG] Iniciando busca: '{termo_busca or 'geral'}'")
             
-            # ETAPA 1: Acessar página de consultas
-            logger.info("  🌐 Acessando portal MG...")
-            response = self.session.get(self.search_url, timeout=15)
+            # ETAPA 1: Tentar sistema novo (Lei 14.133/21) primeiro
+            logger.info("  🌐 Acessando sistema novo (Lei 14.133)...")
+            links_licitacoes = self._buscar_sistema_novo(termo_busca)
             
-            if response.status_code != 200:
-                logger.warning(f"  ⚠️ Portal MG retornou status {response.status_code}")
-                return []
-            
-            soup = BeautifulSoup(response.text, 'html.parser')
-            
-            # ETAPA 2: Buscar links de licitações
-            # O portal MG pode ter estrutura específica
-            links_licitacoes = self._extrair_links_licitacoes(soup, termo_busca)
+            # ETAPA 2: Se não encontrar, tentar sistema antigo (Lei 8.666)
+            if not links_licitacoes:
+                logger.info("  🔄 Tentando sistema antigo (Lei 8.666)...")
+                links_licitacoes = self._buscar_sistema_antigo(termo_busca)
             
             logger.info(f"  ✅ Encontrados {len(links_licitacoes)} links")
             
