@@ -510,8 +510,8 @@ class HealthMonitorTester:
             }
 
     def test_5_validacao_completa_health_monitor(self) -> Dict:
-        """TESTE 5: Teste de Regressão - Endpoints Existentes"""
-        self.log("🧪 TESTE 5: Teste de Regressão - Endpoints Existentes")
+        """TESTE 5: Validação Completa do Health Monitor Integration"""
+        self.log("🧪 TESTE 5: Validação Completa do Health Monitor Integration")
         
         try:
             start_time = time.time()
