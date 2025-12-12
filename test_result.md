@@ -370,12 +370,13 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Scraper RJ 100% testado e aprovado"
-    - "Scraper BEC/SP melhorado mas com limitações de CAPTCHA"
-    - "Sistema de monitoramento atualizado com RJ"
+    - "Sistema de Notificações (P2) 100% testado e aprovado"
+    - "CRUD de alertas funcionando com limite de 10"
+    - "Listagem de notificações com paginação implementada"
+    - "Verificação de licitações executando sem erros"
   stuck_tasks: []
   test_all: false
-  test_priority: "bec_sp_improvement"
+  test_priority: "notification_system_complete"
 
 agent_communication:
     - agent: "main"
