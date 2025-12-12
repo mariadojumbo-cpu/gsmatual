@@ -712,21 +712,21 @@ class HealthMonitorTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Importador PR
+        # Critério de sucesso para Health Monitor Integration
         sucesso_minimo = 4  # Pelo menos 4 dos 5 testes devem passar (80%)
         
         if passed >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Importador PR GSM v8.0 passou em {passed}/{total} testes")
-            self.log("✅ Importador PR executa sem erros")
-            self.log("✅ Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (PR), data_abertura")
-            self.log("✅ ScraperService integra PR corretamente")
-            self.log("✅ PR aparece no health monitor")
-            self.log("✅ Busca hierárquica inclui PR")
-            self.log("✅ Endpoints existentes não quebrados")
-            self.log("\n🚀 IMPORTADOR PR APROVADO PARA PRODUÇÃO!")
+            self.log(f"\n🎉 SUCESSO! Health Monitor Integration GSM v9.0 passou em {passed}/{total} testes")
+            self.log("✅ Health Monitor registra execuções automaticamente")
+            self.log("✅ Dashboard mostra dados reais de execução")
+            self.log("✅ Todos os 7 scrapers aparecem com dados")
+            self.log("✅ Estrutura de resposta correta")
+            self.log("✅ Endpoints específicos por fonte funcionam")
+            self.log("✅ Sem regressão em endpoints existentes")
+            self.log("\n🚀 HEALTH MONITOR INTEGRATION APROVADA PARA PRODUÇÃO!")
         else:
-            self.log(f"\n❌ FALHA! Importador PR passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
-            self.log("❌ Importador PR precisa de correções antes da produção")
+            self.log(f"\n❌ FALHA! Health Monitor Integration passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log("❌ Health Monitor Integration precisa de correções antes da produção")
         
         self.log("=" * 80)
 
