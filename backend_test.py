@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE COMPLETO DO BACKEND GSM v5.0 - Sistema de Notificações
+🧪 TESTE COMPLETO DO BACKEND GSM v6.0 - Scraper Rio Grande do Sul (RS)
 
-Testa os endpoints críticos conforme review request P2:
-1. CRUD de Alertas - /api/alertas
-2. Listagem de Notificações - /api/notificacoes
-3. Estatísticas - /api/notificacoes/stats
-4. Marcar como lida - /api/notificacoes/{id}/lida
-5. Arquivar - /api/notificacoes/{id}/arquivar
-6. Verificação - /api/notificacoes/verificar
-7. Marcar todas como lidas - /api/notificacoes/marcar-todas-lidas
-8. Limite de 10 alertas
-9. Endpoints existentes continuam funcionando
+Testa o novo scraper RS conforme review request:
+1. Teste Direto do Scraper RS - RioGrandeDoSulScraper
+2. Teste via ScraperService - buscar_apenas_rs
+3. Teste de Integração - Health Monitor (RS na lista)
+4. Teste de Regressão - Endpoints existentes continuam funcionando
+
+Critérios de Sucesso:
+- ✅ Scraper RS executa sem erros
+- ✅ Campos mandatórios presentes (mesmo se alguns vazios)
+- ✅ ScraperService integra RS corretamente
+- ✅ RS aparece no health monitor
+- ✅ Endpoints existentes não quebrados
 """
 
 import requests
