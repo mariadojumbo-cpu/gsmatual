@@ -24,9 +24,15 @@ from models.lista_medicamentos import (
     ListaMedicamentosCreate, 
     ListaMedicamentosUpdate
 )
+from models.notificacao import (
+    AlertaConfig, AlertaConfigCreate, AlertaConfigUpdate,
+    Notificacao, NotificacaoStats, StatusNotificacao,
+    NotificacaoListResponse, AlertaListResponse
+)
 from services.scraper_service import ScraperService
 from services.mock_data_service import MockDataService
 from services.health_monitor_service import HealthMonitorService
+from services.notificacao_service import NotificacaoService
 from services.cache_service import search_cache
 
 ROOT_DIR = Path(__file__).parent
