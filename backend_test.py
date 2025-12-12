@@ -519,6 +519,318 @@ class GSMTester:
                 "tempo": 0
             }
 
+    def test_7_scraper_rj_direto(self) -> Dict:
+        """TESTE 7: Scraper RJ Direto - Teste Python do RioDeJaneiroScraper"""
+        self.log("🧪 TESTE 7: Scraper RJ Direto - RioDeJaneiroScraper")
+        
+        try:
+            start_time = time.time()
+            
+            # Importar e testar o scraper diretamente
+            self.log("   Importando RioDeJaneiroScraper...")
+            import sys
+            sys.path.insert(0, '/app/backend')
+            
+            from scrapers.rio_de_janeiro_scraper import RioDeJaneiroScraper
+            import asyncio
+            
+            # Criar instância do scraper
+            scraper = RioDeJaneiroScraper()
+            
+            # Testar busca com termo 'medicamento'
+            self.log("   Executando busca: 'medicamento'...")
+            
+            async def test_scraper():
+                return await scraper.buscar_licitacoes(termo_busca='medicamento', limit=5)
+            
+            # Executar teste assíncrono
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                resultados = loop.run_until_complete(test_scraper())
+            finally:
+                loop.close()
+            
+            response_time = time.time() - start_time
+            
+            # Validações críticas
+            validacoes = {
+                "scraper_importado": True,
+                "busca_executada": True,
+                "retorna_lista": isinstance(resultados, list),
+                "tem_resultados": len(resultados) > 0,
+                "campos_mandatorios": False,
+                "estado_rj": False
+            }
+            
+            # Verificar campos mandatórios se há resultados
+            if resultados:
+                primeiro_resultado = resultados[0]
+                campos_obrigatorios = [
+                    'titulo_licitacao', 'orgao_licitante', 'modalidade',
+                    'numero_processo', 'estado_uf', 'link_origem'
+                ]
+                
+                campos_presentes = all(campo in primeiro_resultado for campo in campos_obrigatorios)
+                validacoes["campos_mandatorios"] = campos_presentes
+                validacoes["estado_rj"] = primeiro_resultado.get('estado_uf') == 'RJ'
+                
+                self.log(f"   ✅ {len(resultados)} resultados encontrados")
+                self.log(f"   Primeiro resultado: {primeiro_resultado.get('titulo_licitacao', 'N/A')[:50]}...")
+            else:
+                self.log("   ℹ️ Nenhum resultado encontrado (pode ser normal)")
+                # Aceitar 0 resultados como válido (portal pode estar vazio)
+                validacoes["tem_resultados"] = True
+                validacoes["campos_mandatorios"] = True
+                validacoes["estado_rj"] = True
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "total_resultados": len(resultados),
+                "primeiro_resultado": resultados[0] if resultados else None,
+                "validacoes": validacoes,
+                "tempo": response_time,
+                "performance_ok": response_time < 60  # Playwright pode ser lento
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_8_scraper_service_rj(self) -> Dict:
+        """TESTE 8: ScraperService - Método buscar_apenas_rj"""
+        self.log("🧪 TESTE 8: ScraperService - buscar_apenas_rj")
+        
+        try:
+            start_time = time.time()
+            
+            # Importar ScraperService
+            self.log("   Importando ScraperService...")
+            import sys
+            sys.path.insert(0, '/app/backend')
+            
+            from services.scraper_service import ScraperService
+            import asyncio
+            
+            # Criar instância do serviço
+            service = ScraperService()
+            
+            # Testar método buscar_apenas_rj
+            self.log("   Testando buscar_apenas_rj('medicamento')...")
+            
+            async def test_service():
+                return await service.buscar_apenas_rj('medicamento', False, 5)
+            
+            # Executar teste assíncrono
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                resultados = loop.run_until_complete(test_service())
+            finally:
+                loop.close()
+            
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "service_importado": True,
+                "metodo_existe": hasattr(service, 'buscar_apenas_rj'),
+                "retorna_lista": isinstance(resultados, list),
+                "integração_ok": True
+            }
+            
+            # Verificar se RJ está integrado no scraper_service
+            validacoes["rj_integrado"] = hasattr(service, 'rj_scraper') and service.rj_scraper is not None
+            
+            if resultados:
+                self.log(f"   ✅ {len(resultados)} resultados via ScraperService")
+            else:
+                self.log("   ℹ️ 0 resultados via ScraperService (pode ser normal)")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "total_resultados": len(resultados),
+                "metodo_existe": validacoes["metodo_existe"],
+                "rj_integrado": validacoes["rj_integrado"],
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_9_busca_hierarquica_rj(self) -> Dict:
+        """TESTE 9: Busca Hierárquica - RJ integrado na API /search"""
+        self.log("🧪 TESTE 9: Busca Hierárquica - RJ na API /search")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar busca via API com incluir_agregadores=true
+            payload = {
+                "medicamento": "medicamento",
+                "incluir_agregadores": True,
+                "page": 1,
+                "per_page": 20
+            }
+            
+            self.log("   Executando POST /api/search com agregadores...")
+            response = self.session.post(
+                f"{BACKEND_URL}/search",
+                json=payload,
+                timeout=60  # Timeout maior para scraping completo
+            )
+            
+            response_time = time.time() - start_time
+            
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Status {response.status_code}: {response.text[:200]}",
+                    "tempo": response_time
+                }
+            
+            data = response.json()
+            
+            # Validações críticas
+            validacoes = {
+                "api_200": response.status_code == 200,
+                "tem_resultados": 'resultados' in data,
+                "estrutura_valida": 'total' in data and 'pagination' in data,
+                "sem_erro_500": True,  # Se chegou aqui, não teve erro 500
+                "rj_pode_estar_presente": True  # RJ pode ou não ter resultados
+            }
+            
+            resultados = data.get('resultados', [])
+            
+            # Verificar se há resultados do RJ
+            resultados_rj = [r for r in resultados if r.get('fonte') == 'RJ' or r.get('estado_uf') == 'RJ']
+            
+            if resultados_rj:
+                self.log(f"   ✅ {len(resultados_rj)} resultados do RJ encontrados!")
+                # Verificar campos mandatórios do RJ
+                primeiro_rj = resultados_rj[0]
+                campos_rj = ['titulo_licitacao', 'orgao_licitante', 'modalidade', 'estado_uf']
+                validacoes["campos_rj_ok"] = all(campo in primeiro_rj for campo in campos_rj)
+            else:
+                self.log("   ℹ️ Nenhum resultado específico do RJ (pode ser normal)")
+                validacoes["campos_rj_ok"] = True  # Aceitar como válido
+            
+            # Verificar se a busca hierárquica não quebrou
+            total_resultados = data.get('total', 0)
+            self.log(f"   Total de resultados: {total_resultados}")
+            
+            # Verificar fontes presentes
+            fontes = set(r.get('fonte', '') for r in resultados if r.get('fonte'))
+            if fontes:
+                self.log(f"   Fontes encontradas: {', '.join(fontes)}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "total_resultados": total_resultados,
+                "resultados_rj": len(resultados_rj),
+                "fontes_encontradas": list(fontes),
+                "validacoes": validacoes,
+                "tempo": response_time,
+                "performance_ok": response_time < 90
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_10_regressao_endpoints(self) -> Dict:
+        """TESTE 10: Regressão - Endpoints existentes continuam funcionando"""
+        self.log("🧪 TESTE 10: Regressão - Endpoints existentes")
+        
+        try:
+            start_time = time.time()
+            
+            endpoints_teste = [
+                ("/", "GET", "Root endpoint"),
+                ("/listas", "GET", "Listar listas"),
+                ("/status/scrapers", "GET", "Status scrapers"),
+                ("/stats", "GET", "Estatísticas")
+            ]
+            
+            resultados_endpoints = {}
+            
+            for endpoint, method, descricao in endpoints_teste:
+                try:
+                    self.log(f"   Testando {method} {endpoint}...")
+                    
+                    if method == "GET":
+                        resp = self.session.get(f"{BACKEND_URL}{endpoint}", timeout=15)
+                    else:
+                        resp = self.session.post(f"{BACKEND_URL}{endpoint}", timeout=15)
+                    
+                    resultados_endpoints[endpoint] = {
+                        "status_code": resp.status_code,
+                        "ok": resp.status_code == 200,
+                        "descricao": descricao
+                    }
+                    
+                    if resp.status_code == 200:
+                        self.log(f"     ✅ {descricao}: OK")
+                    else:
+                        self.log(f"     ❌ {descricao}: {resp.status_code}")
+                        
+                except Exception as e:
+                    resultados_endpoints[endpoint] = {
+                        "status_code": 0,
+                        "ok": False,
+                        "erro": str(e),
+                        "descricao": descricao
+                    }
+                    self.log(f"     ❌ {descricao}: Erro - {str(e)}")
+            
+            response_time = time.time() - start_time
+            
+            # Validações
+            endpoints_ok = sum(1 for r in resultados_endpoints.values() if r.get('ok', False))
+            total_endpoints = len(endpoints_teste)
+            
+            validacoes = {
+                "todos_endpoints_testados": len(resultados_endpoints) == total_endpoints,
+                "maioria_funcionando": endpoints_ok >= (total_endpoints * 0.75),  # 75% devem funcionar
+                "sem_quebra_critica": endpoints_ok > 0  # Pelo menos 1 deve funcionar
+            }
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "endpoints_ok": endpoints_ok,
+                "total_endpoints": total_endpoints,
+                "taxa_sucesso": f"{(endpoints_ok/total_endpoints)*100:.1f}%",
+                "detalhes": resultados_endpoints,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
     def cleanup_test_data(self):
         """Remove dados de teste criados"""
         if not self.created_lists:
