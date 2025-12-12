@@ -286,6 +286,18 @@ frontend:
           agent: "testing"
           comment: "✅ TESTADO E2E COMPLETO: Dashboard carrega corretamente com título 'Dashboard de Saúde do Sistema'. Cards de scrapers exibidos (PNCP, ComprasNet, BECISP). Status geral 'HEALTHY' funcionando. Checkbox auto-refresh presente e funcional. Botão 'Atualizar Agora' operacional. Interface dashboard 100% funcional."
 
+  - task: "Scraper Rio de Janeiro (RJ) - Portal SIGA"
+    implemented: true
+    working: true
+    file: "/app/backend/scrapers/rio_de_janeiro_scraper.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ IMPLEMENTADO: Scraper RJ usando Playwright para portal www.compras.rj.gov.br (SIGA). Extrai todos os metadados mandatórios: titulo_licitacao, orgao_licitante, modalidade, numero_processo, data_abertura, estado_uf (RJ), status_aquisicao. Integrado ao scraper_service.py na hierarquia de busca. Testado via script Python - retorna resultados reais do portal RJ. Links de origem apontam para PNCP (integração nacional)."
+
 metadata:
   created_by: "fork_agent_e1"
   version: "4.0"
