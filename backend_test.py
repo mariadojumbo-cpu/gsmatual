@@ -423,65 +423,81 @@ class HealthMonitorTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_4_busca_hierarquica_pr(self) -> Dict:
-        """TESTE 4: Teste Busca Hierárquica - API /search com estado PR"""
-        self.log("🧪 TESTE 4: Teste Busca Hierárquica - API /search com estado PR")
+    def test_4_regressao_endpoints(self) -> Dict:
+        """TESTE 4: Regressão - Endpoints existentes continuam funcionando"""
+        self.log("🧪 TESTE 4: Regressão - Endpoints Existentes")
         
         try:
             start_time = time.time()
             
-            # Testar busca hierárquica via API
-            self.log("   Testando POST /api/search com estados=['PR']...")
-            payload = {
-                "medicamento": "medicamento",
-                "estados": ["PR"],
-                "page": 1,
-                "per_page": 5
-            }
+            endpoints_teste = [
+                ("/", "GET", "Health check"),
+                ("/listas", "GET", "Listar listas"),
+                ("/stats", "GET", "Estatísticas"),
+                ("/search", "POST", "Busca principal", {"medicamento": "insulina", "page": 1, "per_page": 5})
+            ]
             
-            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=120)
+            resultados_endpoints = {}
+            
+            for endpoint_info in endpoints_teste:
+                endpoint = endpoint_info[0]
+                method = endpoint_info[1]
+                descricao = endpoint_info[2]
+                payload = endpoint_info[3] if len(endpoint_info) > 3 else None
+                
+                try:
+                    self.log(f"   Testando {method} {endpoint}...")
+                    
+                    if method == "GET":
+                        resp = self.session.get(f"{BACKEND_URL}{endpoint}", timeout=30)
+                    elif method == "POST":
+                        resp = self.session.post(f"{BACKEND_URL}{endpoint}", json=payload, timeout=60)
+                    else:
+                        resp = self.session.request(method, f"{BACKEND_URL}{endpoint}", timeout=30)
+                    
+                    resultados_endpoints[endpoint] = {
+                        "status_code": resp.status_code,
+                        "ok": resp.status_code == 200,
+                        "descricao": descricao,
+                        "method": method
+                    }
+                    
+                    if resp.status_code == 200:
+                        self.log(f"     ✅ {descricao}: OK")
+                    else:
+                        self.log(f"     ❌ {descricao}: {resp.status_code}")
+                        
+                except Exception as e:
+                    resultados_endpoints[endpoint] = {
+                        "status_code": 0,
+                        "ok": False,
+                        "erro": str(e),
+                        "descricao": descricao,
+                        "method": method
+                    }
+                    self.log(f"     ❌ {descricao}: Erro - {str(e)}")
             
             response_time = time.time() - start_time
             
             # Validações
+            endpoints_ok = sum(1 for r in resultados_endpoints.values() if r.get('ok', False))
+            total_endpoints = len(endpoints_teste)
+            
             validacoes = {
-                "endpoint_funciona": response.status_code == 200,
-                "sem_erro_500": response.status_code != 500,
-                "estrutura_valida": False,
-                "resultados_pr": False
+                "todos_endpoints_testados": len(resultados_endpoints) == total_endpoints,
+                "maioria_funcionando": endpoints_ok >= (total_endpoints * 0.75),  # 75% devem funcionar
+                "sem_quebra_critica": endpoints_ok > 0,  # Pelo menos 1 deve funcionar
+                "health_check_funciona": resultados_endpoints.get('/', {}).get('ok', False)
             }
             
-            if response.status_code == 200:
-                try:
-                    data = response.json()
-                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
-                    
-                    # Verificar se há resultados com fonte PR
-                    resultados = data.get('resultados', [])
-                    for resultado in resultados:
-                        if resultado.get('fonte') == 'PR' or resultado.get('estado_uf') == 'PR':
-                            validacoes["resultados_pr"] = True
-                            break
-                    
-                    self.log(f"   ✅ Busca hierárquica executada: {len(resultados)} resultados")
-                    if validacoes["resultados_pr"]:
-                        self.log("   ✅ Resultados de PR encontrados na busca hierárquica")
-                    else:
-                        self.log("   ℹ️ Nenhum resultado de PR (normal se não há dados)")
-                        
-                except Exception as e:
-                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
-            else:
-                self.log(f"   ❌ Endpoint retornou status {response.status_code}")
-                self.log(f"   Response: {response.text[:200]}")
-            
-            # Para este teste, consideramos sucesso se não há erro 500 e estrutura é válida
-            # Resultados PR são opcionais (podem não existir dados)
-            status = "✅ PASSOU" if validacoes["sem_erro_500"] and (validacoes["estrutura_valida"] or response.status_code == 200) else "❌ FALHOU"
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "status_code": response.status_code,
+                "endpoints_ok": endpoints_ok,
+                "total_endpoints": total_endpoints,
+                "taxa_sucesso": f"{(endpoints_ok/total_endpoints)*100:.1f}%",
+                "detalhes": resultados_endpoints,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
