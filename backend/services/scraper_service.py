@@ -201,7 +201,7 @@ class ScraperService:
         if not estados:
             estados = ['CE', 'ES', 'SP']
         
-        logger.info(f"  🗺️ [6/6] Consultando estados: {', '.join(estados)}...")
+        logger.info(f"  🗺️ [7/7] Consultando estados: {', '.join(estados)}...")
         for estado in estados:
             if estado in self.scrapers:
                 try:
