@@ -198,63 +198,82 @@ class ScraperService:
         
         # PRIORIDADE 4: Portal SIGA RJ (regional - Rio de Janeiro)
         if incluir_agregadores:
+            inicio = time.time()
             try:
-                logger.info("  🏖️ [4/6] Consultando Portal RJ (SIGA)...")
+                logger.info("  🏖️ [4/8] Consultando Portal RJ (SIGA)...")
                 dados_rj = await self.rj_scraper.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 )
+                tempo_ms = int((time.time() - inicio) * 1000)
                 if dados_rj:
                     resultados.extend(dados_rj)
                     logger.info(f"  ✅ RJ (SIGA): {len(dados_rj)} resultados")
+                    await self._registrar_execucao('RJ', 'success', len(dados_rj), medicamento, tempo_ms)
                 else:
                     logger.info("  ℹ️ RJ (SIGA): 0 resultados")
+                    await self._registrar_execucao('RJ', 'success', 0, medicamento, tempo_ms)
             except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
                 logger.error(f"  ❌ Erro no RJ (SIGA): {str(e)}")
+                await self._registrar_execucao('RJ', 'error', 0, medicamento, tempo_ms, str(e))
                 import traceback
                 logger.debug(traceback.format_exc())
         
         # PRIORIDADE 5: Compras Eletrônicas RS (regional - Rio Grande do Sul)
         if incluir_agregadores:
+            inicio = time.time()
             try:
-                logger.info("  🌾 [5/7] Consultando Portal RS (CELIC)...")
+                logger.info("  🌾 [5/8] Consultando Portal RS (CELIC)...")
                 dados_rs = await self.rs_scraper.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 )
+                tempo_ms = int((time.time() - inicio) * 1000)
                 if dados_rs:
                     resultados.extend(dados_rs)
                     logger.info(f"  ✅ RS (CELIC): {len(dados_rs)} resultados")
+                    await self._registrar_execucao('RS', 'success', len(dados_rs), medicamento, tempo_ms)
                 else:
                     logger.info("  ℹ️ RS (CELIC): 0 resultados")
+                    await self._registrar_execucao('RS', 'success', 0, medicamento, tempo_ms)
             except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
                 logger.error(f"  ❌ Erro no RS (CELIC): {str(e)}")
+                await self._registrar_execucao('RS', 'error', 0, medicamento, tempo_ms, str(e))
                 import traceback
                 logger.debug(traceback.format_exc())
         
         # PRIORIDADE 6: Portal de Compras SC (regional - Santa Catarina)
         if incluir_agregadores:
+            inicio = time.time()
             try:
-                logger.info("  🏝️ [6/7] Consultando Portal SC (CIASC)...")
+                logger.info("  🏝️ [6/8] Consultando Portal SC (CIASC)...")
                 dados_sc = await self.sc_scraper.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 )
+                tempo_ms = int((time.time() - inicio) * 1000)
                 if dados_sc:
                     resultados.extend(dados_sc)
                     logger.info(f"  ✅ SC (CIASC): {len(dados_sc)} resultados")
+                    await self._registrar_execucao('SC', 'success', len(dados_sc), medicamento, tempo_ms)
                 else:
                     logger.info("  ℹ️ SC (CIASC): 0 resultados")
+                    await self._registrar_execucao('SC', 'success', 0, medicamento, tempo_ms)
             except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
                 logger.error(f"  ❌ Erro no SC (CIASC): {str(e)}")
+                await self._registrar_execucao('SC', 'error', 0, medicamento, tempo_ms, str(e))
                 import traceback
                 logger.debug(traceback.format_exc())
         
         # PRIORIDADE 7: Portal Transparência PR (regional - Paraná via CSV)
         if incluir_agregadores:
+            inicio = time.time()
             try:
                 logger.info("  🌲 [7/8] Consultando Portal Transparência PR (CSV)...")
                 dados_pr = await self.pr_importer.buscar_licitacoes(
@@ -262,13 +281,18 @@ class ScraperService:
                     apenas_saude=True,
                     limit=limit_por_fonte
                 )
+                tempo_ms = int((time.time() - inicio) * 1000)
                 if dados_pr:
                     resultados.extend(dados_pr)
                     logger.info(f"  ✅ PR (CSV): {len(dados_pr)} resultados")
+                    await self._registrar_execucao('PR', 'success', len(dados_pr), medicamento, tempo_ms)
                 else:
                     logger.info("  ℹ️ PR (CSV): 0 resultados")
+                    await self._registrar_execucao('PR', 'success', 0, medicamento, tempo_ms)
             except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
                 logger.error(f"  ❌ Erro no PR (CSV): {str(e)}")
+                await self._registrar_execucao('PR', 'error', 0, medicamento, tempo_ms, str(e))
                 import traceback
                 logger.debug(traceback.format_exc())
         
