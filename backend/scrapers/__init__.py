@@ -2,5 +2,6 @@ from .ceara_scraper import CearaScraper
 from .espirito_santo_scraper import EspiritoSantoScraper
 from .sao_paulo_scraper import SaoPauloScraper
 from .rio_de_janeiro_scraper import RioDeJaneiroScraper
+from .rio_grande_do_sul_scraper import RioGrandeDoSulScraper
 
-__all__ = ['CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper']
+__all__ = ['CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper', 'RioGrandeDoSulScraper']
