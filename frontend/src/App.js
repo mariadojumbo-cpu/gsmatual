@@ -19,17 +19,16 @@ function App() {
   // Ref para comunicar com SearchPage
   const searchPageRef = useRef(null);
 
-  const fetchStats = async () => {
-    try {
-      const response = await axios.get(`${API}/stats`);
-      setStats(response.data);
-    } catch (error) {
-      console.error('Erro ao buscar estatísticas:', error);
-    }
-  };
-
   useEffect(() => {
-    fetchStats();
+    const loadStats = async () => {
+      try {
+        const response = await axios.get(`${API}/stats`);
+        setStats(response.data);
+      } catch (error) {
+        console.error('Erro ao buscar estatísticas:', error);
+      }
+    };
+    loadStats();
   }, []);
 
   const handleShowListas = () => {
