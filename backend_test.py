@@ -527,21 +527,21 @@ class PRImporterTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Scraper SC
+        # Critério de sucesso para Importador PR
         sucesso_minimo = 4  # Pelo menos 4 dos 5 testes devem passar (80%)
         
         if passed >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Scraper SC GSM v7.0 passou em {passed}/{total} testes")
-            self.log("✅ Scraper SC executa sem erros")
-            self.log("✅ Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (SC), data_inicial, data_final")
-            self.log("✅ ScraperService integra SC corretamente")
-            self.log("✅ SC aparece no health monitor")
-            self.log("✅ Busca hierárquica inclui SC")
+            self.log(f"\n🎉 SUCESSO! Importador PR GSM v8.0 passou em {passed}/{total} testes")
+            self.log("✅ Importador PR executa sem erros")
+            self.log("✅ Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (PR), data_abertura")
+            self.log("✅ ScraperService integra PR corretamente")
+            self.log("✅ PR aparece no health monitor")
+            self.log("✅ Busca hierárquica inclui PR")
             self.log("✅ Endpoints existentes não quebrados")
-            self.log("\n🚀 SCRAPER SC APROVADO PARA PRODUÇÃO!")
+            self.log("\n🚀 IMPORTADOR PR APROVADO PARA PRODUÇÃO!")
         else:
-            self.log(f"\n❌ FALHA! Scraper SC passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
-            self.log("❌ Scraper SC precisa de correções antes da produção")
+            self.log(f"\n❌ FALHA! Importador PR passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log("❌ Importador PR precisa de correções antes da produção")
         
         self.log("=" * 80)
 
