@@ -1,31 +1,35 @@
 """
-Scraper para Portal de Compras de Minas Gerais
+Scraper para Portal de Compras de Minas Gerais usando Playwright
 URL: https://compras.mg.gov.br
 
 Estratégia:
+- Navegação com Playwright (browser real para JavaScript)
 - Navegação dupla: Lista → Detalhes → PDF
 - Extração de metadados completos
 - Link direto para documento
 
 Criado: Dezembro 2024
+Atualizado: Playwright implementado seguindo padrão BEC/SP
 """
 
-import requests
+from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeout
 from bs4 import BeautifulSoup
 from typing import List, Dict, Optional
 from datetime import datetime
 import logging
-import time
+import asyncio
 import re
+import uuid
 
 logger = logging.getLogger(__name__)
 
 class MinasGeraisScraper:
     """
-    Scraper para Portal de Compras de Minas Gerais
+    Scraper para Portal de Compras de Minas Gerais - COM PLAYWRIGHT
     
     Portal: https://compras.mg.gov.br
     Modalidade: Pregão Eletrônico, Cotações, Concorrências
+    Tecnologia: Playwright (navegador real para JavaScript)
     """
     
     def __init__(self):
@@ -43,22 +47,15 @@ class MinasGeraisScraper:
         
         self.estado = 'MG'
         self.fonte = 'Portal MG'
-        
-        self.session = requests.Session()
-        self.session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language': 'pt-BR,pt;q=0.9',
-        })
     
-    def buscar_licitacoes(
+    async def buscar_licitacoes(
         self, 
         termo_busca: str = None, 
         apenas_futuras: bool = False, 
         limit: int = 20
     ) -> List[Dict]:
         """
-        Busca licitações no Portal de Minas Gerais
+        Busca licitações no Portal de Minas Gerais - MÉTODO ASSÍNCRONO COM PLAYWRIGHT
         
         Args:
             termo_busca: Termo para filtrar (medicamento)
@@ -73,16 +70,29 @@ class MinasGeraisScraper:
         try:
             logger.info(f"🔍 [MG] Iniciando busca: '{termo_busca or 'geral'}'")
             
-            # ETAPA 1: Tentar sistema novo (Lei 14.133/21) primeiro
-            logger.info("  🌐 Acessando sistema novo (Lei 14.133)...")
-            links_licitacoes = self._buscar_sistema_novo(termo_busca)
-            
-            # ETAPA 2: Se não encontrar, tentar sistema antigo (Lei 8.666)
-            if not links_licitacoes:
-                logger.info("  🔄 Tentando sistema antigo (Lei 8.666)...")
-                links_licitacoes = self._buscar_sistema_antigo(termo_busca)
-            
-            logger.info(f"  ✅ Encontrados {len(links_licitacoes)} links")
+            async with async_playwright() as p:
+                # Iniciar browser com configurações robustas (igual BEC/SP)
+                browser = await p.chromium.launch(
+                    headless=True,
+                    args=['--no-sandbox', '--disable-setuid-sandbox']
+                )
+                context = await browser.new_context(
+                    user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    viewport={'width': 1920, 'height': 1080}
+                )
+                page = await context.new_page()
+                
+                try:
+                    # ETAPA 1: Tentar sistema novo (Lei 14.133/21) primeiro
+                    logger.info("  🌐 Acessando sistema novo (Lei 14.133)...")
+                    links_licitacoes = await self._buscar_sistema_novo(page, termo_busca)
+                    
+                    # ETAPA 2: Se não encontrar, tentar sistema antigo (Lei 8.666)
+                    if not links_licitacoes:
+                        logger.info("  🔄 Tentando sistema antigo (Lei 8.666)...")
+                        links_licitacoes = await self._buscar_sistema_antigo(page, termo_busca)
+                    
+                    logger.info(f"  ✅ Encontrados {len(links_licitacoes)} links")
             
             # ETAPA 3: Processar cada licitação
             for idx, link_info in enumerate(links_licitacoes[:limit], 1):
