@@ -154,9 +154,9 @@ class SCScraperTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_2_scraper_service_rs(self) -> Dict:
-        """TESTE 2: Teste via ScraperService - buscar_apenas_rs"""
-        self.log("🧪 TESTE 2: Teste via ScraperService - buscar_apenas_rs")
+    def test_2_scraper_service_sc(self) -> Dict:
+        """TESTE 2: Teste via ScraperService - buscar_apenas_sc"""
+        self.log("🧪 TESTE 2: Teste via ScraperService - buscar_apenas_sc")
         
         try:
             start_time = time.time()
@@ -168,17 +168,17 @@ class SCScraperTester:
             service = ScraperService()
             self.log("   ✅ ScraperService importado com sucesso")
             
-            # Verificar se método buscar_apenas_rs existe
-            if not hasattr(service, 'buscar_apenas_rs'):
+            # Verificar se método buscar_apenas_sc existe
+            if not hasattr(service, 'buscar_apenas_sc'):
                 return {
                     "status": "❌ FALHOU",
-                    "erro": "Método buscar_apenas_rs não encontrado no ScraperService",
+                    "erro": "Método buscar_apenas_sc não encontrado no ScraperService",
                     "tempo": time.time() - start_time
                 }
             
             # Testar busca via ScraperService
-            self.log("   Executando busca via ScraperService.buscar_apenas_rs('saude')...")
-            resultados = asyncio.run(service.buscar_apenas_rs('saude', False, 5))
+            self.log("   Executando busca via ScraperService.buscar_apenas_sc('medicamento')...")
+            resultados = asyncio.run(service.buscar_apenas_sc('medicamento', False, 5))
             
             response_time = time.time() - start_time
             
@@ -193,10 +193,11 @@ class SCScraperTester:
             
             if resultados:
                 self.log(f"   ✅ ScraperService retornou {len(resultados)} resultados")
-                # Verificar se resultados têm fonte RS
+                # Verificar se resultados têm fonte SC
                 for resultado in resultados:
-                    if resultado.get('fonte') != 'RS' and resultado.get('estado_uf') != 'RS':
+                    if resultado.get('fonte') != 'SC' and resultado.get('estado_uf') != 'SC':
                         validacoes["integracao_ok"] = False
+                        self.log(f"   ❌ Resultado com fonte incorreta: {resultado.get('fonte')} / {resultado.get('estado_uf')}")
                         break
             else:
                 self.log("   ℹ️ ScraperService retornou 0 resultados (normal para termo específico)")
