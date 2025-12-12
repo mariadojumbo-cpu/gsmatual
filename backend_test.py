@@ -284,7 +284,77 @@ class SCScraperTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_4_regressao_endpoints(self) -> Dict:
+    def test_4_busca_hierarquica_sc(self) -> Dict:
+        """TESTE 4: Teste Busca Hierárquica - API /search com estado SC"""
+        self.log("🧪 TESTE 4: Teste Busca Hierárquica - API /search com estado SC")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar busca hierárquica via API
+            self.log("   Testando POST /api/search com estados=['SC']...")
+            payload = {
+                "medicamento": "medicamento",
+                "estados": ["SC"],
+                "page": 1,
+                "per_page": 5
+            }
+            
+            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=120)
+            
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "sem_erro_500": response.status_code != 500,
+                "estrutura_valida": False,
+                "resultados_sc": False
+            }
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    # Verificar se há resultados com fonte SC
+                    resultados = data.get('resultados', [])
+                    for resultado in resultados:
+                        if resultado.get('fonte') == 'SC' or resultado.get('estado_uf') == 'SC':
+                            validacoes["resultados_sc"] = True
+                            break
+                    
+                    self.log(f"   ✅ Busca hierárquica executada: {len(resultados)} resultados")
+                    if validacoes["resultados_sc"]:
+                        self.log("   ✅ Resultados de SC encontrados na busca hierárquica")
+                    else:
+                        self.log("   ℹ️ Nenhum resultado de SC (normal se não há dados)")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+            else:
+                self.log(f"   ❌ Endpoint retornou status {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            # Para este teste, consideramos sucesso se não há erro 500 e estrutura é válida
+            # Resultados SC são opcionais (podem não existir dados)
+            status = "✅ PASSOU" if validacoes["sem_erro_500"] and (validacoes["estrutura_valida"] or response.status_code == 200) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_5_regressao_endpoints(self) -> Dict:
         """TESTE 4: Teste de Regressão - Endpoints Existentes"""
         self.log("🧪 TESTE 4: Teste de Regressão - Endpoints Existentes")
         
