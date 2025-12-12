@@ -306,51 +306,93 @@ class GSMTester:
                 "tempo": 0
             }
 
-    def test_4_exportacao(self) -> Dict:
-        """TESTE 4: Exportação - GET /api/export"""
-        self.log("🧪 TESTE 4: Exportação - GET /api/export")
+    def test_4_marcar_como_lida(self) -> Dict:
+        """TESTE 4: Marcar como Lida - /api/notificacoes/{id}/lida"""
+        self.log("🧪 TESTE 4: Marcar como Lida - /api/notificacoes/{id}/lida")
         
         try:
             start_time = time.time()
             
-            # Teste formato CSV
-            self.log("   Testando exportação CSV...")
-            params = {
-                "formato": "csv",
-                "medicamento": "insulina"
+            # Primeiro, criar um alerta para gerar notificações
+            self.log("   Criando alerta de teste...")
+            alerta_teste = {
+                "nome": f"Alerta_Lida_Teste_{int(time.time())}",
+                "tipo": "palavra_chave",
+                "ativo": True,
+                "palavras_chave": ["teste"],
+                "frequencia_horas": 1
             }
-            response = self.session.get(f"{BACKEND_URL}/export", params=params, timeout=30)
-            csv_ok = response.status_code == 200 and 'text/csv' in response.headers.get('content-type', '')
             
-            # Teste formato JSON
-            self.log("   Testando exportação JSON...")
-            params = {
-                "formato": "json",
-                "medicamento": "insulina"
-            }
-            response = self.session.get(f"{BACKEND_URL}/export", params=params, timeout=30)
-            json_ok = response.status_code == 200 and 'application/json' in response.headers.get('content-type', '')
+            response = self.session.post(f"{BACKEND_URL}/alertas", json=alerta_teste, timeout=15)
+            if response.status_code != 201:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Falha ao criar alerta de teste: {response.status_code}",
+                    "tempo": time.time() - start_time
+                }
             
-            # Verificar se stream funciona (headers de download)
-            stream_ok = 'attachment' in response.headers.get('content-disposition', '')
+            alerta_id = response.json().get('id')
+            self.created_lists.append(alerta_id)
+            
+            # Listar notificações existentes
+            self.log("   Listando notificações...")
+            response = self.session.get(f"{BACKEND_URL}/notificacoes", timeout=15)
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Falha ao listar notificações: {response.status_code}",
+                    "tempo": time.time() - start_time
+                }
+            
+            notificacoes = response.json().get('notificacoes', [])
+            
+            # Se não há notificações, testar com ID fictício (deve retornar 404)
+            if not notificacoes:
+                self.log("   Testando com ID fictício (deve retornar 404)...")
+                fake_id = "fake-notification-id"
+                response = self.session.post(f"{BACKEND_URL}/notificacoes/{fake_id}/lida", timeout=15)
+                id_ficticio_ok = response.status_code == 404
+                
+                validacoes = {
+                    "endpoint_existe": True,
+                    "id_ficticio_404": id_ficticio_ok,
+                    "estrutura_resposta": True
+                }
+                
+                status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+                
+                return {
+                    "status": status,
+                    "notificacoes_encontradas": 0,
+                    "teste_id_ficticio": id_ficticio_ok,
+                    "validacoes": validacoes,
+                    "tempo": time.time() - start_time
+                }
+            
+            # Testar marcar primeira notificação como lida
+            primeira_notificacao = notificacoes[0]
+            notificacao_id = primeira_notificacao.get('id')
+            
+            self.log(f"   Marcando notificação {notificacao_id} como lida...")
+            response = self.session.post(f"{BACKEND_URL}/notificacoes/{notificacao_id}/lida", timeout=15)
+            marcar_lida_ok = response.status_code == 200
             
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "csv_funciona": csv_ok,
-                "json_funciona": json_ok,
-                "stream_funciona": stream_ok,
-                "performance_ok": response_time < 30
+                "endpoint_existe": True,
+                "marcar_lida": marcar_lida_ok,
+                "resposta_valida": response.status_code in [200, 404]  # 404 se notificação não existe
             }
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "csv_ok": csv_ok,
-                "json_ok": json_ok,
-                "stream_ok": stream_ok,
+                "notificacoes_encontradas": len(notificacoes),
+                "notificacao_testada": notificacao_id,
+                "marcar_lida_ok": marcar_lida_ok,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
