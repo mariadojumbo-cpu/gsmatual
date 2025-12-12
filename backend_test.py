@@ -154,9 +154,9 @@ class PRImporterTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_2_scraper_service_sc(self) -> Dict:
-        """TESTE 2: Teste via ScraperService - buscar_apenas_sc"""
-        self.log("🧪 TESTE 2: Teste via ScraperService - buscar_apenas_sc")
+    def test_2_scraper_service_pr(self) -> Dict:
+        """TESTE 2: Teste via ScraperService - buscar_apenas_pr"""
+        self.log("🧪 TESTE 2: Teste via ScraperService - buscar_apenas_pr")
         
         try:
             start_time = time.time()
@@ -168,17 +168,17 @@ class PRImporterTester:
             service = ScraperService()
             self.log("   ✅ ScraperService importado com sucesso")
             
-            # Verificar se método buscar_apenas_sc existe
-            if not hasattr(service, 'buscar_apenas_sc'):
+            # Verificar se método buscar_apenas_pr existe
+            if not hasattr(service, 'buscar_apenas_pr'):
                 return {
                     "status": "❌ FALHOU",
-                    "erro": "Método buscar_apenas_sc não encontrado no ScraperService",
+                    "erro": "Método buscar_apenas_pr não encontrado no ScraperService",
                     "tempo": time.time() - start_time
                 }
             
             # Testar busca via ScraperService
-            self.log("   Executando busca via ScraperService.buscar_apenas_sc('medicamento')...")
-            resultados = asyncio.run(service.buscar_apenas_sc('medicamento', False, 5))
+            self.log("   Executando busca via ScraperService.buscar_apenas_pr('medicamento')...")
+            resultados = asyncio.run(service.buscar_apenas_pr(medicamento='medicamento', limit=5))
             
             response_time = time.time() - start_time
             
@@ -193,9 +193,9 @@ class PRImporterTester:
             
             if resultados:
                 self.log(f"   ✅ ScraperService retornou {len(resultados)} resultados")
-                # Verificar se resultados têm fonte SC
+                # Verificar se resultados têm fonte PR
                 for resultado in resultados:
-                    if resultado.get('fonte') != 'SC' and resultado.get('estado_uf') != 'SC':
+                    if resultado.get('fonte') != 'PR' and resultado.get('estado_uf') != 'PR':
                         validacoes["integracao_ok"] = False
                         self.log(f"   ❌ Resultado com fonte incorreta: {resultado.get('fonte')} / {resultado.get('estado_uf')}")
                         break
