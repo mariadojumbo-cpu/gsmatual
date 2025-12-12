@@ -608,63 +608,78 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_8_scraper_service_rj(self) -> Dict:
-        """TESTE 8: ScraperService - Método buscar_apenas_rj"""
-        self.log("🧪 TESTE 8: ScraperService - buscar_apenas_rj")
+    def test_8_limite_alertas(self) -> Dict:
+        """TESTE 8: Limite de 10 Alertas"""
+        self.log("🧪 TESTE 8: Limite de 10 Alertas")
         
         try:
             start_time = time.time()
             
-            # Importar ScraperService
-            self.log("   Importando ScraperService...")
-            import sys
-            sys.path.insert(0, '/app/backend')
+            # Contar alertas existentes
+            self.log("   Contando alertas existentes...")
+            response = self.session.get(f"{BACKEND_URL}/alertas", timeout=15)
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Falha ao listar alertas: {response.status_code}",
+                    "tempo": time.time() - start_time
+                }
             
-            from services.scraper_service import ScraperService
-            import asyncio
+            alertas_existentes = response.json().get('total', 0)
+            self.log(f"   Alertas existentes: {alertas_existentes}")
             
-            # Criar instância do serviço
-            service = ScraperService()
+            # Criar alertas até atingir o limite de 10
+            alertas_criados = []
+            limite_atingido = False
             
-            # Testar método buscar_apenas_rj
-            self.log("   Testando buscar_apenas_rj('medicamento')...")
+            for i in range(15):  # Tentar criar mais que o limite
+                alerta_teste = {
+                    "nome": f"Limite_Teste_{i}_{int(time.time())}",
+                    "tipo": "palavra_chave",
+                    "ativo": True,
+                    "palavras_chave": [f"teste{i}"],
+                    "frequencia_horas": 6
+                }
+                
+                response = self.session.post(f"{BACKEND_URL}/alertas", json=alerta_teste, timeout=15)
+                
+                if response.status_code == 201:
+                    # Alerta criado com sucesso
+                    alerta_id = response.json().get('id')
+                    if alerta_id:
+                        alertas_criados.append(alerta_id)
+                        self.created_lists.append(alerta_id)
+                elif response.status_code == 400 and "limite" in response.text.lower():
+                    # Limite atingido
+                    limite_atingido = True
+                    self.log(f"   Limite atingido após {len(alertas_criados)} novos alertas")
+                    break
+                else:
+                    # Outro erro
+                    break
             
-            async def test_service():
-                return await service.buscar_apenas_rj('medicamento', False, 5)
-            
-            # Executar teste assíncrono
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                resultados = loop.run_until_complete(test_service())
-            finally:
-                loop.close()
+            # Verificar se o limite foi respeitado
+            total_alertas_final = alertas_existentes + len(alertas_criados)
+            limite_respeitado = total_alertas_final <= 10 and (limite_atingido or total_alertas_final == 10)
             
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "service_importado": True,
-                "metodo_existe": hasattr(service, 'buscar_apenas_rj'),
-                "retorna_lista": isinstance(resultados, list),
-                "integração_ok": True
+                "limite_implementado": limite_atingido or total_alertas_final >= 10,
+                "limite_respeitado": limite_respeitado,
+                "erro_apropriado": limite_atingido,  # Deve retornar erro quando limite atingido
+                "total_valido": total_alertas_final <= 10
             }
-            
-            # Verificar se RJ está integrado no scraper_service
-            validacoes["rj_integrado"] = hasattr(service, 'rj_scraper') and service.rj_scraper is not None
-            
-            if resultados:
-                self.log(f"   ✅ {len(resultados)} resultados via ScraperService")
-            else:
-                self.log("   ℹ️ 0 resultados via ScraperService (pode ser normal)")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_resultados": len(resultados),
-                "metodo_existe": validacoes["metodo_existe"],
-                "rj_integrado": validacoes["rj_integrado"],
+                "alertas_existentes": alertas_existentes,
+                "alertas_criados": len(alertas_criados),
+                "total_final": total_alertas_final,
+                "limite_atingido": limite_atingido,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
