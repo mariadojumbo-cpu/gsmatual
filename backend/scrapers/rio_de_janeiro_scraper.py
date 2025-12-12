@@ -50,20 +50,18 @@ class RioDeJaneiroScraper:
         self.estado = 'RJ'
         self.fonte = 'Portal Compras RJ (SIGA)'
         
-        # Seletores CSS para o portal RJ
+        # Seletores CSS para o portal RJ (ATUALIZADOS)
         self.selectors = {
             'campo_objeto': [
-                'input[name="objeto"]',
-                '#objeto',
-                'input[id*="objeto"]',
-                'input[name*="objeto"]'
+                '#objetoLic',
+                'input[name="filtro.objetoLic"]',
+                'input[id="objetoLic"]'
             ],
             'botao_pesquisar': [
                 'a.pesquisar',
-                'button[type="submit"]',
-                'input[type="submit"]',
-                'a:has-text("PESQUISAR")',
-                '.actionbar a',
+                'a[href="#"]:has-text("PESQUISAR")',
+                'a[onclick*="pesquisar"]',
+                'button:has-text("PESQUISAR")',
                 '#btnPesquisar'
             ],
             'tabela_resultados': [
