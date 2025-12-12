@@ -886,15 +886,22 @@ class GSMTester:
             return
         
         self.log("🧹 Limpando dados de teste...")
-        for lista_id in self.created_lists:
+        for item_id in self.created_lists:
             try:
-                response = self.session.delete(f"{BACKEND_URL}/listas/{lista_id}", timeout=10)
+                # Tentar deletar como alerta primeiro
+                response = self.session.delete(f"{BACKEND_URL}/alertas/{item_id}", timeout=10)
                 if response.status_code == 200:
-                    self.log(f"   ✅ Lista {lista_id} removida")
+                    self.log(f"   ✅ Alerta {item_id} removido")
+                    continue
+                
+                # Se não funcionou, tentar como lista
+                response = self.session.delete(f"{BACKEND_URL}/listas/{item_id}", timeout=10)
+                if response.status_code == 200:
+                    self.log(f"   ✅ Lista {item_id} removida")
                 else:
-                    self.log(f"   ⚠️ Erro ao remover lista {lista_id}: {response.status_code}", "WARN")
+                    self.log(f"   ⚠️ Erro ao remover item {item_id}: {response.status_code}", "WARN")
             except Exception as e:
-                self.log(f"   ⚠️ Erro ao remover lista {lista_id}: {str(e)}", "WARN")
+                self.log(f"   ⚠️ Erro ao remover item {item_id}: {str(e)}", "WARN")
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
