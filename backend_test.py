@@ -430,74 +430,98 @@ class HealthMonitorTester:
         try:
             start_time = time.time()
             
-            endpoints_teste = [
-                ("/", "GET", "Health check"),
-                ("/listas", "GET", "Listar listas"),
-                ("/stats", "GET", "Estatísticas"),
-                ("/search", "POST", "Busca principal", {"medicamento": "insulina", "page": 1, "per_page": 5})
-            ]
+            # Executar múltiplas buscas para gerar mais dados no Health Monitor
+            self.log("   Executando múltiplas buscas para validar integração completa...")
             
-            resultados_endpoints = {}
+            termos_busca = ["medicamento", "insulina", "paracetamol"]
+            total_buscas = 0
+            buscas_sucesso = 0
             
-            for endpoint_info in endpoints_teste:
-                endpoint = endpoint_info[0]
-                method = endpoint_info[1]
-                descricao = endpoint_info[2]
-                payload = endpoint_info[3] if len(endpoint_info) > 3 else None
-                
+            for termo in termos_busca:
                 try:
-                    self.log(f"   Testando {method} {endpoint}...")
-                    
-                    if method == "GET":
-                        resp = self.session.get(f"{BACKEND_URL}{endpoint}", timeout=30)
-                    elif method == "POST":
-                        resp = self.session.post(f"{BACKEND_URL}{endpoint}", json=payload, timeout=60)
-                    else:
-                        resp = self.session.request(method, f"{BACKEND_URL}{endpoint}", timeout=30)
-                    
-                    resultados_endpoints[endpoint] = {
-                        "status_code": resp.status_code,
-                        "ok": resp.status_code == 200,
-                        "descricao": descricao,
-                        "method": method
+                    self.log(f"   Executando busca: {termo}...")
+                    payload = {
+                        "medicamento": termo,
+                        "estados": [],
+                        "page": 1,
+                        "per_page": 3
                     }
+                    
+                    resp = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=90)
+                    total_buscas += 1
                     
                     if resp.status_code == 200:
-                        self.log(f"     ✅ {descricao}: OK")
+                        buscas_sucesso += 1
+                        self.log(f"     ✅ Busca {termo}: OK")
                     else:
-                        self.log(f"     ❌ {descricao}: {resp.status_code}")
-                        
+                        self.log(f"     ❌ Busca {termo}: {resp.status_code}")
+                    
+                    # Pequeno delay entre buscas
+                    time.sleep(2)
+                    
                 except Exception as e:
-                    resultados_endpoints[endpoint] = {
-                        "status_code": 0,
-                        "ok": False,
-                        "erro": str(e),
-                        "descricao": descricao,
-                        "method": method
-                    }
-                    self.log(f"     ❌ {descricao}: Erro - {str(e)}")
+                    total_buscas += 1
+                    self.log(f"     ❌ Busca {termo}: Erro - {str(e)}")
+            
+            # Aguardar processamento dos registros
+            time.sleep(5)
+            
+            # Verificar Health Monitor final
+            self.log("   Verificando estado final do Health Monitor...")
+            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
             
             response_time = time.time() - start_time
             
-            # Validações
-            endpoints_ok = sum(1 for r in resultados_endpoints.values() if r.get('ok', False))
-            total_endpoints = len(endpoints_teste)
-            
             validacoes = {
-                "todos_endpoints_testados": len(resultados_endpoints) == total_endpoints,
-                "maioria_funcionando": endpoints_ok >= (total_endpoints * 0.75),  # 75% devem funcionar
-                "sem_quebra_critica": endpoints_ok > 0,  # Pelo menos 1 deve funcionar
-                "health_check_funciona": resultados_endpoints.get('/', {}).get('ok', False)
+                "buscas_executadas": total_buscas >= 3,
+                "algumas_buscas_sucesso": buscas_sucesso > 0,
+                "health_monitor_acessivel": response.status_code == 200,
+                "dados_atualizados": False,
+                "integracao_completa": False
             }
+            
+            if response.status_code == 200:
+                data = response.json()
+                scrapers = data.get('scrapers', [])
+                
+                # Verificar se há scrapers com execuções registradas
+                scrapers_com_dados = 0
+                total_execucoes = 0
+                
+                for scraper in scrapers:
+                    execucoes = scraper.get('total_execucoes_24h', 0)
+                    sucessos = scraper.get('total_sucessos_24h', 0)
+                    
+                    if execucoes > 0:
+                        scrapers_com_dados += 1
+                        total_execucoes += execucoes
+                
+                validacoes["dados_atualizados"] = scrapers_com_dados > 0
+                validacoes["integracao_completa"] = scrapers_com_dados >= 3  # Pelo menos 3 scrapers com dados
+                
+                self.log(f"   ✅ Buscas executadas: {buscas_sucesso}/{total_buscas}")
+                self.log(f"   Scrapers com dados: {scrapers_com_dados}/{len(scrapers)}")
+                self.log(f"   Total execuções registradas: {total_execucoes}")
+                self.log(f"   Status geral: {data.get('status_geral', 'N/A')}")
+                
+                # Resumo por scraper
+                for scraper in scrapers:
+                    fonte = scraper.get('fonte', 'N/A')
+                    execucoes = scraper.get('total_execucoes_24h', 0)
+                    sucessos = scraper.get('total_sucessos_24h', 0)
+                    taxa = scraper.get('taxa_sucesso_24h', 0)
+                    
+                    if execucoes > 0:
+                        self.log(f"     {fonte}: {execucoes} exec, {sucessos} sucessos, {taxa:.1f}% taxa")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "endpoints_ok": endpoints_ok,
-                "total_endpoints": total_endpoints,
-                "taxa_sucesso": f"{(endpoints_ok/total_endpoints)*100:.1f}%",
-                "detalhes": resultados_endpoints,
+                "buscas_executadas": total_buscas,
+                "buscas_sucesso": buscas_sucesso,
+                "scrapers_com_dados": scrapers_com_dados if 'scrapers_com_dados' in locals() else 0,
+                "total_execucoes": total_execucoes if 'total_execucoes' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
