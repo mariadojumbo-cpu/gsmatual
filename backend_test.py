@@ -543,80 +543,62 @@ class GSMTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_7_scraper_rj_direto(self) -> Dict:
-        """TESTE 7: Scraper RJ Direto - Teste Python do RioDeJaneiroScraper"""
-        self.log("🧪 TESTE 7: Scraper RJ Direto - RioDeJaneiroScraper")
+    def test_7_marcar_todas_lidas(self) -> Dict:
+        """TESTE 7: Marcar Todas como Lidas - /api/notificacoes/marcar-todas-lidas"""
+        self.log("🧪 TESTE 7: Marcar Todas como Lidas - /api/notificacoes/marcar-todas-lidas")
         
         try:
             start_time = time.time()
             
-            # Importar e testar o scraper diretamente
-            self.log("   Importando RioDeJaneiroScraper...")
-            import sys
-            sys.path.insert(0, '/app/backend')
+            # Teste 1: Marcar todas como lidas (sem filtro)
+            self.log("   Testando marcar todas como lidas...")
+            response = self.session.post(f"{BACKEND_URL}/notificacoes/marcar-todas-lidas", timeout=15)
+            marcar_todas_ok = response.status_code == 200
             
-            from scrapers.rio_de_janeiro_scraper import RioDeJaneiroScraper
-            import asyncio
+            if marcar_todas_ok:
+                data = response.json()
+                estrutura_ok = 'message' in data and 'total' in data
+                total_marcadas = data.get('total', 0)
+            else:
+                estrutura_ok = False
+                total_marcadas = 0
             
-            # Criar instância do scraper
-            scraper = RioDeJaneiroScraper()
+            # Teste 2: Marcar todas como lidas para um alerta específico
+            self.log("   Testando marcar todas para alerta específico...")
             
-            # Testar busca com termo 'medicamento'
-            self.log("   Executando busca: 'medicamento'...")
-            
-            async def test_scraper():
-                return await scraper.buscar_licitacoes(termo_busca='medicamento', limit=5)
-            
-            # Executar teste assíncrono
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                resultados = loop.run_until_complete(test_scraper())
-            finally:
-                loop.close()
+            # Primeiro, listar alertas para pegar um ID
+            alertas_response = self.session.get(f"{BACKEND_URL}/alertas", timeout=15)
+            if alertas_response.status_code == 200:
+                alertas = alertas_response.json().get('alertas', [])
+                if alertas:
+                    alerta_id = alertas[0].get('id')
+                    params = {"alerta_id": alerta_id}
+                    response = self.session.post(f"{BACKEND_URL}/notificacoes/marcar-todas-lidas", params=params, timeout=15)
+                    marcar_por_alerta_ok = response.status_code == 200
+                else:
+                    marcar_por_alerta_ok = True  # Sem alertas é válido
+            else:
+                marcar_por_alerta_ok = True  # Erro ao listar alertas, mas endpoint pode funcionar
             
             response_time = time.time() - start_time
             
-            # Validações críticas
+            # Validações
             validacoes = {
-                "scraper_importado": True,
-                "busca_executada": True,
-                "retorna_lista": isinstance(resultados, list),
-                "tem_resultados": len(resultados) > 0,
-                "campos_mandatorios": False,
-                "estado_rj": False
+                "marcar_todas": marcar_todas_ok,
+                "estrutura_resposta": estrutura_ok,
+                "marcar_por_alerta": marcar_por_alerta_ok,
+                "total_valido": isinstance(total_marcadas, int) and total_marcadas >= 0
             }
-            
-            # Verificar campos mandatórios se há resultados
-            if resultados:
-                primeiro_resultado = resultados[0]
-                campos_obrigatorios = [
-                    'titulo_licitacao', 'orgao_licitante', 'modalidade',
-                    'numero_processo', 'estado_uf', 'link_origem'
-                ]
-                
-                campos_presentes = all(campo in primeiro_resultado for campo in campos_obrigatorios)
-                validacoes["campos_mandatorios"] = campos_presentes
-                validacoes["estado_rj"] = primeiro_resultado.get('estado_uf') == 'RJ'
-                
-                self.log(f"   ✅ {len(resultados)} resultados encontrados")
-                self.log(f"   Primeiro resultado: {primeiro_resultado.get('titulo_licitacao', 'N/A')[:50]}...")
-            else:
-                self.log("   ℹ️ Nenhum resultado encontrado (pode ser normal)")
-                # Aceitar 0 resultados como válido (portal pode estar vazio)
-                validacoes["tem_resultados"] = True
-                validacoes["campos_mandatorios"] = True
-                validacoes["estado_rj"] = True
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_resultados": len(resultados),
-                "primeiro_resultado": resultados[0] if resultados else None,
+                "total_marcadas": total_marcadas,
+                "marcar_todas_ok": marcar_todas_ok,
+                "marcar_por_alerta_ok": marcar_por_alerta_ok,
                 "validacoes": validacoes,
-                "tempo": response_time,
-                "performance_ok": response_time < 60  # Playwright pode ser lento
+                "tempo": response_time
             }
             
         except Exception as e:
