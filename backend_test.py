@@ -508,8 +508,11 @@ class SCScraperTester:
             if 'total_resultados' in resultado:
                 self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            if 'rs_encontrado' in resultado:
-                self.log(f"   └─ RS no Health Monitor: {resultado['rs_encontrado']}")
+            if 'sc_encontrado' in resultado:
+                self.log(f"   └─ SC no Health Monitor: {resultado['sc_encontrado']}")
+            
+            if 'status_code' in resultado:
+                self.log(f"   └─ Status Code: {resultado['status_code']}")
             
             if 'taxa_sucesso' in resultado:
                 self.log(f"   └─ Taxa de Sucesso: {resultado['taxa_sucesso']}")
