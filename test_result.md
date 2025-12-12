@@ -363,10 +363,10 @@ frontend:
 
 metadata:
   created_by: "fork_agent_e1"
-  version: "5.1"
-  test_sequence: 6
+  version: "5.2"
+  test_sequence: 7
   run_ui: false
-  last_update: "2025-12-12 16:55"
+  last_update: "2025-12-12 17:15"
 
 test_plan:
   current_focus:
