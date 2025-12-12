@@ -29,9 +29,10 @@ Criado: Dezembro 2024/2025
 from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeout
 from typing import List, Dict, Optional
 from datetime import datetime
-from io import StringIO
+from io import StringIO, BytesIO
 import logging
 import asyncio
+import zipfile
 import uuid
 import csv
 import os
@@ -220,6 +221,7 @@ class ParanaCsvImporter:
     async def _baixar_csv(self, page) -> Optional[str]:
         """
         Baixa o CSV clicando no botão de download
+        O arquivo vem como ZIP, então precisamos extrair o CSV
         
         Returns:
             Conteúdo do CSV como string ou None
@@ -244,12 +246,11 @@ class ParanaCsvImporter:
                         download = await download_info.value
                         
                         # Salvar arquivo temporariamente
-                        download_path = os.path.join(self.download_dir, f"pr_licitacoes_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv")
+                        download_path = os.path.join(self.download_dir, f"pr_licitacoes_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip")
                         await download.save_as(download_path)
                         
-                        # Ler conteúdo
-                        with open(download_path, 'r', encoding='utf-8', errors='ignore') as f:
-                            content = f.read()
+                        # Verificar se é um ZIP e extrair CSV
+                        content = self._extrair_csv_do_zip(download_path)
                         
                         # Limpar arquivo temporário
                         try:
@@ -272,6 +273,71 @@ class ParanaCsvImporter:
             
         except Exception as e:
             logger.error(f"  ❌ Erro no download do CSV: {str(e)}")
+            return None
+    
+    def _extrair_csv_do_zip(self, zip_path: str) -> Optional[str]:
+        """
+        Extrai o conteúdo CSV de um arquivo ZIP
+        
+        Args:
+            zip_path: Caminho do arquivo ZIP
+            
+        Returns:
+            Conteúdo do CSV como string ou None
+        """
+        try:
+            with open(zip_path, 'rb') as f:
+                file_content = f.read()
+            
+            # Verificar se é um ZIP
+            if file_content[:2] == b'PK':
+                logger.info("    📦 Arquivo é ZIP, extraindo CSV...")
+                
+                with zipfile.ZipFile(BytesIO(file_content), 'r') as zf:
+                    # Listar arquivos no ZIP
+                    file_list = zf.namelist()
+                    logger.debug(f"    📋 Arquivos no ZIP: {file_list}")
+                    
+                    # Encontrar arquivo CSV
+                    csv_file = None
+                    for name in file_list:
+                        if name.lower().endswith('.csv'):
+                            csv_file = name
+                            break
+                    
+                    if not csv_file and file_list:
+                        # Usar o primeiro arquivo se não encontrar .csv
+                        csv_file = file_list[0]
+                    
+                    if csv_file:
+                        logger.info(f"    📄 Extraindo: {csv_file}")
+                        csv_content = zf.read(csv_file)
+                        
+                        # Tentar decodificar com diferentes encodings
+                        for encoding in ['utf-8', 'latin-1', 'cp1252', 'iso-8859-1']:
+                            try:
+                                return csv_content.decode(encoding)
+                            except UnicodeDecodeError:
+                                continue
+                        
+                        # Fallback: ignorar erros
+                        return csv_content.decode('utf-8', errors='ignore')
+                    
+                    logger.warning("    ⚠️ Nenhum arquivo CSV encontrado no ZIP")
+                    return None
+            else:
+                # Não é ZIP, tentar ler como CSV diretamente
+                logger.info("    📄 Arquivo não é ZIP, lendo como CSV...")
+                for encoding in ['utf-8', 'latin-1', 'cp1252', 'iso-8859-1']:
+                    try:
+                        return file_content.decode(encoding)
+                    except UnicodeDecodeError:
+                        continue
+                
+                return file_content.decode('utf-8', errors='ignore')
+                
+        except Exception as e:
+            logger.error(f"    ❌ Erro ao extrair CSV do ZIP: {str(e)}")
             return None
     
     async def _extrair_tabela_html(self, page) -> Optional[str]:
