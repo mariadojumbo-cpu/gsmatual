@@ -6,6 +6,7 @@ from scrapers.bec_sp_client import BECSpClient
 from scrapers.minas_gerais_scraper import MinasGeraisScraper
 import logging
 import asyncio
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +24,16 @@ class ScraperService:
     7. PR (regional - Portal Transparência CSV)
     8. Scrapers estaduais (CE, ES, SP, MG)
     """
-    def __init__(self):
+    def __init__(self, health_monitor=None):
+        """
+        Inicializa o serviço de scrapers
+        
+        Args:
+            health_monitor: Instância do HealthMonitorService para registrar execuções (opcional)
+        """
+        # Health Monitor para registrar execuções
+        self.health_monitor = health_monitor
+        
         # Scrapers estaduais
         self.scrapers = {
             'CE': CearaScraper(),
@@ -53,6 +63,31 @@ class ScraperService:
         self.scrapers['RS'] = self.rs_scraper
         self.scrapers['SC'] = self.sc_scraper
         self.scrapers['PR'] = self.pr_importer
+    
+    async def _registrar_execucao(
+        self,
+        fonte: str,
+        status: str,
+        resultados_count: int = 0,
+        termo_busca: str = None,
+        tempo_execucao_ms: int = None,
+        erro_mensagem: str = None
+    ):
+        """
+        Registra execução no Health Monitor se disponível
+        """
+        if self.health_monitor:
+            try:
+                await self.health_monitor.registrar_execucao(
+                    fonte=fonte,
+                    status=status,
+                    resultados_count=resultados_count,
+                    termo_busca=termo_busca,
+                    tempo_execucao_ms=tempo_execucao_ms,
+                    erro_mensagem=erro_mensagem
+                )
+            except Exception as e:
+                logger.debug(f"Erro ao registrar execução no health monitor: {str(e)}")
     
     async def buscar_medicamento(
         self, 
