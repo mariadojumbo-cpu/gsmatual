@@ -1,11 +1,13 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, Activity } from 'lucide-react';
+import { Search, Activity, Bell } from 'lucide-react';
+import NotificacaoBadge from '../NotificacaoBadge';
 
 const Header = ({ stats, onShowListas }) => {
   const location = useLocation();
   const isSearchPage = location.pathname === '/';
   const isDashboardPage = location.pathname === '/dashboard';
+  const isNotificacoesPage = location.pathname === '/notificacoes';
 
   return (
     <header className="bg-gradient-to-r from-blue-700 to-blue-900 text-white shadow-lg">
@@ -42,6 +44,21 @@ const Header = ({ stats, onShowListas }) => {
               <Activity className="w-4 h-4" />
               Dashboard
             </Link>
+            
+            <Link
+              to="/notificacoes"
+              className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                isNotificacoesPage
+                  ? 'bg-white text-blue-900 shadow-md'
+                  : 'bg-blue-600 text-white hover:bg-blue-500'
+              }`}
+            >
+              <Bell className="w-4 h-4" />
+              Alertas
+            </Link>
+            
+            {/* Sino de notificações */}
+            <NotificacaoBadge />
             
             {isSearchPage && (
               <button
