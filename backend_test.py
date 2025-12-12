@@ -80,23 +80,23 @@ class SCScraperTester:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
 
-    def test_1_scraper_rs_direto(self) -> Dict:
-        """TESTE 1: Teste Direto do Scraper RS"""
-        self.log("🧪 TESTE 1: Teste Direto do Scraper RS")
+    def test_1_scraper_sc_direto(self) -> Dict:
+        """TESTE 1: Teste Direto do Scraper SC"""
+        self.log("🧪 TESTE 1: Teste Direto do Scraper SC")
         
         try:
             start_time = time.time()
             
             # Importar e testar o scraper diretamente
-            self.log("   Importando RioGrandeDoSulScraper...")
-            from scrapers.rio_grande_do_sul_scraper import RioGrandeDoSulScraper
+            self.log("   Importando SantaCatarinaScraper...")
+            from scrapers.santa_catarina_scraper import SantaCatarinaScraper
             
-            scraper = RioGrandeDoSulScraper()
+            scraper = SantaCatarinaScraper()
             self.log("   ✅ Scraper importado com sucesso")
             
             # Testar busca com termo específico
-            self.log("   Executando busca com termo 'saude'...")
-            resultados = asyncio.run(scraper.buscar_licitacoes(termo_busca='saude', limit=5))
+            self.log("   Executando busca com termo 'medicamento'...")
+            resultados = asyncio.run(scraper.buscar_licitacoes(termo_busca='medicamento', limit=5))
             
             response_time = time.time() - start_time
             
@@ -107,7 +107,7 @@ class SCScraperTester:
                 "sem_erro_execucao": True,
                 "retorna_lista": isinstance(resultados, list),
                 "campos_mandatorios": True,
-                "estado_rs": True
+                "estado_sc": True
             }
             
             # Verificar campos mandatórios se há resultados
@@ -115,20 +115,25 @@ class SCScraperTester:
                 primeiro_resultado = resultados[0]
                 campos_obrigatorios = [
                     'titulo_licitacao', 'orgao_licitante', 'modalidade', 
-                    'status', 'estado_uf'
+                    'numero_processo', 'estado_uf', 'data_inicial', 'data_final'
                 ]
                 
                 for campo in campos_obrigatorios:
                     if campo not in primeiro_resultado:
                         validacoes["campos_mandatorios"] = False
+                        self.log(f"   ❌ Campo mandatório ausente: {campo}")
                         break
                 
-                # Verificar se estado é RS
-                if primeiro_resultado.get('estado_uf') != 'RS':
-                    validacoes["estado_rs"] = False
+                # Verificar se estado é SC
+                if primeiro_resultado.get('estado_uf') != 'SC':
+                    validacoes["estado_sc"] = False
+                    self.log(f"   ❌ Estado incorreto: {primeiro_resultado.get('estado_uf')} (esperado: SC)")
                 
                 self.log(f"   ✅ Encontrados {len(resultados)} resultados")
                 self.log(f"   Primeiro resultado: {primeiro_resultado.get('titulo_licitacao', 'N/A')[:50]}...")
+                self.log(f"   Órgão: {primeiro_resultado.get('orgao_licitante', 'N/A')[:30]}...")
+                self.log(f"   Modalidade: {primeiro_resultado.get('modalidade', 'N/A')}")
+                self.log(f"   Processo: {primeiro_resultado.get('numero_processo', 'N/A')}")
             else:
                 self.log("   ℹ️ Nenhum resultado encontrado (normal para termo específico)")
             
