@@ -455,10 +455,11 @@ class SCScraperTester:
         
         # Executar todos os testes
         tests = [
-            ("TESTE 1: Scraper RS Direto", self.test_1_scraper_rs_direto),
-            ("TESTE 2: ScraperService RS", self.test_2_scraper_service_rs),
-            ("TESTE 3: Health Monitor RS", self.test_3_health_monitor_rs),
-            ("TESTE 4: Regressão Endpoints", self.test_4_regressao_endpoints)
+            ("TESTE 1: Scraper SC Direto", self.test_1_scraper_sc_direto),
+            ("TESTE 2: ScraperService SC", self.test_2_scraper_service_sc),
+            ("TESTE 3: Health Monitor SC", self.test_3_health_monitor_sc),
+            ("TESTE 4: Busca Hierárquica SC", self.test_4_busca_hierarquica_sc),
+            ("TESTE 5: Regressão Endpoints", self.test_5_regressao_endpoints)
         ]
         
         # Executar testes
