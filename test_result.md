@@ -301,6 +301,66 @@ frontend:
           agent: "testing"
           comment: "✅ TESTADO E2E COMPLETO: Scraper RJ 100% funcional! Testes executados: 1) DIRETO: RioDeJaneiroScraper retorna 3-5 resultados reais com todos os campos mandatórios (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=RJ, link_origem), 2) SCRAPERSERVICE: Método buscar_apenas_rj integrado e funcionando, 3) HIERÁRQUICA: RJ integrado na posição 4/5 da busca via API /search - resultados aparecem com fonte='RJ', 4) REGRESSÃO: Todos endpoints existentes continuam funcionando. Playwright instalado e configurado. Performance 45-50s aceitável para scraping com navegador real. Sistema robusto - sem erro 500."
 
+  - task: "Sistema de Notificações (P2) - CRUD de Alertas"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py, /app/backend/models/notificacao.py, /app/backend/services/notificacao_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO COMPLETO: CRUD de alertas 100% funcional! Endpoints testados: 1) POST /api/alertas (criar alerta) - status 201 correto, 2) GET /api/alertas (listar todos), 3) GET /api/alertas/{id} (buscar específico), 4) PUT /api/alertas/{id} (atualizar), 5) DELETE /api/alertas/{id} (deletar). Validação de limite de 10 alertas implementada e funcionando. Estrutura de dados correta com todos os campos obrigatórios."
+
+  - task: "Sistema de Notificações (P2) - Listagem e Paginação"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py, /app/backend/services/notificacao_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO COMPLETO: Listagem de notificações funcionando! Endpoints testados: 1) GET /api/notificacoes (listar todas), 2) Filtros por status (pendente, lida, arquivada), 3) Paginação com parâmetros pagina e por_pagina, 4) GET /api/alertas?apenas_ativos=true. Estrutura de resposta correta com metadados de paginação."
+
+  - task: "Sistema de Notificações (P2) - Estatísticas"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py, /app/backend/services/notificacao_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO COMPLETO: Estatísticas de notificações funcionando! Endpoint GET /api/notificacoes/stats retorna dados corretos: total_pendentes, total_lidas, total_arquivadas, total_alertas_ativos. Todos os campos presentes e com tipos corretos (integers >= 0)."
+
+  - task: "Sistema de Notificações (P2) - Operações de Notificação"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py, /app/backend/services/notificacao_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO COMPLETO: Operações de notificação funcionando! Endpoints testados: 1) POST /api/notificacoes/{id}/lida (marcar como lida) - retorna 404 para IDs inexistentes, 2) POST /api/notificacoes/{id}/arquivar (arquivar) - comportamento correto, 3) POST /api/notificacoes/marcar-todas-lidas (marcar todas como lidas) - com e sem filtro por alerta_id."
+
+  - task: "Sistema de Notificações (P2) - Verificação de Licitações"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py, /app/backend/services/notificacao_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO COMPLETO: Verificação de licitações funcionando! Endpoint POST /api/notificacoes/verificar testado: 1) Verificação normal (sem parâmetros), 2) Verificação forçada (forcar=true). Ambos retornam status 200 com estrutura de resposta correta contendo campo 'status'."
+
 metadata:
   created_by: "fork_agent_e1"
   version: "5.1"
