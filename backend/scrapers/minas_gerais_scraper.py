@@ -120,80 +120,117 @@ class MinasGeraisScraper:
             logger.error(f"❌ [MG] Erro geral: {str(e)}")
             return []
     
-    def _extrair_links_licitacoes(
-        self, 
-        soup: BeautifulSoup, 
-        termo_busca: str = None
-    ) -> List[Dict]:
+    def _buscar_sistema_novo(self, termo_busca: str = None) -> List[Dict]:
         """
-        Extrai links de licitações da página principal
+        Busca no sistema novo (Lei 14.133/21)
+        Sistemas: Pregão/Concorrência e COTEP
         
-        Args:
-            soup: BeautifulSoup da página
-            termo_busca: Termo para filtrar
-            
         Returns:
-            Lista de dicts com url e texto
+            Lista de links de licitações
         """
         links = []
         
         try:
-            # Estratégia 1: Buscar por padrões comuns
-            # O portal MG pode usar tabelas, cards ou listas
+            # Acessar página de pregões
+            response = self.session.get(self.sistema_pregao_nova_lei, timeout=15)
             
-            # Tentar encontrar links para editais/pregões
-            seletores = [
-                'a[href*="edital"]',
-                'a[href*="pregao"]',
-                'a[href*="licitacao"]',
-                'a[href*="processo"]',
-                'table tr td a',
-                'div.licitacao a',
-                'ul.lista-licitacoes a'
-            ]
-            
-            for seletor in seletores:
-                elementos = soup.select(seletor)
-                if elementos:
-                    for elem in elementos:
-                        href = elem.get('href', '')
-                        texto = elem.get_text(strip=True)
+            if response.status_code == 200:
+                soup = BeautifulSoup(response.text, 'html.parser')
+                
+                # Buscar tabelas ou cards com licitações
+                # A estrutura pode variar, então usar múltiplas estratégias
+                seletores = [
+                    'table tr',
+                    'div.card',
+                    'div.licitacao',
+                    'ul.lista li'
+                ]
+                
+                for seletor in seletores:
+                    elementos = soup.select(seletor)
+                    if elementos:
+                        for elem in elementos[:10]:  # Limitar a 10 primeiros
+                            # Buscar link dentro do elemento
+                            link_elem = elem.find('a')
+                            if link_elem:
+                                href = link_elem.get('href', '')
+                                texto = elem.get_text(strip=True)
+                                
+                                if href and href != '#':
+                                    # Filtrar por termo
+                                    if termo_busca and termo_busca.lower() not in texto.lower():
+                                        continue
+                                    
+                                    # URL completa
+                                    if not href.startswith('http'):
+                                        href = f'{self.base_url}{href}' if href.startswith('/') else f'{self.base_url}/{href}'
+                                    
+                                    links.append({
+                                        'url': href,
+                                        'texto': texto[:200]
+                                    })
                         
-                        # Validar link
-                        if href and href != '#':
-                            # Construir URL completa
-                            if href.startswith('http'):
-                                url = href
-                            elif href.startswith('/'):
-                                url = f'{self.base_url}{href}'
-                            else:
-                                url = f'{self.base_url}/{href}'
-                            
-                            # Filtrar por termo se fornecido
-                            if termo_busca:
-                                if termo_busca.lower() not in texto.lower():
-                                    continue
-                            
-                            links.append({
-                                'url': url,
-                                'texto': texto
-                            })
-                    
-                    if links:
-                        break  # Encontrou links, parar
+                        if links:
+                            break
             
-            # Remover duplicatas mantendo ordem
-            links_unicos = []
-            urls_vistas = set()
-            for link in links:
-                if link['url'] not in urls_vistas:
-                    urls_vistas.add(link['url'])
-                    links_unicos.append(link)
-            
-            return links_unicos
+            return links
             
         except Exception as e:
-            logger.error(f"  ❌ Erro ao extrair links: {str(e)}")
+            logger.debug(f"    ⚠️ Erro sistema novo: {str(e)}")
+            return []
+    
+    def _buscar_sistema_antigo(self, termo_busca: str = None) -> List[Dict]:
+        """
+        Busca no sistema antigo (Lei 8.666/93 e 10.520/02)
+        Sistema: Pregões tradicionais
+        
+        Returns:
+            Lista de links de licitações
+        """
+        links = []
+        
+        try:
+            # Acessar sistema de pregões antigo
+            response = self.session.get(self.sistema_pregoes, timeout=15)
+            
+            if response.status_code == 200:
+                soup = BeautifulSoup(response.text, 'html.parser')
+                
+                # Sistema antigo geralmente usa tabelas
+                tabelas = soup.find_all('table')
+                for tabela in tabelas:
+                    linhas = tabela.find_all('tr')
+                    for linha in linhas[1:11]:  # Pular header, pegar 10
+                        colunas = linha.find_all('td')
+                        if colunas:
+                            # Buscar link na linha
+                            link_elem = linha.find('a')
+                            if link_elem:
+                                href = link_elem.get('href', '')
+                                texto = linha.get_text(strip=True)
+                                
+                                if href and href != '#':
+                                    # Filtrar por termo
+                                    if termo_busca and termo_busca.lower() not in texto.lower():
+                                        continue
+                                    
+                                    # URL completa
+                                    base_sistema = 'https://www1.compras.mg.gov.br'
+                                    if not href.startswith('http'):
+                                        href = f'{base_sistema}{href}' if href.startswith('/') else f'{base_sistema}/{href}'
+                                    
+                                    links.append({
+                                        'url': href,
+                                        'texto': texto[:200]
+                                    })
+                    
+                    if links:
+                        break
+            
+            return links
+            
+        except Exception as e:
+            logger.debug(f"    ⚠️ Erro sistema antigo: {str(e)}")
             return []
     
     def _extrair_detalhes_licitacao(
