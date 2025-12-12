@@ -94,58 +94,69 @@ class MinasGeraisScraper:
                     
                     logger.info(f"  ✅ Encontrados {len(links_licitacoes)} links")
             
-            # ETAPA 3: Processar cada licitação
-            for idx, link_info in enumerate(links_licitacoes[:limit], 1):
-                try:
-                    logger.info(f"    📄 [{idx}/{min(len(links_licitacoes), limit)}] Processando...")
+                    # ETAPA 3: Processar cada licitação
+                    for idx, link_info in enumerate(links_licitacoes[:limit], 1):
+                        try:
+                            logger.info(f"    📄 [{idx}/{min(len(links_licitacoes), limit)}] Processando...")
+                            
+                            # Navegação dupla: acessar detalhes (com Playwright)
+                            licitacao = await self._extrair_detalhes_licitacao(
+                                page,
+                                link_info['url'],
+                                link_info.get('texto', '')
+                            )
+                            
+                            if licitacao:
+                                # Filtrar por data se solicitado
+                                if apenas_futuras:
+                                    data_final = licitacao.get('data_final')
+                                    if data_final and isinstance(data_final, datetime):
+                                        if data_final < datetime.now():
+                                            continue
+                                
+                                resultados.append(licitacao)
+                                logger.info("    ✅ Licitação processada")
+                            
+                            # Rate limiting
+                            await asyncio.sleep(1.5)
+                            
+                        except Exception as e:
+                            logger.error(f"    ❌ Erro ao processar licitação {idx}: {str(e)}")
+                            continue
                     
-                    # Navegação dupla: acessar detalhes
-                    licitacao = self._extrair_detalhes_licitacao(
-                        link_info['url'],
-                        link_info.get('texto', '')
-                    )
+                    logger.info(f"🎯 [MG] Total processado: {len(resultados)} licitações")
                     
-                    if licitacao:
-                        # Filtrar por data se solicitado
-                        if apenas_futuras:
-                            data_final = licitacao.get('data_final')
-                            if data_final and isinstance(data_final, datetime):
-                                if data_final < datetime.now():
-                                    continue
-                        
-                        resultados.append(licitacao)
-                        logger.info("    ✅ Licitação processada")
-                    
-                    # Rate limiting
-                    time.sleep(1.5)
-                    
-                except Exception as e:
-                    logger.error(f"    ❌ Erro ao processar licitação {idx}: {str(e)}")
-                    continue
+                finally:
+                    await browser.close()
             
-            logger.info(f"🎯 [MG] Total processado: {len(resultados)} licitações")
             return resultados
             
         except Exception as e:
             logger.error(f"❌ [MG] Erro geral: {str(e)}")
             return []
     
-    def _buscar_sistema_novo(self, termo_busca: str = None) -> List[Dict]:
+    async def _buscar_sistema_novo(self, page, termo_busca: str = None) -> List[Dict]:
         """
-        Busca no sistema novo (Lei 14.133/21)
+        Busca no sistema novo (Lei 14.133/21) - COM PLAYWRIGHT
         Sistemas: Pregão/Concorrência e COTEP
         
+        Args:
+            page: Playwright page object
+            termo_busca: Termo para filtrar
+            
         Returns:
             Lista de links de licitações
         """
         links = []
         
         try:
-            # Acessar página de pregões
-            response = self.session.get(self.sistema_pregao_nova_lei, timeout=15)
+            # Acessar página de pregões com Playwright
+            await page.goto(self.sistema_pregao_nova_lei, wait_until='domcontentloaded', timeout=20000)
+            await asyncio.sleep(3)  # Aguardar JavaScript carregar
             
-            if response.status_code == 200:
-                soup = BeautifulSoup(response.text, 'html.parser')
+            # Extrair conteúdo HTML após JavaScript
+            content = await page.content()
+            soup = BeautifulSoup(content, 'html.parser')
                 
                 # Buscar tabelas ou cards com licitações
                 # A estrutura pode variar, então usar múltiplas estratégias
@@ -189,22 +200,28 @@ class MinasGeraisScraper:
             logger.debug(f"    ⚠️ Erro sistema novo: {str(e)}")
             return []
     
-    def _buscar_sistema_antigo(self, termo_busca: str = None) -> List[Dict]:
+    async def _buscar_sistema_antigo(self, page, termo_busca: str = None) -> List[Dict]:
         """
-        Busca no sistema antigo (Lei 8.666/93 e 10.520/02)
+        Busca no sistema antigo (Lei 8.666/93 e 10.520/02) - COM PLAYWRIGHT
         Sistema: Pregões tradicionais
         
+        Args:
+            page: Playwright page object
+            termo_busca: Termo para filtrar
+            
         Returns:
             Lista de links de licitações
         """
         links = []
         
         try:
-            # Acessar sistema de pregões antigo
-            response = self.session.get(self.sistema_pregoes, timeout=15)
+            # Acessar sistema de pregões antigo com Playwright
+            await page.goto(self.sistema_pregoes, wait_until='domcontentloaded', timeout=20000)
+            await asyncio.sleep(3)  # Aguardar JavaScript
             
-            if response.status_code == 200:
-                soup = BeautifulSoup(response.text, 'html.parser')
+            # Extrair HTML após JavaScript
+            content = await page.content()
+            soup = BeautifulSoup(content, 'html.parser')
                 
                 # Sistema antigo geralmente usa tabelas
                 tabelas = soup.find_all('table')
@@ -243,16 +260,18 @@ class MinasGeraisScraper:
             logger.debug(f"    ⚠️ Erro sistema antigo: {str(e)}")
             return []
     
-    def _extrair_detalhes_licitacao(
-        self, 
+    async def _extrair_detalhes_licitacao(
+        self,
+        page,
         url: str, 
         titulo: str
     ) -> Optional[Dict]:
         """
-        Navega para página de detalhes e extrai metadados completos
+        Navega para página de detalhes e extrai metadados completos - COM PLAYWRIGHT
         Implementa NAVEGAÇÃO DUPLA para obter link direto do PDF
         
         Args:
+            page: Playwright page object
             url: URL da página de detalhes
             titulo: Título/texto do link original
             
@@ -262,14 +281,13 @@ class MinasGeraisScraper:
         try:
             logger.debug(f"      🔍 Acessando detalhes: {url[:80]}...")
             
-            # Acessar página de detalhes
-            response = self.session.get(url, timeout=20)
+            # Acessar página de detalhes com Playwright
+            await page.goto(url, wait_until='domcontentloaded', timeout=20000)
+            await asyncio.sleep(2)  # Aguardar JavaScript
             
-            if response.status_code != 200:
-                logger.warning(f"      ⚠️ Detalhes retornaram status {response.status_code}")
-                return None
-            
-            soup = BeautifulSoup(response.text, 'html.parser')
+            # Extrair HTML após JavaScript
+            content = await page.content()
+            soup = BeautifulSoup(content, 'html.parser')
             
             # Extrair metadados
             dados = self._extrair_metadados(soup, titulo)
