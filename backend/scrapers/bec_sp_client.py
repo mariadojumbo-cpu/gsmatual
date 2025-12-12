@@ -269,15 +269,24 @@ class BECSpClient:
             page_content = await page.content()
             
             # Extrair dados usando regex e parsing do HTML
+            objeto_extraido = self._extrair_objeto(page_content)
+            if objeto_extraido == 'Ver detalhes da licitação' or not objeto_extraido:
+                objeto_extraido = titulo  # Usar título como fallback
+            
             dados = {
                 'id': str(uuid.uuid4()),
                 'medicamento': self._extrair_medicamento(titulo, page_content),
                 'principio_ativo': None,
                 'estado': 'SP',
+                'estado_uf': 'SP',
                 'status': self._determinar_status(page_content),
+                'status_aquisicao': self._determinar_status(page_content),
                 'orgao_licitante': self._extrair_orgao(page_content),
                 'modalidade': 'Pregão Eletrônico',
                 'numero_processo': self._extrair_numero_processo(page_content, url),
+                
+                # Título da licitação
+                'titulo_licitacao': titulo if titulo else objeto_extraido[:200],
                 
                 # Datas
                 'data_referencia': datetime.now(),
