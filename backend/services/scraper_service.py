@@ -290,6 +290,19 @@ class ScraperService:
             logger.error(f"Erro ao buscar no RS (CELIC): {str(e)}")
             return []
     
+    async def buscar_apenas_sc(self, medicamento: str = None, apenas_futuras: bool = False, limit: int = 20) -> List[Dict]:
+        """Busca apenas no Portal de Compras SC (CIASC)"""
+        try:
+            logger.info(f"Buscando apenas no SC (CIASC): {medicamento}")
+            return await self.sc_scraper.buscar_licitacoes(
+                termo_busca=medicamento,
+                apenas_futuras=apenas_futuras,
+                limit=limit
+            )
+        except Exception as e:
+            logger.error(f"Erro ao buscar no SC (CIASC): {str(e)}")
+            return []
+    
     async def refresh_estado(self, estado: str, medicamento: str) -> List[Dict]:
         """Força refresh de um estado específico"""
         if estado in self.scrapers:
