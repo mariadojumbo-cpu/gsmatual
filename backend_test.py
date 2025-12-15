@@ -610,7 +610,7 @@ class GoiasCsvImporterTester:
     def generate_report(self):
         """Gera relatório final dos testes"""
         self.log("\n" + "=" * 60)
-        self.log("📊 RELATÓRIO FINAL DOS TESTES - IMPORTADOR CSV MINAS GERAIS (MG-CSV) GSM v13.0")
+        self.log("📊 RELATÓRIO FINAL DOS TESTES - IMPORTADOR CSV GOIÁS (GO-CSV) GSM v14.0")
         self.log("=" * 60)
         
         passed = 0
