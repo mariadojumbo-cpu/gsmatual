@@ -123,102 +123,90 @@ class BahiaImporterTester:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
 
-    def test_1_registro_automatico(self) -> Dict:
-        """TESTE 1: Registro Automático - Executa busca e verifica se Health Monitor registra"""
-        self.log("🧪 TESTE 1: Registro Automático")
+    def test_1_importador_direto(self) -> Dict:
+        """TESTE 1: Importador Direto - Testa BahiaCsvImporter diretamente"""
+        self.log("🧪 TESTE 1: Importador Direto BA")
         
         try:
             start_time = time.time()
             
-            # Primeiro, verificar estado inicial do Health Monitor
-            self.log("   Verificando estado inicial do Health Monitor...")
-            response_inicial = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
+            # Importar e testar o importador diretamente
+            self.log("   Importando BahiaCsvImporter...")
             
-            if response_inicial.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Health Monitor não acessível: {response_inicial.status_code}",
-                    "tempo": time.time() - start_time
-                }
+            # Executar teste direto do importador
+            import asyncio
+            from scrapers.bahia_csv_importer import BahiaCsvImporter
             
-            data_inicial = response_inicial.json()
-            scrapers_inicial = data_inicial.get('scrapers', [])
+            async def test_importer():
+                importer = BahiaCsvImporter()
+                self.log("   Executando buscar_licitacoes(termo_busca=None, ano=2025, apenas_saude=True, limit=5)...")
+                resultados = await importer.buscar_licitacoes(
+                    termo_busca=None, 
+                    ano=2025, 
+                    apenas_saude=True, 
+                    limit=5
+                )
+                return resultados
             
-            # Executar busca para gerar registros
-            self.log("   Executando POST /api/search para gerar registros...")
-            payload = {
-                "medicamento": "medicamento",
-                "estados": [],
-                "page": 1,
-                "per_page": 5
-            }
+            # Executar teste assíncrono
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                resultados = loop.run_until_complete(test_importer())
+            finally:
+                loop.close()
             
-            response_busca = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=120)
-            
-            if response_busca.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Busca falhou: {response_busca.status_code} - {response_busca.text[:200]}",
-                    "tempo": time.time() - start_time
-                }
-            
-            # Aguardar um pouco para o registro ser processado
-            time.sleep(3)
-            
-            # Verificar Health Monitor após a busca
-            self.log("   Verificando Health Monitor após busca...")
-            response_final = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
-            
-            if response_final.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Health Monitor não acessível após busca: {response_final.status_code}",
-                    "tempo": time.time() - start_time
-                }
-            
-            data_final = response_final.json()
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "busca_executada": response_busca.status_code == 200,
-                "health_monitor_acessivel": response_final.status_code == 200,
-                "status_geral_presente": 'status_geral' in data_final,
-                "total_fontes_correto": data_final.get('total_fontes', 0) == 7,
-                "scrapers_com_execucoes": False
+                "importador_executou": True,
+                "retornou_resultados": len(resultados) > 0,
+                "campos_mandatorios": True,
+                "estado_ba_correto": True,
+                "estrutura_valida": True
             }
             
-            # Verificar se scrapers têm execuções registradas
-            scrapers_final = data_final.get('scrapers', [])
-            scrapers_com_execucoes = 0
+            self.log(f"   ✅ Importador executado com sucesso")
+            self.log(f"   Resultados encontrados: {len(resultados)}")
             
-            for scraper in scrapers_final:
-                execucoes_24h = scraper.get('total_execucoes_24h', 0)
-                if execucoes_24h >= 1:
-                    scrapers_com_execucoes += 1
-            
-            validacoes["scrapers_com_execucoes"] = scrapers_com_execucoes > 0
-            
-            self.log(f"   ✅ Busca executada com sucesso")
-            self.log(f"   Status geral: {data_final.get('status_geral', 'N/A')}")
-            self.log(f"   Total fontes: {data_final.get('total_fontes', 0)}")
-            self.log(f"   Scrapers com execuções: {scrapers_com_execucoes}/{len(scrapers_final)}")
-            
-            # Listar scrapers e suas execuções
-            for scraper in scrapers_final:
-                fonte = scraper.get('fonte', 'N/A')
-                execucoes = scraper.get('total_execucoes_24h', 0)
-                taxa_sucesso = scraper.get('taxa_sucesso_24h', 0)
-                self.log(f"     {fonte}: {execucoes} execuções, {taxa_sucesso:.1f}% sucesso")
+            # Verificar campos mandatórios no primeiro resultado
+            if resultados:
+                primeiro = resultados[0]
+                campos_obrigatorios = [
+                    'titulo_licitacao', 'orgao_licitante', 'modalidade', 
+                    'numero_processo', 'estado_uf', 'status'
+                ]
+                
+                for campo in campos_obrigatorios:
+                    if campo not in primeiro:
+                        validacoes["campos_mandatorios"] = False
+                        self.log(f"   ❌ Campo obrigatório ausente: {campo}")
+                        break
+                
+                # Verificar se estado é BA
+                if primeiro.get('estado_uf') != 'BA':
+                    validacoes["estado_ba_correto"] = False
+                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: BA)")
+                
+                # Log do primeiro resultado
+                self.log(f"   Primeiro resultado:")
+                self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
+                self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
+                self.log(f"     Modalidade: {primeiro.get('modalidade', 'N/A')}")
+                self.log(f"     Processo: {primeiro.get('numero_processo', 'N/A')}")
+                self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
+                self.log(f"     Status: {primeiro.get('status', 'N/A')}")
+            else:
+                validacoes["retornou_resultados"] = False
+                self.log("   ⚠️ Nenhum resultado retornado")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "status_geral": data_final.get('status_geral'),
-                "total_fontes": data_final.get('total_fontes', 0),
-                "scrapers_com_execucoes": scrapers_com_execucoes,
-                "total_scrapers": len(scrapers_final),
+                "total_resultados": len(resultados),
+                "primeiro_resultado": resultados[0] if resultados else None,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
