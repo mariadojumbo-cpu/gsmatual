@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional
-from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter
+from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
@@ -23,7 +23,8 @@ class ScraperService:
     6. SC (regional - Portal de Compras SC)
     7. PR (regional - Portal Transparência CSV)
     8. BA (regional - Dados Abertos CSV)
-    9. Scrapers estaduais (CE, ES, SP, MG)
+    9. PE (regional - Dados Abertos TCE CSV)
+    10. Scrapers estaduais (CE, ES, SP, MG)
     """
     def __init__(self, health_monitor=None):
         """
