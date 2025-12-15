@@ -442,11 +442,36 @@ class ScraperService:
                 import traceback
                 logger.debug(traceback.format_exc())
         
-        # PRIORIDADE 13: Scrapers estaduais (CE, ES, SP)
-        if not estados:
-            estados = ['CE', 'ES', 'SP']
+        # PRIORIDADE 13: Portal Dados Abertos ES (regional - Espírito Santo via CSV)
+        if incluir_agregadores:
+            inicio = time.time()
+            try:
+                logger.info("  🌊 [13/14] Consultando Dados Abertos ES (CSV)...")
+                dados_es = await self.es_csv_importer.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_saude=True,
+                    limit=limit_por_fonte
+                )
+                tempo_ms = int((time.time() - inicio) * 1000)
+                if dados_es:
+                    resultados.extend(dados_es)
+                    logger.info(f"  ✅ ES (CSV): {len(dados_es)} resultados")
+                    await self._registrar_execucao('ES-CSV', 'success', len(dados_es), medicamento, tempo_ms)
+                else:
+                    logger.info("  ℹ️ ES (CSV): 0 resultados")
+                    await self._registrar_execucao('ES-CSV', 'success', 0, medicamento, tempo_ms)
+            except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
+                logger.error(f"  ❌ Erro no ES (CSV): {str(e)}")
+                await self._registrar_execucao('ES-CSV', 'error', 0, medicamento, tempo_ms, str(e))
+                import traceback
+                logger.debug(traceback.format_exc())
         
-        logger.info(f"  🗺️ [13/13] Consultando estados: {', '.join(estados)}...")
+        # PRIORIDADE 14: Scrapers estaduais (CE, SP)
+        if not estados:
+            estados = ['CE', 'SP']
+        
+        logger.info(f"  🗺️ [14/14] Consultando estados: {', '.join(estados)}...")
         for estado in estados:
             if estado in self.scrapers:
                 try:
