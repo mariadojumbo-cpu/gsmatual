@@ -675,7 +675,7 @@ class MinasGeraisCsvImporterTester:
 
 def main():
     """Função principal"""
-    tester = SaoPauloTceImporterTester()
+    tester = MinasGeraisCsvImporterTester()
     tester.run_all_tests()
 
 
