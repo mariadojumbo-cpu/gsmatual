@@ -190,11 +190,25 @@ class EspiritoSantoCsvImporter:
         csv_content: str,
         termo_busca: str = None,
         apenas_saude: bool = True,
+        apenas_futuras: bool = False,
         limit: int = 50
     ) -> List[Dict]:
-        """Processa o conteúdo CSV e retorna lista de licitações"""
+        """
+        Processa o conteúdo CSV e retorna lista de licitações
+        OTIMIZADO PARA PROSPECÇÃO FUTURA (P0)
+        
+        Filtros de prospecção (quando apenas_futuras=True):
+        - Situação: 'Em andamento', 'Aberto' (não encerrado/cancelado)
+        - Data de abertura: >= hoje (se disponível)
+        """
         licitacoes = []
         licitacoes_unicas = set()
+        hoje = datetime.now()
+        
+        # Contadores para log
+        total_processados = 0
+        filtrados_status = 0
+        filtrados_data = 0
         
         try:
             # Detectar delimitador
@@ -207,6 +221,8 @@ class EspiritoSantoCsvImporter:
             for row in reader:
                 if len(licitacoes) >= limit:
                     break
+                
+                total_processados += 1
                 
                 try:
                     # Limpar campos (remover BOM)
@@ -225,6 +241,24 @@ class EspiritoSantoCsvImporter:
                     situacao = row.get('Situacao', '')
                     tipo_licitacao = row.get('TipoLicitacao', '')
                     justificativa = row.get('Justificativa', '')
+                    
+                    # ===============================================
+                    # FILTRO DE PROSPECÇÃO (P0 - Processos Futuros)
+                    # ===============================================
+                    if apenas_futuras:
+                        # 1. Filtrar por STATUS: apenas processos ABERTOS/EM ANDAMENTO
+                        situacao_lower = situacao.lower() if situacao else ''
+                        if any(s in situacao_lower for s in ['encerrad', 'cancelad', 'revogad', 'anulad', 'homolog', 'concluíd', 'concluido']):
+                            filtrados_status += 1
+                            continue
+                        
+                        # 2. Filtrar por DATA: priorizar datas futuras ou recentes
+                        dt_abertura = self._parse_date(data_abertura)
+                        if dt_abertura:
+                            # Se a data de abertura já passou há mais de 30 dias, pular
+                            if dt_abertura < (hoje - timedelta(days=30)):
+                                filtrados_data += 1
+                                continue
                     
                     # Criar chave única
                     chave_unica = f"es_{id_licitacao}"
@@ -252,6 +286,10 @@ class EspiritoSantoCsvImporter:
                     # Adicionar à lista de únicos
                     licitacoes_unicas.add(chave_unica)
                     
+                    # Determinar status com lógica de prospecção
+                    dt_abertura_parsed = self._parse_date(data_abertura)
+                    status_final = self._normalizar_status_prospeccao(situacao, dt_abertura_parsed, hoje)
+                    
                     # Converter para formato padrão
                     resultado = {
                         'id': str(uuid.uuid4()),
@@ -260,15 +298,15 @@ class EspiritoSantoCsvImporter:
                         'estado': self.estado,
                         'estado_uf': self.estado,
                         'orgao_licitante': nome_orgao[:200] if nome_orgao else 'Governo do ES',
-                        'status': self._normalizar_status(situacao),
-                        'status_aquisicao': self._normalizar_status(situacao),
+                        'status': status_final,
+                        'status_aquisicao': status_final,
                         'modalidade': self._normalizar_modalidade(modalidade),
                         'numero_processo': numero_processo or id_licitacao or 'N/A',
                         'data_referencia': datetime.now(),
-                        'data_abertura': self._parse_date(data_abertura),
+                        'data_abertura': dt_abertura_parsed,
                         'data_inicial': self._parse_date(data_criacao),
                         'data_final': None,
-                        'data_limite': self._parse_date(data_abertura),
+                        'data_limite': dt_abertura_parsed,
                         'link_origem': self.dataset_url,
                         'link_documento': None,
                         'fonte_nome': self.fonte,
@@ -290,11 +328,30 @@ class EspiritoSantoCsvImporter:
                 except Exception as e:
                     continue
             
+            if apenas_futuras:
+                logger.info(f"  📊 Prospecção: {total_processados} total, {filtrados_status} filtrados por status, {filtrados_data} filtrados por data")
+            
             return licitacoes
             
         except Exception as e:
             logger.error(f"  ❌ Erro ao processar CSV: {str(e)}")
             return []
+    
+    def _normalizar_status_prospeccao(self, situacao: str, data_abertura: Optional[datetime], hoje: datetime) -> str:
+        """
+        Normaliza status com foco em PROSPECÇÃO
+        
+        Prioridade:
+        1. Se data_abertura > hoje: 'Agendado'
+        2. Se situação indica aberto/andamento: 'Aberto' ou 'Em Andamento'
+        3. Fallback para normalização padrão
+        """
+        # PRIORIDADE 1: Data futura = Agendado
+        if data_abertura and data_abertura > hoje:
+            return 'Agendado'
+        
+        # PRIORIDADE 2: Usar situação normalizada
+        return self._normalizar_status(situacao)
     
     def _normalizar_modalidade(self, modalidade: str) -> str:
         """Normaliza a modalidade"""
