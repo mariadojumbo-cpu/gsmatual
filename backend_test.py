@@ -429,17 +429,17 @@ class PernambucoImporterTester:
                     resultados = data.get('resultados', [])
                     validacoes["retornou_dados"] = len(resultados) > 0
                     
-                    # Verificar se há resultados da BA
+                    # Verificar se há resultados do PE
                     resultados_ba = 0
                     for resultado in resultados:
-                        if resultado.get('fonte') == 'BA' or resultado.get('estado_uf') == 'BA':
+                        if resultado.get('fonte') == 'PE' or resultado.get('estado_uf') == 'PE':
                             resultados_ba += 1
                     
                     validacoes["resultados_ba"] = resultados_ba > 0
                     
                     self.log(f"   ✅ Busca executada com sucesso")
                     self.log(f"   Total de resultados: {len(resultados)}")
-                    self.log(f"   Resultados da BA: {resultados_ba}")
+                    self.log(f"   Resultados do PE: {resultados_ba}")
                     
                     if resultados:
                         # Log do primeiro resultado
