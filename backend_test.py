@@ -633,8 +633,8 @@ class GoiasCsvImporterTester:
             if 'total_resultados' in resultado:
                 self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            if 'mg_presente' in resultado:
-                self.log(f"   └─ MG Presente: {resultado['mg_presente']}")
+            if 'go_presente' in resultado:
+                self.log(f"   └─ GO Presente: {resultado['go_presente']}")
             
             if 'total_fontes' in resultado:
                 self.log(f"   └─ Total Fontes: {resultado['total_fontes']}")
