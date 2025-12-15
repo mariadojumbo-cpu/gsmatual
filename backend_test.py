@@ -465,7 +465,7 @@ class EspiritoSantoCsvImporterTester:
                 "status": status,
                 "status_code": response.status_code,
                 "total_resultados": len(resultados) if 'resultados' in locals() else 0,
-                "resultados_go_csv": resultados_go_csv if 'resultados_go_csv' in locals() else 0,
+                "resultados_es_csv": resultados_es_csv if 'resultados_es_csv' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
