@@ -567,7 +567,7 @@ class EspiritoSantoCsvImporterTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV GOIÁS (GO-CSV) - GSM v14.0")
+        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV ESPÍRITO SANTO (ES-CSV) - GSM v15.0")
         self.log("=" * 80)
         
         # Teste de conectividade
