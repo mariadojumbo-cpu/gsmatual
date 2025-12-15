@@ -567,7 +567,7 @@ class MinasGeraisCsvImporterTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV SÃO PAULO TCE (SP-TCE) - GSM v12.0")
+        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV MINAS GERAIS (MG-CSV) - GSM v13.0")
         self.log("=" * 80)
         
         # Teste de conectividade
