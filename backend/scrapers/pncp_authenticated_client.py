@@ -310,7 +310,7 @@ class PNCPAuthenticatedClient:
         time.sleep(seconds or self.REQUEST_DELAY)
     
     # =============================================
-    # BUSCA DE LICITAÇÕES
+    # BUSCA DE LICITAÇÕES (OTIMIZADO PARA PROSPECÇÃO FUTURA - P0)
     # =============================================
     
     async def buscar_licitacoes(
@@ -320,15 +320,16 @@ class PNCPAuthenticatedClient:
         limit: int = 20
     ) -> List[Dict]:
         """
-        Busca licitações no PNCP
+        Busca licitações no PNCP - OTIMIZADO PARA PROSPECÇÃO FUTURA
         
-        Estratégia:
-        1. Se autenticado: usa endpoint de busca completa
-        2. Se público: busca em órgãos de saúde conhecidos
+        Estratégia PROATIVA (v2.0 - Dezembro 2025):
+        1. Prioriza busca de AVISOS/CONTRATAÇÕES com propostas abertas
+        2. Aplica filtros de data e status NA REQUISIÇÃO (não pós-filtro)
+        3. Usa endpoint de consulta pública otimizado
         
         Args:
             termo_busca: Termo para filtrar (ex: 'insulina')
-            apenas_futuras: Se True, filtra apenas licitações futuras
+            apenas_futuras: Se True, aplica filtros proativos para processos futuros
             limit: Número máximo de resultados
             
         Returns:
@@ -337,30 +338,217 @@ class PNCPAuthenticatedClient:
         resultados = []
         
         try:
-            logger.info(f"🔍 [PNCP] Iniciando busca: '{termo_busca or 'geral'}'")
+            logger.info(f"🔍 [PNCP] Iniciando busca PROATIVA: '{termo_busca or 'geral'}' (apenas_futuras={apenas_futuras})")
             
-            if self.use_auth:
-                # Modo autenticado - busca completa
-                resultados = await self._buscar_autenticado(termo_busca, limit)
-            else:
-                # Modo público - busca em órgãos conhecidos
-                resultados = await self._buscar_publico(termo_busca, limit)
-            
-            # Filtrar por data futura se solicitado
+            # ESTRATÉGIA 1: Buscar contratações com propostas ABERTAS (maior prioridade)
             if apenas_futuras:
-                resultados = [
-                    r for r in resultados
-                    if r.get('data_final') and r['data_final'] > datetime.now()
-                ]
+                logger.info("  🚀 [PRIORIDADE] Buscando contratações com propostas ABERTAS...")
+                resultados_abertos = await self._buscar_propostas_abertas(termo_busca, limit)
+                resultados.extend(resultados_abertos)
+                logger.info(f"  ✅ Propostas abertas: {len(resultados_abertos)} encontradas")
             
-            logger.info(f"🎯 [PNCP] Total processado: {len(resultados)} licitações")
-            return resultados
+            # ESTRATÉGIA 2: Buscar publicações recentes (complementar)
+            if len(resultados) < limit:
+                logger.info("  📰 Buscando publicações recentes...")
+                resultados_publicados = await self._buscar_publicacoes_recentes(
+                    termo_busca, 
+                    limit - len(resultados),
+                    apenas_futuras=apenas_futuras
+                )
+                resultados.extend(resultados_publicados)
+                logger.info(f"  ✅ Publicações recentes: {len(resultados_publicados)} encontradas")
+            
+            # ESTRATÉGIA 3: Fallback para órgãos conhecidos (se ainda não atingiu limite)
+            if len(resultados) < limit and not apenas_futuras:
+                logger.info("  📖 Complementando com órgãos conhecidos...")
+                resultados_orgaos = await self._buscar_publico(termo_busca, limit - len(resultados))
+                resultados.extend(resultados_orgaos)
+            
+            # Remover duplicatas por fonte_id
+            resultados = self._remover_duplicatas(resultados)
+            
+            logger.info(f"🎯 [PNCP] Total processado: {len(resultados)} licitações (únicas)")
+            return resultados[:limit]
             
         except Exception as e:
             logger.error(f"❌ [PNCP] Erro geral: {str(e)}")
             import traceback
             logger.debug(traceback.format_exc())
             return []
+    
+    async def _buscar_propostas_abertas(self, termo_busca: str, limit: int) -> List[Dict]:
+        """
+        NOVO: Busca PROATIVA de contratações com recebimento de propostas ABERTO
+        
+        Endpoint: /contratacoes/proposta ou /contratacoes com filtros
+        Filtros aplicados NA REQUISIÇÃO:
+        - dataAberturaProposta >= hoje
+        - situacaoCompra = 'Publicado' ou 'Divulgada'
+        """
+        logger.info("  🔐 Buscando propostas abertas (filtros proativos)")
+        
+        resultados = []
+        pagina = 1
+        hoje = datetime.now()
+        
+        # Formato de data para API PNCP: YYYYMMDD ou ISO
+        data_inicio = hoje.strftime('%Y%m%d')
+        
+        while len(resultados) < limit:
+            try:
+                # PARÂMETROS PROATIVOS - Filtros aplicados na requisição
+                params = {
+                    'pagina': pagina,
+                    'tamanhoPagina': min(50, limit - len(resultados)),
+                    # Filtro de data PROATIVO: apenas propostas que abrem HOJE ou no FUTURO
+                    'dataAberturaPropostaInicial': data_inicio,
+                    # Ordenar por data de abertura (mais próximas primeiro)
+                    'ordenacao': 'dataAberturaPropostaAscendente'
+                }
+                
+                if termo_busca:
+                    params['q'] = termo_busca
+                
+                # Tentar endpoint de contratações com filtro
+                response = self._make_request('GET', '/contratacoes', params=params)
+                
+                if not response:
+                    # Fallback: tentar endpoint alternativo
+                    response = self._make_request('GET', '/compras', params=params)
+                
+                if not response:
+                    break
+                
+                # Extrair dados (a estrutura pode variar)
+                compras = (
+                    response.get('data', []) or 
+                    response.get('dadosContratacoes', []) or 
+                    response.get('dadosLicitacoes', []) or
+                    response.get('resultado', [])
+                )
+                
+                if not compras:
+                    break
+                
+                for compra in compras:
+                    # Validar se é realmente futuro (dupla verificação)
+                    data_abertura = compra.get('dataAberturaProposta')
+                    if data_abertura:
+                        try:
+                            dt_abertura = self._parse_date(data_abertura)
+                            if dt_abertura and dt_abertura < hoje:
+                                continue  # Pular se já passou
+                        except:
+                            pass
+                    
+                    # Verificar situação (apenas publicados/ativos)
+                    situacao = compra.get('situacaoCompra', compra.get('situacao', '')).lower()
+                    if situacao and any(s in situacao for s in ['encerrad', 'cancelad', 'revogad', 'anulad']):
+                        continue  # Pular processos encerrados
+                    
+                    licitacao = self._processar_compra(compra)
+                    if licitacao:
+                        # Marcar como processo futuro/aberto
+                        licitacao['status'] = 'Aberto'
+                        licitacao['tags'].append('proposta_aberta')
+                        resultados.append(licitacao)
+                
+                # Verificar se há mais páginas
+                total_paginas = response.get('quantidadePaginas', response.get('totalPaginas', 1))
+                if pagina >= total_paginas:
+                    break
+                    
+                pagina += 1
+                self._delay(0.8)
+                
+            except Exception as e:
+                logger.error(f"  ❌ Erro na busca de propostas abertas: {str(e)}")
+                break
+        
+        return resultados[:limit]
+    
+    async def _buscar_publicacoes_recentes(
+        self, 
+        termo_busca: str, 
+        limit: int,
+        apenas_futuras: bool = False
+    ) -> List[Dict]:
+        """
+        NOVO: Busca publicações recentes com filtros de status
+        
+        Estratégia: Buscar por data de publicação recente e filtrar por situação ativa
+        """
+        logger.info("  📰 Buscando publicações recentes (últimos 30 dias)")
+        
+        resultados = []
+        pagina = 1
+        hoje = datetime.now()
+        
+        # Buscar publicações dos últimos 30 dias
+        data_inicio = (hoje - timedelta(days=30)).strftime('%Y%m%d')
+        
+        while len(resultados) < limit:
+            try:
+                params = {
+                    'pagina': pagina,
+                    'tamanhoPagina': min(50, limit - len(resultados)),
+                    'dataPublicacaoPncpInicial': data_inicio,
+                    'ordenacao': 'dataPublicacaoPncpDescendente'
+                }
+                
+                if termo_busca:
+                    params['q'] = termo_busca
+                
+                response = self._make_request('GET', '/contratacoes/publicacao', params=params)
+                
+                if not response:
+                    response = self._make_request('GET', '/compras', params=params)
+                
+                if not response:
+                    break
+                
+                compras = (
+                    response.get('data', []) or 
+                    response.get('dadosContratacoes', []) or 
+                    response.get('resultado', [])
+                )
+                
+                if not compras:
+                    break
+                
+                for compra in compras:
+                    # Se apenas_futuras, verificar data de abertura
+                    if apenas_futuras:
+                        data_abertura = compra.get('dataAberturaProposta')
+                        if data_abertura:
+                            try:
+                                dt_abertura = self._parse_date(data_abertura)
+                                if dt_abertura and dt_abertura < hoje:
+                                    continue  # Pular se já passou
+                            except:
+                                pass
+                        
+                        # Verificar situação
+                        situacao = compra.get('situacaoCompra', '').lower()
+                        if situacao and any(s in situacao for s in ['encerrad', 'cancelad', 'revogad']):
+                            continue
+                    
+                    licitacao = self._processar_compra(compra)
+                    if licitacao:
+                        resultados.append(licitacao)
+                
+                total_paginas = response.get('quantidadePaginas', 1)
+                if pagina >= total_paginas:
+                    break
+                    
+                pagina += 1
+                self._delay(0.8)
+                
+            except Exception as e:
+                logger.error(f"  ❌ Erro na busca de publicações: {str(e)}")
+                break
+        
+        return resultados[:limit]
     
     async def _buscar_autenticado(self, termo_busca: str, limit: int) -> List[Dict]:
         """
@@ -463,6 +651,17 @@ class PNCPAuthenticatedClient:
                 continue
         
         return resultados[:limit]
+    
+    def _remover_duplicatas(self, resultados: List[Dict]) -> List[Dict]:
+        """Remove duplicatas por fonte_id"""
+        vistos = set()
+        unicos = []
+        for r in resultados:
+            fonte_id = r.get('fonte_id', r.get('id'))
+            if fonte_id not in vistos:
+                vistos.add(fonte_id)
+                unicos.append(r)
+        return unicos
     
     def _processar_compra(self, compra: Dict) -> Optional[Dict]:
         """
