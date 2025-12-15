@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE IMPORTADOR CSV SÃO PAULO TCE (SP-TCE) GSM v12.0 - VALIDAÇÃO COMPLETA
+🧪 TESTE IMPORTADOR CSV MINAS GERAIS (MG-CSV) GSM v13.0 - VALIDAÇÃO COMPLETA
 
-O importador CSV de São Paulo TCE foi implementado usando o Portal TCE-SP (transparencia.tce.sp.gov.br). Favor testar:
+O importador CSV de Minas Gerais foi implementado usando o Portal de Dados Abertos MG (dados.mg.gov.br). Favor testar:
 
 ## 1. TESTE IMPORTADOR DIRETO
 Execute o importador diretamente para validar funcionamento:
 ```python
-from scrapers.sao_paulo_tce_importer import SaoPauloTceCsvImporter
-importer = SaoPauloTceCsvImporter()
-resultados = await importer.buscar_licitacoes(ano=2024, mes=12, apenas_saude=True, limit=5)
+from scrapers.minas_gerais_csv_importer import MinasGeraisCsvImporter
+importer = MinasGeraisCsvImporter()
+resultados = await importer.buscar_licitacoes(apenas_saude=True, limit=5)
 ```
 
 Validar:
 - Importação funciona sem erros
 - Retorna resultados (esperado: 5+ licitações de saúde)
-- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (SP), municipio
-- Fonte deve ser 'SP-TCE'
+- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (MG)
+- Fonte deve ser 'MG-CSV'
 
 ## 2. TESTE INTEGRAÇÃO SCRAPERSERVICE
-Testar método buscar_apenas_sp_tce:
+Testar método buscar_apenas_mg:
 ```python
 from services.scraper_service import ScraperService
 service = ScraperService()
-resultados = await service.buscar_apenas_sp_tce(medicamento=None, apenas_saude=True, limit=5)
+resultados = await service.buscar_apenas_mg(medicamento=None, apenas_saude=True, limit=5)
 ```
 
 Validar:
 - Método existe e funciona
-- Retorna resultados do SP-TCE
+- Retorna resultados do MG-CSV
 
 ## 3. TESTE HEALTH MONITOR
 Verificar endpoint: GET /api/status/scrapers
 
 Validar:
-- SP-TCE aparece na lista de scrapers monitorados (10 fontes no total)
+- MG aparece na lista de scrapers monitorados (11 fontes no total)
 - Estrutura de resposta correta
 
 ## 4. TESTE BUSCA HIERÁRQUICA (Integração)
@@ -42,7 +42,7 @@ Testar via API: POST /api/search com body {"medicamento": "saude", "page": 1, "p
 
 Validar:
 - Endpoint não retorna erro 500
-- Se retornar resultados, devem incluir fonte='SP-TCE'
+- Se retornar resultados, devem incluir fonte='MG-CSV'
 
 ## 5. REGRESSÃO
 Verificar que endpoints existentes continuam funcionando:
@@ -52,9 +52,9 @@ Verificar que endpoints existentes continuam funcionando:
 - GET /api/alertas
 
 ## CRITÉRIO DE SUCESSO
-- Importador SP-TCE funciona diretamente
+- Importador MG-CSV funciona diretamente
 - Integração com ScraperService OK
-- Health Monitor inclui SP-TCE (10 fontes)
+- Health Monitor inclui MG (11 fontes)
 - Sem regressão em endpoints existentes
 
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
