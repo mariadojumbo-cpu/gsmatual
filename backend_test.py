@@ -425,17 +425,17 @@ class EspiritoSantoCsvImporterTester:
                     resultados = data.get('resultados', [])
                     validacoes["retornou_dados"] = len(resultados) > 0
                     
-                    # Verificar se há resultados do GO-CSV
-                    resultados_go_csv = 0
+                    # Verificar se há resultados do ES-CSV
+                    resultados_es_csv = 0
                     for resultado in resultados:
-                        if resultado.get('fonte') == 'GO-CSV':
-                            resultados_go_csv += 1
+                        if resultado.get('fonte') == 'ES-CSV':
+                            resultados_es_csv += 1
                     
-                    validacoes["resultados_go_csv"] = resultados_go_csv > 0
+                    validacoes["resultados_es_csv"] = resultados_es_csv > 0
                     
                     self.log(f"   ✅ Busca executada com sucesso")
                     self.log(f"   Total de resultados: {len(resultados)}")
-                    self.log(f"   Resultados do GO-CSV: {resultados_go_csv}")
+                    self.log(f"   Resultados do ES-CSV: {resultados_es_csv}")
                     
                     if resultados:
                         # Log do primeiro resultado
