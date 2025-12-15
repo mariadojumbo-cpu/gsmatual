@@ -339,35 +339,35 @@ class MinasGeraisCsvImporterTester:
                     validacoes["estrutura_completa"] = False
                     self.log(f"   ❌ Campo obrigatório ausente: {campo}")
             
-            # Verificar se SP-TCE está presente
+            # Verificar se MG está presente
             scrapers = data.get('scrapers', [])
             fontes_encontradas = []
             
             for scraper in scrapers:
                 fonte = scraper.get('fonte', 'N/A')
                 fontes_encontradas.append(fonte)
-                if fonte == 'SP-TCE':
-                    validacoes["sp_tce_presente"] = True
-                    self.log(f"   ✅ SP-TCE encontrado na lista de scrapers")
-                    self.log(f"     Status SP-TCE: {scraper.get('status', 'N/A')}")
+                if fonte == 'MG':
+                    validacoes["mg_presente"] = True
+                    self.log(f"   ✅ MG encontrado na lista de scrapers")
+                    self.log(f"     Status MG: {scraper.get('status', 'N/A')}")
             
             # Log da estrutura encontrada
             self.log(f"   ✅ Status geral: {data.get('status_geral')}")
-            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 10)")
+            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 11)")
             self.log(f"   Scrapers encontrados: {len(scrapers)}")
             self.log(f"   Fontes: {', '.join(fontes_encontradas)}")
             
-            # Verificar se todas as 10 fontes esperadas estão presentes (incluindo SP-TCE)
-            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE', 'SP-TCE']
+            # Verificar se todas as 11 fontes esperadas estão presentes (incluindo MG)
+            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE', 'SP-TCE', 'MG']
             fontes_faltando = [f for f in fontes_esperadas if f not in fontes_encontradas]
             
             if fontes_faltando:
                 self.log(f"   ⚠️ Fontes faltando: {fontes_faltando}")
             else:
-                self.log("   ✅ Todas as 10 fontes esperadas encontradas (incluindo SP-TCE)")
+                self.log("   ✅ Todas as 11 fontes esperadas encontradas (incluindo MG)")
             
-            if not validacoes["sp_tce_presente"]:
-                self.log("   ❌ SP-TCE não encontrado na lista de scrapers monitorados")
+            if not validacoes["mg_presente"]:
+                self.log("   ❌ MG não encontrado na lista de scrapers monitorados")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
