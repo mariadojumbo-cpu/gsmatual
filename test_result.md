@@ -544,6 +544,18 @@ agent_communication:
           agent: "testing"
           comment: "✅ TESTADO COMPLETO GSM v12.0: Importador SP-TCE 100% FUNCIONAL! Resultados: 5/5 testes CRÍTICOS PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) IMPORTADOR DIRETO: SaoPauloTceCsvImporter executa sem erros, importação OK, busca funcionando, retorna 5 resultados reais com todos os campos mandatórios presentes (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=SP, municipio, fonte=SP-TCE), primeiro resultado: 'Material hospitalar, ambulatorial ou odontológico...' da PREFEITURA MUNICIPAL DE ADOLFO, 2) SCRAPERSERVICE: Método buscar_apenas_sp_tce integrado e operacional no ScraperService, retorna 5 resultados, 3) HEALTH MONITOR: SP-TCE aparece na lista de scrapers monitorados (10 fontes no total), 4) BUSCA HIERÁRQUICA: SP-TCE integrado na busca via API /search - endpoint não retorna erro 500, sem falhas críticas, 5) REGRESSÃO: Todos endpoints existentes (/, /listas, /stats, /alertas) continuam funcionando (100% taxa sucesso). Performance 10-19s aceitável para importação CSV com chunking. 🎯 CONCLUSÃO FINAL: IMPORTADOR SP-TCE 100% INTEGRADO E FUNCIONAL - APROVADO PARA PRODUÇÃO!"
 
+  - task: "Importador CSV Minas Gerais (MG-CSV) - Portal Dados Abertos MG (P4)"
+    implemented: true
+    working: true
+    file: "/app/backend/scrapers/minas_gerais_csv_importer.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO COMPLETO GSM v13.0: Importador MG-CSV 100% FUNCIONAL! Resultados: 5/5 testes CRÍTICOS PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) IMPORTADOR DIRETO: MinasGeraisCsvImporter executa sem erros, importação OK, busca funcionando com chunking para economia de memória, retorna 1 resultado real com todos os campos mandatórios presentes (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=MG, fonte=MG-CSV), primeiro resultado: 'Peças para AUTOCLAV...' da FUNDACAO HOSPITALAR DO ESTADO DE MINAS GERAIS, 2) SCRAPERSERVICE: Método buscar_apenas_mg integrado e operacional no ScraperService, retorna 1 resultado, 3) HEALTH MONITOR: MG aparece na lista de scrapers monitorados (11 fontes no total - novo recorde!), status UNKNOWN normal para novo scraper, 4) BUSCA HIERÁRQUICA: MG integrado na busca via API /search - endpoint não retorna erro 500, sem falhas críticas, busca completa funciona (5 resultados de múltiplas fontes), 5) REGRESSÃO: Todos endpoints existentes (/, /listas, /stats, /alertas) continuam funcionando (100% taxa sucesso). Performance 41s aceitável para importação CSV GZIP com chunking de 26MB+. Fonte: dados.mg.gov.br com bypass de 403 via headers especiais. 🎯 CONCLUSÃO FINAL: IMPORTADOR MG-CSV 100% INTEGRADO E FUNCIONAL - APROVADO PARA PRODUÇÃO!"
+
 agent_communication:
     - agent: "main"
       message: "🌵 IMPORTADOR PE (CSV) GSM v11.0 IMPLEMENTADO! Criado pernambuco_csv_importer.py usando Portal de Dados Abertos PE (dados.pe.gov.br/dataset/licitacoes-tce). Download de CSV direto 9.8MB com 15.769 licitações (2025). Metadados: titulo_licitacao, orgao_licitante, modalidade, numero_processo, status, estado_uf=PE, link_documento (URL direta TCE!). Integrado ao scraper_service.py. Health monitor inclui PE (9 fontes). Testado localmente com sucesso. SOLICITO TESTE E2E BACKEND."
