@@ -105,15 +105,18 @@ class EspiritoSantoCsvImporter:
         termo_busca: str = None,
         ano: int = None,
         apenas_saude: bool = True,
+        apenas_futuras: bool = False,
         limit: int = 50
     ) -> List[Dict]:
         """
         Busca licitações do Espírito Santo via CSV do Portal de Dados Abertos
+        OTIMIZADO PARA PROSPECÇÃO FUTURA (P0 - Dezembro 2025)
         
         Args:
             termo_busca: Termo para filtrar
             ano: Ano específico (default: 2025)
             apenas_saude: Se True, filtra apenas órgãos/objetos de saúde
+            apenas_futuras: Se True, prioriza processos ABERTOS/FUTUROS
             limit: Número máximo de resultados
             
         Returns:
@@ -125,7 +128,8 @@ class EspiritoSantoCsvImporter:
             ano = 2025
         
         try:
-            logger.info(f"🔍 [ES] Iniciando importação CSV: '{termo_busca or 'geral'}' - Ano: {ano}")
+            modo = "FUTUROS/ABERTOS" if apenas_futuras else "geral"
+            logger.info(f"🔍 [ES] Iniciando importação CSV ({modo}): '{termo_busca or 'geral'}' - Ano: {ano}")
             
             download_url = self.download_urls.get(ano)
             if not download_url:
@@ -141,11 +145,12 @@ class EspiritoSantoCsvImporter:
             
             logger.info(f"  ✅ CSV baixado ({len(csv_content)/1024:.1f} KB)")
             
-            # Processar CSV
+            # Processar CSV com filtro de prospecção
             resultados = self._processar_csv(
                 csv_content,
                 termo_busca=termo_busca,
                 apenas_saude=apenas_saude,
+                apenas_futuras=apenas_futuras,
                 limit=limit
             )
             
