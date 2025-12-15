@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE IMPORTADOR CSV MINAS GERAIS (MG-CSV) GSM v13.0 - VALIDAÇÃO COMPLETA
+🧪 TESTE IMPORTADOR CSV GOIÁS (GO-CSV) GSM v14.0 - VALIDAÇÃO COMPLETA
 
-O importador CSV de Minas Gerais foi implementado usando o Portal de Dados Abertos MG (dados.mg.gov.br). Favor testar:
+O importador CSV de Goiás foi implementado usando o Portal de Dados Abertos GO (dadosabertos.go.gov.br). Favor testar:
 
 ## 1. TESTE IMPORTADOR DIRETO
 Execute o importador diretamente para validar funcionamento:
 ```python
-from scrapers.minas_gerais_csv_importer import MinasGeraisCsvImporter
-importer = MinasGeraisCsvImporter()
+from scrapers.goias_csv_importer import GoiasCsvImporter
+importer = GoiasCsvImporter()
 resultados = await importer.buscar_licitacoes(apenas_saude=True, limit=5)
 ```
 
 Validar:
 - Importação funciona sem erros
-- Retorna resultados (esperado: 5+ licitações de saúde)
-- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (MG)
-- Fonte deve ser 'MG-CSV'
+- Retorna resultados com fonte='GO-CSV'
+- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf='GO'
+- Filtro por órgãos de saúde (SES, HGG, HUGO, etc.)
 
 ## 2. TESTE INTEGRAÇÃO SCRAPERSERVICE
-Testar método buscar_apenas_mg:
+Testar método buscar_apenas_go:
 ```python
 from services.scraper_service import ScraperService
 service = ScraperService()
-resultados = await service.buscar_apenas_mg(medicamento=None, apenas_saude=True, limit=5)
+resultados = await service.buscar_apenas_go(medicamento=None, apenas_saude=True, limit=5)
 ```
 
 Validar:
 - Método existe e funciona
-- Retorna resultados do MG-CSV
+- Retorna resultados do GO-CSV
 
 ## 3. TESTE HEALTH MONITOR
 Verificar endpoint: GET /api/status/scrapers
 
 Validar:
-- MG aparece na lista de scrapers monitorados (11 fontes no total)
+- GO aparece na lista de scrapers monitorados (12 fontes no total)
 - Estrutura de resposta correta
 
 ## 4. TESTE BUSCA HIERÁRQUICA (Integração)
@@ -42,7 +42,7 @@ Testar via API: POST /api/search com body {"medicamento": "saude", "page": 1, "p
 
 Validar:
 - Endpoint não retorna erro 500
-- Se retornar resultados, devem incluir fonte='MG-CSV'
+- Se retornar resultados, devem incluir fonte='GO-CSV'
 
 ## 5. REGRESSÃO
 Verificar que endpoints existentes continuam funcionando:
@@ -52,9 +52,9 @@ Verificar que endpoints existentes continuam funcionando:
 - GET /api/alertas
 
 ## CRITÉRIO DE SUCESSO
-- Importador MG-CSV funciona diretamente
+- Importador GO-CSV funciona diretamente
 - Integração com ScraperService OK
-- Health Monitor inclui MG (11 fontes)
+- Health Monitor inclui GO (12 fontes)
 - Sem regressão em endpoints existentes
 
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
