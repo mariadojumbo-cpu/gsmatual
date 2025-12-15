@@ -28,7 +28,7 @@ Criado: Dezembro 2025
 """
 
 from typing import List, Dict, Optional
-from datetime import datetime
+from datetime import datetime, timedelta
 from io import StringIO
 import logging
 import requests
