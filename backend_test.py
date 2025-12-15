@@ -374,7 +374,7 @@ class MinasGeraisCsvImporterTester:
             return {
                 "status": status,
                 "total_fontes": data.get('total_fontes', 0),
-                "sp_tce_presente": validacoes["sp_tce_presente"],
+                "mg_presente": validacoes["mg_presente"],
                 "fontes_encontradas": fontes_encontradas,
                 "fontes_faltando": fontes_faltando,
                 "validacoes": validacoes,
