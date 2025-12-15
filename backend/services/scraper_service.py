@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional
-from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter
+from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
@@ -22,7 +22,8 @@ class ScraperService:
     5. RS (regional - Compras Eletrônicas RS)
     6. SC (regional - Portal de Compras SC)
     7. PR (regional - Portal Transparência CSV)
-    8. Scrapers estaduais (CE, ES, SP, MG)
+    8. BA (regional - Dados Abertos CSV)
+    9. Scrapers estaduais (CE, ES, SP, MG)
     """
     def __init__(self, health_monitor=None):
         """
@@ -43,7 +44,8 @@ class ScraperService:
             'RJ': None,  # Será atribuído abaixo
             'RS': None,  # Rio Grande do Sul
             'SC': None,  # Santa Catarina
-            'PR': None   # NOVO: Paraná (CSV)
+            'PR': None,  # Paraná (CSV)
+            'BA': None   # NOVO: Bahia (CSV)
         }
         
         # Agregadores (PRIORIDADE)
@@ -56,13 +58,15 @@ class ScraperService:
         self.rj_scraper = RioDeJaneiroScraper()  # Rio de Janeiro
         self.rs_scraper = RioGrandeDoSulScraper()  # Rio Grande do Sul
         self.sc_scraper = SantaCatarinaScraper()  # Santa Catarina
-        self.pr_importer = ParanaCsvImporter()  # NOVO: Paraná (CSV)
+        self.pr_importer = ParanaCsvImporter()  # Paraná (CSV)
+        self.ba_importer = BahiaCsvImporter()  # NOVO: Bahia (CSV)
         
         self.scrapers['MG'] = self.mg_scraper
         self.scrapers['RJ'] = self.rj_scraper
         self.scrapers['RS'] = self.rs_scraper
         self.scrapers['SC'] = self.sc_scraper
         self.scrapers['PR'] = self.pr_importer
+        self.scrapers['BA'] = self.ba_importer
     
     async def _registrar_execucao(
         self,

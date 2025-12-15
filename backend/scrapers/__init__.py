@@ -5,5 +5,6 @@ from .rio_de_janeiro_scraper import RioDeJaneiroScraper
 from .rio_grande_do_sul_scraper import RioGrandeDoSulScraper
 from .santa_catarina_scraper import SantaCatarinaScraper
 from .parana_csv_importer import ParanaCsvImporter
+from .bahia_csv_importer import BahiaCsvImporter
 
-__all__ = ['CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper', 'RioGrandeDoSulScraper', 'SantaCatarinaScraper', 'ParanaCsvImporter']
+__all__ = ['CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper', 'RioGrandeDoSulScraper', 'SantaCatarinaScraper', 'ParanaCsvImporter', 'BahiaCsvImporter']
