@@ -295,89 +295,85 @@ class BahiaImporterTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_3_saude_por_fonte(self) -> Dict:
-        """TESTE 3: Saúde por Fonte - Teste endpoint específico por fonte"""
-        self.log("🧪 TESTE 3: Saúde por Fonte")
+    def test_3_health_monitor(self) -> Dict:
+        """TESTE 3: Health Monitor - Verifica se BA aparece na lista de scrapers (8 fontes)"""
+        self.log("🧪 TESTE 3: Health Monitor")
         
         try:
             start_time = time.time()
             
-            # Testar endpoint específico para fonte PR
-            fonte_teste = 'PR'
-            self.log(f"   Testando GET /api/status/scrapers/{fonte_teste}...")
-            response = self.session.get(f"{BACKEND_URL}/status/scrapers/{fonte_teste}", timeout=30)
+            # Testar endpoint de status dos scrapers
+            self.log("   Testando GET /api/status/scrapers...")
+            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
             
+            if response.status_code != 200:
+                return {
+                    "status": "❌ FALHOU",
+                    "erro": f"Status {response.status_code}: {response.text[:200]}",
+                    "tempo": time.time() - start_time
+                }
+            
+            data = response.json()
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "endpoint_funciona": response.status_code == 200,
-                "dados_especificos": False,
-                "estrutura_valida": False,
-                "tempo_execucao_presente": False
+                "endpoint_funciona": True,
+                "estrutura_completa": True,
+                "ba_presente": False,
+                "total_fontes_8": data.get('total_fontes') == 8,
+                "scrapers_array": isinstance(data.get('scrapers'), list)
             }
             
-            if response.status_code == 200:
-                try:
-                    data = response.json()
-                    validacoes["dados_especificos"] = True
-                    
-                    # Verificar estrutura básica
-                    campos_esperados = ['fonte', 'status']
-                    estrutura_ok = all(campo in data for campo in campos_esperados)
-                    validacoes["estrutura_valida"] = estrutura_ok
-                    
-                    # Verificar se tem tempo médio de execução (se houver execuções)
-                    if 'tempo_medio_execucao_ms' in data:
-                        validacoes["tempo_execucao_presente"] = True
-                    
-                    self.log(f"   ✅ Dados específicos do {fonte_teste} obtidos")
-                    self.log(f"   Fonte: {data.get('fonte', 'N/A')}")
-                    self.log(f"   Status: {data.get('status', 'N/A')}")
-                    
-                    if 'total_execucoes_24h' in data:
-                        self.log(f"   Execuções 24h: {data.get('total_execucoes_24h', 0)}")
-                    
-                    if 'tempo_medio_execucao_ms' in data:
-                        self.log(f"   Tempo médio: {data.get('tempo_medio_execucao_ms', 0)}ms")
-                    
-                    if 'ultima_execucao' in data:
-                        self.log(f"   Última execução: {data.get('ultima_execucao', 'N/A')}")
-                        
-                except Exception as e:
-                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+            # Verificar campos obrigatórios
+            campos_obrigatorios = [
+                'status_geral', 'total_fontes', 'fontes_up', 
+                'fontes_down', 'fontes_degraded', 'scrapers'
+            ]
+            
+            for campo in campos_obrigatorios:
+                if campo not in data:
+                    validacoes["estrutura_completa"] = False
+                    self.log(f"   ❌ Campo obrigatório ausente: {campo}")
+            
+            # Verificar se BA está presente
+            scrapers = data.get('scrapers', [])
+            fontes_encontradas = []
+            
+            for scraper in scrapers:
+                fonte = scraper.get('fonte', 'N/A')
+                fontes_encontradas.append(fonte)
+                if fonte == 'BA':
+                    validacoes["ba_presente"] = True
+                    self.log(f"   ✅ BA encontrada na lista de scrapers")
+                    self.log(f"     Status BA: {scraper.get('status', 'N/A')}")
+            
+            # Log da estrutura encontrada
+            self.log(f"   ✅ Status geral: {data.get('status_geral')}")
+            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 8)")
+            self.log(f"   Scrapers encontrados: {len(scrapers)}")
+            self.log(f"   Fontes: {', '.join(fontes_encontradas)}")
+            
+            # Verificar se todas as 8 fontes esperadas estão presentes (incluindo BA)
+            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA']
+            fontes_faltando = [f for f in fontes_esperadas if f not in fontes_encontradas]
+            
+            if fontes_faltando:
+                self.log(f"   ⚠️ Fontes faltando: {fontes_faltando}")
             else:
-                self.log(f"   ❌ Endpoint retornou status {response.status_code}")
-                if response.status_code == 404:
-                    self.log(f"   ℹ️ Fonte {fonte_teste} não encontrada (pode ser normal se não há dados)")
-                else:
-                    self.log(f"   Response: {response.text[:200]}")
+                self.log("   ✅ Todas as 8 fontes esperadas encontradas (incluindo BA)")
             
-            # Testar também outras fontes principais
-            outras_fontes = ['PNCP', 'ComprasNet']
-            fontes_testadas = {fonte_teste: validacoes["endpoint_funciona"]}
+            if not validacoes["ba_presente"]:
+                self.log("   ❌ BA não encontrada na lista de scrapers monitorados")
             
-            for fonte in outras_fontes:
-                try:
-                    self.log(f"   Testando {fonte}...")
-                    resp = self.session.get(f"{BACKEND_URL}/status/scrapers/{fonte}", timeout=15)
-                    fontes_testadas[fonte] = resp.status_code == 200
-                    if resp.status_code == 200:
-                        self.log(f"     ✅ {fonte}: OK")
-                    else:
-                        self.log(f"     ❌ {fonte}: {resp.status_code}")
-                except Exception as e:
-                    fontes_testadas[fonte] = False
-                    self.log(f"     ❌ {fonte}: Erro - {str(e)}")
-            
-            # Considerar sucesso se pelo menos o endpoint funciona (mesmo que retorne 404)
-            status = "✅ PASSOU" if validacoes["endpoint_funciona"] or any(fontes_testadas.values()) else "❌ FALHOU"
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "fonte_testada": fonte_teste,
-                "status_code": response.status_code,
-                "fontes_testadas": fontes_testadas,
+                "total_fontes": data.get('total_fontes', 0),
+                "ba_presente": validacoes["ba_presente"],
+                "fontes_encontradas": fontes_encontradas,
+                "fontes_faltando": fontes_faltando,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
