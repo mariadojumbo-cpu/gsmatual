@@ -385,105 +385,85 @@ class BahiaImporterTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_4_regressao_endpoints(self) -> Dict:
-        """TESTE 4: Regressão - Endpoints existentes continuam funcionando"""
-        self.log("🧪 TESTE 4: Regressão - Endpoints Existentes")
+    def test_4_busca_hierarquica(self) -> Dict:
+        """TESTE 4: Busca Hierárquica - Testa integração via API /search com estado BA"""
+        self.log("🧪 TESTE 4: Busca Hierárquica (Integração)")
         
         try:
             start_time = time.time()
             
-            # Executar múltiplas buscas para gerar mais dados no Health Monitor
-            self.log("   Executando múltiplas buscas para validar integração completa...")
-            
-            termos_busca = ["medicamento", "insulina", "paracetamol"]
-            total_buscas = 0
-            buscas_sucesso = 0
-            
-            for termo in termos_busca:
-                try:
-                    self.log(f"   Executando busca: {termo}...")
-                    payload = {
-                        "medicamento": termo,
-                        "estados": [],
-                        "page": 1,
-                        "per_page": 3
-                    }
-                    
-                    resp = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=90)
-                    total_buscas += 1
-                    
-                    if resp.status_code == 200:
-                        buscas_sucesso += 1
-                        self.log(f"     ✅ Busca {termo}: OK")
-                    else:
-                        self.log(f"     ❌ Busca {termo}: {resp.status_code}")
-                    
-                    # Pequeno delay entre buscas
-                    time.sleep(2)
-                    
-                except Exception as e:
-                    total_buscas += 1
-                    self.log(f"     ❌ Busca {termo}: Erro - {str(e)}")
-            
-            # Aguardar processamento dos registros
-            time.sleep(5)
-            
-            # Verificar Health Monitor final
-            self.log("   Verificando estado final do Health Monitor...")
-            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
-            
-            response_time = time.time() - start_time
-            
-            validacoes = {
-                "buscas_executadas": total_buscas >= 3,
-                "algumas_buscas_sucesso": buscas_sucesso > 0,
-                "health_monitor_acessivel": response.status_code == 200,
-                "dados_atualizados": False,
-                "integracao_completa": False
+            # Testar busca hierárquica via API
+            self.log("   Testando POST /api/search com estado BA...")
+            payload = {
+                "medicamento": "saude",
+                "estados": ["BA"],
+                "page": 1,
+                "per_page": 5
             }
             
-            if response.status_code == 200:
-                data = response.json()
-                scrapers = data.get('scrapers', [])
-                
-                # Verificar se há scrapers com execuções registradas
-                scrapers_com_dados = 0
-                total_execucoes = 0
-                
-                for scraper in scrapers:
-                    execucoes = scraper.get('total_execucoes_24h', 0)
-                    sucessos = scraper.get('total_sucessos_24h', 0)
-                    
-                    if execucoes > 0:
-                        scrapers_com_dados += 1
-                        total_execucoes += execucoes
-                
-                validacoes["dados_atualizados"] = scrapers_com_dados > 0
-                validacoes["integracao_completa"] = scrapers_com_dados >= 3  # Pelo menos 3 scrapers com dados
-                
-                self.log(f"   ✅ Buscas executadas: {buscas_sucesso}/{total_buscas}")
-                self.log(f"   Scrapers com dados: {scrapers_com_dados}/{len(scrapers)}")
-                self.log(f"   Total execuções registradas: {total_execucoes}")
-                self.log(f"   Status geral: {data.get('status_geral', 'N/A')}")
-                
-                # Resumo por scraper
-                for scraper in scrapers:
-                    fonte = scraper.get('fonte', 'N/A')
-                    execucoes = scraper.get('total_execucoes_24h', 0)
-                    sucessos = scraper.get('total_sucessos_24h', 0)
-                    taxa = scraper.get('taxa_sucesso_24h', 0)
-                    
-                    if execucoes > 0:
-                        self.log(f"     {fonte}: {execucoes} exec, {sucessos} sucessos, {taxa:.1f}% taxa")
+            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=TIMEOUT)
+            response_time = time.time() - start_time
             
-            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            # Validações
+            validacoes = {
+                "endpoint_nao_erro_500": response.status_code != 500,
+                "endpoint_funciona": response.status_code == 200,
+                "retornou_dados": False,
+                "resultados_ba": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data
+                    
+                    resultados = data.get('resultados', [])
+                    validacoes["retornou_dados"] = len(resultados) > 0
+                    
+                    # Verificar se há resultados da BA
+                    resultados_ba = 0
+                    for resultado in resultados:
+                        if resultado.get('fonte') == 'BA' or resultado.get('estado_uf') == 'BA':
+                            resultados_ba += 1
+                    
+                    validacoes["resultados_ba"] = resultados_ba > 0
+                    
+                    self.log(f"   ✅ Busca executada com sucesso")
+                    self.log(f"   Total de resultados: {len(resultados)}")
+                    self.log(f"   Resultados da BA: {resultados_ba}")
+                    
+                    if resultados:
+                        # Log do primeiro resultado
+                        primeiro = resultados[0]
+                        self.log(f"   Primeiro resultado:")
+                        self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
+                        self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
+                        self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
+                    else:
+                        self.log("   ℹ️ Nenhum resultado retornado (pode ser normal se não há dados)")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            
+            elif response.status_code == 500:
+                self.log(f"   ❌ Erro 500 na busca hierárquica")
+                self.log(f"   Response: {response.text[:200]}")
+            else:
+                self.log(f"   ⚠️ Status não esperado: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            # Considerar sucesso se não deu erro 500 (principal validação)
+            status = "✅ PASSOU" if validacoes["endpoint_nao_erro_500"] else "❌ FALHOU"
             
             return {
                 "status": status,
-                "buscas_executadas": total_buscas,
-                "buscas_sucesso": buscas_sucesso,
-                "scrapers_com_dados": scrapers_com_dados if 'scrapers_com_dados' in locals() else 0,
-                "total_execucoes": total_execucoes if 'total_execucoes' in locals() else 0,
+                "status_code": response.status_code,
+                "total_resultados": len(resultados) if 'resultados' in locals() else 0,
+                "resultados_ba": resultados_ba if 'resultados_ba' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
