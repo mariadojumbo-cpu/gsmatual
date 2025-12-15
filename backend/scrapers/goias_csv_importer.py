@@ -110,15 +110,18 @@ class GoiasCsvImporter:
         termo_busca: str = None,
         ano_mes: str = None,
         apenas_saude: bool = True,
+        apenas_futuras: bool = False,
         limit: int = 50
     ) -> List[Dict]:
         """
         Busca licitações de Goiás via CSV do Portal de Dados Abertos
+        OTIMIZADO PARA PROSPECÇÃO FUTURA (P0 - Dezembro 2025)
         
         Args:
             termo_busca: Termo para filtrar
             ano_mes: Ano/Mês específico (formato AAAAMM, ex: '202510')
             apenas_saude: Se True, filtra apenas órgãos de saúde
+            apenas_futuras: Se True, prioriza processos ABERTOS/FUTUROS
             limit: Número máximo de resultados
             
         Returns:
@@ -133,7 +136,8 @@ class GoiasCsvImporter:
             meses = [ano_mes]
         
         try:
-            logger.info(f"🔍 [GO] Iniciando importação CSV: '{termo_busca or 'geral'}' - Meses: {meses}")
+            modo = "FUTUROS/ABERTOS" if apenas_futuras else "geral"
+            logger.info(f"🔍 [GO] Iniciando importação CSV ({modo}): '{termo_busca or 'geral'}' - Meses: {meses}")
             
             for mes in meses:
                 if len(resultados) >= limit:
@@ -149,11 +153,12 @@ class GoiasCsvImporter:
                 if not csv_content:
                     continue
                 
-                # Processar CSV
+                # Processar CSV com filtro de prospecção
                 licitacoes = self._processar_csv(
                     csv_content,
                     termo_busca=termo_busca,
                     apenas_saude=apenas_saude,
+                    apenas_futuras=apenas_futuras,
                     limit=limit - len(resultados)
                 )
                 

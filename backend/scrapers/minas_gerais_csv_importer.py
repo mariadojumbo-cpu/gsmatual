@@ -110,15 +110,18 @@ class MinasGeraisCsvImporter:
         self,
         termo_busca: str = None,
         apenas_saude: bool = True,
+        apenas_futuras: bool = False,
         limit: int = 50
     ) -> List[Dict]:
         """
         Busca licitações de Minas Gerais via CSV do Portal de Dados Abertos
         OTIMIZADO: Usa chunking para economia de memória
+        OTIMIZADO PARA PROSPECÇÃO FUTURA (P0 - Dezembro 2025)
         
         Args:
             termo_busca: Termo para filtrar (ex: 'medicamento', 'insulina')
             apenas_saude: Se True, filtra apenas órgãos/objetos de saúde
+            apenas_futuras: Se True, prioriza processos ABERTOS/FUTUROS
             limit: Número máximo de resultados
             
         Returns:
@@ -127,7 +130,8 @@ class MinasGeraisCsvImporter:
         resultados = []
         
         try:
-            logger.info(f"🔍 [MG] Iniciando importação CSV com CHUNKING: '{termo_busca or 'geral'}'")
+            modo = "FUTUROS/ABERTOS" if apenas_futuras else "geral"
+            logger.info(f"🔍 [MG] Iniciando importação CSV ({modo}) com CHUNKING: '{termo_busca or 'geral'}'")
             
             # ETAPA 1: Baixar o GZIP
             logger.info(f"  📥 Baixando CSV GZIP de MG...")
@@ -139,7 +143,7 @@ class MinasGeraisCsvImporter:
             
             logger.info(f"  ✅ GZIP baixado ({len(gzip_content)/1024/1024:.1f} MB)")
             
-            # ETAPA 2: Processar CSV com CHUNKING
+            # ETAPA 2: Processar CSV com CHUNKING e filtro de prospecção
             logger.info(f"  📊 Processando CSV em chunks de {CHUNK_SIZE} registros...")
             
             chunk_index = 0
@@ -147,6 +151,7 @@ class MinasGeraisCsvImporter:
                 gzip_content,
                 termo_busca=termo_busca,
                 apenas_saude=apenas_saude,
+                apenas_futuras=apenas_futuras,
                 limit=limit
             ):
                 chunk_index += 1
