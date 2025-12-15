@@ -569,6 +569,19 @@ class ScraperService:
             logger.error(f"Erro ao buscar no SP-TCE (CSV): {str(e)}")
             return []
     
+    async def buscar_apenas_mg(self, medicamento: str = None, apenas_saude: bool = True, limit: int = 20) -> List[Dict]:
+        """Busca apenas no Portal Dados Abertos MG (CSV - todos órgãos estaduais)"""
+        try:
+            logger.info(f"Buscando apenas no MG (CSV): {medicamento}")
+            return await self.mg_csv_importer.buscar_licitacoes(
+                termo_busca=medicamento,
+                apenas_saude=apenas_saude,
+                limit=limit
+            )
+        except Exception as e:
+            logger.error(f"Erro ao buscar no MG (CSV): {str(e)}")
+            return []
+    
     async def refresh_estado(self, estado: str, medicamento: str) -> List[Dict]:
         """Força refresh de um estado específico"""
         if estado in self.scrapers:
