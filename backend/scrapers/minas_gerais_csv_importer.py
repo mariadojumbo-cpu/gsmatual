@@ -207,14 +207,20 @@ class MinasGeraisCsvImporter:
         gzip_content: bytes,
         termo_busca: str = None,
         apenas_saude: bool = True,
+        apenas_futuras: bool = False,
         limit: int = 50
     ) -> Generator[List[Dict], None, None]:
         """
         PROCESSAMENTO EM CHUNKS: Gera resultados em blocos para economia de memória
+        OTIMIZADO PARA PROSPECÇÃO FUTURA (P0)
         
         Yields:
             Lista de licitações processadas (um chunk por vez)
         """
+        # Contadores para log de prospecção
+        filtrados_status = 0
+        filtrados_data = 0
+        
         try:
             # Descomprimir GZIP
             with gzip.GzipFile(fileobj=BytesIO(gzip_content)) as gz:
@@ -256,12 +262,13 @@ class MinasGeraisCsvImporter:
                         row = {k.strip().strip('\ufeff'): v.strip() if v else '' 
                                for k, v in row.items() if k}
                         
-                        # Processar linha
+                        # Processar linha com filtro de prospecção
                         resultado = self._processar_linha(
                             row, 
                             licitacoes_unicas,
                             termo_busca, 
-                            apenas_saude
+                            apenas_saude,
+                            apenas_futuras
                         )
                         
                         if resultado:
