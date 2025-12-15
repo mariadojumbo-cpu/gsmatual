@@ -425,17 +425,17 @@ class MinasGeraisCsvImporterTester:
                     resultados = data.get('resultados', [])
                     validacoes["retornou_dados"] = len(resultados) > 0
                     
-                    # Verificar se há resultados do SP-TCE
-                    resultados_sp_tce = 0
+                    # Verificar se há resultados do MG-CSV
+                    resultados_mg_csv = 0
                     for resultado in resultados:
-                        if resultado.get('fonte') == 'SP-TCE':
-                            resultados_sp_tce += 1
+                        if resultado.get('fonte') == 'MG-CSV':
+                            resultados_mg_csv += 1
                     
-                    validacoes["resultados_sp_tce"] = resultados_sp_tce > 0
+                    validacoes["resultados_sp_tce"] = resultados_mg_csv > 0
                     
                     self.log(f"   ✅ Busca executada com sucesso")
                     self.log(f"   Total de resultados: {len(resultados)}")
-                    self.log(f"   Resultados do SP-TCE: {resultados_sp_tce}")
+                    self.log(f"   Resultados do MG-CSV: {resultados_mg_csv}")
                     
                     if resultados:
                         # Log do primeiro resultado
