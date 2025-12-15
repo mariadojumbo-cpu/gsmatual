@@ -1,48 +1,48 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE IMPORTADOR CSV PERNAMBUCO (PE) GSM v11.0 - VALIDAÇÃO COMPLETA
+🧪 TESTE IMPORTADOR CSV SÃO PAULO TCE (SP-TCE) GSM v12.0 - VALIDAÇÃO COMPLETA
 
-O importador CSV de Pernambuco foi implementado usando o Portal de Dados Abertos (dados.pe.gov.br). Favor testar:
+O importador CSV de São Paulo TCE foi implementado usando o Portal TCE-SP (transparencia.tce.sp.gov.br). Favor testar:
 
 ## 1. TESTE IMPORTADOR DIRETO
 Execute o importador diretamente para validar funcionamento:
 ```python
-from scrapers.pernambuco_csv_importer import PernambucoCsvImporter
-importer = PernambucoCsvImporter()
-resultados = await importer.buscar_licitacoes(termo_busca=None, ano=2025, apenas_saude=True, limit=5)
+from scrapers.sao_paulo_tce_importer import SaoPauloTceCsvImporter
+importer = SaoPauloTceCsvImporter()
+resultados = await importer.buscar_licitacoes(ano=2024, mes=12, apenas_saude=True, limit=5)
 ```
 
 Validar:
 - Importação funciona sem erros
 - Retorna resultados (esperado: 5+ licitações de saúde)
-- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (PE), status
-- BONUS: link_documento deve ter URL do TCE-PE
+- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (SP), municipio
+- Fonte deve ser 'SP-TCE'
 
 ## 2. TESTE INTEGRAÇÃO SCRAPERSERVICE
-Testar método buscar_apenas_pe:
+Testar método buscar_apenas_sp_tce:
 ```python
 from services.scraper_service import ScraperService
 service = ScraperService()
-resultados = await service.buscar_apenas_pe(medicamento=None, limit=5)
+resultados = await service.buscar_apenas_sp_tce(medicamento=None, apenas_saude=True, limit=5)
 ```
 
 Validar:
 - Método existe e funciona
-- Retorna resultados do PE
+- Retorna resultados do SP-TCE
 
 ## 3. TESTE HEALTH MONITOR
 Verificar endpoint: GET /api/status/scrapers
 
 Validar:
-- PE aparece na lista de scrapers monitorados (9 fontes no total)
+- SP-TCE aparece na lista de scrapers monitorados (10 fontes no total)
 - Estrutura de resposta correta
 
 ## 4. TESTE BUSCA HIERÁRQUICA (Integração)
-Testar via API: POST /api/search com body {"medicamento": "saude", "estados": ["PE"], "page": 1, "per_page": 5}
+Testar via API: POST /api/search com body {"medicamento": "saude", "page": 1, "per_page": 5}
 
 Validar:
 - Endpoint não retorna erro 500
-- Se retornar resultados, devem ter fonte='PE'
+- Se retornar resultados, devem incluir fonte='SP-TCE'
 
 ## 5. REGRESSÃO
 Verificar que endpoints existentes continuam funcionando:
@@ -52,9 +52,9 @@ Verificar que endpoints existentes continuam funcionando:
 - GET /api/alertas
 
 ## CRITÉRIO DE SUCESSO
-- Importador PE funciona diretamente
+- Importador SP-TCE funciona diretamente
 - Integração com ScraperService OK
-- Health Monitor inclui PE (9 fontes)
+- Health Monitor inclui SP-TCE (10 fontes)
 - Sem regressão em endpoints existentes
 
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
@@ -87,7 +87,7 @@ def get_backend_url():
 BACKEND_URL = get_backend_url()
 TIMEOUT = 300  # 5 minutos para download de CSV
 
-class PernambucoImporterTester:
+class SaoPauloTceImporterTester:
     def __init__(self):
         self.session = requests.Session()
         self.session.headers.update({
@@ -123,25 +123,25 @@ class PernambucoImporterTester:
             return False
 
     def test_1_importador_direto(self) -> Dict:
-        """TESTE 1: Importador Direto - Testa PernambucoCsvImporter diretamente"""
-        self.log("🧪 TESTE 1: Importador Direto PE")
+        """TESTE 1: Importador Direto - Testa SaoPauloTceCsvImporter diretamente"""
+        self.log("🧪 TESTE 1: Importador Direto SP-TCE")
         
         try:
             start_time = time.time()
             
             # Importar e testar o importador diretamente
-            self.log("   Importando PernambucoCsvImporter...")
+            self.log("   Importando SaoPauloTceCsvImporter...")
             
             # Executar teste direto do importador
             import asyncio
-            from scrapers.pernambuco_csv_importer import PernambucoCsvImporter
+            from scrapers.sao_paulo_tce_importer import SaoPauloTceCsvImporter
             
             async def test_importer():
-                importer = PernambucoCsvImporter()
-                self.log("   Executando buscar_licitacoes(termo_busca=None, ano=2025, apenas_saude=True, limit=5)...")
+                importer = SaoPauloTceCsvImporter()
+                self.log("   Executando buscar_licitacoes(ano=2024, mes=12, apenas_saude=True, limit=5)...")
                 resultados = await importer.buscar_licitacoes(
-                    termo_busca=None, 
-                    ano=2025, 
+                    ano=2024, 
+                    mes=12, 
                     apenas_saude=True, 
                     limit=5
                 )
@@ -162,7 +162,8 @@ class PernambucoImporterTester:
                 "importador_executou": True,
                 "retornou_resultados": len(resultados) > 0,
                 "campos_mandatorios": True,
-                "estado_ba_correto": True,
+                "estado_sp_correto": True,
+                "fonte_sp_tce": True,
                 "estrutura_valida": True
             }
             
@@ -174,7 +175,7 @@ class PernambucoImporterTester:
                 primeiro = resultados[0]
                 campos_obrigatorios = [
                     'titulo_licitacao', 'orgao_licitante', 'modalidade', 
-                    'numero_processo', 'estado_uf', 'status'
+                    'numero_processo', 'estado_uf', 'municipio', 'fonte'
                 ]
                 
                 for campo in campos_obrigatorios:
@@ -183,26 +184,25 @@ class PernambucoImporterTester:
                         self.log(f"   ❌ Campo obrigatório ausente: {campo}")
                         break
                 
-                # Verificar se estado é PE
-                if primeiro.get('estado_uf') != 'PE':
-                    validacoes["estado_ba_correto"] = False
-                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: PE)")
+                # Verificar se estado é SP
+                if primeiro.get('estado_uf') != 'SP':
+                    validacoes["estado_sp_correto"] = False
+                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: SP)")
                 
-                # BONUS: Verificar se tem link_documento do TCE-PE
-                link_documento = primeiro.get('link_documento')
-                if link_documento and 'tce' in link_documento.lower():
-                    self.log(f"   ✅ BONUS: Link documento TCE-PE encontrado: {link_documento[:100]}...")
-                else:
-                    self.log(f"   ⚠️ BONUS: Link documento TCE-PE não encontrado ou inválido")
+                # Verificar se fonte é SP-TCE
+                if primeiro.get('fonte') != 'SP-TCE':
+                    validacoes["fonte_sp_tce"] = False
+                    self.log(f"   ❌ Fonte incorreta: {primeiro.get('fonte')} (esperado: SP-TCE)")
                 
                 # Log do primeiro resultado
                 self.log(f"   Primeiro resultado:")
                 self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
                 self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
+                self.log(f"     Município: {primeiro.get('municipio', 'N/A')}")
                 self.log(f"     Modalidade: {primeiro.get('modalidade', 'N/A')}")
                 self.log(f"     Processo: {primeiro.get('numero_processo', 'N/A')}")
                 self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
-                self.log(f"     Status: {primeiro.get('status', 'N/A')}")
+                self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
             else:
                 validacoes["retornou_resultados"] = False
                 self.log("   ⚠️ Nenhum resultado retornado")
@@ -225,7 +225,7 @@ class PernambucoImporterTester:
             }
 
     def test_2_integracao_scraperservice(self) -> Dict:
-        """TESTE 2: Integração ScraperService - Testa método buscar_apenas_pe"""
+        """TESTE 2: Integração ScraperService - Testa método buscar_apenas_sp_tce"""
         self.log("🧪 TESTE 2: Integração ScraperService")
         
         try:
@@ -240,8 +240,8 @@ class PernambucoImporterTester:
             
             async def test_scraper_service():
                 service = ScraperService()
-                self.log("   Executando buscar_apenas_pe(medicamento=None, limit=5)...")
-                resultados = await service.buscar_apenas_pe(medicamento=None, limit=5)
+                self.log("   Executando buscar_apenas_sp_tce(medicamento=None, apenas_saude=True, limit=5)...")
+                resultados = await service.buscar_apenas_sp_tce(medicamento=None, apenas_saude=True, limit=5)
                 return resultados
             
             # Executar teste assíncrono
@@ -259,25 +259,26 @@ class PernambucoImporterTester:
                 "metodo_existe": True,
                 "metodo_funciona": True,
                 "retornou_resultados": len(resultados) > 0,
-                "resultados_ba": True
+                "resultados_sp_tce": True
             }
             
-            self.log(f"   ✅ Método buscar_apenas_pe executado com sucesso")
+            self.log(f"   ✅ Método buscar_apenas_sp_tce executado com sucesso")
             self.log(f"   Resultados encontrados: {len(resultados)}")
             
-            # Verificar se resultados são do PE
+            # Verificar se resultados são do SP-TCE
             if resultados:
                 for resultado in resultados:
-                    if resultado.get('fonte') != 'PE' and resultado.get('estado_uf') != 'PE':
-                        validacoes["resultados_ba"] = False
-                        self.log(f"   ❌ Resultado não é do PE: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
+                    if resultado.get('fonte') != 'SP-TCE' and resultado.get('estado_uf') != 'SP':
+                        validacoes["resultados_sp_tce"] = False
+                        self.log(f"   ❌ Resultado não é do SP-TCE: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
                         break
                 
                 # Log do primeiro resultado
                 primeiro = resultados[0]
-                self.log(f"   Primeiro resultado PE:")
+                self.log(f"   Primeiro resultado SP-TCE:")
                 self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
                 self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
+                self.log(f"     Município: {primeiro.get('municipio', 'N/A')}")
                 self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
                 self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
             else:
@@ -302,7 +303,7 @@ class PernambucoImporterTester:
             }
 
     def test_3_health_monitor(self) -> Dict:
-        """TESTE 3: Health Monitor - Verifica se PE aparece na lista de scrapers (9 fontes)"""
+        """TESTE 3: Health Monitor - Verifica se SP-TCE aparece na lista de scrapers (10 fontes)"""
         self.log("🧪 TESTE 3: Health Monitor")
         
         try:
@@ -326,8 +327,8 @@ class PernambucoImporterTester:
             validacoes = {
                 "endpoint_funciona": True,
                 "estrutura_completa": True,
-                "ba_presente": False,
-                "total_fontes_9": data.get('total_fontes') == 9,
+                "sp_tce_presente": False,
+                "total_fontes_10": data.get('total_fontes') == 10,
                 "scrapers_array": isinstance(data.get('scrapers'), list)
             }
             
@@ -342,42 +343,42 @@ class PernambucoImporterTester:
                     validacoes["estrutura_completa"] = False
                     self.log(f"   ❌ Campo obrigatório ausente: {campo}")
             
-            # Verificar se PE está presente
+            # Verificar se SP-TCE está presente
             scrapers = data.get('scrapers', [])
             fontes_encontradas = []
             
             for scraper in scrapers:
                 fonte = scraper.get('fonte', 'N/A')
                 fontes_encontradas.append(fonte)
-                if fonte == 'PE':
-                    validacoes["ba_presente"] = True
-                    self.log(f"   ✅ PE encontrado na lista de scrapers")
-                    self.log(f"     Status PE: {scraper.get('status', 'N/A')}")
+                if fonte == 'SP-TCE':
+                    validacoes["sp_tce_presente"] = True
+                    self.log(f"   ✅ SP-TCE encontrado na lista de scrapers")
+                    self.log(f"     Status SP-TCE: {scraper.get('status', 'N/A')}")
             
             # Log da estrutura encontrada
             self.log(f"   ✅ Status geral: {data.get('status_geral')}")
-            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 9)")
+            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 10)")
             self.log(f"   Scrapers encontrados: {len(scrapers)}")
             self.log(f"   Fontes: {', '.join(fontes_encontradas)}")
             
-            # Verificar se todas as 9 fontes esperadas estão presentes (incluindo PE)
-            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE']
+            # Verificar se todas as 10 fontes esperadas estão presentes (incluindo SP-TCE)
+            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE', 'SP-TCE']
             fontes_faltando = [f for f in fontes_esperadas if f not in fontes_encontradas]
             
             if fontes_faltando:
                 self.log(f"   ⚠️ Fontes faltando: {fontes_faltando}")
             else:
-                self.log("   ✅ Todas as 9 fontes esperadas encontradas (incluindo PE)")
+                self.log("   ✅ Todas as 10 fontes esperadas encontradas (incluindo SP-TCE)")
             
-            if not validacoes["ba_presente"]:
-                self.log("   ❌ PE não encontrado na lista de scrapers monitorados")
+            if not validacoes["sp_tce_presente"]:
+                self.log("   ❌ SP-TCE não encontrado na lista de scrapers monitorados")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
                 "total_fontes": data.get('total_fontes', 0),
-                "ba_presente": validacoes["ba_presente"],
+                "sp_tce_presente": validacoes["sp_tce_presente"],
                 "fontes_encontradas": fontes_encontradas,
                 "fontes_faltando": fontes_faltando,
                 "validacoes": validacoes,
@@ -392,17 +393,16 @@ class PernambucoImporterTester:
             }
 
     def test_4_busca_hierarquica(self) -> Dict:
-        """TESTE 4: Busca Hierárquica - Testa integração via API /search com estado PE"""
+        """TESTE 4: Busca Hierárquica - Testa integração via API /search"""
         self.log("🧪 TESTE 4: Busca Hierárquica (Integração)")
         
         try:
             start_time = time.time()
             
             # Testar busca hierárquica via API
-            self.log("   Testando POST /api/search com estado PE...")
+            self.log("   Testando POST /api/search...")
             payload = {
                 "medicamento": "saude",
-                "estados": ["PE"],
                 "page": 1,
                 "per_page": 5
             }
@@ -415,7 +415,7 @@ class PernambucoImporterTester:
                 "endpoint_nao_erro_500": response.status_code != 500,
                 "endpoint_funciona": response.status_code == 200,
                 "retornou_dados": False,
-                "resultados_ba": False,
+                "resultados_sp_tce": False,
                 "estrutura_valida": False
             }
             
@@ -429,17 +429,17 @@ class PernambucoImporterTester:
                     resultados = data.get('resultados', [])
                     validacoes["retornou_dados"] = len(resultados) > 0
                     
-                    # Verificar se há resultados do PE
-                    resultados_ba = 0
+                    # Verificar se há resultados do SP-TCE
+                    resultados_sp_tce = 0
                     for resultado in resultados:
-                        if resultado.get('fonte') == 'PE' or resultado.get('estado_uf') == 'PE':
-                            resultados_ba += 1
+                        if resultado.get('fonte') == 'SP-TCE':
+                            resultados_sp_tce += 1
                     
-                    validacoes["resultados_ba"] = resultados_ba > 0
+                    validacoes["resultados_sp_tce"] = resultados_sp_tce > 0
                     
                     self.log(f"   ✅ Busca executada com sucesso")
                     self.log(f"   Total de resultados: {len(resultados)}")
-                    self.log(f"   Resultados do PE: {resultados_ba}")
+                    self.log(f"   Resultados do SP-TCE: {resultados_sp_tce}")
                     
                     if resultados:
                         # Log do primeiro resultado
@@ -469,7 +469,7 @@ class PernambucoImporterTester:
                 "status": status,
                 "status_code": response.status_code,
                 "total_resultados": len(resultados) if 'resultados' in locals() else 0,
-                "resultados_ba": resultados_ba if 'resultados_ba' in locals() else 0,
+                "resultados_sp_tce": resultados_sp_tce if 'resultados_sp_tce' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
@@ -508,7 +508,7 @@ class PernambucoImporterTester:
                     if method == "GET":
                         resp = self.session.get(f"{BACKEND_URL}{endpoint}", timeout=30)
                     elif method == "POST":
-                        resp = self.session.post(f"{BACKEND_URL}{endpoint}", json=payload, timeout=30)
+                        resp = self.session.post(f"{BACKEND_URL}{endpoint}", json={}, timeout=30)
                     else:
                         resp = self.session.request(method, f"{BACKEND_URL}{endpoint}", timeout=30)
                     
@@ -571,7 +571,7 @@ class PernambucoImporterTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV PERNAMBUCO (PE) - GSM v11.0")
+        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV SÃO PAULO TCE (SP-TCE) - GSM v12.0")
         self.log("=" * 80)
         
         # Teste de conectividade
@@ -614,7 +614,7 @@ class PernambucoImporterTester:
     def generate_report(self):
         """Gera relatório final dos testes"""
         self.log("\n" + "=" * 60)
-        self.log("📊 RELATÓRIO FINAL DOS TESTES - IMPORTADOR CSV PERNAMBUCO (PE) GSM v11.0")
+        self.log("📊 RELATÓRIO FINAL DOS TESTES - IMPORTADOR CSV SÃO PAULO TCE (SP-TCE) GSM v12.0")
         self.log("=" * 60)
         
         passed = 0
@@ -637,8 +637,8 @@ class PernambucoImporterTester:
             if 'total_resultados' in resultado:
                 self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            if 'ba_presente' in resultado:
-                self.log(f"   └─ BA Presente: {resultado['ba_presente']}")
+            if 'sp_tce_presente' in resultado:
+                self.log(f"   └─ SP-TCE Presente: {resultado['sp_tce_presente']}")
             
             if 'total_fontes' in resultado:
                 self.log(f"   └─ Total Fontes: {resultado['total_fontes']}")
@@ -659,27 +659,27 @@ class PernambucoImporterTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Importador PE
+        # Critério de sucesso para Importador SP-TCE
         sucesso_minimo = 4  # Pelo menos 4 dos 5 testes devem passar (80%)
         
         if passed >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Importador CSV Pernambuco (PE) GSM v11.0 passou em {passed}/{total} testes")
-            self.log("✅ Importador PE funciona diretamente")
+            self.log(f"\n🎉 SUCESSO! Importador CSV São Paulo TCE (SP-TCE) GSM v12.0 passou em {passed}/{total} testes")
+            self.log("✅ Importador SP-TCE funciona diretamente")
             self.log("✅ Integração com ScraperService OK")
-            self.log("✅ Health Monitor inclui PE (9 fontes)")
-            self.log("✅ Busca hierárquica integra PE corretamente")
+            self.log("✅ Health Monitor inclui SP-TCE (10 fontes)")
+            self.log("✅ Busca hierárquica integra SP-TCE corretamente")
             self.log("✅ Sem regressão em endpoints existentes")
-            self.log("\n🚀 IMPORTADOR CSV PERNAMBUCO (PE) APROVADO PARA PRODUÇÃO!")
+            self.log("\n🚀 IMPORTADOR CSV SÃO PAULO TCE (SP-TCE) APROVADO PARA PRODUÇÃO!")
         else:
-            self.log(f"\n❌ FALHA! Importador PE passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
-            self.log("❌ Importador PE precisa de correções antes da produção")
+            self.log(f"\n❌ FALHA! Importador SP-TCE passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log("❌ Importador SP-TCE precisa de correções antes da produção")
         
         self.log("=" * 80)
 
 
 def main():
     """Função principal"""
-    tester = PernambucoImporterTester()
+    tester = SaoPauloTceImporterTester()
     tester.run_all_tests()
 
 
