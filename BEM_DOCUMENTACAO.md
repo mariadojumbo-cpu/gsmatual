@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://bid-compass-1.preview.emergentagent.com
+# URL: https://buscaeditais.preview.emergentagent.com
 ```
 
 ### MongoDB
