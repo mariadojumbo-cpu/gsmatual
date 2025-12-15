@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://buscaeditais.preview.emergentagent.com
+# URL: https://edital-finder-1.preview.emergentagent.com
 ```
 
 ### MongoDB
