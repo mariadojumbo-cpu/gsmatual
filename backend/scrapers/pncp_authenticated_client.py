@@ -770,20 +770,56 @@ class PNCPAuthenticatedClient:
         except (ValueError, AttributeError):
             return None
     
-    def _determinar_status(self, data_final: Optional[datetime], situacao_api: Optional[str]) -> str:
-        """Determina status da licitação"""
-        if data_final:
-            if data_final > datetime.now():
-                return 'Ativa'
-            else:
-                return 'Encerrada'
+    def _determinar_status(
+        self, 
+        data_final: Optional[datetime], 
+        situacao_api: Optional[str],
+        data_abertura: Optional[datetime] = None
+    ) -> str:
+        """
+        Determina status da licitação - OTIMIZADO PARA PROSPECÇÃO
         
+        Hierarquia de decisão:
+        1. Se data_abertura > hoje: 'Agendado' (FUTURO)
+        2. Se data_abertura <= hoje < data_final: 'Aberto' (EM ANDAMENTO)
+        3. Se data_final < hoje: 'Encerrado'
+        4. Fallback para situação da API
+        """
+        hoje = datetime.now()
+        
+        # PRIORIDADE 1: Verificar se é processo FUTURO (agendado)
+        if data_abertura and data_abertura > hoje:
+            return 'Agendado'
+        
+        # PRIORIDADE 2: Verificar se está ABERTO (em andamento)
+        if data_final:
+            if data_final > hoje:
+                # Se data_abertura já passou ou não existe, está aberto
+                if not data_abertura or data_abertura <= hoje:
+                    return 'Aberto'
+                else:
+                    return 'Agendado'
+            else:
+                return 'Encerrado'
+        
+        # PRIORIDADE 3: Usar situação da API
         if situacao_api:
             situacao_lower = situacao_api.lower()
-            if 'encerrada' in situacao_lower or 'finalizada' in situacao_lower:
-                return 'Encerrada'
-            elif 'ativa' in situacao_lower or 'aberta' in situacao_lower:
-                return 'Ativa'
+            
+            # Status de PROCESSO FUTURO/ABERTO (alta prioridade)
+            if any(s in situacao_lower for s in ['publicad', 'divulgad', 'aberto', 'recebendo']):
+                return 'Aberto'
+            elif 'agendad' in situacao_lower:
+                return 'Agendado'
+            # Status de PROCESSO EM ANDAMENTO
+            elif any(s in situacao_lower for s in ['andamento', 'ativo', 'vigente']):
+                return 'Em Andamento'
+            # Status de PROCESSO ENCERRADO
+            elif any(s in situacao_lower for s in ['encerrad', 'finaliz', 'concluíd', 'concluido', 'homolog', 'adjudic']):
+                return 'Encerrado'
+            # Status de PROCESSO CANCELADO
+            elif any(s in situacao_lower for s in ['cancelad', 'revogad', 'anulad', 'desert', 'fracassad']):
+                return 'Cancelado'
         
         return 'Em Licitação'
     
