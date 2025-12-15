@@ -299,7 +299,7 @@ class EspiritoSantoCsvImporterTester:
             }
 
     def test_3_health_monitor(self) -> Dict:
-        """TESTE 3: Health Monitor - Verifica se GO aparece na lista de scrapers (12 fontes)"""
+        """TESTE 3: Health Monitor - Verifica se ES-CSV aparece na lista de scrapers (13 fontes)"""
         self.log("🧪 TESTE 3: Health Monitor")
         
         try:
@@ -323,8 +323,8 @@ class EspiritoSantoCsvImporterTester:
             validacoes = {
                 "endpoint_funciona": True,
                 "estrutura_completa": True,
-                "go_presente": False,
-                "total_fontes_12": data.get('total_fontes') == 12,
+                "es_presente": False,
+                "total_fontes_13": data.get('total_fontes') == 13,
                 "scrapers_array": isinstance(data.get('scrapers'), list)
             }
             
