@@ -620,3 +620,31 @@ agent_communication:
 - Fields: orgao_licitante, titulo_licitacao, modalidade, estado_uf='MG'
 - Source: dados.mg.gov.br/dataset/compras_contratos
 
+
+---
+
+## GO CSV Importer Test Request (Dec 2025)
+
+### New Feature to Test: GoiasCsvImporter
+
+**Files:**
+- `/app/backend/scrapers/goias_csv_importer.py`
+- `/app/backend/services/scraper_service.py` (updated)
+- `/app/backend/scrapers/__init__.py` (updated)
+- `/app/backend/services/health_monitor_service.py` (updated)
+
+**What to Test:**
+1. **Direct Importer Test**: Verify `GoiasCsvImporter` can execute `buscar_licitacoes()`
+2. **ScraperService Integration**: Verify `buscar_apenas_go()` method works
+3. **Health Monitor**: Verify GO appears in the list of monitored sources (12 total)
+4. **Regression**: Verify existing endpoints still work (/, /listas, /stats, /health)
+
+**Test Parameters:**
+- Filter: `apenas_saude=True` (SES - Secretaria de Estado da Saúde)
+- Limit: 5 results
+
+**Expected Output:**
+- Licitacoes from Goiás state with `fonte='GO-CSV'`
+- Fields: orgao_licitante, titulo_licitacao, modalidade, estado_uf='GO'
+- Source: dadosabertos.go.gov.br/dataset/licitacoes-andamento
+
