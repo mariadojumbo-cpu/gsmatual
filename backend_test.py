@@ -675,7 +675,7 @@ class GoiasCsvImporterTester:
 
 def main():
     """Função principal"""
-    tester = MinasGeraisCsvImporterTester()
+    tester = GoiasCsvImporterTester()
     tester.run_all_tests()
 
 
