@@ -151,9 +151,7 @@ export default function LicitacaoCard({ licitacao }) {
             {/* Linha 1: Status + Fonte */}
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(licitacao.status)}`}>
-                {licitacao.status === 'Ativa' && '🟢'} 
-                {licitacao.status === 'FUTURA' && '🔵'}
-                {licitacao.status === 'Encerrada' && '⚪'}
+                {getStatusEmoji(licitacao.status)}
                 <span className="ml-1">{licitacao.status}</span>
               </span>
               {getFonteBadge(licitacao.fonte)}
