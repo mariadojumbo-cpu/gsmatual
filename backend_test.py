@@ -218,96 +218,72 @@ class BahiaImporterTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_2_estrutura_health_monitor(self) -> Dict:
-        """TESTE 2: Estrutura do Health Monitor"""
-        self.log("🧪 TESTE 2: Estrutura do Health Monitor")
+    def test_2_integracao_scraperservice(self) -> Dict:
+        """TESTE 2: Integração ScraperService - Testa método buscar_apenas_ba"""
+        self.log("🧪 TESTE 2: Integração ScraperService")
         
         try:
             start_time = time.time()
             
-            # Testar endpoint de status dos scrapers
-            self.log("   Testando GET /api/status/scrapers...")
-            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
+            # Importar e testar o ScraperService
+            self.log("   Importando ScraperService...")
             
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text[:200]}",
-                    "tempo": time.time() - start_time
-                }
+            # Executar teste direto do ScraperService
+            import asyncio
+            from services.scraper_service import ScraperService
             
-            data = response.json()
+            async def test_scraper_service():
+                service = ScraperService()
+                self.log("   Executando buscar_apenas_ba(medicamento=None, limit=5)...")
+                resultados = await service.buscar_apenas_ba(medicamento=None, limit=5)
+                return resultados
+            
+            # Executar teste assíncrono
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                resultados = loop.run_until_complete(test_scraper_service())
+            finally:
+                loop.close()
+            
             response_time = time.time() - start_time
             
-            # Validar estrutura de resposta
-            campos_obrigatorios = [
-                'status_geral', 'total_fontes', 'fontes_up', 
-                'fontes_down', 'fontes_degraded', 'scrapers'
-            ]
-            
+            # Validações
             validacoes = {
-                "endpoint_funciona": True,
-                "estrutura_completa": True,
-                "scrapers_array": isinstance(data.get('scrapers'), list),
-                "campos_scrapers_corretos": True,
-                "total_fontes_7": data.get('total_fontes') == 7
+                "metodo_existe": True,
+                "metodo_funciona": True,
+                "retornou_resultados": len(resultados) > 0,
+                "resultados_ba": True
             }
             
-            # Verificar campos obrigatórios
-            for campo in campos_obrigatorios:
-                if campo not in data:
-                    validacoes["estrutura_completa"] = False
-                    self.log(f"   ❌ Campo obrigatório ausente: {campo}")
+            self.log(f"   ✅ Método buscar_apenas_ba executado com sucesso")
+            self.log(f"   Resultados encontrados: {len(resultados)}")
             
-            # Verificar estrutura dos scrapers
-            scrapers = data.get('scrapers', [])
-            campos_scraper = [
-                'fonte', 'status', 'total_execucoes_24h', 
-                'total_sucessos_24h', 'total_erros_24h', 'taxa_sucesso_24h'
-            ]
-            
-            for scraper in scrapers:
-                for campo in campos_scraper:
-                    if campo not in scraper:
-                        validacoes["campos_scrapers_corretos"] = False
-                        self.log(f"   ❌ Campo ausente no scraper {scraper.get('fonte', 'N/A')}: {campo}")
+            # Verificar se resultados são da BA
+            if resultados:
+                for resultado in resultados:
+                    if resultado.get('fonte') != 'BA' and resultado.get('estado_uf') != 'BA':
+                        validacoes["resultados_ba"] = False
+                        self.log(f"   ❌ Resultado não é da BA: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
                         break
-                if not validacoes["campos_scrapers_corretos"]:
-                    break
-            
-            # Log da estrutura encontrada
-            self.log(f"   ✅ Status geral: {data.get('status_geral')}")
-            self.log(f"   Total fontes: {data.get('total_fontes')}")
-            self.log(f"   Fontes UP: {data.get('fontes_up')}")
-            self.log(f"   Fontes DOWN: {data.get('fontes_down')}")
-            self.log(f"   Fontes DEGRADED: {data.get('fontes_degraded')}")
-            self.log(f"   Scrapers encontrados: {len(scrapers)}")
-            
-            # Listar scrapers encontrados
-            fontes_encontradas = []
-            for scraper in scrapers:
-                fonte = scraper.get('fonte', 'N/A')
-                status_scraper = scraper.get('status', 'N/A')
-                fontes_encontradas.append(fonte)
-                self.log(f"     {fonte}: {status_scraper}")
-            
-            # Verificar se todas as 7 fontes esperadas estão presentes
-            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR']
-            fontes_faltando = [f for f in fontes_esperadas if f not in fontes_encontradas]
-            
-            if fontes_faltando:
-                self.log(f"   ⚠️ Fontes faltando: {fontes_faltando}")
+                
+                # Log do primeiro resultado
+                primeiro = resultados[0]
+                self.log(f"   Primeiro resultado BA:")
+                self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
+                self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
+                self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
+                self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
             else:
-                self.log("   ✅ Todas as 7 fontes esperadas encontradas")
+                validacoes["retornou_resultados"] = False
+                self.log("   ⚠️ Nenhum resultado retornado pelo ScraperService")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "estrutura_valida": validacoes["estrutura_completa"],
-                "total_scrapers": len(scrapers),
-                "fontes_encontradas": fontes_encontradas,
-                "fontes_faltando": fontes_faltando,
+                "total_resultados": len(resultados),
+                "primeiro_resultado": resultados[0] if resultados else None,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
