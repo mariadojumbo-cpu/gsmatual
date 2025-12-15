@@ -180,18 +180,16 @@ export default function LicitacaoCard({ licitacao }) {
 
           {/* Coluna direita: Data + Botão expandir */}
           <div className="flex flex-col items-end gap-2">
-            {/* Data de encerramento */}
+            {/* Badge de Iminência/Urgência */}
             {urgencia && (
               <div className="text-right">
-                <div className="flex items-center gap-1 text-xs text-gray-500 mb-1">
-                  <Calendar size={14} />
-                  <span>Encerra em:</span>
-                </div>
-                <div className={`text-sm font-semibold ${urgencia.cor}`}>
-                  {urgencia.texto}
+                <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${urgencia.bgCor} ${urgencia.cor} text-sm font-bold shadow-sm`}>
+                  <span>{urgencia.emoji}</span>
+                  <span>{urgencia.texto}</span>
                 </div>
                 {licitacao.data_final && (
-                  <div className="text-xs text-gray-500 mt-1">
+                  <div className="text-xs text-gray-500 mt-1.5 flex items-center justify-end gap-1">
+                    <Calendar size={12} />
                     {formatarData(licitacao.data_final)}
                   </div>
                 )}
