@@ -516,3 +516,19 @@ agent_communication:
       message: "🌴 IMPORTADOR BA (CSV) GSM v10.0 IMPLEMENTADO! Criado bahia_csv_importer.py usando Portal de Dados Abertos BA (dados.ba.gov.br/dataset/licitacoes). Download de ZIP (122MB) contendo VW_PROC_AQUISICAO_LIC_REQ.csv com 105k+ processos. Metadados: titulo_licitacao, orgao_licitante, modalidade, numero_processo, data_abertura, status, estado_uf=BA, valor_estimado. Filtro por órgãos de saúde (SESAB, hospitais). Integrado ao scraper_service.py. Health monitor inclui BA. Testado localmente com sucesso - 10 licitações de saúde. SOLICITO TESTE E2E BACKEND."
     - agent: "testing"
       message: "🧪 TESTE IMPORTADOR BA GSM v10.0 EXECUTADO COM SUCESSO TOTAL! Resultados: 5/5 testes CRÍTICOS PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) IMPORTADOR DIRETO: BahiaCsvImporter funciona perfeitamente, importação OK, busca executada sem erros, retorna 5 resultados reais com todos os campos mandatórios presentes (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=BA, status), primeiro resultado da SECRETARIA DA SAÚDE: 'Aquisição de bens comuns...', 2) SCRAPERSERVICE: Método buscar_apenas_ba integrado e operacional, retorna 5 resultados, 3) HEALTH MONITOR: BA aparece na lista de scrapers monitorados (8 fontes no total), 4) BUSCA HIERÁRQUICA: BA integrado na busca via API /search - endpoint não retorna erro 500, sem falhas críticas, 5) REGRESSÃO: Todos endpoints existentes (/, /listas, /stats, /alertas) funcionando 100%. Performance 20-22s aceitável para importação CSV com download de 122MB. 🎯 CONCLUSÃO FINAL: IMPORTADOR BA 100% INTEGRADO E FUNCIONAL - APROVADO PARA PRODUÇÃO!"
+
+  - task: "Importador CSV Pernambuco (PE) - Portal Dados Abertos TCE (P5)"
+    implemented: true
+    working: true
+    file: "/app/backend/scrapers/pernambuco_csv_importer.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ IMPLEMENTADO GSM v11.0: Importador CSV de Pernambuco usando Portal de Dados Abertos (dados.pe.gov.br/dataset/licitacoes-tce). Download de CSV direto (9.8MB com 15k+ registros). Teste local passou: 10 licitações de saúde encontradas. BONUS: link_documento com URL direta para arquivo no TCE-PE! Integrado ao scraper_service.py na posição 9/10 da hierarquia. Health monitor inclui PE (9 fontes total)."
+
+agent_communication:
+    - agent: "main"
+      message: "🌵 IMPORTADOR PE (CSV) GSM v11.0 IMPLEMENTADO! Criado pernambuco_csv_importer.py usando Portal de Dados Abertos PE (dados.pe.gov.br/dataset/licitacoes-tce). Download de CSV direto 9.8MB com 15.769 licitações (2025). Metadados: titulo_licitacao, orgao_licitante, modalidade, numero_processo, status, estado_uf=PE, link_documento (URL direta TCE!). Integrado ao scraper_service.py. Health monitor inclui PE (9 fontes). Testado localmente com sucesso. SOLICITO TESTE E2E BACKEND."
