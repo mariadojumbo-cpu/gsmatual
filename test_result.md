@@ -662,3 +662,33 @@ agent_communication:
 - Fields: orgao_licitante, titulo_licitacao, modalidade, estado_uf='GO'
 - Source: dadosabertos.go.gov.br/dataset/licitacoes-andamento
 
+
+---
+
+## ES CSV Importer Test Request (Dec 2025)
+
+### New Feature to Test: EspiritoSantoCsvImporter
+
+**Files:**
+- `/app/backend/scrapers/espirito_santo_csv_importer.py`
+- `/app/backend/services/scraper_service.py` (updated)
+- `/app/backend/scrapers/__init__.py` (updated)
+- `/app/backend/services/health_monitor_service.py` (updated)
+
+**What to Test:**
+1. **Direct Importer Test**: Verify `EspiritoSantoCsvImporter` can execute `buscar_licitacoes()`
+2. **ScraperService Integration**: Verify `buscar_apenas_es()` method works
+3. **Health Monitor**: Verify ES-CSV appears in the list of monitored sources (13 total)
+4. **Regression**: Verify existing endpoints still work
+
+**Test Parameters:**
+- Filter: `apenas_saude=True`
+- Limit: 5 results
+
+**Expected Output:**
+- Licitacoes from Espírito Santo state with `fonte='ES-CSV'`
+- Fields: orgao_licitante (SESA, etc.), titulo_licitacao, modalidade, estado_uf='ES'
+- Source: dados.es.gov.br/dataset/portal-da-transparencia-compras-publicas
+
+**Note:** ES has 11,902 licitacoes in 2025, with rich data from SESA (Secretaria de Saúde)
+
