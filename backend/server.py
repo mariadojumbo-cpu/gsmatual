@@ -361,13 +361,21 @@ async def search_medicamentos(query: SearchQuery):
             for medicamento in medicamentos_lista:
                 logger.info(f"Buscando medicamento da lista: {medicamento}")
                 # Buscar nos scrapers reais (PNCP, ComprasNet, BEC SP, Estados)
-                dados_reais = await scraper_service.buscar_medicamento(medicamento)
+                # OTIMIZADO: Passar apenas_futuras para prospecção (P0)
+                dados_reais = await scraper_service.buscar_medicamento(
+                    medicamento,
+                    apenas_futuras=query.apenas_futuras
+                )
                 resultados.extend(dados_reais)
         
         # Se tem medicamento, buscar normalmente
         elif query.medicamento:
             # Buscar nos scrapers reais (PNCP, ComprasNet, BEC SP, Estados)
-            dados_reais = await scraper_service.buscar_medicamento(query.medicamento)
+            # OTIMIZADO: Passar apenas_futuras para prospecção (P0)
+            dados_reais = await scraper_service.buscar_medicamento(
+                query.medicamento,
+                apenas_futuras=query.apenas_futuras
+            )
             resultados.extend(dados_reais)
         
         # Se busca APENAS por tags (sem medicamento), buscar no banco de dados
