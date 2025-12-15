@@ -256,23 +256,23 @@ class GoiasCsvImporterTester:
                 "metodo_existe": True,
                 "metodo_funciona": True,
                 "retornou_resultados": len(resultados) > 0,
-                "resultados_sp_tce": True
+                "resultados_go_csv": True
             }
             
-            self.log(f"   ✅ Método buscar_apenas_sp_tce executado com sucesso")
+            self.log(f"   ✅ Método buscar_apenas_go executado com sucesso")
             self.log(f"   Resultados encontrados: {len(resultados)}")
             
-            # Verificar se resultados são do MG-CSV
+            # Verificar se resultados são do GO-CSV
             if resultados:
                 for resultado in resultados:
-                    if resultado.get('fonte') != 'MG-CSV' and resultado.get('estado_uf') != 'MG':
-                        validacoes["resultados_sp_tce"] = False
-                        self.log(f"   ❌ Resultado não é do MG-CSV: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
+                    if resultado.get('fonte') != 'GO-CSV' and resultado.get('estado_uf') != 'GO':
+                        validacoes["resultados_go_csv"] = False
+                        self.log(f"   ❌ Resultado não é do GO-CSV: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
                         break
                 
                 # Log do primeiro resultado
                 primeiro = resultados[0]
-                self.log(f"   Primeiro resultado MG-CSV:")
+                self.log(f"   Primeiro resultado GO-CSV:")
                 self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
                 self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
                 self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
