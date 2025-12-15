@@ -578,3 +578,31 @@ agent_communication:
 - Licitacoes from São Paulo municipalities with `fonte='SP-TCE'`
 - Fields: municipio, orgao_licitante, titulo_licitacao, modalidade, estado_uf='SP'
 
+
+---
+
+## MG CSV Importer Test Request (Dec 2025)
+
+### New Feature to Test: MinasGeraisCsvImporter
+
+**Files:**
+- `/app/backend/scrapers/minas_gerais_csv_importer.py`
+- `/app/backend/services/scraper_service.py` (updated)
+- `/app/backend/scrapers/__init__.py` (updated)
+- `/app/backend/services/health_monitor_service.py` (updated)
+
+**What to Test:**
+1. **Direct Importer Test**: Verify `MinasGeraisCsvImporter` can execute `buscar_licitacoes()`
+2. **ScraperService Integration**: Verify `buscar_apenas_mg()` method works
+3. **Health Monitor**: Verify MG appears in the list of monitored sources (11 total)
+4. **Regression**: Verify existing endpoints still work (/, /listas, /stats, /health)
+
+**Test Parameters:**
+- Filter: `apenas_saude=True`
+- Limit: 5 results
+
+**Expected Output:**
+- Licitacoes from Minas Gerais state with `fonte='MG-CSV'`
+- Fields: orgao_licitante, titulo_licitacao, modalidade, estado_uf='MG'
+- Source: dados.mg.gov.br/dataset/compras_contratos
+
