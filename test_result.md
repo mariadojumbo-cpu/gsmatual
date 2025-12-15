@@ -387,10 +387,10 @@ frontend:
 
 metadata:
   created_by: "fork_agent_e1"
-  version: "12.0"
-  test_sequence: 11
+  version: "13.0"
+  test_sequence: 12
   run_ui: false
-  last_update: "2025-12-12 21:40"
+  last_update: "2025-12-12 22:27"
 
 test_plan:
   current_focus:
