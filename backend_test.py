@@ -342,35 +342,35 @@ class PernambucoImporterTester:
                     validacoes["estrutura_completa"] = False
                     self.log(f"   ❌ Campo obrigatório ausente: {campo}")
             
-            # Verificar se BA está presente
+            # Verificar se PE está presente
             scrapers = data.get('scrapers', [])
             fontes_encontradas = []
             
             for scraper in scrapers:
                 fonte = scraper.get('fonte', 'N/A')
                 fontes_encontradas.append(fonte)
-                if fonte == 'BA':
+                if fonte == 'PE':
                     validacoes["ba_presente"] = True
-                    self.log(f"   ✅ BA encontrada na lista de scrapers")
-                    self.log(f"     Status BA: {scraper.get('status', 'N/A')}")
+                    self.log(f"   ✅ PE encontrado na lista de scrapers")
+                    self.log(f"     Status PE: {scraper.get('status', 'N/A')}")
             
             # Log da estrutura encontrada
             self.log(f"   ✅ Status geral: {data.get('status_geral')}")
-            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 8)")
+            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 9)")
             self.log(f"   Scrapers encontrados: {len(scrapers)}")
             self.log(f"   Fontes: {', '.join(fontes_encontradas)}")
             
-            # Verificar se todas as 8 fontes esperadas estão presentes (incluindo BA)
-            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA']
+            # Verificar se todas as 9 fontes esperadas estão presentes (incluindo PE)
+            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE']
             fontes_faltando = [f for f in fontes_esperadas if f not in fontes_encontradas]
             
             if fontes_faltando:
                 self.log(f"   ⚠️ Fontes faltando: {fontes_faltando}")
             else:
-                self.log("   ✅ Todas as 8 fontes esperadas encontradas (incluindo BA)")
+                self.log("   ✅ Todas as 9 fontes esperadas encontradas (incluindo PE)")
             
             if not validacoes["ba_presente"]:
-                self.log("   ❌ BA não encontrada na lista de scrapers monitorados")
+                self.log("   ❌ PE não encontrado na lista de scrapers monitorados")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
