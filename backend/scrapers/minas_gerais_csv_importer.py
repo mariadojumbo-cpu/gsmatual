@@ -297,9 +297,14 @@ class MinasGeraisCsvImporter:
         row: Dict, 
         licitacoes_unicas: set,
         termo_busca: str = None,
-        apenas_saude: bool = True
+        apenas_saude: bool = True,
+        apenas_futuras: bool = False
     ) -> Optional[Dict]:
-        """Processa uma linha do CSV e retorna no formato padrão"""
+        """
+        Processa uma linha do CSV e retorna no formato padrão
+        OTIMIZADO PARA PROSPECÇÃO FUTURA (P0)
+        """
+        hoje = datetime.now()
         
         # Extrair campos
         id_processo = row.get('id_processo', '')
@@ -313,6 +318,22 @@ class MinasGeraisCsvImporter:
         vr_homologado = row.get('vr_homologado', '')
         url_edital = row.get('url_edital', '')
         cd_processo = row.get('cd_processo_formatado', row.get('cd_processo', ''))
+        
+        # ===============================================
+        # FILTRO DE PROSPECÇÃO (P0 - Processos Futuros)
+        # ===============================================
+        if apenas_futuras:
+            # 1. Filtrar por STATUS: apenas processos NÃO ENCERRADOS
+            situacao_lower = situacao.lower() if situacao else ''
+            if any(s in situacao_lower for s in ['concluíd', 'concluido', 'cancelad', 'revogad', 'anulad', 'desert', 'fracassad']):
+                return None
+            
+            # 2. Filtrar por DATA: processos recentes (últimos 60 dias)
+            dt_processo_parsed = self._parse_date(dt_processo)
+            if dt_processo_parsed:
+                from datetime import timedelta
+                if dt_processo_parsed < (hoje - timedelta(days=60)):
+                    return None
         
         # Criar chave única
         chave_unica = f"mg_{id_processo}"
@@ -340,6 +361,10 @@ class MinasGeraisCsvImporter:
         # Adicionar à lista de únicos
         licitacoes_unicas.add(chave_unica)
         
+        # Determinar status com lógica de prospecção
+        dt_processo_final = self._parse_date(dt_processo)
+        status_final = self._normalizar_status_prospeccao(situacao, dt_processo_final, hoje)
+        
         # Converter para formato padrão
         return {
             'id': str(uuid.uuid4()),
@@ -348,13 +373,13 @@ class MinasGeraisCsvImporter:
             'estado': self.estado,
             'estado_uf': self.estado,
             'orgao_licitante': orgao[:200] if orgao else 'Governo de Minas Gerais',
-            'status': self._normalizar_status(situacao),
-            'status_aquisicao': self._normalizar_status(situacao),
+            'status': status_final,
+            'status_aquisicao': status_final,
             'modalidade': self._normalizar_modalidade(procedimento),
             'numero_processo': cd_processo or id_processo or 'N/A',
             'data_referencia': datetime.now(),
-            'data_abertura': self._parse_date(dt_processo),
-            'data_inicial': self._parse_date(dt_processo),
+            'data_abertura': dt_processo_final,
+            'data_inicial': dt_processo_final,
             'data_final': None,
             'data_limite': None,
             'link_origem': url_edital if url_edital else self.dataset_url,
@@ -373,6 +398,23 @@ class MinasGeraisCsvImporter:
             'is_mock': False,
             'fonte': 'MG-CSV'
         }
+    
+    def _normalizar_status_prospeccao(self, situacao: str, data_processo: Optional[datetime], hoje: datetime) -> str:
+        """
+        Normaliza status com foco em PROSPECÇÃO
+        """
+        # Usar situação da API primeiro
+        if situacao:
+            situacao_lower = situacao.lower()
+            
+            # Status de PROCESSO EM ANDAMENTO (alta prioridade)
+            if 'andamento' in situacao_lower:
+                return 'Em Andamento'
+            elif any(s in situacao_lower for s in ['aberto', 'publicad', 'recebendo']):
+                return 'Aberto'
+        
+        # Fallback para normalização padrão
+        return self._normalizar_status(situacao)
     
     def _normalizar_modalidade(self, procedimento: str) -> str:
         """Normaliza o tipo de procedimento para modalidade padrão"""
