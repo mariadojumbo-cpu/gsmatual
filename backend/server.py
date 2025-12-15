@@ -488,6 +488,38 @@ async def search_medicamentos(query: SearchQuery):
             resultados = [r for r in resultados if dentro_periodo(r)]
             logger.info(f"Após filtro de período: {len(resultados)} resultados")
         
+        # ========== CÁLCULO DE IMINÊNCIA (DIAS ATÉ O PRAZO) ==========
+        # Inspirado no Effecti - campo muito útil para priorização
+        
+        def calcular_iminencia(r):
+            """
+            Calcula dias até o prazo (data_final ou data_abertura)
+            - Valores positivos: dias restantes
+            - 0: hoje é o último dia
+            - Valores negativos: prazo já passou
+            """
+            hoje = datetime.now()
+            
+            # Prioridade: data_final > data_limite > data_abertura
+            for campo in ['data_final', 'data_limite', 'data_abertura']:
+                data = r.get(campo)
+                if data:
+                    if isinstance(data, str):
+                        try:
+                            data = datetime.fromisoformat(data.replace('Z', ''))
+                        except (ValueError, AttributeError):
+                            continue
+                    
+                    if isinstance(data, datetime):
+                        dias = (data - hoje).days
+                        return dias
+            
+            return None  # Sem data disponível
+        
+        # Adicionar iminencia a cada resultado
+        for r in resultados:
+            r['iminencia'] = calcular_iminencia(r)
+        
         # ========== ORDENAÇÃO (PRIORIDADE POR URGÊNCIA) ==========
         
         def sort_key(r):
