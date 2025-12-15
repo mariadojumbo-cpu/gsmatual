@@ -62,7 +62,7 @@ class ScraperService:
         
         # Scrapers estaduais individuais
         self.mg_scraper = MinasGeraisScraper()  # Minas Gerais Playwright (backup)
-        self.mg_csv_importer = MinasGeraisCsvImporter()  # NOVO: Minas Gerais CSV
+        self.mg_csv_importer = MinasGeraisCsvImporter()  # Minas Gerais CSV
         self.rj_scraper = RioDeJaneiroScraper()  # Rio de Janeiro
         self.rs_scraper = RioGrandeDoSulScraper()  # Rio Grande do Sul
         self.sc_scraper = SantaCatarinaScraper()  # Santa Catarina
@@ -70,6 +70,7 @@ class ScraperService:
         self.ba_importer = BahiaCsvImporter()  # Bahia (CSV)
         self.pe_importer = PernambucoCsvImporter()  # Pernambuco (CSV)
         self.sp_tce_importer = SaoPauloTceCsvImporter()  # São Paulo TCE (CSV)
+        self.go_importer = GoiasCsvImporter()  # NOVO: Goiás (CSV)
         
         self.scrapers['MG'] = self.mg_csv_importer  # Usar CSV como padrão
         self.scrapers['RJ'] = self.rj_scraper
@@ -79,6 +80,7 @@ class ScraperService:
         self.scrapers['BA'] = self.ba_importer
         self.scrapers['PE'] = self.pe_importer
         self.scrapers['SP-TCE'] = self.sp_tce_importer
+        self.scrapers['GO'] = self.go_importer  # NOVO
     
     async def _registrar_execucao(
         self,
