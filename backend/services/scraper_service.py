@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional
-from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter, MinasGeraisCsvImporter, GoiasCsvImporter, EspiritoSantoCsvImporter
+from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter, MinasGeraisCsvImporter, GoiasCsvImporter, EspiritoSantoCsvImporter, MatoGrossoSulCsvImporter
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
@@ -28,7 +28,8 @@ class ScraperService:
     11. MG (regional - Dados Abertos MG CSV - todos órgãos estaduais)
     12. GO (regional - Dados Abertos GO CSV - todos órgãos estaduais)
     13. ES (regional - Dados Abertos ES CSV - todos órgãos estaduais)
-    14. Scrapers estaduais (CE)
+    14. MS (regional - Dados Abertos MS CSV - todos órgãos estaduais)
+    15. Scrapers estaduais (CE)
     """
     def __init__(self, health_monitor=None):
         """
