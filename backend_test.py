@@ -633,8 +633,8 @@ class MinasGeraisCsvImporterTester:
             if 'total_resultados' in resultado:
                 self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            if 'sp_tce_presente' in resultado:
-                self.log(f"   └─ SP-TCE Presente: {resultado['sp_tce_presente']}")
+            if 'mg_presente' in resultado:
+                self.log(f"   └─ MG Presente: {resultado['mg_presente']}")
             
             if 'total_fontes' in resultado:
                 self.log(f"   └─ Total Fontes: {resultado['total_fontes']}")
