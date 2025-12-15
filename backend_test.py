@@ -571,7 +571,7 @@ class PernambucoImporterTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV BAHIA (BA) - GSM v10.0")
+        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV PERNAMBUCO (PE) - GSM v11.0")
         self.log("=" * 80)
         
         # Teste de conectividade
