@@ -392,17 +392,17 @@ class PernambucoImporterTester:
             }
 
     def test_4_busca_hierarquica(self) -> Dict:
-        """TESTE 4: Busca Hierárquica - Testa integração via API /search com estado BA"""
+        """TESTE 4: Busca Hierárquica - Testa integração via API /search com estado PE"""
         self.log("🧪 TESTE 4: Busca Hierárquica (Integração)")
         
         try:
             start_time = time.time()
             
             # Testar busca hierárquica via API
-            self.log("   Testando POST /api/search com estado BA...")
+            self.log("   Testando POST /api/search com estado PE...")
             payload = {
                 "medicamento": "saude",
-                "estados": ["BA"],
+                "estados": ["PE"],
                 "page": 1,
                 "per_page": 5
             }
