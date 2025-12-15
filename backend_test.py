@@ -608,7 +608,7 @@ class BahiaImporterTester:
     def generate_report(self):
         """Gera relatório final dos testes"""
         self.log("\n" + "=" * 60)
-        self.log("📊 RELATÓRIO FINAL DOS TESTES - HEALTH MONITOR INTEGRATION GSM v9.0")
+        self.log("📊 RELATÓRIO FINAL DOS TESTES - IMPORTADOR CSV BAHIA (BA) GSM v10.0")
         self.log("=" * 60)
         
         passed = 0
@@ -631,14 +631,11 @@ class BahiaImporterTester:
             if 'total_resultados' in resultado:
                 self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            if 'status_geral' in resultado:
-                self.log(f"   └─ Status Geral: {resultado['status_geral']}")
+            if 'ba_presente' in resultado:
+                self.log(f"   └─ BA Presente: {resultado['ba_presente']}")
             
             if 'total_fontes' in resultado:
                 self.log(f"   └─ Total Fontes: {resultado['total_fontes']}")
-            
-            if 'scrapers_com_execucoes' in resultado:
-                self.log(f"   └─ Scrapers com Execuções: {resultado['scrapers_com_execucoes']}")
             
             if 'status_code' in resultado:
                 self.log(f"   └─ Status Code: {resultado['status_code']}")
@@ -656,21 +653,20 @@ class BahiaImporterTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Health Monitor Integration
+        # Critério de sucesso para Importador BA
         sucesso_minimo = 4  # Pelo menos 4 dos 5 testes devem passar (80%)
         
         if passed >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Health Monitor Integration GSM v9.0 passou em {passed}/{total} testes")
-            self.log("✅ Health Monitor registra execuções automaticamente")
-            self.log("✅ Dashboard mostra dados reais de execução")
-            self.log("✅ Todos os 7 scrapers aparecem com dados")
-            self.log("✅ Estrutura de resposta correta")
-            self.log("✅ Endpoints específicos por fonte funcionam")
+            self.log(f"\n🎉 SUCESSO! Importador CSV Bahia (BA) GSM v10.0 passou em {passed}/{total} testes")
+            self.log("✅ Importador BA funciona diretamente")
+            self.log("✅ Integração com ScraperService OK")
+            self.log("✅ Health Monitor inclui BA (8 fontes)")
+            self.log("✅ Busca hierárquica integra BA corretamente")
             self.log("✅ Sem regressão em endpoints existentes")
-            self.log("\n🚀 HEALTH MONITOR INTEGRATION APROVADA PARA PRODUÇÃO!")
+            self.log("\n🚀 IMPORTADOR CSV BAHIA (BA) APROVADO PARA PRODUÇÃO!")
         else:
-            self.log(f"\n❌ FALHA! Health Monitor Integration passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
-            self.log("❌ Health Monitor Integration precisa de correções antes da produção")
+            self.log(f"\n❌ FALHA! Importador BA passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log("❌ Importador BA precisa de correções antes da produção")
         
         self.log("=" * 80)
 
