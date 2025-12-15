@@ -495,3 +495,19 @@ agent_communication:
       message: "📊 HEALTH MONITOR INTEGRATION (P1) IMPLEMENTADA GSM v9.0! ScraperService._registrar_execucao() agora chama health_monitor.registrar_execucao() após cada execução de scraper. Dados capturados: fonte, status (success/error), resultados_count, termo_busca, tempo_execucao_ms, erro_mensagem. Teste local: 7/7 scrapers registrando com 100% taxa sucesso. Dashboard agora mostra dados reais. SOLICITO TESTE E2E BACKEND."
     - agent: "testing"
       message: "🧪 TESTE HEALTH MONITOR INTEGRATION GSM v9.0 EXECUTADO COM SUCESSO TOTAL! Resultados: 5/5 testes CRÍTICOS PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) REGISTRO AUTOMÁTICO: Health Monitor registra execuções automaticamente após cada busca, todos os 7 scrapers (PNCP, ComprasNet, BEC/SP, RJ, RS, SC, PR) com dados reais de execução (9-7 execuções cada, 100% taxa sucesso), 2) ESTRUTURA COMPLETA: GET /api/status/scrapers retorna estrutura correta com status_geral=HEALTHY, total_fontes=7, todos campos obrigatórios presentes, 3) SAÚDE POR FONTE: GET /api/status/scrapers/{fonte} funciona perfeitamente para PNCP, ComprasNet, PR com dados específicos incluindo tempo_medio_execucao_ms, 4) REGRESSÃO: 4/4 endpoints existentes funcionando 100% (/, /listas, /stats, /states), 5) INTEGRAÇÃO COMPLETA: ScraperService._registrar_execucao() chama health_monitor.registrar_execucao() corretamente após cada execução de scraper. Dashboard mostra dados reais de execução. 🎯 CONCLUSÃO FINAL: HEALTH MONITOR INTEGRATION GSM v9.0 100% FUNCIONAL E APROVADA PARA PRODUÇÃO!"
+
+  - task: "Importador CSV Bahia (BA) - Portal Dados Abertos (P4)"
+    implemented: true
+    working: true
+    file: "/app/backend/scrapers/bahia_csv_importer.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ IMPLEMENTADO GSM v10.0: Importador CSV da Bahia usando Portal de Dados Abertos (dados.ba.gov.br). Bypass do timeout do Comprasnet.ba via dados abertos governamentais. Download de ZIP de 122MB com 4 CSVs (total ~960MB). Teste local passou: 10 licitações de saúde encontradas (SECRETARIA DA SAÚDE). Campos: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=BA, status. Integrado ao scraper_service.py na posição 8/9 da hierarquia. Health monitor inclui BA."
+
+agent_communication:
+    - agent: "main"
+      message: "🌴 IMPORTADOR BA (CSV) GSM v10.0 IMPLEMENTADO! Criado bahia_csv_importer.py usando Portal de Dados Abertos BA (dados.ba.gov.br/dataset/licitacoes). Download de ZIP (122MB) contendo VW_PROC_AQUISICAO_LIC_REQ.csv com 105k+ processos. Metadados: titulo_licitacao, orgao_licitante, modalidade, numero_processo, data_abertura, status, estado_uf=BA, valor_estimado. Filtro por órgãos de saúde (SESAB, hospitais). Integrado ao scraper_service.py. Health monitor inclui BA. Testado localmente com sucesso - 10 licitações de saúde. SOLICITO TESTE E2E BACKEND."
