@@ -394,14 +394,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Importador CSV Goiás (GO-CSV) GSM v14.0 COMPLETO E APROVADO"
-    - "GoiasCsvImporter integrado com dados mensais desde 2008"
-    - "ScraperService.buscar_apenas_go operacional"
-    - "Health Monitor inclui GO na lista de scrapers (12 fontes - novo recorde!)"
-    - "Busca hierárquica integra GO-CSV corretamente"
+    - "Importador CSV Espírito Santo (ES-CSV) GSM v15.0 COMPLETO E APROVADO"
+    - "EspiritoSantoCsvImporter integrado com dados anuais desde 2009"
+    - "ScraperService.buscar_apenas_es operacional"
+    - "Health Monitor inclui ES-CSV na lista de scrapers (13 fontes - novo recorde!)"
+    - "Busca hierárquica integra ES-CSV corretamente"
   stuck_tasks: []
   test_all: false
-  test_priority: "go_csv_importer_integration_complete"
+  test_priority: "es_csv_importer_integration_complete"
 
 agent_communication:
     - agent: "testing"
