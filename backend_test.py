@@ -339,35 +339,35 @@ class EspiritoSantoCsvImporterTester:
                     validacoes["estrutura_completa"] = False
                     self.log(f"   ❌ Campo obrigatório ausente: {campo}")
             
-            # Verificar se GO está presente
+            # Verificar se ES-CSV está presente
             scrapers = data.get('scrapers', [])
             fontes_encontradas = []
             
             for scraper in scrapers:
                 fonte = scraper.get('fonte', 'N/A')
                 fontes_encontradas.append(fonte)
-                if fonte == 'GO':
-                    validacoes["go_presente"] = True
-                    self.log(f"   ✅ GO encontrado na lista de scrapers")
-                    self.log(f"     Status GO: {scraper.get('status', 'N/A')}")
+                if fonte == 'ES-CSV':
+                    validacoes["es_presente"] = True
+                    self.log(f"   ✅ ES-CSV encontrado na lista de scrapers")
+                    self.log(f"     Status ES-CSV: {scraper.get('status', 'N/A')}")
             
             # Log da estrutura encontrada
             self.log(f"   ✅ Status geral: {data.get('status_geral')}")
-            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 12)")
+            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 13)")
             self.log(f"   Scrapers encontrados: {len(scrapers)}")
             self.log(f"   Fontes: {', '.join(fontes_encontradas)}")
             
-            # Verificar se todas as 12 fontes esperadas estão presentes (incluindo GO)
-            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE', 'SP-TCE', 'MG', 'GO']
+            # Verificar se todas as 13 fontes esperadas estão presentes (incluindo ES-CSV)
+            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE', 'SP-TCE', 'MG', 'GO', 'ES-CSV']
             fontes_faltando = [f for f in fontes_esperadas if f not in fontes_encontradas]
             
             if fontes_faltando:
                 self.log(f"   ⚠️ Fontes faltando: {fontes_faltando}")
             else:
-                self.log("   ✅ Todas as 12 fontes esperadas encontradas (incluindo GO)")
+                self.log("   ✅ Todas as 13 fontes esperadas encontradas (incluindo ES-CSV)")
             
-            if not validacoes["go_presente"]:
-                self.log("   ❌ GO não encontrado na lista de scrapers monitorados")
+            if not validacoes["es_presente"]:
+                self.log("   ❌ ES-CSV não encontrado na lista de scrapers monitorados")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
