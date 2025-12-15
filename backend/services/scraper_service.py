@@ -142,6 +142,31 @@ class ScraperService:
         
         logger.info(f"🔍 Iniciando busca hierárquica para: '{medicamento}'")
         
+        # PRIORIDADE 0: PNCP API Oficial (Dados Abertos - sem autenticação)
+        # Endpoint /v1/contratacoes/proposta - Propostas ABERTAS (melhor para prospecção)
+        if incluir_agregadores and apenas_futuras:
+            inicio = time.time()
+            try:
+                logger.info("  🎯 [0/8] Consultando PNCP API OFICIAL (propostas abertas)...")
+                dados_pncp_oficial = await self.pncp_api_oficial.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_futuras=apenas_futuras,
+                    apenas_saude=True,
+                    limit=limit_por_fonte
+                )
+                tempo_ms = int((time.time() - inicio) * 1000)
+                if dados_pncp_oficial:
+                    resultados.extend(dados_pncp_oficial)
+                    logger.info(f"  ✅ PNCP-OFICIAL: {len(dados_pncp_oficial)} resultados (propostas abertas)")
+                    await self._registrar_execucao('PNCP-OFICIAL', 'success', len(dados_pncp_oficial), medicamento, tempo_ms)
+                else:
+                    logger.info("  ℹ️ PNCP-OFICIAL: 0 resultados")
+                    await self._registrar_execucao('PNCP-OFICIAL', 'success', 0, medicamento, tempo_ms)
+            except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
+                logger.error(f"  ❌ Erro no PNCP-OFICIAL: {str(e)}")
+                await self._registrar_execucao('PNCP-OFICIAL', 'error', 0, medicamento, tempo_ms, str(e))
+        
         # PRIORIDADE 1: PNCP (nacional - estadual/municipal)
         if incluir_agregadores:
             inicio = time.time()
