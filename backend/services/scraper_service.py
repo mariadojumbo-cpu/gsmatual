@@ -401,6 +401,7 @@ class ScraperService:
                 dados_mg = await self.mg_csv_importer.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_saude=True,
+                    apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 )
                 tempo_ms = int((time.time() - inicio) * 1000)
@@ -426,6 +427,7 @@ class ScraperService:
                 dados_go = await self.go_importer.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_saude=True,
+                    apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 )
                 tempo_ms = int((time.time() - inicio) * 1000)
@@ -451,6 +453,7 @@ class ScraperService:
                 dados_es = await self.es_csv_importer.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_saude=True,
+                    apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 )
                 tempo_ms = int((time.time() - inicio) * 1000)
