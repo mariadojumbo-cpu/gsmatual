@@ -259,20 +259,20 @@ class EspiritoSantoCsvImporterTester:
                 "resultados_go_csv": True
             }
             
-            self.log(f"   ✅ Método buscar_apenas_go executado com sucesso")
+            self.log(f"   ✅ Método buscar_apenas_es executado com sucesso")
             self.log(f"   Resultados encontrados: {len(resultados)}")
             
-            # Verificar se resultados são do GO-CSV
+            # Verificar se resultados são do ES-CSV
             if resultados:
                 for resultado in resultados:
-                    if resultado.get('fonte') != 'GO-CSV' and resultado.get('estado_uf') != 'GO':
+                    if resultado.get('fonte') != 'ES-CSV' and resultado.get('estado_uf') != 'ES':
                         validacoes["resultados_go_csv"] = False
-                        self.log(f"   ❌ Resultado não é do GO-CSV: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
+                        self.log(f"   ❌ Resultado não é do ES-CSV: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
                         break
                 
                 # Log do primeiro resultado
                 primeiro = resultados[0]
-                self.log(f"   Primeiro resultado GO-CSV:")
+                self.log(f"   Primeiro resultado ES-CSV:")
                 self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
                 self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
                 self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
