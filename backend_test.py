@@ -614,7 +614,7 @@ class PernambucoImporterTester:
     def generate_report(self):
         """Gera relatório final dos testes"""
         self.log("\n" + "=" * 60)
-        self.log("📊 RELATÓRIO FINAL DOS TESTES - IMPORTADOR CSV BAHIA (BA) GSM v10.0")
+        self.log("📊 RELATÓRIO FINAL DOS TESTES - IMPORTADOR CSV PERNAMBUCO (PE) GSM v11.0")
         self.log("=" * 60)
         
         passed = 0
