@@ -673,7 +673,7 @@ class BahiaImporterTester:
 
 def main():
     """Função principal"""
-    tester = HealthMonitorTester()
+    tester = BahiaImporterTester()
     tester.run_all_tests()
 
 
