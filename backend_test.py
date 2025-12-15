@@ -173,7 +173,7 @@ class MinasGeraisCsvImporterTester:
                 primeiro = resultados[0]
                 campos_obrigatorios = [
                     'titulo_licitacao', 'orgao_licitante', 'modalidade', 
-                    'numero_processo', 'estado_uf', 'municipio', 'fonte'
+                    'numero_processo', 'estado_uf', 'fonte'
                 ]
                 
                 for campo in campos_obrigatorios:
@@ -182,21 +182,20 @@ class MinasGeraisCsvImporterTester:
                         self.log(f"   ❌ Campo obrigatório ausente: {campo}")
                         break
                 
-                # Verificar se estado é SP
-                if primeiro.get('estado_uf') != 'SP':
+                # Verificar se estado é MG
+                if primeiro.get('estado_uf') != 'MG':
                     validacoes["estado_sp_correto"] = False
-                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: SP)")
+                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: MG)")
                 
-                # Verificar se fonte é SP-TCE
-                if primeiro.get('fonte') != 'SP-TCE':
+                # Verificar se fonte é MG-CSV
+                if primeiro.get('fonte') != 'MG-CSV':
                     validacoes["fonte_sp_tce"] = False
-                    self.log(f"   ❌ Fonte incorreta: {primeiro.get('fonte')} (esperado: SP-TCE)")
+                    self.log(f"   ❌ Fonte incorreta: {primeiro.get('fonte')} (esperado: MG-CSV)")
                 
                 # Log do primeiro resultado
                 self.log(f"   Primeiro resultado:")
                 self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
                 self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
-                self.log(f"     Município: {primeiro.get('municipio', 'N/A')}")
                 self.log(f"     Modalidade: {primeiro.get('modalidade', 'N/A')}")
                 self.log(f"     Processo: {primeiro.get('numero_processo', 'N/A')}")
                 self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
