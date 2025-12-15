@@ -262,20 +262,20 @@ class PernambucoImporterTester:
                 "resultados_ba": True
             }
             
-            self.log(f"   ✅ Método buscar_apenas_ba executado com sucesso")
+            self.log(f"   ✅ Método buscar_apenas_pe executado com sucesso")
             self.log(f"   Resultados encontrados: {len(resultados)}")
             
-            # Verificar se resultados são da BA
+            # Verificar se resultados são do PE
             if resultados:
                 for resultado in resultados:
-                    if resultado.get('fonte') != 'BA' and resultado.get('estado_uf') != 'BA':
+                    if resultado.get('fonte') != 'PE' and resultado.get('estado_uf') != 'PE':
                         validacoes["resultados_ba"] = False
-                        self.log(f"   ❌ Resultado não é da BA: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
+                        self.log(f"   ❌ Resultado não é do PE: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
                         break
                 
                 # Log do primeiro resultado
                 primeiro = resultados[0]
-                self.log(f"   Primeiro resultado BA:")
+                self.log(f"   Primeiro resultado PE:")
                 self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
                 self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
                 self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
