@@ -655,20 +655,20 @@ class GoiasCsvImporterTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Importador MG-CSV
+        # Critério de sucesso para Importador GO-CSV
         sucesso_minimo = 4  # Pelo menos 4 dos 5 testes devem passar (80%)
         
         if passed >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Importador CSV Minas Gerais (MG-CSV) GSM v13.0 passou em {passed}/{total} testes")
-            self.log("✅ Importador MG-CSV funciona diretamente")
+            self.log(f"\n🎉 SUCESSO! Importador CSV Goiás (GO-CSV) GSM v14.0 passou em {passed}/{total} testes")
+            self.log("✅ Importador GO-CSV funciona diretamente")
             self.log("✅ Integração com ScraperService OK")
-            self.log("✅ Health Monitor inclui MG (11 fontes)")
-            self.log("✅ Busca hierárquica integra MG-CSV corretamente")
+            self.log("✅ Health Monitor inclui GO (12 fontes)")
+            self.log("✅ Busca hierárquica integra GO-CSV corretamente")
             self.log("✅ Sem regressão em endpoints existentes")
-            self.log("\n🚀 IMPORTADOR CSV MINAS GERAIS (MG-CSV) APROVADO PARA PRODUÇÃO!")
+            self.log("\n🚀 IMPORTADOR CSV GOIÁS (GO-CSV) APROVADO PARA PRODUÇÃO!")
         else:
-            self.log(f"\n❌ FALHA! Importador MG-CSV passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
-            self.log("❌ Importador MG-CSV precisa de correções antes da produção")
+            self.log(f"\n❌ FALHA! Importador GO-CSV passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log("❌ Importador GO-CSV precisa de correções antes da produção")
         
         self.log("=" * 80)
 
