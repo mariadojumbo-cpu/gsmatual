@@ -679,7 +679,7 @@ class PernambucoImporterTester:
 
 def main():
     """Função principal"""
-    tester = BahiaImporterTester()
+    tester = PernambucoImporterTester()
     tester.run_all_tests()
 
 
