@@ -46,7 +46,8 @@ class ScraperService:
             'RS': None,  # Rio Grande do Sul
             'SC': None,  # Santa Catarina
             'PR': None,  # Paraná (CSV)
-            'BA': None   # NOVO: Bahia (CSV)
+            'BA': None,  # Bahia (CSV)
+            'PE': None   # NOVO: Pernambuco (CSV)
         }
         
         # Agregadores (PRIORIDADE)
@@ -60,7 +61,8 @@ class ScraperService:
         self.rs_scraper = RioGrandeDoSulScraper()  # Rio Grande do Sul
         self.sc_scraper = SantaCatarinaScraper()  # Santa Catarina
         self.pr_importer = ParanaCsvImporter()  # Paraná (CSV)
-        self.ba_importer = BahiaCsvImporter()  # NOVO: Bahia (CSV)
+        self.ba_importer = BahiaCsvImporter()  # Bahia (CSV)
+        self.pe_importer = PernambucoCsvImporter()  # NOVO: Pernambuco (CSV)
         
         self.scrapers['MG'] = self.mg_scraper
         self.scrapers['RJ'] = self.rj_scraper
@@ -68,6 +70,7 @@ class ScraperService:
         self.scrapers['SC'] = self.sc_scraper
         self.scrapers['PR'] = self.pr_importer
         self.scrapers['BA'] = self.ba_importer
+        self.scrapers['PE'] = self.pe_importer
     
     async def _registrar_execucao(
         self,
