@@ -337,7 +337,7 @@ class ScraperService:
         if incluir_agregadores:
             inicio = time.time()
             try:
-                logger.info("  🌵 [9/10] Consultando Dados Abertos PE (CSV)...")
+                logger.info("  🌵 [9/11] Consultando Dados Abertos PE (CSV)...")
                 dados_pe = await self.pe_importer.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_saude=True,
@@ -358,11 +358,36 @@ class ScraperService:
                 import traceback
                 logger.debug(traceback.format_exc())
         
-        # PRIORIDADE 10: Scrapers estaduais (CE, ES, SP)
+        # PRIORIDADE 10: Portal TCE-SP (regional - todos municípios paulistas via CSV)
+        if incluir_agregadores:
+            inicio = time.time()
+            try:
+                logger.info("  🏛️ [10/11] Consultando Portal TCE-SP (CSV)...")
+                dados_sp_tce = await self.sp_tce_importer.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_saude=True,
+                    limit=limit_por_fonte
+                )
+                tempo_ms = int((time.time() - inicio) * 1000)
+                if dados_sp_tce:
+                    resultados.extend(dados_sp_tce)
+                    logger.info(f"  ✅ SP-TCE (CSV): {len(dados_sp_tce)} resultados")
+                    await self._registrar_execucao('SP-TCE', 'success', len(dados_sp_tce), medicamento, tempo_ms)
+                else:
+                    logger.info("  ℹ️ SP-TCE (CSV): 0 resultados")
+                    await self._registrar_execucao('SP-TCE', 'success', 0, medicamento, tempo_ms)
+            except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
+                logger.error(f"  ❌ Erro no SP-TCE (CSV): {str(e)}")
+                await self._registrar_execucao('SP-TCE', 'error', 0, medicamento, tempo_ms, str(e))
+                import traceback
+                logger.debug(traceback.format_exc())
+        
+        # PRIORIDADE 11: Scrapers estaduais (CE, ES, SP)
         if not estados:
             estados = ['CE', 'ES', 'SP']
         
-        logger.info(f"  🗺️ [10/10] Consultando estados: {', '.join(estados)}...")
+        logger.info(f"  🗺️ [11/11] Consultando estados: {', '.join(estados)}...")
         for estado in estados:
             if estado in self.scrapers:
                 try:
