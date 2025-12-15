@@ -1,62 +1,64 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE HEALTH MONITOR INTEGRATION GSM v9.0 - VALIDAÇÃO COMPLETA
+🧪 TESTE IMPORTADOR CSV BAHIA (BA) GSM v10.0 - VALIDAÇÃO COMPLETA
 
-A integração do Health Monitor foi corrigida. Agora cada execução de scraper é registrada automaticamente.
+O importador CSV da Bahia foi implementado usando o Portal de Dados Abertos (dados.ba.gov.br). Favor testar:
 
-## 1. TESTE REGISTRO AUTOMÁTICO
-Execute uma busca para gerar registros:
-```
-POST /api/search com body {"medicamento": "medicamento", "estados": [], "page": 1, "per_page": 5}
-```
-
-Após a busca, verificar no Health Monitor:
-```
-GET /api/status/scrapers
+## 1. TESTE IMPORTADOR DIRETO
+Execute o importador diretamente para validar funcionamento:
+```python
+from scrapers.bahia_csv_importer import BahiaCsvImporter
+importer = BahiaCsvImporter()
+resultados = await importer.buscar_licitacoes(termo_busca=None, ano=2025, apenas_saude=True, limit=5)
 ```
 
 Validar:
-- Retorna status_geral (HEALTHY, DEGRADED, ou DOWN)
-- total_fontes = 7 (PNCP, ComprasNet, BEC/SP, RJ, RS, SC, PR)
-- Cada scraper tem total_execucoes_24h >= 1
-- Cada scraper tem taxa_sucesso_24h > 0
+- Importação funciona sem erros
+- Retorna resultados (esperado: 5+ licitações de saúde)
+- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (BA), status
 
-## 2. TESTE ESTRUTURA DO HEALTH MONITOR
+## 2. TESTE INTEGRAÇÃO SCRAPERSERVICE
+Testar método buscar_apenas_ba:
+```python
+from services.scraper_service import ScraperService
+service = ScraperService()
+resultados = await service.buscar_apenas_ba(medicamento=None, limit=5)
+```
+
+Validar:
+- Método existe e funciona
+- Retorna resultados da BA
+
+## 3. TESTE HEALTH MONITOR
 Verificar endpoint: GET /api/status/scrapers
 
-Validar estrutura de resposta:
-- status_geral: string
-- total_fontes: int
-- fontes_up: int
-- fontes_down: int
-- fontes_degraded: int
-- scrapers: array com objetos contendo:
-  - fonte: string
-  - status: string (UP, DOWN, DEGRADED, UNKNOWN)
-  - total_execucoes_24h: int
-  - total_sucessos_24h: int
-  - total_erros_24h: int
-  - taxa_sucesso_24h: float
+Validar:
+- BA aparece na lista de scrapers monitorados (8 fontes no total)
+- Estrutura de resposta correta
 
-## 3. TESTE SAÚDE POR FONTE
-Verificar endpoint: GET /api/status/scrapers/{fonte}
+## 4. TESTE BUSCA HIERÁRQUICA (Integração)
+Testar via API: POST /api/search com body {"medicamento": "saude", "estados": ["BA"], "page": 1, "per_page": 5}
 
-Testar para fonte='PR':
-- Retorna dados específicos do PR
-- Contém tempo_medio_execucao_ms se houver execuções
+Validar:
+- Endpoint não retorna erro 500
+- Se retornar resultados, devem ter fonte='BA'
 
-## 4. TESTE REGRESSÃO
+## 5. REGRESSÃO
 Verificar que endpoints existentes continuam funcionando:
 - GET / (health check)
 - GET /api/listas
 - GET /api/stats
-- POST /api/search
+- GET /api/alertas
 
 ## CRITÉRIO DE SUCESSO
-- Health Monitor registra execuções automaticamente
-- Dashboard mostra dados reais de execução
-- Todos os 7 scrapers aparecem com dados
+- Importador BA funciona diretamente
+- Integração com ScraperService OK
+- Health Monitor inclui BA (8 fontes)
 - Sem regressão em endpoints existentes
+
+URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
+
+NOTA: O download do CSV da BA é grande (122MB) e pode demorar. Timeout de 5 minutos é esperado para o teste de busca completa.
 """
 
 import requests
