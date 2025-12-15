@@ -201,11 +201,19 @@ class GoiasCsvImporter:
         csv_content: str,
         termo_busca: str = None,
         apenas_saude: bool = True,
+        apenas_futuras: bool = False,
         limit: int = 50
     ) -> List[Dict]:
-        """Processa o conteúdo CSV e retorna lista de licitações"""
+        """
+        Processa o conteúdo CSV e retorna lista de licitações
+        OTIMIZADO PARA PROSPECÇÃO FUTURA (P0)
+        """
         licitacoes = []
         licitacoes_unicas = set()
+        hoje = datetime.now()
+        
+        # Contadores para log
+        filtrados_data = 0
         
         try:
             # Detectar delimitador
@@ -234,6 +242,18 @@ class GoiasCsvImporter:
                     valor = row.get('VALORAUTORIZADO', '')
                     num_edital = row.get('NUMEROEDITAL', '')
                     ano_mes = row.get('ANOMES', '')
+                    
+                    # ===============================================
+                    # FILTRO DE PROSPECÇÃO (P0 - Processos Futuros)
+                    # ===============================================
+                    if apenas_futuras:
+                        # Filtrar por DATA: processos recentes (últimos 60 dias)
+                        dt_solicitacao = self._parse_date(data_solicitacao)
+                        if dt_solicitacao:
+                            from datetime import timedelta
+                            if dt_solicitacao < (hoje - timedelta(days=60)):
+                                filtrados_data += 1
+                                continue
                     
                     # Criar chave única
                     chave_unica = f"go_{cod_solicitacao}_{num_processo}"
@@ -273,6 +293,9 @@ class GoiasCsvImporter:
                         
                 except Exception as e:
                     continue
+            
+            if apenas_futuras:
+                logger.info(f"  📊 Prospecção GO: {filtrados_data} filtrados por data")
             
             return licitacoes
             
