@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional
-from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter
+from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter, MinasGeraisCsvImporter
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
@@ -25,7 +25,8 @@ class ScraperService:
     8. BA (regional - Dados Abertos CSV)
     9. PE (regional - Dados Abertos TCE CSV)
     10. SP-TCE (regional - Portal TCE-SP CSV - todos municípios paulistas)
-    11. Scrapers estaduais (CE, ES, SP, MG)
+    11. MG (regional - Dados Abertos MG CSV - todos órgãos estaduais)
+    12. Scrapers estaduais (CE, ES, SP)
     """
     def __init__(self, health_monitor=None):
         """
@@ -42,14 +43,15 @@ class ScraperService:
             'CE': CearaScraper(),
             'ES': EspiritoSantoScraper(),
             'SP': SaoPauloScraper(),
-            'MG': None,  # Será atribuído abaixo (bloqueado 403)
+            'MG': None,  # Será atribuído abaixo (CSV)
             'RJ': None,  # Será atribuído abaixo
             'RS': None,  # Rio Grande do Sul
             'SC': None,  # Santa Catarina
             'PR': None,  # Paraná (CSV)
             'BA': None,  # Bahia (CSV)
             'PE': None,  # Pernambuco (CSV)
-            'SP-TCE': None  # NOVO: São Paulo TCE (CSV - todos municípios)
+            'SP-TCE': None,  # São Paulo TCE (CSV)
+            'MG-CSV': None  # NOVO: Minas Gerais CSV (Dados Abertos)
         }
         
         # Agregadores (PRIORIDADE)
@@ -58,16 +60,17 @@ class ScraperService:
         self.bec_sp_client = BECSpClient()  # Agregador regional SP
         
         # Scrapers estaduais individuais
-        self.mg_scraper = MinasGeraisScraper()  # Minas Gerais (bloqueado 403)
+        self.mg_scraper = MinasGeraisScraper()  # Minas Gerais Playwright (backup)
+        self.mg_csv_importer = MinasGeraisCsvImporter()  # NOVO: Minas Gerais CSV
         self.rj_scraper = RioDeJaneiroScraper()  # Rio de Janeiro
         self.rs_scraper = RioGrandeDoSulScraper()  # Rio Grande do Sul
         self.sc_scraper = SantaCatarinaScraper()  # Santa Catarina
         self.pr_importer = ParanaCsvImporter()  # Paraná (CSV)
         self.ba_importer = BahiaCsvImporter()  # Bahia (CSV)
         self.pe_importer = PernambucoCsvImporter()  # Pernambuco (CSV)
-        self.sp_tce_importer = SaoPauloTceCsvImporter()  # NOVO: São Paulo TCE (CSV)
+        self.sp_tce_importer = SaoPauloTceCsvImporter()  # São Paulo TCE (CSV)
         
-        self.scrapers['MG'] = self.mg_scraper
+        self.scrapers['MG'] = self.mg_csv_importer  # Usar CSV como padrão
         self.scrapers['RJ'] = self.rj_scraper
         self.scrapers['RS'] = self.rs_scraper
         self.scrapers['SC'] = self.sc_scraper
