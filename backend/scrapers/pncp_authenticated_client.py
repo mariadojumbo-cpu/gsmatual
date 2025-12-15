@@ -697,9 +697,9 @@ class PNCPAuthenticatedClient:
             # Modalidade
             modalidade = compra.get('modalidadeNome', compra.get('modalidade', 'Não informada'))
             
-            # Status
+            # Status - OTIMIZADO para prospecção (usa data_abertura)
             situacao = compra.get('situacaoCompra', 'Em andamento')
-            status = self._determinar_status(data_final_dt, situacao)
+            status = self._determinar_status(data_final_dt, situacao, data_abertura_dt)
             
             # Número do processo
             numero_processo = compra.get('numeroControlePNCP', f'{ano}/{sequencial}')
