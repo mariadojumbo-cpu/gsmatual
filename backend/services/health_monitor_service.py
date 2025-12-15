@@ -167,8 +167,8 @@ class HealthMonitorService:
             SystemHealthStatus com resumo de todas as fontes
         """
         try:
-            # Listar todas as fontes conhecidas (incluindo RJ, RS, SC, PR, BA e PE)
-            fontes = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE']
+            # Listar todas as fontes conhecidas (incluindo RJ, RS, SC, PR, BA, PE e SP-TCE)
+            fontes = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE', 'SP-TCE']
             
             # Calcular saúde de cada fonte
             scrapers_health = []
