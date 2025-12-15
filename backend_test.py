@@ -1,47 +1,48 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE IMPORTADOR CSV BAHIA (BA) GSM v10.0 - VALIDAÇÃO COMPLETA
+🧪 TESTE IMPORTADOR CSV PERNAMBUCO (PE) GSM v11.0 - VALIDAÇÃO COMPLETA
 
-O importador CSV da Bahia foi implementado usando o Portal de Dados Abertos (dados.ba.gov.br). Favor testar:
+O importador CSV de Pernambuco foi implementado usando o Portal de Dados Abertos (dados.pe.gov.br). Favor testar:
 
 ## 1. TESTE IMPORTADOR DIRETO
 Execute o importador diretamente para validar funcionamento:
 ```python
-from scrapers.bahia_csv_importer import BahiaCsvImporter
-importer = BahiaCsvImporter()
+from scrapers.pernambuco_csv_importer import PernambucoCsvImporter
+importer = PernambucoCsvImporter()
 resultados = await importer.buscar_licitacoes(termo_busca=None, ano=2025, apenas_saude=True, limit=5)
 ```
 
 Validar:
 - Importação funciona sem erros
 - Retorna resultados (esperado: 5+ licitações de saúde)
-- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (BA), status
+- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf (PE), status
+- BONUS: link_documento deve ter URL do TCE-PE
 
 ## 2. TESTE INTEGRAÇÃO SCRAPERSERVICE
-Testar método buscar_apenas_ba:
+Testar método buscar_apenas_pe:
 ```python
 from services.scraper_service import ScraperService
 service = ScraperService()
-resultados = await service.buscar_apenas_ba(medicamento=None, limit=5)
+resultados = await service.buscar_apenas_pe(medicamento=None, limit=5)
 ```
 
 Validar:
 - Método existe e funciona
-- Retorna resultados da BA
+- Retorna resultados do PE
 
 ## 3. TESTE HEALTH MONITOR
 Verificar endpoint: GET /api/status/scrapers
 
 Validar:
-- BA aparece na lista de scrapers monitorados (8 fontes no total)
+- PE aparece na lista de scrapers monitorados (9 fontes no total)
 - Estrutura de resposta correta
 
 ## 4. TESTE BUSCA HIERÁRQUICA (Integração)
-Testar via API: POST /api/search com body {"medicamento": "saude", "estados": ["BA"], "page": 1, "per_page": 5}
+Testar via API: POST /api/search com body {"medicamento": "saude", "estados": ["PE"], "page": 1, "per_page": 5}
 
 Validar:
 - Endpoint não retorna erro 500
-- Se retornar resultados, devem ter fonte='BA'
+- Se retornar resultados, devem ter fonte='PE'
 
 ## 5. REGRESSÃO
 Verificar que endpoints existentes continuam funcionando:
@@ -51,14 +52,12 @@ Verificar que endpoints existentes continuam funcionando:
 - GET /api/alertas
 
 ## CRITÉRIO DE SUCESSO
-- Importador BA funciona diretamente
+- Importador PE funciona diretamente
 - Integração com ScraperService OK
-- Health Monitor inclui BA (8 fontes)
+- Health Monitor inclui PE (9 fontes)
 - Sem regressão em endpoints existentes
 
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
-
-NOTA: O download do CSV da BA é grande (122MB) e pode demorar. Timeout de 5 minutos é esperado para o teste de busca completa.
 """
 
 import requests
