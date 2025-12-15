@@ -59,6 +59,7 @@ class ScraperService:
         
         # Agregadores (PRIORIDADE)
         self.pncp_client = PNCPClient()
+        self.pncp_api_oficial = PNCPApiOficial()  # NOVO: API oficial de dados abertos
         self.comprasnet_client = ComprasNetClient()
         self.bec_sp_client = BECSpClient()  # Agregador regional SP
         
