@@ -114,11 +114,16 @@ class SaoPauloTceCsvImporter:
         
         if ano < 2018:
             return []
-        elif ano == current_year:
-            # Para o ano atual, retorna até o mês atual
-            return list(range(1, min(current_month + 1, 13)))
-        elif ano <= 2024:
-            return list(range(1, 13))  # Todos os meses
+        elif ano == 2024:
+            # 2024 tem todos os meses disponíveis (atualizado em Jul/2025)
+            return list(range(1, 13))
+        elif ano == 2023:
+            return list(range(1, 13))
+        elif ano >= 2025:
+            # 2025 ainda não tem dados no portal
+            return []
+        elif ano >= 2018:
+            return list(range(1, 13))
         else:
             return []
     
@@ -135,8 +140,8 @@ class SaoPauloTceCsvImporter:
         
         Args:
             termo_busca: Termo para filtrar (ex: 'medicamento', 'insulina')
-            ano: Ano específico (default: ano atual)
-            mes: Mês específico (default: mês atual ou último disponível)
+            ano: Ano específico (default: 2024 - último com dados completos)
+            mes: Mês específico (default: mês mais recente disponível)
             apenas_saude: Se True, filtra apenas órgãos/objetos de saúde
             limit: Número máximo de resultados
             
@@ -145,8 +150,9 @@ class SaoPauloTceCsvImporter:
         """
         resultados = []
         
+        # Usar 2024 como padrão (último ano com dados completos no portal)
         if ano is None:
-            ano = datetime.now().year
+            ano = 2024
         
         if mes is None:
             # Usar mês mais recente disponível
@@ -154,8 +160,8 @@ class SaoPauloTceCsvImporter:
             if meses_disponiveis:
                 mes = meses_disponiveis[-1]
             else:
-                # Tentar ano anterior
-                ano = ano - 1
+                # Fallback para dezembro de 2024
+                ano = 2024
                 mes = 12
         
         try:
