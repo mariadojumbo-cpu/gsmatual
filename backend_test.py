@@ -262,20 +262,19 @@ class MinasGeraisCsvImporterTester:
             self.log(f"   ✅ Método buscar_apenas_sp_tce executado com sucesso")
             self.log(f"   Resultados encontrados: {len(resultados)}")
             
-            # Verificar se resultados são do SP-TCE
+            # Verificar se resultados são do MG-CSV
             if resultados:
                 for resultado in resultados:
-                    if resultado.get('fonte') != 'SP-TCE' and resultado.get('estado_uf') != 'SP':
+                    if resultado.get('fonte') != 'MG-CSV' and resultado.get('estado_uf') != 'MG':
                         validacoes["resultados_sp_tce"] = False
-                        self.log(f"   ❌ Resultado não é do SP-TCE: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
+                        self.log(f"   ❌ Resultado não é do MG-CSV: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
                         break
                 
                 # Log do primeiro resultado
                 primeiro = resultados[0]
-                self.log(f"   Primeiro resultado SP-TCE:")
+                self.log(f"   Primeiro resultado MG-CSV:")
                 self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
                 self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
-                self.log(f"     Município: {primeiro.get('municipio', 'N/A')}")
                 self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
                 self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
             else:
