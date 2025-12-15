@@ -182,15 +182,15 @@ class EspiritoSantoCsvImporterTester:
                         self.log(f"   ❌ Campo obrigatório ausente: {campo}")
                         break
                 
-                # Verificar se estado é GO
-                if primeiro.get('estado_uf') != 'GO':
+                # Verificar se estado é ES
+                if primeiro.get('estado_uf') != 'ES':
                     validacoes["estado_go_correto"] = False
-                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: GO)")
+                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: ES)")
                 
-                # Verificar se fonte é GO-CSV
-                if primeiro.get('fonte') != 'GO-CSV':
+                # Verificar se fonte é ES-CSV
+                if primeiro.get('fonte') != 'ES-CSV':
                     validacoes["fonte_go_csv"] = False
-                    self.log(f"   ❌ Fonte incorreta: {primeiro.get('fonte')} (esperado: GO-CSV)")
+                    self.log(f"   ❌ Fonte incorreta: {primeiro.get('fonte')} (esperado: ES-CSV)")
                 
                 # Log do primeiro resultado
                 self.log(f"   Primeiro resultado:")
