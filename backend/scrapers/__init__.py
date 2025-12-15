@@ -10,5 +10,6 @@ from .pernambuco_csv_importer import PernambucoCsvImporter
 from .sao_paulo_tce_importer import SaoPauloTceCsvImporter
 from .minas_gerais_csv_importer import MinasGeraisCsvImporter
 from .goias_csv_importer import GoiasCsvImporter
+from .espirito_santo_csv_importer import EspiritoSantoCsvImporter
 
-__all__ = ['CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper', 'RioGrandeDoSulScraper', 'SantaCatarinaScraper', 'ParanaCsvImporter', 'BahiaCsvImporter', 'PernambucoCsvImporter', 'SaoPauloTceCsvImporter', 'MinasGeraisCsvImporter', 'GoiasCsvImporter']
+__all__ = ['CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper', 'RioGrandeDoSulScraper', 'SantaCatarinaScraper', 'ParanaCsvImporter', 'BahiaCsvImporter', 'PernambucoCsvImporter', 'SaoPauloTceCsvImporter', 'MinasGeraisCsvImporter', 'GoiasCsvImporter', 'EspiritoSantoCsvImporter']
