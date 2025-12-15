@@ -123,21 +123,21 @@ class PernambucoImporterTester:
             return False
 
     def test_1_importador_direto(self) -> Dict:
-        """TESTE 1: Importador Direto - Testa BahiaCsvImporter diretamente"""
-        self.log("🧪 TESTE 1: Importador Direto BA")
+        """TESTE 1: Importador Direto - Testa PernambucoCsvImporter diretamente"""
+        self.log("🧪 TESTE 1: Importador Direto PE")
         
         try:
             start_time = time.time()
             
             # Importar e testar o importador diretamente
-            self.log("   Importando BahiaCsvImporter...")
+            self.log("   Importando PernambucoCsvImporter...")
             
             # Executar teste direto do importador
             import asyncio
-            from scrapers.bahia_csv_importer import BahiaCsvImporter
+            from scrapers.pernambuco_csv_importer import PernambucoCsvImporter
             
             async def test_importer():
-                importer = BahiaCsvImporter()
+                importer = PernambucoCsvImporter()
                 self.log("   Executando buscar_licitacoes(termo_busca=None, ano=2025, apenas_saude=True, limit=5)...")
                 resultados = await importer.buscar_licitacoes(
                     termo_busca=None, 
