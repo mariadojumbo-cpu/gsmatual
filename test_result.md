@@ -537,3 +537,30 @@ agent_communication:
       message: "🌵 IMPORTADOR PE (CSV) GSM v11.0 IMPLEMENTADO! Criado pernambuco_csv_importer.py usando Portal de Dados Abertos PE (dados.pe.gov.br/dataset/licitacoes-tce). Download de CSV direto 9.8MB com 15.769 licitações (2025). Metadados: titulo_licitacao, orgao_licitante, modalidade, numero_processo, status, estado_uf=PE, link_documento (URL direta TCE!). Integrado ao scraper_service.py. Health monitor inclui PE (9 fontes). Testado localmente com sucesso. SOLICITO TESTE E2E BACKEND."
     - agent: "testing"
       message: "🧪 TESTE IMPORTADOR PE GSM v11.0 EXECUTADO COM SUCESSO TOTAL! Resultados: 5/5 testes CRÍTICOS PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) IMPORTADOR DIRETO: PernambucoCsvImporter funciona perfeitamente, importação OK, busca executada sem erros, retorna 5 resultados reais com todos os campos mandatórios presentes (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=PE, status), BONUS: link_documento TCE-PE encontrado, primeiro resultado do CENTRO INTEGRADO DE SAÚDE AMAURY DE MEDEIROS: 'REGISTRO DE PREÇOS PARA FORNECIMENTO EVENTUAL DE MEDICAMENTOS (DIVERSOS)...', 2) SCRAPERSERVICE: Método buscar_apenas_pe integrado e operacional, retorna 5 resultados, 3) HEALTH MONITOR: PE aparece na lista de scrapers monitorados (9 fontes no total), 4) BUSCA HIERÁRQUICA: PE integrado na busca via API /search - endpoint não retorna erro 500, sem falhas críticas, 5) REGRESSÃO: Todos endpoints existentes (/, /listas, /stats, /alertas) funcionando 100%. Performance 3-4s aceitável para importação CSV. 🎯 CONCLUSÃO FINAL: IMPORTADOR PE 100% INTEGRADO E FUNCIONAL - APROVADO PARA PRODUÇÃO!"
+
+---
+
+## SP-TCE Importer Test Request (Dec 2025)
+
+### New Feature to Test: SP-TCE CSV Importer
+
+**Files:**
+- `/app/backend/scrapers/sao_paulo_tce_importer.py`
+- `/app/backend/services/scraper_service.py` (updated)
+- `/app/backend/scrapers/__init__.py` (updated)
+
+**What to Test:**
+1. **Direct Importer Test**: Verify `SaoPauloTceCsvImporter` can be imported and execute `buscar_licitacoes()`
+2. **ScraperService Integration**: Verify `buscar_apenas_sp_tce()` method works
+3. **Health Monitor**: Verify SP-TCE appears in the list of monitored sources
+4. **Regression**: Verify existing endpoints still work (/, /listas, /stats, /health)
+
+**Test Parameters:**
+- Use `ano=2024, mes=12` (confirmed available in TCE-SP portal)
+- Filter: `apenas_saude=True`
+- Limit: 5 results
+
+**Expected Output:**
+- Licitacoes from São Paulo municipalities with `fonte='SP-TCE'`
+- Fields: municipio, orgao_licitante, titulo_licitacao, modalidade, estado_uf='SP'
+
