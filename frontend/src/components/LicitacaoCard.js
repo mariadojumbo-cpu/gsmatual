@@ -21,15 +21,35 @@ export default function LicitacaoCard({ licitacao }) {
     }
   };
 
-  // Determinar cor do status
+  // Determinar cor do status (otimizado para prospecção)
   const getStatusColor = (status) => {
-    const cores = {
-      'Ativa': 'bg-green-100 text-green-800 border-green-300',
-      'FUTURA': 'bg-blue-100 text-blue-800 border-blue-300',
-      'Encerrada': 'bg-gray-100 text-gray-800 border-gray-300',
-      'Em Licitação': 'bg-yellow-100 text-yellow-800 border-yellow-300'
-    };
-    return cores[status] || 'bg-gray-100 text-gray-800 border-gray-300';
+    const statusLower = (status || '').toLowerCase();
+    
+    // Status de PROSPECÇÃO (processos futuros/abertos) - ALTA PRIORIDADE
+    if (statusLower.includes('agendado')) 
+      return 'bg-blue-100 text-blue-800 border-blue-400';
+    if (statusLower.includes('publicado')) 
+      return 'bg-cyan-100 text-cyan-800 border-cyan-400';
+    if (statusLower.includes('aberto') || statusLower.includes('proposta')) 
+      return 'bg-green-100 text-green-800 border-green-400';
+    if (statusLower.includes('andamento')) 
+      return 'bg-lime-100 text-lime-800 border-lime-400';
+    
+    // Status de ATIVO
+    if (statusLower.includes('ativa') || statusLower.includes('ativo') || statusLower.includes('futura')) 
+      return 'bg-emerald-100 text-emerald-800 border-emerald-400';
+    if (statusLower.includes('licitação')) 
+      return 'bg-yellow-100 text-yellow-800 border-yellow-400';
+    
+    // Status de ENCERRADO
+    if (statusLower.includes('encerrad') || statusLower.includes('concluíd') || statusLower.includes('homolog')) 
+      return 'bg-gray-100 text-gray-600 border-gray-300';
+    
+    // Status de CANCELADO
+    if (statusLower.includes('cancelad') || statusLower.includes('revogad') || statusLower.includes('anulad')) 
+      return 'bg-red-100 text-red-800 border-red-400';
+    
+    return 'bg-gray-100 text-gray-800 border-gray-300';
   };
 
   // Badge de fonte
