@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional
-from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter, MinasGeraisCsvImporter, GoiasCsvImporter
+from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter, MinasGeraisCsvImporter, GoiasCsvImporter, EspiritoSantoCsvImporter
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
@@ -27,7 +27,8 @@ class ScraperService:
     10. SP-TCE (regional - Portal TCE-SP CSV - todos municípios paulistas)
     11. MG (regional - Dados Abertos MG CSV - todos órgãos estaduais)
     12. GO (regional - Dados Abertos GO CSV - todos órgãos estaduais)
-    13. Scrapers estaduais (CE, ES, SP)
+    13. ES (regional - Dados Abertos ES CSV - todos órgãos estaduais)
+    14. Scrapers estaduais (CE)
     """
     def __init__(self, health_monitor=None):
         """
