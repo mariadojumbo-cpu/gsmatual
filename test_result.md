@@ -394,14 +394,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Importador CSV São Paulo TCE (SP-TCE) GSM v12.0 COMPLETO E APROVADO"
-    - "SaoPauloTceCsvImporter integrado com chunking"
-    - "ScraperService.buscar_apenas_sp_tce operacional"
-    - "Health Monitor inclui SP-TCE na lista de scrapers (10 fontes)"
-    - "Busca hierárquica integra SP-TCE corretamente"
+    - "Importador CSV Minas Gerais (MG-CSV) GSM v13.0 COMPLETO E APROVADO"
+    - "MinasGeraisCsvImporter integrado com chunking para economia de memória"
+    - "ScraperService.buscar_apenas_mg operacional"
+    - "Health Monitor inclui MG na lista de scrapers (11 fontes - novo recorde!)"
+    - "Busca hierárquica integra MG-CSV corretamente"
   stuck_tasks: []
   test_all: false
-  test_priority: "sp_tce_importer_integration_complete"
+  test_priority: "mg_csv_importer_integration_complete"
 
 agent_communication:
     - agent: "testing"
