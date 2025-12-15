@@ -123,21 +123,21 @@ class EspiritoSantoCsvImporterTester:
             return False
 
     def test_1_importador_direto(self) -> Dict:
-        """TESTE 1: Importador Direto - Testa GoiasCsvImporter diretamente"""
-        self.log("🧪 TESTE 1: Importador Direto GO-CSV")
+        """TESTE 1: Importador Direto - Testa EspiritoSantoCsvImporter diretamente"""
+        self.log("🧪 TESTE 1: Importador Direto ES-CSV")
         
         try:
             start_time = time.time()
             
             # Importar e testar o importador diretamente
-            self.log("   Importando GoiasCsvImporter...")
+            self.log("   Importando EspiritoSantoCsvImporter...")
             
             # Executar teste direto do importador
             import asyncio
-            from scrapers.goias_csv_importer import GoiasCsvImporter
+            from scrapers.espirito_santo_csv_importer import EspiritoSantoCsvImporter
             
             async def test_importer():
-                importer = GoiasCsvImporter()
+                importer = EspiritoSantoCsvImporter()
                 self.log("   Executando buscar_licitacoes(apenas_saude=True, limit=5)...")
                 resultados = await importer.buscar_licitacoes(
                     apenas_saude=True, 
