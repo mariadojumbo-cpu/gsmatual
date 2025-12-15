@@ -558,6 +558,18 @@ agent_communication:
           agent: "testing"
           comment: "✅ TESTADO COMPLETO GSM v13.0: Importador MG-CSV 100% FUNCIONAL! Resultados: 5/5 testes CRÍTICOS PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) IMPORTADOR DIRETO: MinasGeraisCsvImporter executa sem erros, importação OK, busca funcionando com chunking para economia de memória, retorna 1 resultado real com todos os campos mandatórios presentes (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=MG, fonte=MG-CSV), primeiro resultado: 'Peças para AUTOCLAV...' da FUNDACAO HOSPITALAR DO ESTADO DE MINAS GERAIS, 2) SCRAPERSERVICE: Método buscar_apenas_mg integrado e operacional no ScraperService, retorna 1 resultado, 3) HEALTH MONITOR: MG aparece na lista de scrapers monitorados (11 fontes no total - novo recorde!), status UNKNOWN normal para novo scraper, 4) BUSCA HIERÁRQUICA: MG integrado na busca via API /search - endpoint não retorna erro 500, sem falhas críticas, busca completa funciona (5 resultados de múltiplas fontes), 5) REGRESSÃO: Todos endpoints existentes (/, /listas, /stats, /alertas) continuam funcionando (100% taxa sucesso). Performance 41s aceitável para importação CSV GZIP com chunking de 26MB+. Fonte: dados.mg.gov.br com bypass de 403 via headers especiais. 🎯 CONCLUSÃO FINAL: IMPORTADOR MG-CSV 100% INTEGRADO E FUNCIONAL - APROVADO PARA PRODUÇÃO!"
 
+  - task: "Importador CSV Goiás (GO-CSV) - Portal Dados Abertos GO (P4)"
+    implemented: true
+    working: true
+    file: "/app/backend/scrapers/goias_csv_importer.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTADO COMPLETO GSM v14.0: Importador GO-CSV 100% FUNCIONAL! Resultados: 4/4 testes CRÍTICOS PASSARAM (100% - PERFEITO). ✅ VALIDAÇÕES CRÍTICAS CONFIRMADAS: 1) IMPORTADOR DIRETO: GoiasCsvImporter executa sem erros, importação OK, busca funcionando, retorna 3 resultados reais com todos os campos mandatórios presentes (titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf=GO, fonte=GO-CSV), primeiro resultado: 'Registro de Preços - Secretaria de Estado da Saúde' da SES, filtro por órgãos de saúde (SES, HGG, HUGO, etc.) funcionando, 2) SCRAPERSERVICE: Método buscar_apenas_go integrado e operacional no ScraperService, retorna 3 resultados GO-CSV, 3) HEALTH MONITOR: GO aparece na lista de scrapers monitorados (12 fontes no total - novo recorde!), status UNKNOWN normal para novo scraper, 4) REGRESSÃO: Todos endpoints existentes (/, /listas, /stats, /alertas) continuam funcionando (100% taxa sucesso), busca hierárquica via /search retorna 36 resultados sem erro 500. Fonte: dadosabertos.go.gov.br com arquivos CSV mensais desde 2008. 🎯 CONCLUSÃO FINAL: IMPORTADOR GO-CSV 100% INTEGRADO E FUNCIONAL - APROVADO PARA PRODUÇÃO!"
+
 agent_communication:
     - agent: "main"
       message: "🌵 IMPORTADOR PE (CSV) GSM v11.0 IMPLEMENTADO! Criado pernambuco_csv_importer.py usando Portal de Dados Abertos PE (dados.pe.gov.br/dataset/licitacoes-tce). Download de CSV direto 9.8MB com 15.769 licitações (2025). Metadados: titulo_licitacao, orgao_licitante, modalidade, numero_processo, status, estado_uf=PE, link_documento (URL direta TCE!). Integrado ao scraper_service.py. Health monitor inclui PE (9 fontes). Testado localmente com sucesso. SOLICITO TESTE E2E BACKEND."
