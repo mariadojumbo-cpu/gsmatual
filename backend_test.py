@@ -123,25 +123,23 @@ class MinasGeraisCsvImporterTester:
             return False
 
     def test_1_importador_direto(self) -> Dict:
-        """TESTE 1: Importador Direto - Testa SaoPauloTceCsvImporter diretamente"""
-        self.log("🧪 TESTE 1: Importador Direto SP-TCE")
+        """TESTE 1: Importador Direto - Testa MinasGeraisCsvImporter diretamente"""
+        self.log("🧪 TESTE 1: Importador Direto MG-CSV")
         
         try:
             start_time = time.time()
             
             # Importar e testar o importador diretamente
-            self.log("   Importando SaoPauloTceCsvImporter...")
+            self.log("   Importando MinasGeraisCsvImporter...")
             
             # Executar teste direto do importador
             import asyncio
-            from scrapers.sao_paulo_tce_importer import SaoPauloTceCsvImporter
+            from scrapers.minas_gerais_csv_importer import MinasGeraisCsvImporter
             
             async def test_importer():
-                importer = SaoPauloTceCsvImporter()
-                self.log("   Executando buscar_licitacoes(ano=2024, mes=12, apenas_saude=True, limit=5)...")
+                importer = MinasGeraisCsvImporter()
+                self.log("   Executando buscar_licitacoes(apenas_saude=True, limit=5)...")
                 resultados = await importer.buscar_licitacoes(
-                    ano=2024, 
-                    mes=12, 
                     apenas_saude=True, 
                     limit=5
                 )
