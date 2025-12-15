@@ -21,6 +21,22 @@ export default function LicitacaoCard({ licitacao }) {
     }
   };
 
+  // Emoji do status (otimizado para prospecção)
+  const getStatusEmoji = (status) => {
+    const statusLower = (status || '').toLowerCase();
+    
+    if (statusLower.includes('agendado')) return '📅';
+    if (statusLower.includes('publicado')) return '📢';
+    if (statusLower.includes('aberto') || statusLower.includes('proposta')) return '🟢';
+    if (statusLower.includes('andamento')) return '⏳';
+    if (statusLower.includes('ativa') || statusLower.includes('futura')) return '🔵';
+    if (statusLower.includes('licitação')) return '🟡';
+    if (statusLower.includes('encerrad') || statusLower.includes('concluíd')) return '⚪';
+    if (statusLower.includes('cancelad') || statusLower.includes('revogad')) return '🔴';
+    
+    return '⚪';
+  };
+
   // Determinar cor do status (otimizado para prospecção)
   const getStatusColor = (status) => {
     const statusLower = (status || '').toLowerCase();
