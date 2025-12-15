@@ -465,7 +465,7 @@ class GoiasCsvImporterTester:
                 "status": status,
                 "status_code": response.status_code,
                 "total_resultados": len(resultados) if 'resultados' in locals() else 0,
-                "resultados_mg_csv": resultados_mg_csv if 'resultados_mg_csv' in locals() else 0,
+                "resultados_go_csv": resultados_go_csv if 'resultados_go_csv' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
