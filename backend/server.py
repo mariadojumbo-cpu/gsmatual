@@ -524,61 +524,47 @@ async def search_medicamentos(query: SearchQuery):
         
         def sort_key(r):
             """
-            Ordenação hierárquica:
-            1. Agregadores primeiro (PNCP, ComprasNet)
-            2. Status Ativa > Encerrada
-            3. Data final (mais urgente primeiro)
-            4. Data de abertura
+            Ordenação hierárquica (OTIMIZADA - baseada no Effecti):
+            1. Iminência (mais urgente primeiro - menos dias)
+            2. Status Aberto/Agendado > Em Andamento > Encerrado
+            3. Fonte (PNCP, ComprasNet primeiro)
             """
-            # Prioridade de fonte
+            # PRIORIDADE 1: Iminência (urgência)
+            iminencia = r.get('iminencia')
+            if iminencia is not None and iminencia >= 0:
+                # Processos futuros/ativos: ordenar por proximidade
+                prioridade_iminencia = iminencia
+            elif iminencia is not None and iminencia < 0:
+                # Processos passados: baixa prioridade
+                prioridade_iminencia = 9999
+            else:
+                # Sem data: média prioridade
+                prioridade_iminencia = 500
+            
+            # PRIORIDADE 2: Status
+            status = r.get('status', '').lower()
+            if any(s in status for s in ['aberto', 'agendado', 'publicado', 'proposta']):
+                prioridade_status = 0  # Maior prioridade
+            elif any(s in status for s in ['andamento', 'ativo', 'ativa', 'futura']):
+                prioridade_status = 1
+            elif any(s in status for s in ['encerrad', 'concluíd', 'homolog']):
+                prioridade_status = 3
+            else:
+                prioridade_status = 2
+            
+            # PRIORIDADE 3: Fonte
             fonte = r.get('fonte', '')
             if fonte == 'PNCP':
-                prioridade_fonte = 3
+                prioridade_fonte = 0
             elif fonte == 'ComprasNet':
+                prioridade_fonte = 1
+            elif 'CSV' in fonte:
                 prioridade_fonte = 2
             else:
-                prioridade_fonte = 1
+                prioridade_fonte = 3
             
-            # Status (Ativa = maior prioridade)
-            status = r.get('status', '')
-            if status in ['Ativa', 'FUTURA']:
-                prioridade_status = 2
-            elif status == 'Encerrada':
-                prioridade_status = 0
-            else:
-                prioridade_status = 1
-            
-            # Data final (urgência - quanto mais próxima, maior prioridade)
-            data_final = r.get('data_final')
-            if data_final:
-                if isinstance(data_final, str):
-                    try:
-                        data_final = datetime.fromisoformat(data_final.replace('Z', ''))
-                    except (ValueError, AttributeError):
-                        data_final = None
-                
-                if isinstance(data_final, datetime):
-                    # Inverter: quanto menor o timestamp, mais urgente
-                    timestamp_final = data_final.timestamp()
-                else:
-                    timestamp_final = 9999999999  # Baixa prioridade
-            else:
-                timestamp_final = 9999999999
-            
-            # Data de abertura (secundário)
-            data_abertura = r.get('data_abertura') or r.get('data_referencia')
-            if data_abertura:
-                if isinstance(data_abertura, str):
-                    try:
-                        data_abertura = datetime.fromisoformat(data_abertura.replace('Z', ''))
-                    except (ValueError, AttributeError):
-                        data_abertura = datetime.min
-                timestamp_abertura = data_abertura.timestamp() if isinstance(data_abertura, datetime) else 0
-            else:
-                timestamp_abertura = 0
-            
-            # Retornar tupla de ordenação (negativo para ordem decrescente)
-            return (-prioridade_fonte, -prioridade_status, timestamp_final, -timestamp_abertura)
+            # Retornar tupla de ordenação
+            return (prioridade_status, prioridade_iminencia, prioridade_fonte)
         
         resultados = sorted(resultados, key=sort_key)
         logger.info("Resultados ordenados por urgência")
