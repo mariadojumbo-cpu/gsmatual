@@ -299,7 +299,7 @@ class MinasGeraisCsvImporterTester:
             }
 
     def test_3_health_monitor(self) -> Dict:
-        """TESTE 3: Health Monitor - Verifica se SP-TCE aparece na lista de scrapers (10 fontes)"""
+        """TESTE 3: Health Monitor - Verifica se MG aparece na lista de scrapers (11 fontes)"""
         self.log("🧪 TESTE 3: Health Monitor")
         
         try:
@@ -323,8 +323,8 @@ class MinasGeraisCsvImporterTester:
             validacoes = {
                 "endpoint_funciona": True,
                 "estrutura_completa": True,
-                "sp_tce_presente": False,
-                "total_fontes_10": data.get('total_fontes') == 10,
+                "mg_presente": False,
+                "total_fontes_11": data.get('total_fontes') == 11,
                 "scrapers_array": isinstance(data.get('scrapers'), list)
             }
             
