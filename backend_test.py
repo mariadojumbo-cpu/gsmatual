@@ -183,10 +183,17 @@ class PernambucoImporterTester:
                         self.log(f"   ❌ Campo obrigatório ausente: {campo}")
                         break
                 
-                # Verificar se estado é BA
-                if primeiro.get('estado_uf') != 'BA':
+                # Verificar se estado é PE
+                if primeiro.get('estado_uf') != 'PE':
                     validacoes["estado_ba_correto"] = False
-                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: BA)")
+                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: PE)")
+                
+                # BONUS: Verificar se tem link_documento do TCE-PE
+                link_documento = primeiro.get('link_documento')
+                if link_documento and 'tce' in link_documento.lower():
+                    self.log(f"   ✅ BONUS: Link documento TCE-PE encontrado: {link_documento[:100]}...")
+                else:
+                    self.log(f"   ⚠️ BONUS: Link documento TCE-PE não encontrado ou inválido")
                 
                 # Log do primeiro resultado
                 self.log(f"   Primeiro resultado:")
