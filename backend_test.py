@@ -85,9 +85,9 @@ def get_backend_url():
         return "https://bid-compass-1.preview.emergentagent.com/api"
 
 BACKEND_URL = get_backend_url()
-TIMEOUT = 300  # 5 minutos para download de CSV grande da BA
+TIMEOUT = 300  # 5 minutos para download de CSV
 
-class BahiaImporterTester:
+class PernambucoImporterTester:
     def __init__(self):
         self.session = requests.Session()
         self.session.headers.update({
