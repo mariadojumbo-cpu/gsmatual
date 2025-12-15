@@ -299,7 +299,7 @@ class GoiasCsvImporterTester:
             }
 
     def test_3_health_monitor(self) -> Dict:
-        """TESTE 3: Health Monitor - Verifica se MG aparece na lista de scrapers (11 fontes)"""
+        """TESTE 3: Health Monitor - Verifica se GO aparece na lista de scrapers (12 fontes)"""
         self.log("🧪 TESTE 3: Health Monitor")
         
         try:
@@ -323,8 +323,8 @@ class GoiasCsvImporterTester:
             validacoes = {
                 "endpoint_funciona": True,
                 "estrutura_completa": True,
-                "mg_presente": False,
-                "total_fontes_11": data.get('total_fontes') == 11,
+                "go_presente": False,
+                "total_fontes_12": data.get('total_fontes') == 12,
                 "scrapers_array": isinstance(data.get('scrapers'), list)
             }
             
