@@ -222,7 +222,7 @@ class GoiasCsvImporterTester:
             }
 
     def test_2_integracao_scraperservice(self) -> Dict:
-        """TESTE 2: Integração ScraperService - Testa método buscar_apenas_mg"""
+        """TESTE 2: Integração ScraperService - Testa método buscar_apenas_go"""
         self.log("🧪 TESTE 2: Integração ScraperService")
         
         try:
@@ -237,8 +237,8 @@ class GoiasCsvImporterTester:
             
             async def test_scraper_service():
                 service = ScraperService()
-                self.log("   Executando buscar_apenas_mg(medicamento=None, apenas_saude=True, limit=5)...")
-                resultados = await service.buscar_apenas_mg(medicamento=None, apenas_saude=True, limit=5)
+                self.log("   Executando buscar_apenas_go(medicamento=None, apenas_saude=True, limit=5)...")
+                resultados = await service.buscar_apenas_go(medicamento=None, apenas_saude=True, limit=5)
                 return resultados
             
             # Executar teste assíncrono
