@@ -47,20 +47,70 @@ export default function LicitacaoCard({ licitacao }) {
     );
   };
 
-  // Calcular urgência
+  // Calcular urgência (usa campo iminencia do backend se disponível)
   const calcularUrgencia = () => {
+    // PRIORIDADE 1: Usar iminencia do backend (já calculado)
+    if (licitacao.iminencia !== undefined && licitacao.iminencia !== null) {
+      const dias = licitacao.iminencia;
+      
+      if (dias < 0) return { 
+        texto: 'Encerrada', 
+        cor: 'text-gray-500', 
+        bgCor: 'bg-gray-100',
+        emoji: '⚪'
+      };
+      if (dias === 0) return { 
+        texto: 'HOJE!', 
+        cor: 'text-white', 
+        bgCor: 'bg-red-600 animate-pulse',
+        emoji: '🔴'
+      };
+      if (dias === 1) return { 
+        texto: 'Amanhã!', 
+        cor: 'text-white', 
+        bgCor: 'bg-red-500',
+        emoji: '🔴'
+      };
+      if (dias <= 3) return { 
+        texto: `${dias} dias`, 
+        cor: 'text-white', 
+        bgCor: 'bg-red-500',
+        emoji: '🔴'
+      };
+      if (dias <= 7) return { 
+        texto: `${dias} dias`, 
+        cor: 'text-white', 
+        bgCor: 'bg-orange-500',
+        emoji: '🟠'
+      };
+      if (dias <= 15) return { 
+        texto: `${dias} dias`, 
+        cor: 'text-white', 
+        bgCor: 'bg-yellow-500',
+        emoji: '🟡'
+      };
+      return { 
+        texto: `${dias} dias`, 
+        cor: 'text-gray-700', 
+        bgCor: 'bg-gray-200',
+        emoji: '🟢'
+      };
+    }
+    
+    // FALLBACK: Calcular localmente a partir de data_final
     if (!licitacao.data_final) return null;
     try {
       const dataFinal = new Date(licitacao.data_final);
       const hoje = new Date();
       const diffDias = Math.ceil((dataFinal - hoje) / (1000 * 60 * 60 * 24));
       
-      if (diffDias < 0) return { texto: 'Encerrada', cor: 'text-gray-600' };
-      if (diffDias === 0) return { texto: 'Hoje!', cor: 'text-red-600 font-bold' };
-      if (diffDias === 1) return { texto: 'Amanhã!', cor: 'text-red-600 font-bold' };
-      if (diffDias <= 3) return { texto: `${diffDias} dias`, cor: 'text-red-600 font-semibold' };
-      if (diffDias <= 7) return { texto: `${diffDias} dias`, cor: 'text-orange-600 font-semibold' };
-      return { texto: `${diffDias} dias`, cor: 'text-gray-600' };
+      if (diffDias < 0) return { texto: 'Encerrada', cor: 'text-gray-500', bgCor: 'bg-gray-100', emoji: '⚪' };
+      if (diffDias === 0) return { texto: 'HOJE!', cor: 'text-white', bgCor: 'bg-red-600 animate-pulse', emoji: '🔴' };
+      if (diffDias === 1) return { texto: 'Amanhã!', cor: 'text-white', bgCor: 'bg-red-500', emoji: '🔴' };
+      if (diffDias <= 3) return { texto: `${diffDias} dias`, cor: 'text-white', bgCor: 'bg-red-500', emoji: '🔴' };
+      if (diffDias <= 7) return { texto: `${diffDias} dias`, cor: 'text-white', bgCor: 'bg-orange-500', emoji: '🟠' };
+      if (diffDias <= 15) return { texto: `${diffDias} dias`, cor: 'text-white', bgCor: 'bg-yellow-500', emoji: '🟡' };
+      return { texto: `${diffDias} dias`, cor: 'text-gray-700', bgCor: 'bg-gray-200', emoji: '🟢' };
     } catch {
       return null;
     }
