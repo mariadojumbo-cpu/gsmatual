@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional
-from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter
+from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
@@ -24,7 +24,8 @@ class ScraperService:
     7. PR (regional - Portal Transparência CSV)
     8. BA (regional - Dados Abertos CSV)
     9. PE (regional - Dados Abertos TCE CSV)
-    10. Scrapers estaduais (CE, ES, SP, MG)
+    10. SP-TCE (regional - Portal TCE-SP CSV - todos municípios paulistas)
+    11. Scrapers estaduais (CE, ES, SP, MG)
     """
     def __init__(self, health_monitor=None):
         """
@@ -47,7 +48,8 @@ class ScraperService:
             'SC': None,  # Santa Catarina
             'PR': None,  # Paraná (CSV)
             'BA': None,  # Bahia (CSV)
-            'PE': None   # NOVO: Pernambuco (CSV)
+            'PE': None,  # Pernambuco (CSV)
+            'SP-TCE': None  # NOVO: São Paulo TCE (CSV - todos municípios)
         }
         
         # Agregadores (PRIORIDADE)
@@ -62,7 +64,8 @@ class ScraperService:
         self.sc_scraper = SantaCatarinaScraper()  # Santa Catarina
         self.pr_importer = ParanaCsvImporter()  # Paraná (CSV)
         self.ba_importer = BahiaCsvImporter()  # Bahia (CSV)
-        self.pe_importer = PernambucoCsvImporter()  # NOVO: Pernambuco (CSV)
+        self.pe_importer = PernambucoCsvImporter()  # Pernambuco (CSV)
+        self.sp_tce_importer = SaoPauloTceCsvImporter()  # NOVO: São Paulo TCE (CSV)
         
         self.scrapers['MG'] = self.mg_scraper
         self.scrapers['RJ'] = self.rj_scraper
@@ -71,6 +74,7 @@ class ScraperService:
         self.scrapers['PR'] = self.pr_importer
         self.scrapers['BA'] = self.ba_importer
         self.scrapers['PE'] = self.pe_importer
+        self.scrapers['SP-TCE'] = self.sp_tce_importer
     
     async def _registrar_execucao(
         self,
