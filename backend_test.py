@@ -374,7 +374,7 @@ class EspiritoSantoCsvImporterTester:
             return {
                 "status": status,
                 "total_fontes": data.get('total_fontes', 0),
-                "go_presente": validacoes["go_presente"],
+                "es_presente": validacoes["es_presente"],
                 "fontes_encontradas": fontes_encontradas,
                 "fontes_faltando": fontes_faltando,
                 "validacoes": validacoes,
