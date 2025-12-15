@@ -565,7 +565,7 @@ class BahiaImporterTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE HEALTH MONITOR INTEGRATION - GSM v9.0")
+        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV BAHIA (BA) - GSM v10.0")
         self.log("=" * 80)
         
         # Teste de conectividade
@@ -575,11 +575,11 @@ class BahiaImporterTester:
         
         # Executar todos os testes
         tests = [
-            ("TESTE 1: Registro Automático", self.test_1_registro_automatico),
-            ("TESTE 2: Estrutura Health Monitor", self.test_2_estrutura_health_monitor),
-            ("TESTE 3: Saúde por Fonte", self.test_3_saude_por_fonte),
-            ("TESTE 4: Regressão Endpoints", self.test_4_regressao_endpoints),
-            ("TESTE 5: Validação Completa", self.test_5_validacao_completa_health_monitor)
+            ("TESTE 1: Importador Direto", self.test_1_importador_direto),
+            ("TESTE 2: Integração ScraperService", self.test_2_integracao_scraperservice),
+            ("TESTE 3: Health Monitor", self.test_3_health_monitor),
+            ("TESTE 4: Busca Hierárquica", self.test_4_busca_hierarquica),
+            ("TESTE 5: Regressão Endpoints", self.test_5_regressao_endpoints)
         ]
         
         # Executar testes
@@ -596,8 +596,11 @@ class BahiaImporterTester:
             if 'erro' in resultado:
                 self.log(f"   Erro: {resultado['erro']}", "ERROR")
             
-            # Delay entre testes
-            time.sleep(2)
+            # Delay entre testes (menor para testes mais rápidos)
+            if "Importador Direto" in nome or "ScraperService" in nome:
+                time.sleep(5)  # Mais tempo para testes que fazem download
+            else:
+                time.sleep(2)
         
         # Gerar relatório final
         self.generate_report()
