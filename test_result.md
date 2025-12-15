@@ -394,14 +394,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Importador CSV Minas Gerais (MG-CSV) GSM v13.0 COMPLETO E APROVADO"
-    - "MinasGeraisCsvImporter integrado com chunking para economia de memória"
-    - "ScraperService.buscar_apenas_mg operacional"
-    - "Health Monitor inclui MG na lista de scrapers (11 fontes - novo recorde!)"
-    - "Busca hierárquica integra MG-CSV corretamente"
+    - "Importador CSV Goiás (GO-CSV) GSM v14.0 COMPLETO E APROVADO"
+    - "GoiasCsvImporter integrado com dados mensais desde 2008"
+    - "ScraperService.buscar_apenas_go operacional"
+    - "Health Monitor inclui GO na lista de scrapers (12 fontes - novo recorde!)"
+    - "Busca hierárquica integra GO-CSV corretamente"
   stuck_tasks: []
   test_all: false
-  test_priority: "mg_csv_importer_integration_complete"
+  test_priority: "go_csv_importer_integration_complete"
 
 agent_communication:
     - agent: "testing"
