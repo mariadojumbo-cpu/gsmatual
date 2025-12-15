@@ -12,5 +12,6 @@ from .minas_gerais_csv_importer import MinasGeraisCsvImporter
 from .goias_csv_importer import GoiasCsvImporter
 from .espirito_santo_csv_importer import EspiritoSantoCsvImporter
 from .mato_grosso_sul_csv_importer import MatoGrossoSulCsvImporter
+from .pncp_api_oficial import PNCPApiOficial
 
-__all__ = ['CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper', 'RioGrandeDoSulScraper', 'SantaCatarinaScraper', 'ParanaCsvImporter', 'BahiaCsvImporter', 'PernambucoCsvImporter', 'SaoPauloTceCsvImporter', 'MinasGeraisCsvImporter', 'GoiasCsvImporter', 'EspiritoSantoCsvImporter', 'MatoGrossoSulCsvImporter']
+__all__ = ['CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper', 'RioGrandeDoSulScraper', 'SantaCatarinaScraper', 'ParanaCsvImporter', 'BahiaCsvImporter', 'PernambucoCsvImporter', 'SaoPauloTceCsvImporter', 'MinasGeraisCsvImporter', 'GoiasCsvImporter', 'EspiritoSantoCsvImporter', 'MatoGrossoSulCsvImporter', 'PNCPApiOficial']
