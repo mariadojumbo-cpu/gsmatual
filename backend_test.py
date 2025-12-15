@@ -659,20 +659,20 @@ class PernambucoImporterTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Importador BA
+        # Critério de sucesso para Importador PE
         sucesso_minimo = 4  # Pelo menos 4 dos 5 testes devem passar (80%)
         
         if passed >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Importador CSV Bahia (BA) GSM v10.0 passou em {passed}/{total} testes")
-            self.log("✅ Importador BA funciona diretamente")
+            self.log(f"\n🎉 SUCESSO! Importador CSV Pernambuco (PE) GSM v11.0 passou em {passed}/{total} testes")
+            self.log("✅ Importador PE funciona diretamente")
             self.log("✅ Integração com ScraperService OK")
-            self.log("✅ Health Monitor inclui BA (8 fontes)")
-            self.log("✅ Busca hierárquica integra BA corretamente")
+            self.log("✅ Health Monitor inclui PE (9 fontes)")
+            self.log("✅ Busca hierárquica integra PE corretamente")
             self.log("✅ Sem regressão em endpoints existentes")
-            self.log("\n🚀 IMPORTADOR CSV BAHIA (BA) APROVADO PARA PRODUÇÃO!")
+            self.log("\n🚀 IMPORTADOR CSV PERNAMBUCO (PE) APROVADO PARA PRODUÇÃO!")
         else:
-            self.log(f"\n❌ FALHA! Importador BA passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
-            self.log("❌ Importador BA precisa de correções antes da produção")
+            self.log(f"\n❌ FALHA! Importador PE passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log("❌ Importador PE precisa de correções antes da produção")
         
         self.log("=" * 80)
 
