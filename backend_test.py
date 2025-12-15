@@ -302,7 +302,7 @@ class PernambucoImporterTester:
             }
 
     def test_3_health_monitor(self) -> Dict:
-        """TESTE 3: Health Monitor - Verifica se BA aparece na lista de scrapers (8 fontes)"""
+        """TESTE 3: Health Monitor - Verifica se PE aparece na lista de scrapers (9 fontes)"""
         self.log("🧪 TESTE 3: Health Monitor")
         
         try:
@@ -327,7 +327,7 @@ class PernambucoImporterTester:
                 "endpoint_funciona": True,
                 "estrutura_completa": True,
                 "ba_presente": False,
-                "total_fontes_8": data.get('total_fontes') == 8,
+                "total_fontes_9": data.get('total_fontes') == 9,
                 "scrapers_array": isinstance(data.get('scrapers'), list)
             }
             
