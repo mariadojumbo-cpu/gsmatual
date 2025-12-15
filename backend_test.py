@@ -160,8 +160,8 @@ class GoiasCsvImporterTester:
                 "importador_executou": True,
                 "retornou_resultados": len(resultados) > 0,
                 "campos_mandatorios": True,
-                "estado_sp_correto": True,
-                "fonte_sp_tce": True,
+                "estado_go_correto": True,
+                "fonte_go_csv": True,
                 "estrutura_valida": True
             }
             
@@ -182,15 +182,15 @@ class GoiasCsvImporterTester:
                         self.log(f"   ❌ Campo obrigatório ausente: {campo}")
                         break
                 
-                # Verificar se estado é MG
-                if primeiro.get('estado_uf') != 'MG':
-                    validacoes["estado_sp_correto"] = False
-                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: MG)")
+                # Verificar se estado é GO
+                if primeiro.get('estado_uf') != 'GO':
+                    validacoes["estado_go_correto"] = False
+                    self.log(f"   ❌ Estado incorreto: {primeiro.get('estado_uf')} (esperado: GO)")
                 
-                # Verificar se fonte é MG-CSV
-                if primeiro.get('fonte') != 'MG-CSV':
-                    validacoes["fonte_sp_tce"] = False
-                    self.log(f"   ❌ Fonte incorreta: {primeiro.get('fonte')} (esperado: MG-CSV)")
+                # Verificar se fonte é GO-CSV
+                if primeiro.get('fonte') != 'GO-CSV':
+                    validacoes["fonte_go_csv"] = False
+                    self.log(f"   ❌ Fonte incorreta: {primeiro.get('fonte')} (esperado: GO-CSV)")
                 
                 # Log do primeiro resultado
                 self.log(f"   Primeiro resultado:")
