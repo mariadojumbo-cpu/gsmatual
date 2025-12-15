@@ -1,61 +1,51 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE IMPORTADOR CSV ESPÍRITO SANTO (ES-CSV) GSM v15.0 - VALIDAÇÃO COMPLETA
+🧪 TESTE PROSPECÇÃO FUTURA - GSM BUSCADOR DE EDITAIS v16.0
 
-O importador CSV do Espírito Santo foi implementado usando o Portal de Dados Abertos ES (dados.es.gov.br). Favor testar:
+Testa a implementação da funcionalidade de prospecção de processos futuros no GSM.
+Foi implementada uma otimização P0 para garantir que as fontes de dados busquem 
+ativamente processos FUTUROS e ABERTOS (avisos de licitação, licitações abertas), 
+não apenas dados históricos.
 
-## 1. TESTE IMPORTADOR DIRETO
-Execute o importador diretamente para validar funcionamento:
-```python
-from scrapers.espirito_santo_csv_importer import EspiritoSantoCsvImporter
-importer = EspiritoSantoCsvImporter()
-resultados = await importer.buscar_licitacoes(apenas_saude=True, limit=5)
+## ENDPOINTS A TESTAR
+
+### 1. POST /api/search - Com Prospecção Futura
+```json
+{
+  "medicamento": "saúde",
+  "apenas_futuras": true,
+  "per_page": 10
+}
 ```
+**Validar:**
+- Resposta retorna licitações
+- Verificar que os status retornados são: "Aberto", "Em Andamento", "Agendado", "Publicado", "Em Proposta", "Ativa"
+- Verificar que datas de abertura/final estão no futuro ou são recentes (últimos 30 dias)
 
-Validar:
-- Importação funciona sem erros
-- Retorna resultados com fonte='ES-CSV'
-- Campos mandatórios presentes: titulo_licitacao, orgao_licitante, modalidade, numero_processo, estado_uf='ES'
-- Filtro por órgãos de saúde (SESA, HEMOES, etc.)
-
-## 2. TESTE INTEGRAÇÃO SCRAPERSERVICE
-Testar método buscar_apenas_es:
-```python
-from services.scraper_service import ScraperService
-service = ScraperService()
-resultados = await service.buscar_apenas_es(medicamento=None, apenas_saude=True, limit=5)
+### 2. POST /api/search - Sem Prospecção (comportamento normal)
+```json
+{
+  "medicamento": "medicamento",
+  "apenas_futuras": false,
+  "per_page": 10
+}
 ```
+**Validar:**
+- Resposta retorna licitações
+- Pode incluir processos encerrados
 
-Validar:
-- Método existe e funciona
-- Retorna resultados do ES-CSV
+### 3. Verificar Logs do Backend
+Após as chamadas, verificar nos logs (`/var/log/supervisor/backend.err.log`) que:
+- Aparecem mensagens "(FUTUROS/ABERTOS)" quando `apenas_futuras=true`
+- Aparecem contadores de filtros como "filtrados por status", "filtrados por data"
 
-## 3. TESTE HEALTH MONITOR
-Verificar endpoint: GET /api/status/scrapers
-
-Validar:
-- ES-CSV aparece na lista de scrapers monitorados (13 fontes no total)
-- Estrutura de resposta correta
-
-## 4. TESTE BUSCA HIERÁRQUICA (Integração)
-Testar via API: POST /api/search com body {"medicamento": "saude", "page": 1, "per_page": 5}
-
-Validar:
-- Endpoint não retorna erro 500
-- Se retornar resultados, devem incluir fonte='ES-CSV'
-
-## 5. REGRESSÃO
-Verificar que endpoints existentes continuam funcionando:
-- GET / (health check)
-- GET /api/listas
-- GET /api/stats
-- GET /api/alertas
-
-## CRITÉRIO DE SUCESSO
-- Importador ES-CSV funciona diretamente
-- Integração com ScraperService OK
-- Health Monitor inclui ES-CSV (13 fontes)
-- Sem regressão em endpoints existentes
+## ARQUIVOS MODIFICADOS
+- `/app/backend/scrapers/pncp_authenticated_client.py`
+- `/app/backend/scrapers/espirito_santo_csv_importer.py`
+- `/app/backend/scrapers/minas_gerais_csv_importer.py`
+- `/app/backend/scrapers/goias_csv_importer.py`
+- `/app/backend/services/scraper_service.py`
+- `/app/backend/server.py`
 
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
 """
