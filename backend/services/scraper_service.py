@@ -71,7 +71,8 @@ class ScraperService:
         self.ba_importer = BahiaCsvImporter()  # Bahia (CSV)
         self.pe_importer = PernambucoCsvImporter()  # Pernambuco (CSV)
         self.sp_tce_importer = SaoPauloTceCsvImporter()  # São Paulo TCE (CSV)
-        self.go_importer = GoiasCsvImporter()  # NOVO: Goiás (CSV)
+        self.go_importer = GoiasCsvImporter()  # Goiás (CSV)
+        self.es_csv_importer = EspiritoSantoCsvImporter()  # NOVO: Espírito Santo (CSV)
         
         self.scrapers['MG'] = self.mg_csv_importer  # Usar CSV como padrão
         self.scrapers['RJ'] = self.rj_scraper
@@ -81,7 +82,8 @@ class ScraperService:
         self.scrapers['BA'] = self.ba_importer
         self.scrapers['PE'] = self.pe_importer
         self.scrapers['SP-TCE'] = self.sp_tce_importer
-        self.scrapers['GO'] = self.go_importer  # NOVO
+        self.scrapers['GO'] = self.go_importer
+        self.scrapers['ES-CSV'] = self.es_csv_importer  # NOVO
     
     async def _registrar_execucao(
         self,
