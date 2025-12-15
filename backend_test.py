@@ -633,8 +633,8 @@ class EspiritoSantoCsvImporterTester:
             if 'total_resultados' in resultado:
                 self.log(f"   └─ Resultados: {resultado['total_resultados']}")
             
-            if 'go_presente' in resultado:
-                self.log(f"   └─ GO Presente: {resultado['go_presente']}")
+            if 'es_presente' in resultado:
+                self.log(f"   └─ ES-CSV Presente: {resultado['es_presente']}")
             
             if 'total_fontes' in resultado:
                 self.log(f"   └─ Total Fontes: {resultado['total_fontes']}")
