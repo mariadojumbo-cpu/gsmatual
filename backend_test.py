@@ -225,7 +225,7 @@ class PernambucoImporterTester:
             }
 
     def test_2_integracao_scraperservice(self) -> Dict:
-        """TESTE 2: Integração ScraperService - Testa método buscar_apenas_ba"""
+        """TESTE 2: Integração ScraperService - Testa método buscar_apenas_pe"""
         self.log("🧪 TESTE 2: Integração ScraperService")
         
         try:
@@ -240,8 +240,8 @@ class PernambucoImporterTester:
             
             async def test_scraper_service():
                 service = ScraperService()
-                self.log("   Executando buscar_apenas_ba(medicamento=None, limit=5)...")
-                resultados = await service.buscar_apenas_ba(medicamento=None, limit=5)
+                self.log("   Executando buscar_apenas_pe(medicamento=None, limit=5)...")
+                resultados = await service.buscar_apenas_pe(medicamento=None, limit=5)
                 return resultados
             
             # Executar teste assíncrono
