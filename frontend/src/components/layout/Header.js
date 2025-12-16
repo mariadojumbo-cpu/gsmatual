@@ -43,7 +43,19 @@ const Header = ({ stats, onShowListas }) => {
               }`}
             >
               <Activity className="w-4 h-4" />
-              Dashboard
+              Saúde
+            </Link>
+            
+            <Link
+              to="/metrics"
+              className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                isMetricsPage
+                  ? 'bg-white text-blue-900 shadow-md'
+                  : 'bg-blue-600 text-white hover:bg-blue-500'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4" />
+              Métricas
             </Link>
             
             <Link
