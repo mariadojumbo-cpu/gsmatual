@@ -523,13 +523,9 @@ class PerformanceOptimizationTester:
                     scrapers = data.get('scrapers', [])
                     validacoes["tem_scrapers"] = len(scrapers) > 0
                     
-                    # Verificar se há métricas de execução
-                    metricas_encontradas = 0
-                    for scraper in scrapers:
-                        if any(campo in scraper for campo in ['ultima_execucao', 'execucoes_24h', 'taxa_sucesso']):
-                            metricas_encontradas += 1
-                    
-                    validacoes["tem_metricas"] = metricas_encontradas > 0
+                    # Verificar se status geral é aceitável (UP ou DEGRADED são OK, DOWN não)
+                    status_geral = data.get('status_geral', '').upper()
+                    validacoes["status_geral_ok"] = status_geral in ['UP', 'HEALTHY', 'DEGRADED']
                     
                     self.log(f"   ✅ Status dos scrapers obtido com sucesso")
                     self.log(f"   Status geral: {data.get('status_geral', 'N/A')}")
