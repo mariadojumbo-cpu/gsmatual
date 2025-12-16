@@ -200,25 +200,31 @@ class ScraperService:
         inicio_total = time.time()
         logger.info(f"🚀 Iniciando busca PARALELA para: '{medicamento}'")
         
+        # ========== FASE 1: PNCP-OFICIAL (executar ANTES do paralelo) ==========
+        # A API PNCP é a fonte mais rica para propostas abertas, executamos isoladamente
+        resultados_pncp = []
+        if incluir_agregadores and apenas_futuras:
+            try:
+                logger.info("  🎯 [FASE 1] Buscando PNCP-OFICIAL (propostas abertas)...")
+                inicio_pncp = time.time()
+                resultados_pncp = await self.pncp_api_oficial.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_futuras=apenas_futuras,
+                    apenas_saude=True,
+                    limit=limit_por_fonte
+                )
+                tempo_pncp = int((time.time() - inicio_pncp) * 1000)
+                logger.info(f"  ✅ PNCP-OFICIAL: {len(resultados_pncp)} resultados ({tempo_pncp}ms)")
+                await self._registrar_execucao('PNCP-OFICIAL', 'success', len(resultados_pncp), medicamento, tempo_pncp)
+            except Exception as e:
+                logger.error(f"  ❌ Erro no PNCP-OFICIAL: {str(e)}")
+                await self._registrar_execucao('PNCP-OFICIAL', 'error', 0, medicamento, 0, str(e))
+        
+        # ========== FASE 2: Outros scrapers em paralelo ==========
         # Preparar lista de tasks para execução paralela
         tasks = []
         
         if incluir_agregadores:
-            # PNCP API Oficial (propostas abertas) - API PÚBLICA DESBLOQUEADA!
-            # Timeout de 60s para garantir sucesso mesmo com rede lenta
-            if apenas_futuras:
-                tasks.append(self._executar_scraper_async(
-                    'PNCP-OFICIAL',
-                    self.pncp_api_oficial.buscar_licitacoes(
-                        termo_busca=medicamento,
-                        apenas_futuras=apenas_futuras,
-                        apenas_saude=True,
-                        limit=limit_por_fonte
-                    ),
-                    medicamento,
-                    timeout_seconds=60
-                ))
-            
             # EFFECTI (22 portais) - precisa login
             tasks.append(self._executar_scraper_async(
                 'EFFECTI',
