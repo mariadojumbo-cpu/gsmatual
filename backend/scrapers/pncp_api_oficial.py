@@ -70,13 +70,13 @@ class PNCPApiOficial:
             logger.info(f"🔍 [PNCP-OFICIAL] Buscando propostas ABERTAS...")
             
             async with aiohttp.ClientSession(timeout=self.timeout, headers=self.headers) as session:
-                # Parâmetros da API PNCP - buscar o máximo possível
+                # Parâmetros da API PNCP - máximo 50 por página
                 # Período: de 60 dias atrás até 90 dias no futuro
                 params = {
                     'dataInicial': (hoje - timedelta(days=60)).strftime('%Y%m%d'),
                     'dataFinal': (hoje + timedelta(days=90)).strftime('%Y%m%d'),
                     'pagina': pagina,
-                    'tamanhoPagina': 500  # Máximo permitido pela API
+                    'tamanhoPagina': 50  # Máximo permitido pela API é 50
                 }
                 
                 url = f"{self.BASE_URL}/contratacoes/proposta"
