@@ -477,83 +477,98 @@ class PerformanceOptimizationTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_5_regressao_endpoints(self) -> Dict:
-        """TESTE 5: Regressão - Endpoints existentes continuam funcionando"""
-        self.log("🧪 TESTE 5: Regressão - Endpoints Existentes")
+    def test_5_status_scrapers(self) -> Dict:
+        """TESTE 5: Status dos Scrapers - GET /api/status/scrapers"""
+        self.log("🧪 TESTE 5: Status dos Scrapers")
         
         try:
             start_time = time.time()
             
-            endpoints_teste = [
-                ("/", "GET", "Root endpoint"),
-                ("/listas", "GET", "Listar listas"),
-                ("/stats", "GET", "Estatísticas"),
-                ("/alertas", "GET", "Listar alertas")
-            ]
-            
-            resultados_endpoints = {}
-            
-            for endpoint_info in endpoints_teste:
-                endpoint = endpoint_info[0]
-                method = endpoint_info[1]
-                descricao = endpoint_info[2]
-                
-                try:
-                    self.log(f"   Testando {method} {endpoint}...")
-                    
-                    if method == "GET":
-                        resp = self.session.get(f"{BACKEND_URL}{endpoint}", timeout=30)
-                    elif method == "POST":
-                        resp = self.session.post(f"{BACKEND_URL}{endpoint}", json={}, timeout=30)
-                    else:
-                        resp = self.session.request(method, f"{BACKEND_URL}{endpoint}", timeout=30)
-                    
-                    resultados_endpoints[endpoint] = {
-                        "status_code": resp.status_code,
-                        "ok": resp.status_code == 200,
-                        "descricao": descricao,
-                        "method": method
-                    }
-                    
-                    if resp.status_code == 200:
-                        self.log(f"     ✅ {descricao}: OK")
-                    else:
-                        self.log(f"     ❌ {descricao}: {resp.status_code}")
-                        
-                except Exception as e:
-                    resultados_endpoints[endpoint] = {
-                        "status_code": 0,
-                        "ok": False,
-                        "erro": str(e),
-                        "descricao": descricao,
-                        "method": method
-                    }
-                    self.log(f"     ❌ {descricao}: Erro - {str(e)}")
-            
+            # Testar endpoint de status dos scrapers
+            self.log("   Testando GET /api/status/scrapers...")
+            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
             response_time = time.time() - start_time
             
             # Validações
-            endpoints_ok = sum(1 for r in resultados_endpoints.values() if r.get('ok', False))
-            total_endpoints = len(endpoints_teste)
-            
             validacoes = {
-                "todos_endpoints_testados": len(resultados_endpoints) == total_endpoints,
-                "maioria_funcionando": endpoints_ok >= (total_endpoints * 0.8),  # 80% devem funcionar
-                "sem_quebra_critica": endpoints_ok > 0,  # Pelo menos 1 deve funcionar
-                "root_funciona": resultados_endpoints.get('/', {}).get('ok', False)
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_completa": True,
+                "tem_scrapers": False,
+                "tem_metricas": False,
+                "execucao_paralela_ok": True
             }
             
-            self.log(f"   ✅ Endpoints testados: {endpoints_ok}/{total_endpoints}")
-            self.log(f"   Taxa de sucesso: {(endpoints_ok/total_endpoints)*100:.1f}%")
+            self.log(f"   Status da resposta: {response.status_code}")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    
+                    # Verificar campos obrigatórios
+                    campos_obrigatorios = [
+                        'status_geral', 'total_fontes', 'fontes_up', 
+                        'fontes_down', 'fontes_degraded', 'scrapers'
+                    ]
+                    
+                    for campo in campos_obrigatorios:
+                        if campo not in data:
+                            validacoes["estrutura_completa"] = False
+                            self.log(f"   ❌ Campo obrigatório ausente: {campo}")
+                    
+                    # Validações específicas
+                    scrapers = data.get('scrapers', [])
+                    validacoes["tem_scrapers"] = len(scrapers) > 0
+                    
+                    # Verificar se há métricas de execução
+                    metricas_encontradas = 0
+                    for scraper in scrapers:
+                        if any(campo in scraper for campo in ['ultima_execucao', 'execucoes_24h', 'taxa_sucesso']):
+                            metricas_encontradas += 1
+                    
+                    validacoes["tem_metricas"] = metricas_encontradas > 0
+                    
+                    self.log(f"   ✅ Status dos scrapers obtido com sucesso")
+                    self.log(f"   Status geral: {data.get('status_geral', 'N/A')}")
+                    self.log(f"   Total fontes: {data.get('total_fontes', 'N/A')}")
+                    self.log(f"   Fontes UP: {data.get('fontes_up', 'N/A')}")
+                    self.log(f"   Fontes DOWN: {data.get('fontes_down', 'N/A')}")
+                    self.log(f"   Fontes DEGRADED: {data.get('fontes_degraded', 'N/A')}")
+                    self.log(f"   Scrapers com métricas: {metricas_encontradas}/{len(scrapers)}")
+                    
+                    # Verificar se execução paralela está funcionando (não há muitos DOWN)
+                    fontes_down = data.get('fontes_down', 0)
+                    total_fontes = data.get('total_fontes', 1)
+                    taxa_up = (total_fontes - fontes_down) / total_fontes if total_fontes > 0 else 0
+                    
+                    if taxa_up < 0.7:  # Menos de 70% UP pode indicar problema na execução paralela
+                        validacoes["execucao_paralela_ok"] = False
+                        self.log(f"   ⚠️ Taxa de scrapers UP baixa: {taxa_up*100:.1f}% (pode indicar problema na execução paralela)")
+                    else:
+                        self.log(f"   ✅ Taxa de scrapers UP: {taxa_up*100:.1f}% (execução paralela OK)")
+                    
+                    # Log de alguns scrapers
+                    if scrapers:
+                        self.log(f"   Primeiros 3 scrapers:")
+                        for i, scraper in enumerate(scrapers[:3]):
+                            fonte = scraper.get('fonte', 'N/A')
+                            status = scraper.get('status', 'N/A')
+                            self.log(f"     {i+1}. {fonte}: {status}")
+                    
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_completa"] = False
+            else:
+                self.log(f"   ❌ Erro ao obter status dos scrapers: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "endpoints_ok": endpoints_ok,
-                "total_endpoints": total_endpoints,
-                "taxa_sucesso": f"{(endpoints_ok/total_endpoints)*100:.1f}%",
-                "detalhes": resultados_endpoints,
+                "status_code": response.status_code,
+                "total_fontes": data.get('total_fontes', 0) if 'data' in locals() else 0,
+                "fontes_up": data.get('fontes_up', 0) if 'data' in locals() else 0,
+                "fontes_down": data.get('fontes_down', 0) if 'data' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
