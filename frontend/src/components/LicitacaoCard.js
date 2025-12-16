@@ -164,7 +164,7 @@ export default function LicitacaoCard({ licitacao }) {
         <div className="flex items-start justify-between gap-4">
           {/* Coluna esquerda: Info principal */}
           <div className="flex-1 min-w-0">
-            {/* Linha 1: Status + Fonte */}
+            {/* Linha 1: Status + Fonte + Badges de Saúde/Urgente */}
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(licitacao.status)}`}>
                 {getStatusEmoji(licitacao.status)}
@@ -174,6 +174,18 @@ export default function LicitacaoCard({ licitacao }) {
               {licitacao.esfera && (
                 <span className="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded">
                   {licitacao.esfera}
+                </span>
+              )}
+              {/* Badge de Saúde (Enriquecimento) */}
+              {licitacao.is_saude && (
+                <span className="inline-flex items-center px-2 py-0.5 bg-emerald-100 text-emerald-800 text-xs rounded-full border border-emerald-300 font-semibold">
+                  🏥 Saúde
+                </span>
+              )}
+              {/* Badge de Urgente (Enriquecimento) */}
+              {licitacao.is_urgente && (
+                <span className="inline-flex items-center px-2 py-0.5 bg-red-100 text-red-800 text-xs rounded-full border border-red-300 font-semibold animate-pulse">
+                  🚨 URGENTE
                 </span>
               )}
             </div>
