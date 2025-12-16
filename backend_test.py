@@ -287,85 +287,106 @@ class PerformanceOptimizationTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_3_health_monitor(self) -> Dict:
-        """TESTE 3: Health Monitor - Verifica se ES-CSV aparece na lista de scrapers (13 fontes)"""
-        self.log("🧪 TESTE 3: Health Monitor")
+    def test_3_dados_enriquecidos(self) -> Dict:
+        """TESTE 3: Dados Enriquecidos - verificar score_relevancia, tags_saude, is_saude, iminencia"""
+        self.log("🧪 TESTE 3: Dados Enriquecidos")
         
         try:
             start_time = time.time()
             
-            # Testar endpoint de status dos scrapers
-            self.log("   Testando GET /api/status/scrapers...")
-            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
+            # Testar busca para verificar enriquecimento de dados
+            self.log("   Testando POST /api/search para verificar dados enriquecidos...")
+            payload = {
+                "medicamento": "saude",
+                "per_page": 5
+            }
             
-            if response.status_code != 200:
-                return {
-                    "status": "❌ FALHOU",
-                    "erro": f"Status {response.status_code}: {response.text[:200]}",
-                    "tempo": time.time() - start_time
-                }
-            
-            data = response.json()
+            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=TIMEOUT)
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "endpoint_funciona": True,
-                "estrutura_completa": True,
-                "es_presente": False,
-                "total_fontes_13": data.get('total_fontes') == 13,
-                "scrapers_array": isinstance(data.get('scrapers'), list)
+                "endpoint_funciona": response.status_code == 200,
+                "retornou_dados": False,
+                "tem_score_relevancia": False,
+                "tem_tags_saude": False,
+                "tem_is_saude": False,
+                "tem_iminencia": False,
+                "estrutura_valida": False
             }
             
-            # Verificar campos obrigatórios
-            campos_obrigatorios = [
-                'status_geral', 'total_fontes', 'fontes_up', 
-                'fontes_down', 'fontes_degraded', 'scrapers'
-            ]
+            self.log(f"   Status da resposta: {response.status_code}")
             
-            for campo in campos_obrigatorios:
-                if campo not in data:
-                    validacoes["estrutura_completa"] = False
-                    self.log(f"   ❌ Campo obrigatório ausente: {campo}")
-            
-            # Verificar se ES-CSV está presente
-            scrapers = data.get('scrapers', [])
-            fontes_encontradas = []
-            
-            for scraper in scrapers:
-                fonte = scraper.get('fonte', 'N/A')
-                fontes_encontradas.append(fonte)
-                if fonte == 'ES-CSV':
-                    validacoes["es_presente"] = True
-                    self.log(f"   ✅ ES-CSV encontrado na lista de scrapers")
-                    self.log(f"     Status ES-CSV: {scraper.get('status', 'N/A')}")
-            
-            # Log da estrutura encontrada
-            self.log(f"   ✅ Status geral: {data.get('status_geral')}")
-            self.log(f"   Total fontes: {data.get('total_fontes')} (esperado: 13)")
-            self.log(f"   Scrapers encontrados: {len(scrapers)}")
-            self.log(f"   Fontes: {', '.join(fontes_encontradas)}")
-            
-            # Verificar se todas as 13 fontes esperadas estão presentes (incluindo ES-CSV)
-            fontes_esperadas = ['PNCP', 'ComprasNet', 'BEC/SP', 'RJ', 'RS', 'SC', 'PR', 'BA', 'PE', 'SP-TCE', 'MG', 'GO', 'ES-CSV']
-            fontes_faltando = [f for f in fontes_esperadas if f not in fontes_encontradas]
-            
-            if fontes_faltando:
-                self.log(f"   ⚠️ Fontes faltando: {fontes_faltando}")
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data
+                    
+                    resultados = data.get('resultados', [])
+                    validacoes["retornou_dados"] = len(resultados) > 0
+                    
+                    self.log(f"   ✅ Busca executada com sucesso")
+                    self.log(f"   Total de resultados: {len(resultados)}")
+                    
+                    # Verificar campos de enriquecimento
+                    if resultados:
+                        campos_encontrados = {
+                            'score_relevancia': 0,
+                            'tags_saude': 0,
+                            'tags_display': 0,
+                            'is_saude': 0,
+                            'iminencia': 0
+                        }
+                        
+                        for resultado in resultados:
+                            if 'score_relevancia' in resultado:
+                                campos_encontrados['score_relevancia'] += 1
+                            if 'tags_saude' in resultado:
+                                campos_encontrados['tags_saude'] += 1
+                            if 'tags_display' in resultado:
+                                campos_encontrados['tags_display'] += 1
+                            if 'is_saude' in resultado:
+                                campos_encontrados['is_saude'] += 1
+                            if 'iminencia' in resultado:
+                                campos_encontrados['iminencia'] += 1
+                        
+                        # Validar presença dos campos (pelo menos 50% dos resultados devem ter)
+                        total_resultados = len(resultados)
+                        validacoes["tem_score_relevancia"] = campos_encontrados['score_relevancia'] >= total_resultados * 0.5
+                        validacoes["tem_tags_saude"] = (campos_encontrados['tags_saude'] + campos_encontrados['tags_display']) >= total_resultados * 0.5
+                        validacoes["tem_is_saude"] = campos_encontrados['is_saude'] >= total_resultados * 0.5
+                        validacoes["tem_iminencia"] = campos_encontrados['iminencia'] >= total_resultados * 0.5
+                        
+                        self.log(f"   Campos de enriquecimento encontrados:")
+                        self.log(f"     score_relevancia: {campos_encontrados['score_relevancia']}/{total_resultados}")
+                        self.log(f"     tags_saude/tags_display: {campos_encontrados['tags_saude'] + campos_encontrados['tags_display']}/{total_resultados}")
+                        self.log(f"     is_saude: {campos_encontrados['is_saude']}/{total_resultados}")
+                        self.log(f"     iminencia: {campos_encontrados['iminencia']}/{total_resultados}")
+                        
+                        # Log do primeiro resultado com detalhes
+                        primeiro = resultados[0]
+                        self.log(f"   Primeiro resultado (enriquecido):")
+                        self.log(f"     Medicamento: {primeiro.get('medicamento', 'N/A')}")
+                        self.log(f"     Score Relevância: {primeiro.get('score_relevancia', 'N/A')}")
+                        self.log(f"     Tags Saúde: {primeiro.get('tags_saude', primeiro.get('tags_display', 'N/A'))}")
+                        self.log(f"     Is Saúde: {primeiro.get('is_saude', 'N/A')}")
+                        self.log(f"     Iminência: {primeiro.get('iminencia', 'N/A')}")
+                    else:
+                        self.log("   ℹ️ Nenhum resultado retornado")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
             else:
-                self.log("   ✅ Todas as 13 fontes esperadas encontradas (incluindo ES-CSV)")
-            
-            if not validacoes["es_presente"]:
-                self.log("   ❌ ES-CSV não encontrado na lista de scrapers monitorados")
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_fontes": data.get('total_fontes', 0),
-                "es_presente": validacoes["es_presente"],
-                "fontes_encontradas": fontes_encontradas,
-                "fontes_faltando": fontes_faltando,
+                "status_code": response.status_code,
+                "total_resultados": len(resultados) if 'resultados' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
