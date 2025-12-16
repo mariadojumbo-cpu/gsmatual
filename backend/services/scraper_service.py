@@ -395,19 +395,13 @@ class ScraperService:
                     medicamento
                 ))
         
-        # ========== EXECUÇÃO PARALELA COM TIMEOUT GLOBAL ==========
-        logger.info(f"  ⚡ Executando {len(tasks)} scrapers em PARALELO (timeout global: 45s)...")
+        # ========== EXECUÇÃO PARALELA ==========
+        logger.info(f"  ⚡ Executando {len(tasks)} scrapers em PARALELO...")
         
-        # Executar todas as tasks em paralelo com asyncio.gather + timeout global
+        # Executar todas as tasks em paralelo com asyncio.gather
+        # Cada task tem seu próprio timeout individual, não precisamos de timeout global
         # return_exceptions=True garante que erros não param a execução
-        try:
-            resultados_paralelos = await asyncio.wait_for(
-                asyncio.gather(*tasks, return_exceptions=True),
-                timeout=45  # Timeout global de 45 segundos
-            )
-        except asyncio.TimeoutError:
-            logger.warning(f"  ⏰ TIMEOUT GLOBAL após 45s - processando resultados parciais...")
-            resultados_paralelos = []
+        resultados_paralelos = await asyncio.gather(*tasks, return_exceptions=True)
         
         # ========== PROCESSAR RESULTADOS ==========
         resultados = []
