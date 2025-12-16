@@ -140,9 +140,33 @@ class PNCPApiOficial:
         
         GET /v1/contratacoes/publicacao
         
+        NOTA: Este endpoint requer codigoModalidadeContratacao
+        Vamos usar o endpoint de propostas como alternativa
+        """
+        # Usar o endpoint de propostas abertas que não requer modalidade
+        return await self.buscar_propostas_abertas(
+            termo_busca=termo_busca,
+            apenas_saude=apenas_saude,
+            limit=limit
+        )
+    
+    async def _buscar_por_publicacao_legado(
+        self,
+        data_inicio: datetime = None,
+        data_fim: datetime = None,
+        termo_busca: str = None,
+        apenas_saude: bool = True,
+        limit: int = 50
+    ) -> List[Dict]:
+        """
+        Busca contratações por data de publicação (LEGADO - requer modalidade)
+        
+        GET /v1/contratacoes/publicacao
+        
         Parâmetros:
         - dataInicial: Data inicial no formato YYYYMMDD
         - dataFinal: Data final no formato YYYYMMDD
+        - codigoModalidadeContratacao: Código da modalidade (obrigatório)
         """
         resultados = []
         
@@ -156,9 +180,11 @@ class PNCPApiOficial:
             logger.info(f"🔍 [PNCP-OFICIAL] Buscando publicações de {data_inicio.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')}...")
             
             async with aiohttp.ClientSession(timeout=self.timeout, headers=self.headers) as session:
+                # Modalidades: 1=Pregão, 2=Concorrência, 3=Tomada de Preços, etc.
                 params = {
                     'dataInicial': data_inicio.strftime('%Y%m%d'),
                     'dataFinal': data_fim.strftime('%Y%m%d'),
+                    'codigoModalidadeContratacao': 6,  # 6 = Pregão Eletrônico
                     'pagina': 1,
                     'tamanhoPagina': min(500, limit * 2)
                 }
