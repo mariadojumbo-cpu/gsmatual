@@ -57,6 +57,10 @@ function App() {
             element={<HealthDashboard />} 
           />
           <Route 
+            path="/metrics" 
+            element={<MetricsDashboard />} 
+          />
+          <Route 
             path="/notificacoes" 
             element={<NotificacoesPage />} 
           />
