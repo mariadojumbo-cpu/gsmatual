@@ -72,12 +72,17 @@ class MockDataService:
         estados_selecionados = random.sample(self.estados_mock, min(quantidade, len(self.estados_mock)))
         
         for estado in estados_selecionados:
-            dias_atras = random.randint(1, 90)
-            data_ref = datetime.now() - timedelta(days=dias_atras)
+            # Data de publicação recente (últimos 7 dias)
+            dias_publicacao = random.randint(0, 7)
+            data_publicacao = datetime.now() - timedelta(days=dias_publicacao)
+            data_ref = data_publicacao
             
-            # Data de abertura futura (10-60 dias no futuro)
-            dias_futuros = random.randint(10, 60)
+            # Data de abertura futura (5-45 dias no futuro)
+            dias_futuros = random.randint(5, 45)
             data_abertura = datetime.now() + timedelta(days=dias_futuros)
+            
+            # Data final (limite para propostas) = data_abertura
+            data_final = data_abertura
             
             # CORREÇÃO CRÍTICA: Usar URL DIRETA ao edital do PNCP
             # Formato: https://pncp.gov.br/app/editais/{CNPJ}/{ANO}/{SEQUENCIAL}
