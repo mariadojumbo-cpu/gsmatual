@@ -11,7 +11,7 @@ import json
 import time
 from datetime import datetime
 
-BACKEND_URL = "https://gsm-tender-finder.preview.emergentagent.com/api"
+BACKEND_URL = "https://gsm-editais.preview.emergentagent.com/api"
 
 def log(message: str, level: str = "INFO"):
     timestamp = datetime.now().strftime("%H:%M:%S")

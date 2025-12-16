@@ -15,161 +15,159 @@ The user wants to build a GSM - Buscador de Editais, a State-level Tender Finder
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-A full-stack application (React/FastAPI/MongoDB) with **14 fully integrated and active data sources**. The core focus has been shifted and successfully implemented to prioritize **prospecting future and open tenders** (). A new, unauthenticated scraper for the **Official PNCP Public API** () has been added, increasing data coverage. The frontend now displays an **urgency field ()** with colored badges to highlight tenders nearing their deadline. The system also includes reverse-engineering documentation for the Effecti platform.
+The application is a full-stack React/FastAPI/MongoDB system with over 14 active data sources. The core functionality has been significantly enhanced with a data enrichment pipeline. A new **Data Enrichment Service** () now processes all search results, adding a  (relevance score), business-specific  (e.g., Hospitalar, Medicamentos), and urgency flags.
+
+A client for the **Effecti platform** has been successfully integrated (), providing access to 22 additional tender portals through their API. The previously faulty **PNCP Official API client** has been debugged and is now a primary source of data.
+
+The frontend has been overhauled to leverage this new enriched data. The main search page () includes a new panel with filters for 12 distinct health categories. Tender cards () now display the relevance score, tags, and urgency status with clear visual badges. A new **Metrics Dashboard** () has been created using  to provide graphical insights into data distribution by category, score, and urgency.
 
 **Last working item**:
--   **Last item agent was working:** Following the user's reprioritized plan, the agent was investigating new data sources. The last action was investigating the **TCE-PB (Paraíba)** transparency portal, where it identified potential CSV/Excel export options, although the reporting tool seemed to have a configuration error.
--   **Status:** IN PROGRESS
--   **Agent Testing Done:** N/A
--   **Which testing method agent to use?** If a new importer for TCE-PB is created, use the backend testing agent.
+-   **Last item agent was working:** The agent was addressing user feedback regarding old tender dates and broken view original links appearing on the frontend. A defensive date filter was added to the frontend to ensure only recent items are displayed, and the link generation logic in  was made more robust.
+-   **Status:** USER VERIFICATION PENDING
+-   **Agent Testing Done:** N
+-   **Which testing method agent to use?** Frontend testing agent. The agent should verify that clicking on tender cards with different sources (e.g., BEC/SP, PNCP) directs to the correct, non-broken URL and that no tenders with very old dates (e.g., > 1 year) are displayed on the initial load.
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: (P0) PNCP Scraper Authentication Required**
+-   **Issue 1: (P0) Search Performance Degradation**
+    -   **Description:** The main search functionality is extremely slow, frequently causing API requests to time out after 90-120 seconds. This is a direct result of adding more scrapers that are executed sequentially. It severely impacts the user experience on the frontend.
+    -   **Status:** NOT STARTED
+-   **Issue 2: (P1) PNCP Scraper Authentication Required**
     -   **Description:** The high-leverage authenticated Federal PNCP portal requires credentials. The  is built but awaits  and  from the user.
     -   **Status:** BLOCKED
--   **Issue 2: (P2) Mato Grosso do Sul (MS) Integration Blocked**
-    -   **Description:** The dedicated MS data portals (SIGA, Transparência) were found to be either broken or require authentication. The task to create a dedicated MS importer has been deprioritized, with the system now relying on the PNCP-OFICIAL API for MS coverage.
+-   **Issue 3: (P3) Mato Grosso do Sul (MS) Integration Blocked**
+    -   **Description:** Dedicated MS data portals are broken or require authentication. This is deprioritized as PNCP provides some coverage.
     -   **Status:** BLOCKED
--   **Issue 3: (P3) BEC/SP Scraper CAPTCHA Block**
-    -   **Description:** The scraper for São Paulo's main portal (BEC/SP) is blocked by a CAPTCHA. This is low priority as the TCE-SP importer serves as an effective alternative.
+-   **Issue 4: (P4) BEC/SP Scraper CAPTCHA Block**
+    -   **Description:** The scraper for São Paulo's main portal (BEC/SP) is blocked by a CAPTCHA. Low priority as the TCE-SP importer is an alternative.
     -   **Status:** NOT STARTED
--   **Issue 4: (P4) States Lacking Open Data Sources**
+-   **Issue 5: (P5) States Lacking Open Data Sources**
     -   **Description:** Investigations for several states (AM, PA, RN, MA, PI, DF, MT) concluded they lack easily accessible open data sources. Work is paused.
     -   **Status:** BLOCKED
--   **Issue 5: (P5) Production URL DNS Resolution Failure**
+-   **Issue 6: (P6) Production URL DNS Resolution Failure**
     -   **Description:** A recurring environmental issue where the production URL is not accessible from the agent's container.
     -   **Status:** BLOCKED
 
 **In progress Task List**:
--   **Task 1: (P0) Finalize Effecti Reverse Engineering**
-    -   **Where to resume:** Use the captured API endpoints from  to finish documenting the data sources and filtering capabilities of the Effecti platform.
-    -   **What will be achieved with this?** A comprehensive understanding of a major competitor's data sources, which will inform the strategy for expanding the application's own coverage.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** N/A
-    -   **Blocked on something:** No
+There are no tasks currently in progress.
 
 **Upcoming and Future Tasks**
 
 -   **Upcoming Tasks:**
-    -   **(P1) Implement TCE-PB (Paraíba) Importer:** Continue the investigation based on the discovery of export options and attempt to create a new CSV importer.
-    -   **(P2) Investigate e-Compras DF (Distrito Federal):** Begin research for another high-potential data source.
+    -   **(P0) Optimize Search Performance:** Implement parallel execution for scrapers in  to resolve the timeout issue. This is the most critical next step.
 -   **Future Tasks:**
-    -   **(P3) Revisit Blocked Portals (e.g., Licitações-e):** After exhausting open data sources, re-evaluate complex, blocked portals like Licitações-e (Banco do Brasil).
-    -   **(P4) Refactor :** Plan for a future refactoring to improve modularity as more sources are added.
-    -   **(P5) Enhance UI:** Add user-requested features like alerts and favorites.
+    -   **(P1)** Implement user notifications based on saved searches or health categories.
+    -   **(P2)** Re-evaluate complex, blocked portals like Licitações-e (Banco do Brasil) now that the system is more mature.
+    -   **(P3)** Refactor  and the  endpoint in  to improve modularity and maintainability.
+    -   **(P4)** Add user-requested features like favorites and alerts to tender cards.
 
 **Completed work in this session**
--   **Feature: Prospecção de Futuros (Future/Open Tenders) - Implemented & Tested:** Successfully implemented the top-priority feature. All relevant scrapers and the main search endpoint were updated to filter for tenders with future or open dates, correcting a major functional gap.
--   **New Data Source: PNCP Official Public API - Implemented & Tested:** A new, highly effective scraper () was created to consume the official, unauthenticated PNCP API. This added high-quality data for open tenders across multiple states without requiring credentials.
--   **Feature:  (Urgency) - Implemented & Tested:** A new  field is now calculated on the backend () and displayed on the frontend () with color-coded badges (e.g., 🔴 HOJE!), providing critical at-a-glance information to users.
--   **Reverse Engineering: Effecti Platform - Documented:** Successfully logged into the Effecti platform, captured key API endpoints, and documented its data structure and list of 22 integrated portals in .
--   **Investigation & Pivot: Mato Grosso do Sul (MS):** Investigated MS portals, found them inaccessible, and made a strategic decision to deprioritize a dedicated importer, relying on the new PNCP API for coverage instead. The file  was updated to reflect this decision.
--   **Testing:** End-to-end validation of the Prospecção de Futuros and Iminencia features was performed using , log analysis, and the , which confirmed perfect functionality.
+-   **Feature: Effecti Platform Integration:** A new client () was created and integrated, providing access to 22 tender portals via the Effecti API.
+-   **Feature: Data Enrichment Service:** A new service () was implemented to process search results, adding a relevance score (), business-specific tags, and urgency flags. This service is now a core part of the search pipeline in .
+-   **Feature: Health Category Filters:** Implemented a new filter panel on the frontend () and corresponding logic on the backend to allow users to filter tenders by 12 distinct health categories.
+-   **Feature: Enriched Data Display:** The frontend tender card () was updated to visually display the new relevance score, tags, and urgency status.
+-   **Feature: Metrics Dashboard:** A new dashboard page () was created with  to display interactive charts on tender distribution by category, relevance score, and urgency.
+-   **Bugfix: PNCP Official API:** Corrected the API call parameters in , making it a reliable and high-volume data source.
+-   **Bugfix: Link and Date Handling:** Implemented defensive code on the frontend in  to ensure tender links are correctly formatted and that only recent data is displayed.
+-   **Investigation:** Completed investigations into TCE-PB and e-Compras DF, documenting the findings.
 
 **Earlier issues found/mentioned but not fixed**
--   All known issues are tracked in the **All Pending/In progress Issue list**.
+-   All known issues are tracked in the **All Pending/In progress Issue list**. The most critical new issue is the search performance degradation.
 
 **Known issue recurrence from previous fork**
 -   **Issue recurrence in previous fork:** Production URL DNS Resolution Failure.
--   **Recurrence count:** 4+
+-   **Recurrence count:** 5+
 -   **Status:** BLOCKED (persistent environmental issue).
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Proactive Filtering:** Shifting from post-processing to pre-filtering data at the source (API/CSV level) using date and status parameters ().
--   **Urgency Calculation ():** A new business logic concept implemented on the backend and visualized on the frontend to prioritize tenders based on their deadline.
--   **Ethical Reverse Engineering:** Using browser developer tools (Network tab) on third-party platforms to understand public API contracts and inform data aggregation strategies.
--   **Asynchronous API Client:** Use of  for the new  scraper.
+-   **Data Enrichment as a Service:** A central service () processes raw data from all sources to add business intelligence (scoring, tagging), decoupling enrichment logic from individual scrapers.
+-   **Third-Party API Aggregation:** Using a competitor's platform (Effecti) as a data aggregation layer via a custom, authenticated API client.
+-   **Interactive Data Visualization:** Using the  library on the frontend to build a metrics dashboard with multiple chart types (Pie, Bar) for strategic insights.
+-   **Defensive Frontend Programming:** Adding data validation and filtering logic (for dates and links) on the client-side (, ) to protect against inconsistent or outdated data from the backend.
+-   **Dynamic Filtering UI:** Implementing multi-select checkbox filters that update the application state and backend query in real-time.
 
 **key DB schema**
--   : No schema changes. The  field is calculated on-the-fly and not stored.
+-   : No schema changes. All new fields (, , etc.) are calculated on-the-fly in the backend during the search process and are not stored in the database.
 
 **changes in tech stack**
--   **Backend:** Added  dependency for the new asynchronous PNCP API client.
+-   **Frontend:** Added  dependency for data visualization.
 
 **All files of reference**
 -   **New Files:**
-    -   : The new, active scraper for the official public PNCP API.
-    -   : Multiple new documentation files created from reverse engineering and investigation efforts.
+    -   : Implements the client to fetch data from the Effecti platform.
+    -   : Contains the logic for scoring and tagging tenders.
+    -   : The new dashboard page with  graphs.
+    -   : Several new documentation files for investigations and integrations.
 -   **Updated Files:**
-    -   : Added  calculation and sorting logic.
-    -   : Integrated the new  scraper.
-    -   : Registered the new scraper.
-    -   : Multiple CSV importers updated with  logic.
-    -   : Updated to display  and new status badges.
+    -   : Major changes to integrate the enrichment service and new health category filters into the  endpoint.
+    -   : Integrated the new .
+    -   : Added the UI for the new health category filters.
+    -   : Rewritten to display the new enriched fields (score, tags, urgency).
+    -    & : Updated to add routing and navigation for the new Metrics Dashboard.
+    -   : Fixed API parameters to ensure correct data fetching.
 
 **Areas that need refactoring**:
--    continues to grow in complexity and is a candidate for future refactoring.
+-   ** ():** This method is now a major performance bottleneck due to sequential scraper execution. It must be refactored to run scrapers in parallel.
+-   ** ( endpoint):** This endpoint has become overly complex, handling data fetching, enrichment, filtering, and sorting. It should be broken down into smaller, more manageable functions.
 
 **key api endpoints**
--   : Behavior was significantly enhanced. It now accepts an  boolean flag and returns an  field in the results.
+-   : Significantly enhanced. It now accepts , , and  as filters. The response is now fully enriched with , , , , and .
+-   : This endpoint is now used to power the new  page.
 
 **Critical Info for New Agent**
--   **Follow the User's New Priority:** The plan has been explicitly set by the user: 1. Finalize Effecti reverse engineering. 2. Investigate TCE-PB. 3. Investigate e-Compras DF.
--   **PNCP Status:** The authenticated PNCP client is still BLOCKED on credentials. However, the newly implemented **unauthenticated  client is working perfectly** and is a major data source.
--   **MS Importer is Deprioritized:** Do not spend time trying to fix the dedicated MS importer. The strategic decision was to rely on PNCP for MS data for now.
--   **Licitações-e is Blocked:** The high-value Licitações-e portal is protected by Cloudflare and is currently inaccessible. Do not attempt to scrape it directly.
+-   **Top Priority is Performance:** The search is too slow and frequently times out. Your first task MUST be to optimize the search process by parallelizing the scraper calls in . The user experience is severely degraded until this is fixed.
+-   **Enrichment is the Core Logic:** The new  is the brain of the application. All data flows through it before being sent to the frontend. Understand its logic (scoring, tagging) as it's central to the business value.
+-   **Effecti Integration is a Bridge:** The client for Effecti works but is limited by the user's account settings on that platform. It should be treated as a supplementary data source, with the goal remaining to build independent scrapers.
+-   **Frontend is Data-Driven:** The UI (, ) is designed to display fields generated by the enrichment service. Changes to the enrichment output will require corresponding frontend updates.
 
 **documents created in this job**
 -   
 -   
 -   
 -   
+-   
 
 **Last 10 User Messages and any pending user messages**
-1.  **User (263):** Suggested continuing with MS integration based on a simulated script.
-2.  **Agent (264-276):** Correctly identified that a real MS importer file already existed, investigated the actual data sources, found them to be inaccessible/broken, and pivoted to using PNCP for MS coverage.
-3.  **Agent (277-290):** Found and fixed a bug in the PNCP Official API client, confirming it was now fetching recent data correctly.
-4.  **Agent (291-301):** Updated the MS importer file with comments explaining the situation and provided a full summary of the system's status, asking the user for the next priority.
-5.  **User (302):** Acknowledged the excellent progress. Agreed with deprioritizing Licitações-e. Set the new priority: 1) Finalize Effecti reverse engineering, 2) Investigate TCE-PB, 3) Investigate e-Compras DF.
-6.  **Agent (303-310):** Started the Effecti reverse engineering, captured valuable data including the list of 22 integrated portals, and updated the documentation.
-7.  **Agent (311-315):** Began the TCE-PB investigation, finding a transparency portal with CSV/Excel export options, but noted a potential configuration error.
+1.  **User (307):** Proposed adding a metrics dashboard with graphs.
+2.  **Agent (308-377):** Implemented the metrics dashboard, including installing , creating the  page, adding navigation, and confirming its functionality with screenshots, despite API timeouts.
+3.  **User (378):** Reported issues with old dates and broken links on the frontend.
+4.  **Agent (379-408):** Investigated the cause, identified the issue in  handling, and implemented defensive code in  to build valid URLs and ensure dates are recent.
+5.  **User (410):** Confirmed the agent's approach and emphasized the need for defensive filtering on the frontend to handle potentially old data from the backend.
+6.  **Agent (411):** Agreed and proceeded with implementing the defensive filter. (End of history). There are no pending user messages.
 
 **Project Health Check:**
 -   **Broken:**
-    -   Production URL DNS resolution (Persistent environmental issue).
+    -   **Search Performance:** API calls to  frequently time out.
+    -   **Production URL DNS resolution:** Persistent environmental issue.
 -   **Mocked/Blocked:**
     -    authentication is blocked pending credentials.
-    -   Dedicated  is deprioritized due to inaccessible sources.
+    -   Dedicated  is deprioritized.
     -    scraper is blocked by Cloudflare.
     -    is blocked by CAPTCHA.
 
 **3rd Party Integrations**
--   **Active (14):**
+-   **Active (15+):**
+    -   **Effecti Platform (API)** - Provides access to 22 portals.
     -   **PNCP-OFICIAL (Public API)**
     -   ComprasNet (Federal)
-    -   PNCP (Public/Limited - Original Client)
-    -   Ceará (CE)
-    -   Rio de Janeiro (RJ)
-    -   Rio Grande do Sul (RS)
-    -   Santa Catarina (SC)
-    -   Paraná (PR)
-    -   Bahia (BA)
-    -   Pernambuco (PE)
-    -   São Paulo (TCE)
-    -   Minas Gerais (CSV)
-    -   Goiás (CSV)
-    -   Espírito Santo (CSV)
+    -   ...and 12 other state-level scrapers/importers.
 -   **Blocked/Pending:**
     -   PNCP (Authenticated Mode)
     -   Licitações-e (Banco do Brasil)
     -   BEC/SP
-    -   Mato Grosso do Sul (Dedicated)
-    -   Several other states (AM, PA, MT, etc.)
 
 **Testing status**
--   **Testing agent used after significant changes:** YES. The testing agent was used to validate the end-to-end implementation of the Prospecção de Futuros and Iminencia features, confirming they worked correctly on the frontend.
--   **Troubleshoot agent used after agent stuck in loop:** NO.
--   **Test files created:**  was created and used for the testing agent.
--   **Known regressions:** None.
+-   **Testing agent used after significant changes:** NO
+-   **Troubleshoot agent used after agent stuck in loop:** NO
+-   **Test files created:** None in this session.
+-   **Known regressions:** Search performance has severely degraded with the addition of more sequential scraper calls.
 
 **Credentials to test flow:**
--   **Effecti:**  /  (Used for successful reverse engineering).
--   **eLicitação:**  /  (Account is inactive).
--   **PNCP (Authenticated):**  and  are still required from the user.
+-   **Effecti:**  / 
 
 **What agent forgot to execute**
--   The agent performed exceptionally well, correctly prioritizing the user's main concern (future tenders) and adapting its plan based on technical discoveries (e.g., inaccessible MS portals). No tasks were forgotten or overlooked.</analysis>
+-   The agent correctly identified the performance degradation caused by sequential scraping but did not prioritize fixing it, instead continuing with new feature development. This has led to a critical user-facing issue (timeouts) that must now be addressed.
+-   The agent did not perform a final end-to-end test (e.g., via screenshot) to verify the fix for broken links and old dates was working visually.</analysis>
