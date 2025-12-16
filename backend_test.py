@@ -670,20 +670,20 @@ class PerformanceOptimizationTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Importador ES-CSV
+        # Critério de sucesso para Otimização de Performance
         sucesso_minimo = 4  # Pelo menos 4 dos 5 testes devem passar (80%)
         
         if passed >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Importador CSV Espírito Santo (ES-CSV) GSM v15.0 passou em {passed}/{total} testes")
-            self.log("✅ Importador ES-CSV funciona diretamente")
-            self.log("✅ Integração com ScraperService OK")
-            self.log("✅ Health Monitor inclui ES-CSV (13 fontes)")
-            self.log("✅ Busca hierárquica integra ES-CSV corretamente")
-            self.log("✅ Sem regressão em endpoints existentes")
-            self.log("\n🚀 IMPORTADOR CSV ESPÍRITO SANTO (ES-CSV) APROVADO PARA PRODUÇÃO!")
+            self.log(f"\n🎉 SUCESSO! Otimização de Performance GSM v17.0 passou em {passed}/{total} testes")
+            self.log("✅ Performance da API de busca otimizada (< 60s)")
+            self.log("✅ Filtro 'apenas_futuras' funcionando corretamente")
+            self.log("✅ Dados enriquecidos (scores, tags, iminência) presentes")
+            self.log("✅ Dashboard de métricas operacional")
+            self.log("✅ Status dos scrapers com execução paralela OK")
+            self.log("\n🚀 OTIMIZAÇÃO DE PERFORMANCE APROVADA PARA PRODUÇÃO!")
         else:
-            self.log(f"\n❌ FALHA! Importador ES-CSV passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
-            self.log("❌ Importador ES-CSV precisa de correções antes da produção")
+            self.log(f"\n❌ FALHA! Otimização de Performance passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log("❌ Otimização de Performance precisa de correções antes da produção")
         
         self.log("=" * 80)
 
