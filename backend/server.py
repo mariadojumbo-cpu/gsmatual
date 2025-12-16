@@ -495,6 +495,50 @@ async def search_medicamentos(query: SearchQuery):
             resultados = [r for r in resultados if dentro_periodo(r)]
             logger.info(f"Após filtro de período: {len(resultados)} resultados")
         
+        # ========== FILTROS DE INTELIGÊNCIA DE NEGÓCIOS (SAÚDE) ==========
+        
+        # Filtro 8: Apenas Saúde
+        if query.apenas_saude:
+            resultados = [r for r in resultados if r.get('is_saude', False)]
+            logger.info(f"Após filtro apenas_saude: {len(resultados)} resultados")
+        
+        # Filtro 9: Apenas Urgentes
+        if query.apenas_urgentes:
+            resultados = [r for r in resultados if r.get('is_urgente', False)]
+            logger.info(f"Após filtro apenas_urgentes: {len(resultados)} resultados")
+        
+        # Filtro 10: Categorias de Saúde específicas
+        if query.categorias_saude and len(query.categorias_saude) > 0:
+            # Mapa de categorias para tags do backend
+            CATEGORIA_TAG_MAP = {
+                'hospitalar': '🏥 Hospitalar',
+                'medicamentos': '💊 Medicamentos',
+                'equipamentos': '🩺 Equipamentos Médicos',
+                'laboratorio': '🧪 Laboratório',
+                'insumos': '💉 Insumos Médicos',
+                'odontologia': '🦷 Odontologia',
+                'oftalmologia': '👁️ Oftalmologia',
+                'oncologia': '🩻 Oncologia',
+                'cardiologia': '🫀 Cardiologia',
+                'especialidades': '🧬 Especialidades',
+                'servicos': '👨‍⚕️ Serviços de Saúde',
+                'saude_geral': '🩹 Saúde Geral',
+            }
+            
+            def tem_categoria(r):
+                tags_saude = r.get('tags_saude', [])
+                if not tags_saude:
+                    return False
+                
+                for cat_id in query.categorias_saude:
+                    tag_esperada = CATEGORIA_TAG_MAP.get(cat_id, '')
+                    if tag_esperada and tag_esperada in tags_saude:
+                        return True
+                return False
+            
+            resultados = [r for r in resultados if tem_categoria(r)]
+            logger.info(f"Após filtro categorias_saude {query.categorias_saude}: {len(resultados)} resultados")
+        
         # ========== CÁLCULO DE IMINÊNCIA (DIAS ATÉ O PRAZO) ==========
         # Inspirado no Effecti - campo muito útil para priorização
         
