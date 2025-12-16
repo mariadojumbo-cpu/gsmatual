@@ -295,7 +295,72 @@ filtros_prospeccao = {
 
 ## Observações
 
-1. **O Effecti agrupa 22 portais diferentes** - nós temos 13 ativos
+1. **O Effecti agrupa 22 portais diferentes** - nós temos 14 ativos
 2. **Usa paginação zero-indexed** - diferente da nossa que é 1-indexed
 3. **Tem campo `iminencia`** - calculado automaticamente, ótimo para priorização
 4. **Filtro `interesse`** - parece ser o equivalente ao nosso `apenas_futuras`
+
+---
+
+## Comparação com Nosso Sistema GSM
+
+### Fontes de Dados: Effecti vs GSM
+
+| Portal | Effecti | GSM | Status GSM |
+|--------|---------|-----|------------|
+| ComprasNet (Federal) | ✅ | ✅ | ATIVO |
+| PNCP (Federal) | ✅ | ✅ | ATIVO (API Oficial) |
+| ComprasNet Bahia | ✅ | ✅ | ATIVO |
+| BEC/SP | ✅ | ❌ | BLOQUEADO (CAPTCHA) |
+| TCE-SP | ❌ | ✅ | ATIVO |
+| Ceará | ✅ | ✅ | ATIVO |
+| Rio de Janeiro | ✅ | ✅ | ATIVO |
+| Rio Grande do Sul | ✅ | ✅ | ATIVO |
+| Santa Catarina | ✅ | ✅ | ATIVO |
+| Paraná | ✅ | ✅ | ATIVO |
+| Pernambuco | ✅ | ✅ | ATIVO |
+| Minas Gerais | ✅ | ✅ | ATIVO |
+| Goiás | ✅ | ✅ | ATIVO |
+| Espírito Santo | ✅ | ✅ | ATIVO |
+| Licitações-e (BB) | ✅ | ❌ | BLOQUEADO (Cloudflare) |
+| Mato Grosso do Sul | ✅ | ⚠️ | VIA PNCP |
+
+### Funcionalidades: Effecti vs GSM
+
+| Funcionalidade | Effecti | GSM |
+|----------------|---------|-----|
+| Prospecção Futura | ✅ | ✅ |
+| Cálculo de Iminência | ✅ | ✅ |
+| Filtro por Estado | ✅ | ✅ |
+| Filtro por Modalidade | ✅ | ✅ |
+| Filtro por SRP | ✅ | ✅ |
+| Dashboard de Saúde | ❌ | ✅ |
+| API Aberta | ❌ (Proprietário) | ✅ |
+
+### Vantagens Competitivas do GSM
+
+1. **Dashboard de Saúde** - Monitoramento em tempo real das fontes
+2. **API Aberta** - Permite integrações externas
+3. **TCE-SP** - Cobertura alternativa para São Paulo (evita CAPTCHA)
+4. **Código Aberto** - Flexibilidade para customizações
+
+### Oportunidades de Melhoria
+
+1. **BEC/SP** - Investigar alternativas ao CAPTCHA
+2. **Licitações-e** - Aguardar ou usar API intermediária
+3. **Mais Estados** - TCE-PB, e-Compras DF em investigação
+
+---
+
+## Status da Engenharia Reversa
+
+**Última Atualização:** Dezembro 2025
+
+- [x] Autenticação documentada
+- [x] Endpoint principal de busca documentado
+- [x] Estrutura de resposta mapeada
+- [x] Filtros identificados
+- [x] Comparação com GSM realizada
+- [x] Stack tecnológica identificada
+
+**Conclusão:** A engenharia reversa do Effecti está **FINALIZADA**. Os insights foram utilizados para implementar funcionalidades equivalentes no GSM (iminência, prospecção futura). O sistema GSM já possui paridade funcional com o Effecti nas principais features de prospecção.
