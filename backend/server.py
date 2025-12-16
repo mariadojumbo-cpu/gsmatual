@@ -405,6 +405,12 @@ async def search_medicamentos(query: SearchQuery):
             
             logger.info(f"Encontrados {len(resultados)} resultados no banco para tags: {query.tags}")
         
+        # ========== ENRIQUECIMENTO INTELIGENTE DE DADOS ==========
+        # Aplica inteligência de negócios: tags de saúde, score de relevância
+        logger.info(f"🔬 Enriquecendo {len(resultados)} resultados com tags e scores...")
+        resultados = data_enrichment_service.enriquecer_lote(resultados)
+        logger.info(f"✅ Enriquecimento concluído")
+        
         # ========== APLICAR FILTROS AVANÇADOS ==========
         
         # Filtro 1: Estado
