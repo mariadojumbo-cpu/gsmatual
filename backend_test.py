@@ -582,7 +582,7 @@ class PerformanceOptimizationTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE IMPORTADOR CSV ESPÍRITO SANTO (ES-CSV) - GSM v15.0")
+        self.log("🚀 INICIANDO TESTE OTIMIZAÇÃO PERFORMANCE - GSM v17.0")
         self.log("=" * 80)
         
         # Teste de conectividade
