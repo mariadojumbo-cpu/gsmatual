@@ -440,23 +440,26 @@ class EffectiClient:
                     return anexo.get('url')
         return None
     
-    def _extrair_tags(self, aviso: Dict) -> List[str]:
+    def _extrair_tags(self, aviso: Dict, iminencia_dias: Optional[int] = None) -> List[str]:
         """Extrai tags relevantes do aviso."""
         tags = []
         objeto = (aviso.get('objeto') or '').lower()
         
         # Tags de saúde
         keywords_saude = ['medicament', 'farmac', 'hospital', 'saúde', 'saude', 'médic', 'medic',
-                         'insulina', 'vacina', 'seringa', 'insumo', 'laborat']
+                         'insulina', 'vacina', 'seringa', 'insumo', 'laborat', 'oncolog', 'cirurg']
         if any(kw in objeto for kw in keywords_saude):
             tags.append('saude')
         
-        # Tags de urgência
-        if aviso.get('iminencia') is not None and aviso.get('iminencia') <= 3:
+        # Tags de urgência (baseado nos dias calculados)
+        if iminencia_dias is not None and iminencia_dias <= 3:
             tags.append('urgente')
         
         # Tag SRP
-        if aviso.get('isSrp'):
+        is_srp = aviso.get('isSrp')
+        if isinstance(is_srp, str):
+            is_srp = is_srp.lower() == 'sim'
+        if is_srp:
             tags.append('srp')
         
         return tags
