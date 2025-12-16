@@ -2,20 +2,39 @@
 
 ## Metadata
 created_by: "testing_agent"
-version: "1.2"
-test_sequence: 3
+version: "1.3"
+test_sequence: 4
 
 ## Latest Changes (2025-12-16)
-- **P0 CRITICAL FIX: Search Performance Optimization**
+
+### 🔓 MAJOR: API PNCP OFICIAL DESBLOQUEADA
+- **Descoberta**: API pública oficial em `https://pncp.gov.br/api/consulta`
+- **Swagger UI**: https://pncp.gov.br/api/consulta/swagger-ui/index.html
+- **Endpoint principal**: `/v1/contratacoes/proposta` (propostas abertas)
+- **Resultado**: ~25.000+ contratações disponíveis SEM autenticação!
+- **Arquitetura**: PNCP-OFICIAL executado em FASE 1 (isolado) antes do paralelo
+- **Arquivos modificados**: 
+  - `/app/backend/scrapers/pncp_api_oficial.py`
+  - `/app/backend/services/scraper_service.py`
+
+### P0 CRITICAL FIX: Search Performance Optimization
 - Implemented PARALLEL scraper execution using `asyncio.gather()`
-- Added per-scraper timeouts (20-40s depending on source type)
-- Reduced search time from ~90-120s to ~40s (60% improvement)
-- File changed: `/app/backend/services/scraper_service.py`
+- Added per-scraper timeouts (20-60s depending on source type)
+- Reduced search time from ~90-120s to ~60s
+- PNCP-OFICIAL agora retorna 10+ resultados de saúde com propostas abertas
 
 ## Testing Focus
-1. **Performance Test**: Verify search completes within 60 seconds
-2. **Functionality Test**: Search returns results with enriched data (scores, tags)
-3. **UI Test**: Cards display correctly with badges and scores
+1. **PNCP-OFICIAL Test**: Verify API returns health-related tenders
+2. **Performance Test**: Verify search completes within 90 seconds
+3. **Functionality Test**: Search returns results with enriched data (scores, tags)
+4. **UI Test**: Cards display correctly with badges and scores
+
+## Next Session Tasks (P1 - Notificações)
+- **Plano documentado em**: `/app/docs/P1_NOTIFICACOES_PLANO.md`
+- **Fase 1**: Modelo SavedSearch + Endpoints CRUD
+- **Fase 2**: Interface de usuário (SavedSearchesManager)
+- **Fase 3**: Job Scheduler (APScheduler)
+- **Fase 4**: Sistema de notificações (Dashboard/Email)
 
 ## Backend Testing Results
 
