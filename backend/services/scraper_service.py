@@ -123,16 +123,18 @@ class ScraperService:
         coro_or_func: Any,
         medicamento: str,
         is_sync: bool = False,
+        timeout_seconds: int = 30,
         **kwargs
     ) -> Tuple[str, List[Dict], int, Optional[str]]:
         """
-        Executa um scraper individual e retorna resultado padronizado.
+        Executa um scraper individual com TIMEOUT e retorna resultado padronizado.
         
         Args:
             nome_fonte: Nome da fonte para logging
             coro_or_func: Coroutine ou função síncrona a executar
             medicamento: Termo de busca
             is_sync: Se True, executa em thread pool
+            timeout_seconds: Timeout em segundos (padrão: 30s)
             **kwargs: Argumentos adicionais para o scraper
             
         Returns:
@@ -141,12 +143,15 @@ class ScraperService:
         inicio = time.time()
         try:
             if is_sync:
-                # Executar função síncrona no thread pool
+                # Executar função síncrona no thread pool com timeout
                 loop = asyncio.get_event_loop()
-                dados = await loop.run_in_executor(_thread_pool, coro_or_func)
+                dados = await asyncio.wait_for(
+                    loop.run_in_executor(_thread_pool, coro_or_func),
+                    timeout=timeout_seconds
+                )
             else:
-                # Executar coroutine diretamente
-                dados = await coro_or_func
+                # Executar coroutine com timeout
+                dados = await asyncio.wait_for(coro_or_func, timeout=timeout_seconds)
             
             tempo_ms = int((time.time() - inicio) * 1000)
             resultados = dados if dados else []
@@ -157,6 +162,11 @@ class ScraperService:
                 logger.info(f"  ℹ️ {nome_fonte}: 0 resultados ({tempo_ms}ms)")
             
             return (nome_fonte, resultados, tempo_ms, None)
+        
+        except asyncio.TimeoutError:
+            tempo_ms = int((time.time() - inicio) * 1000)
+            logger.warning(f"  ⏰ TIMEOUT no {nome_fonte} após {timeout_seconds}s")
+            return (nome_fonte, [], tempo_ms, f"Timeout após {timeout_seconds}s")
             
         except Exception as e:
             tempo_ms = int((time.time() - inicio) * 1000)
