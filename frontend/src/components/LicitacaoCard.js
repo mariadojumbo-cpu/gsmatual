@@ -4,6 +4,36 @@ import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, Ma
 export default function LicitacaoCard({ licitacao }) {
   const [expandido, setExpandido] = useState(false);
 
+  // Construir URL completa para o portal de origem
+  const getLinkOrigem = (lic) => {
+    const url = lic.link_origem || '';
+    const id = lic.fonte_id || lic.id || lic.numero_processo || '';
+    
+    // Se já é uma URL completa e válida, retornar
+    if (url && url.startsWith('http') && !url.endsWith('chave=') && !url.endsWith('=')) {
+      return url;
+    }
+    
+    // Se a URL termina com parâmetro vazio, tentar adicionar o ID
+    if (url && url.endsWith('=') && id) {
+      return `${url}${id}`;
+    }
+    
+    // Se não tem URL mas tem dados do PNCP, construir URL do PNCP
+    if (!url || url === '#') {
+      const pncpId = lic.fonte_id || '';
+      if (pncpId) {
+        return `https://pncp.gov.br/app/editais?q=${encodeURIComponent(pncpId)}`;
+      }
+      // Fallback: buscar pelo número do processo
+      if (lic.numero_processo) {
+        return `https://pncp.gov.br/app/editais?q=${encodeURIComponent(lic.numero_processo)}`;
+      }
+    }
+    
+    return url || '#';
+  };
+
   // Formatar data
   const formatarData = (data) => {
     if (!data) return 'N/A';
