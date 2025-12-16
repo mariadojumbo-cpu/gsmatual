@@ -110,28 +110,28 @@ class PNCPApiOficial:
                         for contratacao in contratacoes:
                             if len(resultados) >= limit:
                                 break
-                        
-                        objeto = contratacao.get('objetoCompra', '').lower()
-                        orgao = contratacao.get('orgaoEntidade', {}).get('razaoSocial', '').lower()
-                        texto_completo = f"{objeto} {orgao}"
-                        
-                        # Filtrar por termo (se especificado)
-                        if termo_busca:
-                            termo = termo_busca.lower()
-                            # Se o termo estiver no objeto, aceita
-                            if termo not in texto_completo:
-                                continue
-                        
-                        # Filtrar por saúde (se especificado E não há termo de busca)
-                        # Quando há termo de busca específico, não aplicamos filtro de saúde
-                        if apenas_saude and not termo_busca:
-                            if not any(kw in texto_completo for kw in self.KEYWORDS_SAUDE):
-                                continue
-                        
-                        # Converter para formato padrão
-                        resultado = self._converter_contratacao(contratacao)
-                        if resultado:
-                            resultados.append(resultado)
+                            
+                            objeto = contratacao.get('objetoCompra', '').lower()
+                            orgao = contratacao.get('orgaoEntidade', {}).get('razaoSocial', '').lower()
+                            texto_completo = f"{objeto} {orgao}"
+                            
+                            # Filtrar por termo (se especificado)
+                            if termo_busca:
+                                termo = termo_busca.lower()
+                                # Se o termo estiver no objeto, aceita
+                                if termo not in texto_completo:
+                                    continue
+                            
+                            # Filtrar por saúde (se especificado E não há termo de busca)
+                            # Quando há termo de busca específico, não aplicamos filtro de saúde
+                            if apenas_saude and not termo_busca:
+                                if not any(kw in texto_completo for kw in self.KEYWORDS_SAUDE):
+                                    continue
+                            
+                            # Converter para formato padrão
+                            resultado = self._converter_contratacao(contratacao)
+                            if resultado:
+                                resultados.append(resultado)
             
             logger.info(f"🎯 [PNCP-OFICIAL] Propostas abertas: {len(resultados)} licitações de saúde")
             return resultados
