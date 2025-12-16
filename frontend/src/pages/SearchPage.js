@@ -7,6 +7,22 @@ import ListasManager from '../components/ListasManager';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Categorias de Saúde (do serviço de enriquecimento)
+const HEALTH_CATEGORIES = [
+  { id: 'hospitalar', emoji: '🏥', label: 'Hospitalar', keywords: ['hospital', 'uti', 'upa', 'ubs'] },
+  { id: 'medicamentos', emoji: '💊', label: 'Medicamentos', keywords: ['medicament', 'fármaco', 'antibiótico'] },
+  { id: 'equipamentos', emoji: '🩺', label: 'Equipamentos Médicos', keywords: ['equipamento', 'ventilador', 'monitor'] },
+  { id: 'laboratorio', emoji: '🧪', label: 'Laboratório', keywords: ['laborat', 'exame', 'reagente'] },
+  { id: 'insumos', emoji: '💉', label: 'Insumos Médicos', keywords: ['seringa', 'luva', 'máscara', 'epi'] },
+  { id: 'odontologia', emoji: '🦷', label: 'Odontologia', keywords: ['odontológic', 'dental'] },
+  { id: 'oftalmologia', emoji: '👁️', label: 'Oftalmologia', keywords: ['oftalmológic', 'lente', 'colírio'] },
+  { id: 'oncologia', emoji: '🩻', label: 'Oncologia', keywords: ['oncológic', 'quimioterapia'] },
+  { id: 'cardiologia', emoji: '🫀', label: 'Cardiologia', keywords: ['cardiológic', 'stent', 'marca-passo'] },
+  { id: 'especialidades', emoji: '🧬', label: 'Especialidades', keywords: ['insulina', 'vacina', 'hemodiálise'] },
+  { id: 'servicos', emoji: '👨‍⚕️', label: 'Serviços de Saúde', keywords: ['serviço médico', 'fisioterapia'] },
+  { id: 'saude_geral', emoji: '🩹', label: 'Saúde Geral', keywords: ['saúde', 'sus', 'secretaria de saúde'] },
+];
+
 const SearchPage = React.forwardRef((props, ref) => {
   const [medicamento, setMedicamento] = useState('');
   const [loading, setLoading] = useState(false);
@@ -22,6 +38,11 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [modalidadeFiltro, setModalidadeFiltro] = useState([]);
   const [esferaFiltro, setEsferaFiltro] = useState('');
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
+  
+  // NOVO: Filtro por categorias de saúde
+  const [categoriaSaudeFiltro, setCategoriaSaudeFiltro] = useState([]);
+  const [apenasSaude, setApenasSaude] = useState(false);
+  const [apenasUrgentes, setApenasUrgentes] = useState(false);
   
   // Paginação
   const [currentPage, setCurrentPage] = useState(1);
