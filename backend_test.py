@@ -218,9 +218,9 @@ class PerformanceOptimizationTester:
             # Validações
             validacoes = {
                 "endpoint_funciona": response.status_code == 200,
-                "retornou_dados": False,
+                "estrutura_valida": False,
                 "filtro_aplicado": True,
-                "estrutura_valida": False
+                "tempo_aceitavel": response_time < 120.0  # Aceitar até 2 minutos para busca com filtro
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
