@@ -1,0 +1,502 @@
+"""
+Effecti Client - Integração Real com a Plataforma Effecti
+=========================================================
+
+Este cliente acessa a API do Effecti para buscar licitações de múltiplos portais,
+incluindo Licitações-e (Banco do Brasil), que é inacessível diretamente.
+
+API Documentação: /app/docs/EFFECTI_API_REFERENCE.md
+
+PORTAIS COBERTOS PELO EFFECTI (22 total):
+- Licitações-e (Banco do Brasil) ← PRINCIPAL ALVO
+- ComprasNet Federal
+- PNCP
+- ComprasNet Bahia
+- BEC/SP
+- E muitos outros portais estaduais
+
+CREDENCIAIS:
+- As credenciais devem ser configuradas via variáveis de ambiente:
+  EFFECTI_USERNAME e EFFECTI_PASSWORD
+- OU usar as credenciais hardcoded para desenvolvimento (NÃO recomendado em produção)
+"""
+
+import aiohttp
+import asyncio
+import logging
+import os
+from typing import List, Dict, Optional, Any
+from datetime import datetime, timedelta
+import uuid
+
+logger = logging.getLogger(__name__)
+
+
+class EffectiClient:
+    """
+    Cliente oficial para a API do Effecti.
+    Permite acesso a múltiplos portais de licitação via uma única interface.
+    """
+    
+    BASE_URL = "https://mdw.minha.effecti.com.br"
+    
+    # IDs dos portais conhecidos no Effecti
+    PORTAL_IDS = {
+        "licitacoes_e": None,  # Será descoberto dinamicamente
+        "comprasnet": 1,
+        "comprasnet_bahia": 8,
+        "bec_sp": None,
+        "pncp": None,
+    }
+    
+    # Nomes dos portais para matching
+    PORTAL_NAMES = {
+        "licitacoes-e": "Licitações-e",
+        "licitações-e": "Licitações-e",
+        "banco do brasil": "Licitações-e",
+        "bb": "Licitações-e",
+        "comprasnet": "ComprasNet",
+        "pncp": "PNCP",
+    }
+    
+    def __init__(self):
+        self.fonte = "EFFECTI"
+        self.token = None
+        self.refresh_token = None
+        self.timeout = aiohttp.ClientTimeout(total=60)
+        self.portais_disponiveis = []
+        
+        # Credenciais - preferir variáveis de ambiente
+        self.username = os.environ.get('EFFECTI_USERNAME', 'claudio@gruposmartmedical.com.br')
+        self.password = os.environ.get('EFFECTI_PASSWORD', 'Mj@08080808')
+    
+    async def _login(self, session: aiohttp.ClientSession) -> bool:
+        """
+        Realiza login no Effecti e obtém token JWT.
+        
+        Returns:
+            bool: True se login bem sucedido, False caso contrário
+        """
+        try:
+            url = f"{self.BASE_URL}/users/login"
+            payload = {
+                "username": self.username,
+                "password": self.password
+            }
+            headers = {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "GSM-Buscador-Editais/1.0"
+            }
+            
+            async with session.post(url, json=payload, headers=headers) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    if data.get("status") == "success" or data.get("token"):
+                        self.token = data.get("token")
+                        self.refresh_token = data.get("refreshToken")
+                        logger.info(f"✅ [EFFECTI] Login bem sucedido. Dias restantes: {data.get('daysRemaining', 'N/A')}")
+                        return True
+                    else:
+                        logger.error(f"❌ [EFFECTI] Login falhou: {data.get('message', 'Erro desconhecido')}")
+                        return False
+                else:
+                    text = await response.text()
+                    logger.error(f"❌ [EFFECTI] Login HTTP {response.status}: {text[:200]}")
+                    return False
+                    
+        except Exception as e:
+            logger.error(f"❌ [EFFECTI] Erro no login: {str(e)}")
+            return False
+    
+    async def _obter_portais(self, session: aiohttp.ClientSession) -> List[Dict]:
+        """
+        Obtém lista de portais disponíveis no Effecti.
+        Usado para descobrir o ID do Licitações-e.
+        """
+        try:
+            url = f"{self.BASE_URL}/accesses/portals"
+            headers = self._get_auth_headers()
+            
+            async with session.get(url, headers=headers) as response:
+                if response.status == 200:
+                    portais = await response.json()
+                    self.portais_disponiveis = portais
+                    
+                    # Logar portais encontrados
+                    logger.info(f"📋 [EFFECTI] {len(portais)} portais disponíveis:")
+                    for portal in portais[:10]:  # Mostrar apenas os 10 primeiros
+                        logger.info(f"   - ID {portal.get('id')}: {portal.get('name')}")
+                    
+                    # Descobrir ID do Licitações-e
+                    for portal in portais:
+                        nome = portal.get('name', '').lower()
+                        if 'licitações-e' in nome or 'licitacoes-e' in nome or 'banco do brasil' in nome:
+                            self.PORTAL_IDS['licitacoes_e'] = portal.get('id')
+                            logger.info(f"🎯 [EFFECTI] Portal Licitações-e encontrado: ID {portal.get('id')}")
+                    
+                    return portais
+                else:
+                    logger.warning(f"⚠️ [EFFECTI] Não foi possível obter portais: HTTP {response.status}")
+                    return []
+                    
+        except Exception as e:
+            logger.error(f"❌ [EFFECTI] Erro ao obter portais: {str(e)}")
+            return []
+    
+    def _get_auth_headers(self) -> Dict[str, str]:
+        """Retorna headers com autenticação JWT."""
+        return {
+            "Authorization": f"Bearer {self.token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "GSM-Buscador-Editais/1.0"
+        }
+    
+    async def buscar_licitacoes(
+        self,
+        termo_busca: str = None,
+        apenas_futuras: bool = True,
+        portal_filtro: str = None,  # "licitacoes_e", "comprasnet", etc.
+        limit: int = 100,
+        pagina: int = 0
+    ) -> List[Dict]:
+        """
+        Busca licitações no Effecti.
+        
+        Args:
+            termo_busca: Termo para filtrar no objeto da licitação
+            apenas_futuras: Se True, retorna apenas licitações com data futura
+            portal_filtro: Nome do portal para filtrar (ex: "licitacoes_e")
+            limit: Número máximo de resultados
+            pagina: Página de resultados (0-indexed)
+            
+        Returns:
+            Lista de licitações no formato padronizado GSM
+        """
+        resultados = []
+        
+        try:
+            async with aiohttp.ClientSession(timeout=self.timeout) as session:
+                # 1. Login
+                if not await self._login(session):
+                    logger.error("❌ [EFFECTI] Falha no login, não é possível buscar licitações")
+                    return []
+                
+                # 2. Obter lista de portais (para descobrir IDs)
+                await self._obter_portais(session)
+                
+                # 3. Buscar avisos
+                url = f"{self.BASE_URL}/aviso/minhas"
+                headers = self._get_auth_headers()
+                
+                payload = {
+                    "pagina": pagina,
+                    "interesse": True,  # Filtrar por perfil de interesse
+                    "favorito": False,
+                    "orgaoFavorito": False,
+                    "distribuidores": False,
+                    "id": "",
+                    "deserto": False,
+                    "ordem": [
+                        {"orderBy": "dataInicial"},  # Ordenar por data de abertura
+                        {"order": "asc"}
+                    ],
+                    "tipo": []  # Todas as modalidades
+                }
+                
+                logger.info(f"🔍 [EFFECTI] Buscando licitações... (página {pagina})")
+                
+                async with session.post(url, json=payload, headers=headers) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        
+                        total_records = data.get('recordsTotal', 0)
+                        filtered_records = data.get('recordsFiltered', 0)
+                        avisos = data.get('data', [])
+                        
+                        logger.info(f"📊 [EFFECTI] Total: {total_records}, Filtrados: {filtered_records}, Página: {len(avisos)}")
+                        
+                        # 4. Processar cada aviso
+                        for aviso in avisos:
+                            try:
+                                licitacao = self._mapear_aviso(aviso)
+                                
+                                if licitacao is None:
+                                    continue
+                                
+                                # Filtro por portal
+                                if portal_filtro:
+                                    portal_nome = aviso.get('portalNome', '').lower()
+                                    if portal_filtro.lower() not in portal_nome and \
+                                       self.PORTAL_NAMES.get(portal_filtro.lower(), '').lower() not in portal_nome:
+                                        continue
+                                
+                                # Filtro por termo de busca
+                                if termo_busca:
+                                    objeto = licitacao.get('objeto', '').lower()
+                                    if termo_busca.lower() not in objeto:
+                                        continue
+                                
+                                # Filtro apenas futuras
+                                if apenas_futuras:
+                                    data_final = licitacao.get('data_final')
+                                    if data_final:
+                                        if isinstance(data_final, str):
+                                            try:
+                                                data_final = datetime.fromisoformat(data_final.replace('Z', ''))
+                                            except:
+                                                continue
+                                        if isinstance(data_final, datetime) and data_final < datetime.now():
+                                            continue
+                                
+                                resultados.append(licitacao)
+                                
+                                if len(resultados) >= limit:
+                                    break
+                                    
+                            except Exception as e:
+                                logger.warning(f"⚠️ [EFFECTI] Erro ao mapear aviso: {str(e)}")
+                                continue
+                        
+                        logger.info(f"✅ [EFFECTI] {len(resultados)} licitações processadas")
+                        
+                    else:
+                        text = await response.text()
+                        logger.error(f"❌ [EFFECTI] Erro HTTP {response.status}: {text[:200]}")
+        
+        except Exception as e:
+            logger.error(f"❌ [EFFECTI] Erro na busca: {str(e)}")
+        
+        return resultados
+    
+    def _mapear_aviso(self, aviso: Dict) -> Optional[Dict]:
+        """
+        Mapeia um aviso do Effecti para o formato padronizado GSM.
+        
+        Campos do Effecti:
+        - id, refer, objeto, portal, portalNome, pregao, uasgNome
+        - url, dataEnvioEmail, dataInicial, dataFinal, dataPublicacao
+        - uasg, orgao, uf, tipo, isSrp, iminencia
+        
+        Returns:
+            Dict no formato GSM ou None se inválido
+        """
+        try:
+            # Extrair datas
+            data_inicial = self._parse_date(aviso.get('dataInicial'))
+            data_final = self._parse_date(aviso.get('dataFinal'))
+            data_publicacao = self._parse_date(aviso.get('dataPublicacao'))
+            
+            # Calcular iminência se não vier do Effecti
+            iminencia = aviso.get('iminencia')
+            if iminencia is None and data_final:
+                delta = (data_final - datetime.now()).days
+                iminencia = max(0, delta)
+            
+            # Determinar status
+            status = self._determinar_status(data_final, iminencia)
+            
+            # Extrair itens se disponíveis
+            itens = []
+            if aviso.get('item'):
+                for item in aviso.get('item', []):
+                    itens.append({
+                        "numero": item.get('numero', 0),
+                        "descricao": item.get('descricao', ''),
+                        "quantidade": item.get('quantidade'),
+                        "unidade": item.get('unidade'),
+                        "valor_estimado": item.get('valor')
+                    })
+            
+            # Construir licitação no formato GSM
+            licitacao = {
+                "id": str(uuid.uuid4()),
+                "fonte_id": str(aviso.get('id', '')),
+                "fonte": f"EFFECTI/{aviso.get('portalNome', 'Desconhecido')}",
+                "fonte_nome": aviso.get('portalNome', 'Effecti'),
+                "medicamento": aviso.get('objeto', '')[:100] if aviso.get('objeto') else '',
+                "objeto": aviso.get('objeto', ''),
+                "estado": aviso.get('uf', ''),
+                "status": status,
+                "orgao_licitante": aviso.get('uasgNome', aviso.get('orgao', '')),
+                "modalidade": aviso.get('tipo', 'Não informado'),
+                "numero_processo": aviso.get('pregao', ''),
+                "numero_pregao": aviso.get('pregao', ''),
+                "uasg": aviso.get('uasg', ''),
+                "esfera": self._determinar_esfera(aviso),
+                "data_abertura": data_inicial.isoformat() if data_inicial else None,
+                "data_final": data_final.isoformat() if data_final else None,
+                "data_publicacao": data_publicacao.isoformat() if data_publicacao else None,
+                "data_referencia": datetime.now().isoformat(),
+                "link_origem": aviso.get('url', ''),
+                "link_documento": self._extrair_link_edital(aviso),
+                "is_srp": aviso.get('isSrp', False),
+                "iminencia": iminencia,
+                "itens": itens,
+                "tags": self._extrair_tags(aviso),
+                "is_mock": False,
+                "created_at": datetime.now().isoformat(),
+                "updated_at": datetime.now().isoformat()
+            }
+            
+            return licitacao
+            
+        except Exception as e:
+            logger.warning(f"⚠️ [EFFECTI] Erro ao mapear aviso {aviso.get('id')}: {str(e)}")
+            return None
+    
+    def _parse_date(self, date_str: str) -> Optional[datetime]:
+        """Converte string de data para datetime."""
+        if not date_str:
+            return None
+        
+        try:
+            # Formato ISO comum
+            if 'T' in str(date_str):
+                return datetime.fromisoformat(date_str.replace('Z', ''))
+            # Formato DD/MM/YYYY
+            elif '/' in str(date_str):
+                return datetime.strptime(date_str, '%d/%m/%Y')
+            return None
+        except:
+            return None
+    
+    def _determinar_status(self, data_final: Optional[datetime], iminencia: Optional[int]) -> str:
+        """Determina o status da licitação baseado na data e iminência."""
+        if data_final is None:
+            return "Ativa"
+        
+        agora = datetime.now()
+        
+        if data_final < agora:
+            return "Encerrada"
+        
+        if iminencia is not None:
+            if iminencia == 0:
+                return "HOJE"
+            elif iminencia <= 3:
+                return "Urgente"
+            elif iminencia <= 7:
+                return "Em Proposta"
+        
+        return "FUTURA"
+    
+    def _determinar_esfera(self, aviso: Dict) -> str:
+        """Determina a esfera administrativa (Federal, Estadual, Municipal)."""
+        portal = aviso.get('portalNome', '').lower()
+        orgao = aviso.get('orgao', '').lower()
+        
+        if 'federal' in portal or 'comprasnet' in portal.lower() and 'bahia' not in portal:
+            return "Federal"
+        elif 'municipal' in orgao or 'prefeitura' in orgao:
+            return "Municipal"
+        else:
+            return "Estadual"
+    
+    def _extrair_link_edital(self, aviso: Dict) -> Optional[str]:
+        """Extrai link direto para o edital se disponível."""
+        anexos = aviso.get('anexo', [])
+        if anexos:
+            for anexo in anexos:
+                nome = anexo.get('nome', '').lower()
+                if 'edital' in nome or '.pdf' in nome:
+                    return anexo.get('url')
+        return None
+    
+    def _extrair_tags(self, aviso: Dict) -> List[str]:
+        """Extrai tags relevantes do aviso."""
+        tags = []
+        objeto = (aviso.get('objeto') or '').lower()
+        
+        # Tags de saúde
+        keywords_saude = ['medicament', 'farmac', 'hospital', 'saúde', 'saude', 'médic', 'medic',
+                         'insulina', 'vacina', 'seringa', 'insumo', 'laborat']
+        if any(kw in objeto for kw in keywords_saude):
+            tags.append('saude')
+        
+        # Tags de urgência
+        if aviso.get('iminencia') is not None and aviso.get('iminencia') <= 3:
+            tags.append('urgente')
+        
+        # Tag SRP
+        if aviso.get('isSrp'):
+            tags.append('srp')
+        
+        return tags
+    
+    async def buscar_licitacoes_e(
+        self,
+        termo_busca: str = None,
+        apenas_futuras: bool = True,
+        limit: int = 50
+    ) -> List[Dict]:
+        """
+        Busca específica no portal Licitações-e (Banco do Brasil) via Effecti.
+        
+        Este é o método principal para acessar o Licitações-e, que está bloqueado
+        para acesso direto por Cloudflare.
+        
+        Args:
+            termo_busca: Filtrar por termo no objeto
+            apenas_futuras: Apenas licitações com data futura
+            limit: Máximo de resultados
+            
+        Returns:
+            Lista de licitações do Licitações-e
+        """
+        logger.info("🏦 [EFFECTI] Buscando no portal Licitações-e (Banco do Brasil)...")
+        
+        return await self.buscar_licitacoes(
+            termo_busca=termo_busca,
+            apenas_futuras=apenas_futuras,
+            portal_filtro="licitações-e",
+            limit=limit
+        )
+
+
+# Instância singleton para uso no scraper_service
+effecti_client = EffectiClient()
+
+
+# Função de teste
+async def test_effecti():
+    """Função de teste para validar a integração."""
+    client = EffectiClient()
+    
+    print("=" * 60)
+    print("🧪 TESTE DE INTEGRAÇÃO EFFECTI")
+    print("=" * 60)
+    
+    # Teste 1: Busca geral
+    print("\n📋 Teste 1: Busca geral de licitações")
+    resultados = await client.buscar_licitacoes(
+        apenas_futuras=True,
+        limit=10
+    )
+    print(f"   Encontradas: {len(resultados)} licitações")
+    
+    for r in resultados[:3]:
+        print(f"   - [{r.get('fonte')}] {r.get('objeto', 'N/A')[:50]}...")
+        print(f"     Status: {r.get('status')}, Iminência: {r.get('iminencia')} dias")
+    
+    # Teste 2: Busca específica Licitações-e
+    print("\n🏦 Teste 2: Busca no Licitações-e")
+    licitacoes_e = await client.buscar_licitacoes_e(
+        apenas_futuras=True,
+        limit=10
+    )
+    print(f"   Encontradas: {len(licitacoes_e)} licitações do Licitações-e")
+    
+    for r in licitacoes_e[:3]:
+        print(f"   - {r.get('objeto', 'N/A')[:50]}...")
+        print(f"     Órgão: {r.get('orgao_licitante')}")
+        print(f"     Data Limite: {r.get('data_final')}")
+    
+    print("\n" + "=" * 60)
+    print("✅ TESTE CONCLUÍDO")
+    print("=" * 60)
+
+
+if __name__ == "__main__":
+    asyncio.run(test_effecti())
