@@ -382,14 +382,20 @@ class EffectiClient:
             return None
         
         try:
+            date_str = str(date_str).strip()
+            
             # Formato ISO comum
-            if 'T' in str(date_str):
+            if 'T' in date_str:
                 return datetime.fromisoformat(date_str.replace('Z', ''))
+            # Formato DD/MM/YYYY HH:MM:SS (formato do Effecti)
+            elif '/' in date_str and ':' in date_str:
+                return datetime.strptime(date_str, '%d/%m/%Y %H:%M:%S')
             # Formato DD/MM/YYYY
-            elif '/' in str(date_str):
+            elif '/' in date_str:
                 return datetime.strptime(date_str, '%d/%m/%Y')
             return None
-        except:
+        except Exception as e:
+            logger.debug(f"Erro ao parsear data '{date_str}': {e}")
             return None
     
     def _determinar_status(self, data_final: Optional[datetime], iminencia: Optional[int]) -> str:
