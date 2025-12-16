@@ -249,6 +249,69 @@ const SearchPage = React.forwardRef((props, ref) => {
                   <option value="Municipal">Municipal</option>
                 </select>
               </div>
+
+              {/* NOVO: Filtros de Inteligência de Negócios (Saúde) */}
+              <div className="col-span-1 md:col-span-2 border-t border-gray-300 pt-4 mt-2">
+                <h4 className="text-sm font-bold text-emerald-700 mb-3 flex items-center gap-2">
+                  🏥 Filtros de Saúde (Inteligência de Negócios)
+                </h4>
+                
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <label className="flex items-center gap-2 text-sm bg-emerald-50 p-2 rounded-lg border border-emerald-200">
+                    <input
+                      type="checkbox"
+                      checked={apenasSaude}
+                      onChange={(e) => setApenasSaude(e.target.checked)}
+                      className="w-4 h-4 text-emerald-600"
+                    />
+                    <span className="font-medium text-emerald-800">Apenas Saúde</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-sm bg-red-50 p-2 rounded-lg border border-red-200">
+                    <input
+                      type="checkbox"
+                      checked={apenasUrgentes}
+                      onChange={(e) => setApenasUrgentes(e.target.checked)}
+                      className="w-4 h-4 text-red-600"
+                    />
+                    <span className="font-medium text-red-800">🚨 Urgentes</span>
+                  </label>
+                </div>
+
+                <p className="text-xs text-gray-500 mb-2">Filtrar por categoria de saúde:</p>
+                <div className="flex flex-wrap gap-2">
+                  {HEALTH_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setCategoriaSaudeFiltro(prev =>
+                          prev.includes(cat.id)
+                            ? prev.filter(c => c !== cat.id)
+                            : [...prev, cat.id]
+                        );
+                      }}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                        categoriaSaudeFiltro.includes(cat.id)
+                          ? 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-300'
+                          : 'bg-gray-100 text-gray-700 hover:bg-emerald-100 hover:text-emerald-800'
+                      }`}
+                    >
+                      <span>{cat.emoji}</span>
+                      <span>{cat.label}</span>
+                    </button>
+                  ))}
+                </div>
+                
+                {categoriaSaudeFiltro.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCategoriaSaudeFiltro([])}
+                    className="mt-2 text-xs text-red-600 hover:text-red-800 flex items-center gap-1"
+                  >
+                    <X size={12} /> Limpar categorias selecionadas
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </form>
