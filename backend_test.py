@@ -690,7 +690,7 @@ class PerformanceOptimizationTester:
 
 def main():
     """Função principal"""
-    tester = EspiritoSantoCsvImporterTester()
+    tester = PerformanceOptimizationTester()
     tester.run_all_tests()
 
 
