@@ -224,15 +224,36 @@ export default function LicitacaoCard({ licitacao }) {
             </div>
           </div>
 
-          {/* Coluna direita: Data + Botão expandir */}
+          {/* Coluna direita: Score + Iminência + Botão expandir */}
           <div className="flex flex-col items-end gap-2">
-            {/* Badge de Iminência/Urgência */}
-            {urgencia && (
+            {/* Score de Relevância (quando disponível) */}
+            {licitacao.score_relevancia > 0 && (
+              <div className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white px-3 py-1 rounded-lg text-sm font-bold shadow">
+                Score: {licitacao.score_relevancia}
+              </div>
+            )}
+            
+            {/* Badge de Iminência/Urgência (usa display do backend se disponível) */}
+            {(licitacao.iminencia_display || urgencia) && (
               <div className="text-right">
-                <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${urgencia.bgCor} ${urgencia.cor} text-sm font-bold shadow-sm`}>
-                  <span>{urgencia.emoji}</span>
-                  <span>{urgencia.texto}</span>
-                </div>
+                {licitacao.iminencia_display ? (
+                  <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm ${
+                    licitacao.iminencia_badge === '🔴' ? 'bg-red-600 text-white animate-pulse' :
+                    licitacao.iminencia_badge === '🟠' ? 'bg-orange-500 text-white' :
+                    licitacao.iminencia_badge === '🟡' ? 'bg-yellow-500 text-white' :
+                    licitacao.iminencia_badge === '🟢' ? 'bg-green-500 text-white' :
+                    licitacao.iminencia_badge === '🔵' ? 'bg-blue-400 text-white' :
+                    licitacao.iminencia_badge === '❌' ? 'bg-gray-400 text-white' :
+                    'bg-gray-200 text-gray-700'
+                  }`}>
+                    <span>{licitacao.iminencia_display}</span>
+                  </div>
+                ) : urgencia && (
+                  <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${urgencia.bgCor} ${urgencia.cor} text-sm font-bold shadow-sm`}>
+                    <span>{urgencia.emoji}</span>
+                    <span>{urgencia.texto}</span>
+                  </div>
+                )}
                 {licitacao.data_final && (
                   <div className="text-xs text-gray-500 mt-1.5 flex items-center justify-end gap-1">
                     <Calendar size={12} />
