@@ -1,5 +1,9 @@
 # Effecti API Reference (Engenharia Reversa - Dezembro 2025)
 
+## Estatísticas
+- **Total de avisos no sistema:** 6.900+
+- **Portais integrados:** 22
+
 ## Base URL
 ```
 https://mdw.minha.effecti.com.br
