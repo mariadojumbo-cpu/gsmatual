@@ -592,11 +592,11 @@ class PerformanceOptimizationTester:
         
         # Executar todos os testes
         tests = [
-            ("TESTE 1: Importador Direto", self.test_1_importador_direto),
-            ("TESTE 2: Integração ScraperService", self.test_2_integracao_scraperservice),
-            ("TESTE 3: Health Monitor", self.test_3_health_monitor),
-            ("TESTE 4: Busca Hierárquica", self.test_4_busca_hierarquica),
-            ("TESTE 5: Regressão Endpoints", self.test_5_regressao_endpoints)
+            ("TESTE 1: Performance da API de Busca", self.test_1_performance_busca_api),
+            ("TESTE 2: Busca com Filtro 'apenas_futuras'", self.test_2_busca_apenas_futuras),
+            ("TESTE 3: Dados Enriquecidos", self.test_3_dados_enriquecidos),
+            ("TESTE 4: Dashboard de Métricas", self.test_4_dashboard_metricas),
+            ("TESTE 5: Status dos Scrapers", self.test_5_status_scrapers)
         ]
         
         # Executar testes
