@@ -34,6 +34,7 @@ from services.mock_data_service import MockDataService
 from services.health_monitor_service import HealthMonitorService
 from services.notificacao_service import NotificacaoService
 from services.cache_service import search_cache
+from services.data_enrichment_service import data_enrichment_service
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
