@@ -78,6 +78,10 @@ const SearchPage = React.forwardRef((props, ref) => {
         status_filtro: statusFiltro !== 'Todas' ? statusFiltro : null,
         modalidade_filtro: modalidadeFiltro.length > 0 ? modalidadeFiltro : null,
         esfera_filtro: esferaFiltro || null,
+        // NOVOS filtros de inteligência de negócios
+        apenas_saude: apenasSaude,
+        apenas_urgentes: apenasUrgentes,
+        categorias_saude: categoriaSaudeFiltro.length > 0 ? categoriaSaudeFiltro : null,
         page: page,
         per_page: perPage
       };
