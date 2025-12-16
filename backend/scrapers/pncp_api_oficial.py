@@ -70,10 +70,9 @@ class PNCPApiOficial:
             logger.info(f"🔍 [PNCP-OFICIAL] Buscando propostas ABERTAS...")
             
             async with aiohttp.ClientSession(timeout=self.timeout, headers=self.headers) as session:
-                # Parâmetros da API (dataInicial e dataFinal são obrigatórios)
-                # Buscar propostas abertas: de hoje até 90 dias no futuro
+                # Parâmetros da API PNCP (CORRIGIDO - apenas dataFinal é obrigatório)
+                # Buscar propostas abertas: até 90 dias no futuro
                 params = {
-                    'dataInicial': hoje.strftime('%Y%m%d'),
                     'dataFinal': (hoje + timedelta(days=90)).strftime('%Y%m%d'),
                     'pagina': pagina,
                     'tamanhoPagina': min(500, limit * 2)  # Buscar mais para filtrar
