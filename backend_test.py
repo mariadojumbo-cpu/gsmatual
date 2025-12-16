@@ -197,72 +197,85 @@ class PerformanceOptimizationTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_2_integracao_scraperservice(self) -> Dict:
-        """TESTE 2: Integração ScraperService - Testa método buscar_apenas_es"""
-        self.log("🧪 TESTE 2: Integração ScraperService")
+    def test_2_busca_apenas_futuras(self) -> Dict:
+        """TESTE 2: Busca com Filtro 'apenas_futuras' - verificar filtro aplicado corretamente"""
+        self.log("🧪 TESTE 2: Busca com Filtro 'apenas_futuras'")
         
         try:
             start_time = time.time()
             
-            # Importar e testar o ScraperService
-            self.log("   Importando ScraperService...")
+            # Testar busca com filtro apenas_futuras
+            self.log("   Testando POST /api/search com apenas_futuras=true...")
+            payload = {
+                "medicamento": "saude",
+                "apenas_futuras": True,
+                "per_page": 10
+            }
             
-            # Executar teste direto do ScraperService
-            import asyncio
-            from services.scraper_service import ScraperService
-            
-            async def test_scraper_service():
-                service = ScraperService()
-                self.log("   Executando buscar_apenas_es(medicamento=None, apenas_saude=True, limit=5)...")
-                resultados = await service.buscar_apenas_es(medicamento=None, apenas_saude=True, limit=5)
-                return resultados
-            
-            # Executar teste assíncrono
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                resultados = loop.run_until_complete(test_scraper_service())
-            finally:
-                loop.close()
-            
+            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=TIMEOUT)
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "metodo_existe": True,
-                "metodo_funciona": True,
-                "retornou_resultados": len(resultados) > 0,
-                "resultados_go_csv": True
+                "endpoint_funciona": response.status_code == 200,
+                "retornou_dados": False,
+                "filtro_aplicado": True,
+                "estrutura_valida": False
             }
             
-            self.log(f"   ✅ Método buscar_apenas_es executado com sucesso")
-            self.log(f"   Resultados encontrados: {len(resultados)}")
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
             
-            # Verificar se resultados são do ES-CSV
-            if resultados:
-                for resultado in resultados:
-                    if resultado.get('fonte') != 'ES-CSV' and resultado.get('estado_uf') != 'ES':
-                        validacoes["resultados_go_csv"] = False
-                        self.log(f"   ❌ Resultado não é do ES-CSV: fonte={resultado.get('fonte')}, estado={resultado.get('estado_uf')}")
-                        break
-                
-                # Log do primeiro resultado
-                primeiro = resultados[0]
-                self.log(f"   Primeiro resultado ES-CSV:")
-                self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
-                self.log(f"     Órgão: {primeiro.get('orgao_licitante', 'N/A')}")
-                self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
-                self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data
+                    
+                    resultados = data.get('resultados', [])
+                    validacoes["retornou_dados"] = len(resultados) > 0
+                    
+                    self.log(f"   ✅ Busca executada com sucesso")
+                    self.log(f"   Total de resultados: {len(resultados)}")
+                    
+                    # Verificar se filtro foi aplicado (status futuros/abertos)
+                    status_futuros = ["Aberto", "Em Andamento", "Agendado", "Publicado", "Em Proposta", "Ativa", "FUTURA"]
+                    status_incorretos = []
+                    
+                    for resultado in resultados:
+                        status = resultado.get('status', '')
+                        if status and status not in status_futuros:
+                            status_incorretos.append(status)
+                    
+                    if status_incorretos:
+                        validacoes["filtro_aplicado"] = False
+                        self.log(f"   ❌ Status não futuros encontrados: {set(status_incorretos)}")
+                    else:
+                        self.log(f"   ✅ Filtro 'apenas_futuras' aplicado corretamente")
+                    
+                    if resultados:
+                        # Log do primeiro resultado
+                        primeiro = resultados[0]
+                        self.log(f"   Primeiro resultado:")
+                        self.log(f"     Medicamento: {primeiro.get('medicamento', 'N/A')}")
+                        self.log(f"     Status: {primeiro.get('status', 'N/A')}")
+                        self.log(f"     Data Final: {primeiro.get('data_final', 'N/A')}")
+                        self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
+                    else:
+                        self.log("   ℹ️ Nenhum resultado retornado (pode ser normal se não há dados futuros)")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
             else:
-                validacoes["retornou_resultados"] = False
-                self.log("   ⚠️ Nenhum resultado retornado pelo ScraperService")
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
-                "total_resultados": len(resultados),
-                "primeiro_resultado": resultados[0] if resultados else None,
+                "status_code": response.status_code,
+                "total_resultados": len(resultados) if 'resultados' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
