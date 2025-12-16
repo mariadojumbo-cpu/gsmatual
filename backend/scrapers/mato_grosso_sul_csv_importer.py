@@ -1,15 +1,16 @@
 """
-Importador de Licitações do Mato Grosso do Sul via CSV do Portal de Dados Abertos
+Importador de Licitações - Mato Grosso do Sul (MS)
 
-FONTE: https://www.dados.ms.gov.br/dataset/compras
-MÉTODO: Download de CSV mensal (arquivos desde 2018)
+STATUS: PENDENTE - Portal SIGA MS requer autenticação
 
-Vantagens:
-- Sem CAPTCHA ou autenticação
-- Dados de TODOS os órgãos estaduais do MS
-- Histórico desde Janeiro/2018 (7 anos!)
-- Atualização diária
-- Dados detalhados com itens, valores e fornecedores
+Fonte investigada: https://www.siga.ms.gov.br/licitacao/#/licitacoes
+Resultado: Requer login (sistema fechado)
+
+ALTERNATIVA ATIVA: PNCP API Oficial já cobre MS via endpoint nacional
+Ver: /app/backend/scrapers/pncp_api_oficial.py
+
+Portal de Compras MS: https://www.compras.ms.gov.br/
+Portal Transparência MS: https://www.transparencia.ms.gov.br (instável)
 
 Campos do CSV:
 - _id: ID do registro
