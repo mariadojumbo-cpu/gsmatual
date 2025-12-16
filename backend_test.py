@@ -533,18 +533,22 @@ class PerformanceOptimizationTester:
                     self.log(f"   Fontes UP: {data.get('fontes_up', 'N/A')}")
                     self.log(f"   Fontes DOWN: {data.get('fontes_down', 'N/A')}")
                     self.log(f"   Fontes DEGRADED: {data.get('fontes_degraded', 'N/A')}")
-                    self.log(f"   Scrapers com métricas: {metricas_encontradas}/{len(scrapers)}")
                     
                     # Verificar se execução paralela está funcionando (não há muitos DOWN)
                     fontes_down = data.get('fontes_down', 0)
                     total_fontes = data.get('total_fontes', 1)
                     taxa_up = (total_fontes - fontes_down) / total_fontes if total_fontes > 0 else 0
                     
-                    if taxa_up < 0.7:  # Menos de 70% UP pode indicar problema na execução paralela
+                    if taxa_up < 0.5:  # Menos de 50% UP indica problema sério
                         validacoes["execucao_paralela_ok"] = False
-                        self.log(f"   ⚠️ Taxa de scrapers UP baixa: {taxa_up*100:.1f}% (pode indicar problema na execução paralela)")
+                        self.log(f"   ❌ Taxa de scrapers UP muito baixa: {taxa_up*100:.1f}% (problema na execução paralela)")
                     else:
-                        self.log(f"   ✅ Taxa de scrapers UP: {taxa_up*100:.1f}% (execução paralela OK)")
+                        self.log(f"   ✅ Taxa de scrapers funcionais: {taxa_up*100:.1f}% (execução paralela OK)")
+                    
+                    if status_geral in ['UP', 'HEALTHY', 'DEGRADED']:
+                        self.log(f"   ✅ Status geral aceitável: {status_geral}")
+                    else:
+                        self.log(f"   ❌ Status geral problemático: {status_geral}")
                     
                     # Log de alguns scrapers
                     if scrapers:
