@@ -420,9 +420,16 @@ export default function LicitacaoCard({ licitacao }) {
               
               {licitacao.link_origem && (
                 <a
-                  href={licitacao.link_origem}
+                  href={getLinkOrigem(licitacao)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    const url = getLinkOrigem(licitacao);
+                    if (!url || url === '#' || url.endsWith('chave=')) {
+                      e.preventDefault();
+                      alert('Link do portal não disponível para esta licitação. Tente buscar pelo número do processo no site oficial.');
+                    }
+                  }}
                   className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm"
                 >
                   <ExternalLink size={18} />
