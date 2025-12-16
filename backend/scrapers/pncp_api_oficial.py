@@ -98,6 +98,16 @@ class PNCPApiOficial:
                         if len(resultados) >= limit:
                             break
                         
+                        # Filtrar por data de abertura recente (últimos 2 anos)
+                        data_abertura_str = contratacao.get('dataAberturaProposta')
+                        if data_abertura_str:
+                            try:
+                                data_abertura = datetime.strptime(data_abertura_str[:10], '%Y-%m-%d')
+                                if data_abertura < (hoje - timedelta(days=730)):  # Mais de 2 anos
+                                    continue
+                            except:
+                                pass
+                        
                         # Filtrar por saúde
                         if apenas_saude:
                             objeto = contratacao.get('objetoCompra', '').lower()
