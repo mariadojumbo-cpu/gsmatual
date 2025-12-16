@@ -62,6 +62,7 @@ class ScraperService:
         self.pncp_api_oficial = PNCPApiOficial()  # NOVO: API oficial de dados abertos
         self.comprasnet_client = ComprasNetClient()
         self.bec_sp_client = BECSpClient()  # Agregador regional SP
+        self.effecti_client = EffectiClient()  # NOVO: Effecti (22 portais incluindo Licitações-e)
         
         # Scrapers estaduais individuais
         self.mg_scraper = MinasGeraisScraper()  # Minas Gerais Playwright (backup)
