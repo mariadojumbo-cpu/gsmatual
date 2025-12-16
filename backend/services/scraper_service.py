@@ -204,7 +204,7 @@ class ScraperService:
         tasks = []
         
         if incluir_agregadores:
-            # PNCP API Oficial (propostas abertas)
+            # PNCP API Oficial (propostas abertas) - API rápida
             if apenas_futuras:
                 tasks.append(self._executar_scraper_async(
                     'PNCP-OFICIAL',
@@ -214,10 +214,11 @@ class ScraperService:
                         apenas_saude=True,
                         limit=limit_por_fonte
                     ),
-                    medicamento
+                    medicamento,
+                    timeout_seconds=20
                 ))
             
-            # EFFECTI (22 portais)
+            # EFFECTI (22 portais) - precisa login
             tasks.append(self._executar_scraper_async(
                 'EFFECTI',
                 self.effecti_client.buscar_licitacoes(
@@ -225,7 +226,8 @@ class ScraperService:
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=25
             ))
             
             # PNCP (síncrono - usar thread pool)
@@ -233,7 +235,8 @@ class ScraperService:
                 'PNCP',
                 lambda: self.pncp_client.buscar_licitacoes(medicamento, apenas_futuras, limit_por_fonte),
                 medicamento,
-                is_sync=True
+                is_sync=True,
+                timeout_seconds=20
             ))
             
             # ComprasNet (síncrono - usar thread pool)
@@ -241,10 +244,11 @@ class ScraperService:
                 'ComprasNet',
                 lambda: self.comprasnet_client.buscar_licitacoes(medicamento, apenas_futuras, limit_por_fonte),
                 medicamento,
-                is_sync=True
+                is_sync=True,
+                timeout_seconds=20
             ))
             
-            # BEC/SP
+            # BEC/SP - scraper web mais lento
             tasks.append(self._executar_scraper_async(
                 'BEC/SP',
                 self.bec_sp_client.buscar_licitacoes(
@@ -252,10 +256,11 @@ class ScraperService:
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=40
             ))
             
-            # RJ (SIGA)
+            # RJ (SIGA) - scraper web
             tasks.append(self._executar_scraper_async(
                 'RJ',
                 self.rj_scraper.buscar_licitacoes(
@@ -263,10 +268,11 @@ class ScraperService:
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=25
             ))
             
-            # RS (CELIC)
+            # RS (CELIC) - scraper web
             tasks.append(self._executar_scraper_async(
                 'RS',
                 self.rs_scraper.buscar_licitacoes(
@@ -274,10 +280,11 @@ class ScraperService:
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=25
             ))
             
-            # SC (CIASC)
+            # SC (CIASC) - scraper web
             tasks.append(self._executar_scraper_async(
                 'SC',
                 self.sc_scraper.buscar_licitacoes(
@@ -285,7 +292,8 @@ class ScraperService:
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=25
             ))
             
             # PR (CSV)
