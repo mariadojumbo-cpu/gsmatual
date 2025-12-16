@@ -420,12 +420,16 @@ class EffectiClient:
     
     def _determinar_esfera(self, aviso: Dict) -> str:
         """Determina a esfera administrativa (Federal, Estadual, Municipal)."""
-        portal = aviso.get('portalNome', '').lower()
-        orgao = aviso.get('orgao', '').lower()
+        portal = (aviso.get('portalNome') or '').lower()
+        orgao = (aviso.get('orgao') or '').lower()
+        uasg_nome = (aviso.get('uasgNome') or '').lower()
         
-        if 'federal' in portal or 'comprasnet' in portal.lower() and 'bahia' not in portal:
+        # Combinar órgão e uasgNome para melhor detecção
+        orgao_completo = f"{orgao} {uasg_nome}"
+        
+        if 'federal' in portal or ('comprasnet' in portal and 'bahia' not in portal):
             return "Federal"
-        elif 'municipal' in orgao or 'prefeitura' in orgao:
+        elif 'municipal' in orgao_completo or 'prefeitura' in orgao_completo:
             return "Municipal"
         else:
             return "Estadual"
