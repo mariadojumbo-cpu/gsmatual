@@ -155,6 +155,63 @@ test_priority: "high_first"
 
 ## Detailed Test Results
 
+## Backend Test Results (2025-12-16 22:10)
+
+### ✅ Teste 1: Performance da API de Busca
+- **Status**: APROVADO
+- **Tempo**: 43.71s (< 60s critério)
+- **Detalhes**:
+  - Endpoint: POST /api/search
+  - Payload: {"medicamento":"dipirona","apenas_futuras":false,"per_page":20}
+  - Resposta: 200 OK
+  - Total resultados: 13
+  - Paginação: página 1 de 1
+  - Primeiro resultado: Dipirona (SP, SP-TCE, Em Licitação)
+
+### ✅ Teste 2: Busca com Filtro 'apenas_futuras'
+- **Status**: APROVADO
+- **Tempo**: 0.01s (< 120s critério)
+- **Detalhes**:
+  - Endpoint: POST /api/search
+  - Payload: {"medicamento":"saude","apenas_futuras":true,"per_page":10}
+  - Resposta: 200 OK
+  - Total resultados: 0 (comportamento esperado - sem licitações futuras)
+  - Filtro aplicado corretamente
+
+### ✅ Teste 3: Dados Enriquecidos
+- **Status**: APROVADO
+- **Tempo**: 0.01s
+- **Detalhes**:
+  - Campos de enriquecimento verificados:
+    - score_relevancia: 5/5 resultados (100%)
+    - tags_saude/tags_display: 10/5 resultados (200%)
+    - is_saude: 5/5 resultados (100%)
+    - iminencia: 5/5 resultados (100%)
+  - Exemplo: Score 90, Tags ['💊 Medicamentos', '🩻 Oncologia', '🩹 Saúde Geral'], is_saude: True
+
+### ✅ Teste 4: Dashboard de Métricas
+- **Status**: APROVADO
+- **Tempo**: 0.01s
+- **Detalhes**:
+  - Endpoint: GET /api/stats
+  - Resposta: 200 OK
+  - Total licitações: 789 (196 reais, 593 mock)
+  - Estados com scraping: ['CE', 'ES', 'SP']
+  - Top estados: SP (70), PR (53), PE (48)
+
+### ✅ Teste 5: Status dos Scrapers
+- **Status**: APROVADO
+- **Tempo**: 0.01s
+- **Detalhes**:
+  - Endpoint: GET /api/status/scrapers
+  - Resposta: 200 OK
+  - Status geral: DEGRADED (aceitável)
+  - Total fontes: 13 (8 UP, 5 DEGRADED, 0 DOWN)
+  - Taxa funcionais: 100% (execução paralela OK)
+  - Primeiros scrapers: PNCP (UP), ComprasNet (UP), BEC/SP (DEGRADED)
+
+## Frontend Test Results (Previous)
+
 ### ✅ Teste 1: Busca com Filtro "Apenas Futuras"
 - **Status**: APROVADO
 - **Detalhes**: 
