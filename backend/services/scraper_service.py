@@ -168,6 +168,29 @@ class ScraperService:
                 logger.error(f"  ❌ Erro no PNCP-OFICIAL: {str(e)}")
                 await self._registrar_execucao('PNCP-OFICIAL', 'error', 0, medicamento, tempo_ms, str(e))
         
+        # PRIORIDADE 0.5: EFFECTI (22 portais incluindo Licitações-e do Banco do Brasil)
+        if incluir_agregadores:
+            inicio = time.time()
+            try:
+                logger.info("  🏦 [0.5/8] Consultando EFFECTI (22 portais)...")
+                dados_effecti = await self.effecti_client.buscar_licitacoes(
+                    termo_busca=medicamento,
+                    apenas_futuras=apenas_futuras,
+                    limit=limit_por_fonte
+                )
+                tempo_ms = int((time.time() - inicio) * 1000)
+                if dados_effecti:
+                    resultados.extend(dados_effecti)
+                    logger.info(f"  ✅ EFFECTI: {len(dados_effecti)} resultados")
+                    await self._registrar_execucao('EFFECTI', 'success', len(dados_effecti), medicamento, tempo_ms)
+                else:
+                    logger.info("  ℹ️ EFFECTI: 0 resultados")
+                    await self._registrar_execucao('EFFECTI', 'success', 0, medicamento, tempo_ms)
+            except Exception as e:
+                tempo_ms = int((time.time() - inicio) * 1000)
+                logger.error(f"  ❌ Erro no EFFECTI: {str(e)}")
+                await self._registrar_execucao('EFFECTI', 'error', 0, medicamento, tempo_ms, str(e))
+        
         # PRIORIDADE 1: PNCP (nacional - estadual/municipal)
         if incluir_agregadores:
             inicio = time.time()
