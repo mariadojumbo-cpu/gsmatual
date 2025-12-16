@@ -432,10 +432,16 @@ class ScraperService:
                     sucessos += 1
                     resultados.extend(dados)
         
+        # ========== ADICIONAR RESULTADOS PNCP-OFICIAL (FASE 1) ==========
+        if resultados_pncp:
+            resultados.extend(resultados_pncp)
+            logger.info(f"  📊 Adicionados {len(resultados_pncp)} do PNCP-OFICIAL (Fase 1)")
+        
         # ========== RELATÓRIO FINAL ==========
         tempo_total = time.time() - inicio_total
-        logger.info(f"⚡ Busca PARALELA concluída em {tempo_total:.2f}s")
-        logger.info(f"   📊 Fontes: {sucessos} sucesso / {erros} erro")
+        logger.info(f"⚡ Busca concluída em {tempo_total:.2f}s")
+        logger.info(f"   📊 Fontes paralelas: {sucessos} sucesso / {erros} erro")
+        logger.info(f"   📊 PNCP-OFICIAL: {len(resultados_pncp)} resultados")
         logger.info(f"🎯 Total agregado: {len(resultados)} licitações")
         
         return resultados
