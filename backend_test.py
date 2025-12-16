@@ -398,31 +398,25 @@ class PerformanceOptimizationTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_4_busca_hierarquica(self) -> Dict:
-        """TESTE 4: Busca Hierárquica - Testa integração via API /search"""
-        self.log("🧪 TESTE 4: Busca Hierárquica (Integração)")
+    def test_4_dashboard_metricas(self) -> Dict:
+        """TESTE 4: Dashboard de Métricas - GET /api/stats"""
+        self.log("🧪 TESTE 4: Dashboard de Métricas")
         
         try:
             start_time = time.time()
             
-            # Testar busca hierárquica via API
-            self.log("   Testando POST /api/search...")
-            payload = {
-                "medicamento": "saude",
-                "page": 1,
-                "per_page": 5
-            }
-            
-            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=TIMEOUT)
+            # Testar endpoint de estatísticas
+            self.log("   Testando GET /api/stats...")
+            response = self.session.get(f"{BACKEND_URL}/stats", timeout=30)
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
-                "endpoint_nao_erro_500": response.status_code != 500,
                 "endpoint_funciona": response.status_code == 200,
-                "retornou_dados": False,
-                "resultados_sp_tce": False,
-                "estrutura_valida": False
+                "estrutura_completa": True,
+                "tem_total_licitacoes": False,
+                "tem_por_estado": False,
+                "tem_estados_scraping": False
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
@@ -430,52 +424,48 @@ class PerformanceOptimizationTester:
             if response.status_code == 200:
                 try:
                     data = response.json()
-                    validacoes["estrutura_valida"] = 'resultados' in data
                     
-                    resultados = data.get('resultados', [])
-                    validacoes["retornou_dados"] = len(resultados) > 0
+                    # Verificar campos obrigatórios
+                    campos_obrigatorios = [
+                        'total_licitacoes', 'licitacoes_reais', 'licitacoes_mock',
+                        'por_estado', 'estados_com_scraping'
+                    ]
                     
-                    # Verificar se há resultados do ES-CSV
-                    resultados_es_csv = 0
-                    for resultado in resultados:
-                        if resultado.get('fonte') == 'ES-CSV':
-                            resultados_es_csv += 1
+                    for campo in campos_obrigatorios:
+                        if campo not in data:
+                            validacoes["estrutura_completa"] = False
+                            self.log(f"   ❌ Campo obrigatório ausente: {campo}")
                     
-                    validacoes["resultados_es_csv"] = resultados_es_csv > 0
+                    # Validações específicas
+                    validacoes["tem_total_licitacoes"] = isinstance(data.get('total_licitacoes'), int) and data.get('total_licitacoes', 0) >= 0
+                    validacoes["tem_por_estado"] = isinstance(data.get('por_estado'), list)
+                    validacoes["tem_estados_scraping"] = isinstance(data.get('estados_com_scraping'), list)
                     
-                    self.log(f"   ✅ Busca executada com sucesso")
-                    self.log(f"   Total de resultados: {len(resultados)}")
-                    self.log(f"   Resultados do ES-CSV: {resultados_es_csv}")
+                    self.log(f"   ✅ Estatísticas obtidas com sucesso")
+                    self.log(f"   Total licitações: {data.get('total_licitacoes', 'N/A')}")
+                    self.log(f"   Licitações reais: {data.get('licitacoes_reais', 'N/A')}")
+                    self.log(f"   Licitações mock: {data.get('licitacoes_mock', 'N/A')}")
+                    self.log(f"   Estados com scraping: {data.get('estados_com_scraping', [])}")
                     
-                    if resultados:
-                        # Log do primeiro resultado
-                        primeiro = resultados[0]
-                        self.log(f"   Primeiro resultado:")
-                        self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
-                        self.log(f"     Estado: {primeiro.get('estado_uf', 'N/A')}")
-                        self.log(f"     Título: {primeiro.get('titulo_licitacao', 'N/A')[:100]}...")
-                    else:
-                        self.log("   ℹ️ Nenhum resultado retornado (pode ser normal se não há dados)")
-                        
+                    por_estado = data.get('por_estado', [])
+                    if por_estado:
+                        self.log(f"   Top 3 estados por volume:")
+                        for i, estado_info in enumerate(por_estado[:3]):
+                            self.log(f"     {i+1}. {estado_info.get('estado', 'N/A')}: {estado_info.get('total', 'N/A')} licitações")
+                    
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
-                    validacoes["estrutura_valida"] = False
-            
-            elif response.status_code == 500:
-                self.log(f"   ❌ Erro 500 na busca hierárquica")
-                self.log(f"   Response: {response.text[:200]}")
+                    validacoes["estrutura_completa"] = False
             else:
-                self.log(f"   ⚠️ Status não esperado: {response.status_code}")
+                self.log(f"   ❌ Erro ao obter estatísticas: {response.status_code}")
                 self.log(f"   Response: {response.text[:200]}")
             
-            # Considerar sucesso se não deu erro 500 (principal validação)
-            status = "✅ PASSOU" if validacoes["endpoint_nao_erro_500"] else "❌ FALHOU"
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
             
             return {
                 "status": status,
                 "status_code": response.status_code,
-                "total_resultados": len(resultados) if 'resultados' in locals() else 0,
-                "resultados_es_csv": resultados_es_csv if 'resultados_es_csv' in locals() else 0,
+                "total_licitacoes": data.get('total_licitacoes', 0) if 'data' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
