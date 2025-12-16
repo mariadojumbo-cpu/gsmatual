@@ -625,7 +625,7 @@ class PerformanceOptimizationTester:
     def generate_report(self):
         """Gera relatório final dos testes"""
         self.log("\n" + "=" * 60)
-        self.log("📊 RELATÓRIO FINAL DOS TESTES - IMPORTADOR CSV ESPÍRITO SANTO (ES-CSV) GSM v15.0")
+        self.log("📊 RELATÓRIO FINAL DOS TESTES - OTIMIZAÇÃO PERFORMANCE GSM v17.0")
         self.log("=" * 60)
         
         passed = 0
