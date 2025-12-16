@@ -114,6 +114,11 @@ class SearchQuery(BaseModel):
     data_limite_inicio: Optional[datetime] = Field(None, description="Filtrar licitações com data final >= esta data")
     data_limite_fim: Optional[datetime] = Field(None, description="Filtrar licitações com data final <= esta data")
     
+    # NOVOS: Filtros de Inteligência de Negócios (Saúde)
+    apenas_saude: bool = Field(False, description="Filtrar apenas licitações de saúde (is_saude=True)")
+    apenas_urgentes: bool = Field(False, description="Filtrar apenas licitações urgentes (is_urgente=True)")
+    categorias_saude: Optional[List[str]] = Field(None, description="Filtrar por categorias de saúde: hospitalar, medicamentos, etc")
+    
     # Parâmetros de paginação (P1 - Otimização de Performance)
     page: int = Field(1, ge=1, description="Número da página (inicia em 1)")
     per_page: int = Field(50, ge=1, le=200, description="Quantidade de resultados por página (máx: 200)")
