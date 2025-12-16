@@ -27,9 +27,9 @@ def get_backend_url():
                 if line.startswith('REACT_APP_BACKEND_URL='):
                     url = line.split('=', 1)[1].strip()
                     return f"{url}/api"
-        return "https://edital-finder-1.preview.emergentagent.com/api"
+        return "https://gsm-tender-finder.preview.emergentagent.com/api"
     except:
-        return "https://edital-finder-1.preview.emergentagent.com/api"
+        return "https://gsm-tender-finder.preview.emergentagent.com/api"
 
 BACKEND_URL = get_backend_url()
 

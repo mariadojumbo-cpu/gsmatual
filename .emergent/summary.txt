@@ -15,139 +15,161 @@ The user wants to build a GSM - Buscador de Editais, a State-level Tender Finder
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-A full-stack application (React/FastAPI/MongoDB) with **13 fully integrated and active data sources**: ComprasNet (Federal), PNCP (public/limited), Ceará (CE), Rio de Janeiro (RJ), Rio Grande do Sul (RS), Santa Catarina (SC), Paraná (PR), Bahia (BA), Pernambuco (PE), **São Paulo (TCE-SP)**, **Minas Gerais (MG)**, **Goiás (GO)**, and **Espírito Santo (ES)**. The primary data acquisition strategy is CSV/API First, which prioritizes finding official open data portals and uses memory-efficient chunking to process large files. A robust health monitoring system is also in place.
+A full-stack application (React/FastAPI/MongoDB) with **14 fully integrated and active data sources**. The core focus has been shifted and successfully implemented to prioritize **prospecting future and open tenders** (). A new, unauthenticated scraper for the **Official PNCP Public API** () has been added, increasing data coverage. The frontend now displays an **urgency field ()** with colored badges to highlight tenders nearing their deadline. The system also includes reverse-engineering documentation for the Effecti platform.
 
 **Last working item**:
--   **Last item agent was working:** The agent was implementing a new CSV importer for the state of **Mato Grosso do Sul (MS)**. After discovering a high-quality open data source, the agent created the importer file () and began integrating it into the system by updating the scrapers'  file. The integration is halfway complete.
+-   **Last item agent was working:** Following the user's reprioritized plan, the agent was investigating new data sources. The last action was investigating the **TCE-PB (Paraíba)** transparency portal, where it identified potential CSV/Excel export options, although the reporting tool seemed to have a configuration error.
 -   **Status:** IN PROGRESS
--   **Agent Testing Done:** N
--   **Which testing method agent to use?** Backend testing agent. Once the integration is complete (updating  and ), the agent must use the backend testing agent to validate the new MS data source.
+-   **Agent Testing Done:** N/A
+-   **Which testing method agent to use?** If a new importer for TCE-PB is created, use the backend testing agent.
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
 -   **Issue 1: (P0) PNCP Scraper Authentication Required**
-    -   **Description:** The high-leverage Federal PNCP portal requires authentication for full data access. A new  has been built and integrated, but it is waiting for the user to provide  and  credentials in the environment.
+    -   **Description:** The high-leverage authenticated Federal PNCP portal requires credentials. The  is built but awaits  and  from the user.
     -   **Status:** BLOCKED
--   **Issue 2: (P2) BEC/SP Scraper CAPTCHA Block**
-    -   **Description:** The original scraper for São Paulo's main procurement portal (BEC/SP) is blocked by a CAPTCHA. This has been effectively bypassed by the successful TCE-SP importer, making this a low-priority issue.
+-   **Issue 2: (P2) Mato Grosso do Sul (MS) Integration Blocked**
+    -   **Description:** The dedicated MS data portals (SIGA, Transparência) were found to be either broken or require authentication. The task to create a dedicated MS importer has been deprioritized, with the system now relying on the PNCP-OFICIAL API for MS coverage.
+    -   **Status:** BLOCKED
+-   **Issue 3: (P3) BEC/SP Scraper CAPTCHA Block**
+    -   **Description:** The scraper for São Paulo's main portal (BEC/SP) is blocked by a CAPTCHA. This is low priority as the TCE-SP importer serves as an effective alternative.
     -   **Status:** NOT STARTED
--   **Issue 3: (P3) States Lacking Open Data Sources**
-    -   **Description:** Investigations for several states (AM, PA, RN, MA, PI, DF, MT) concluded that they do not have easily accessible CSV or API data sources. Work on these states is paused.
+-   **Issue 4: (P4) States Lacking Open Data Sources**
+    -   **Description:** Investigations for several states (AM, PA, RN, MA, PI, DF, MT) concluded they lack easily accessible open data sources. Work is paused.
     -   **Status:** BLOCKED
--   **Issue 4: (P4) Production URL DNS Resolution Failure**
+-   **Issue 5: (P5) Production URL DNS Resolution Failure**
     -   **Description:** A recurring environmental issue where the production URL is not accessible from the agent's container.
     -   **Status:** BLOCKED
 
 **In progress Task List**:
--   **Task 1: (P0) Integrate Mato Grosso do Sul (MS) CSV Importer**
-    -   **Where to resume:** The file  is created and registered in . The agent must now:
-        1.  Edit  to instantiate and integrate the new .
-        2.  Add a  method and include 'MS' in the  logic in .
-        3.  Update  to include 'MS' in its checks.
-        4.  Restart the backend and use the backend testing agent to test the new importer.
-    -   **What will be achieved with this?** A 14th active, high-quality data source will be added to the application, increasing regional coverage.
+-   **Task 1: (P0) Finalize Effecti Reverse Engineering**
+    -   **Where to resume:** Use the captured API endpoints from  to finish documenting the data sources and filtering capabilities of the Effecti platform.
+    -   **What will be achieved with this?** A comprehensive understanding of a major competitor's data sources, which will inform the strategy for expanding the application's own coverage.
     -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** Backend
+    -   **Should Test frontend/backend/both after fix?** N/A
     -   **Blocked on something:** No
 
 **Upcoming and Future Tasks**
 
 -   **Upcoming Tasks:**
-    -   **(P1) Investigate Next Wave of States:** Based on the user's plan, continue the CSV First investigation for other states, starting with the TCEs of Paraíba (PB), Alagoas (AL), and Sergipe (SE).
+    -   **(P1) Implement TCE-PB (Paraíba) Importer:** Continue the investigation based on the discovery of export options and attempt to create a new CSV importer.
+    -   **(P2) Investigate e-Compras DF (Distrito Federal):** Begin research for another high-potential data source.
 -   **Future Tasks:**
-    -   **(P2) Revisit Blocked States:** Once all easy win CSV sources and the PNCP integration are complete, re-evaluate the states without open data (AM, PA, etc.) to see if new sources have emerged or if a complex scraper is warranted.
-    -   **(P3) Refactor :** This file's complexity is growing with each new state. Plan for a future refactoring to improve modularity.
+    -   **(P3) Revisit Blocked Portals (e.g., Licitações-e):** After exhausting open data sources, re-evaluate complex, blocked portals like Licitações-e (Banco do Brasil).
+    -   **(P4) Refactor :** Plan for a future refactoring to improve modularity as more sources are added.
+    -   **(P5) Enhance UI:** Add user-requested features like alerts and favorites.
 
 **Completed work in this session**
--   **Importer: Espírito Santo (ES) - Implemented:** Successfully found, created (), integrated, and tested a new importer from the state's open data portal.
--   **Importer: Goiás (GO) - Implemented:** Successfully found, created (), integrated, and tested a new importer from the state's open data portal.
--   **Importer: Minas Gerais (MG) - Implemented:** Bypassed an unstable Playwright scraper by finding, implementing (), and testing a robust CSV importer.
--   **Importer: São Paulo (TCE-SP) - Implemented:** Bypassed a CAPTCHA-blocked portal by finding, implementing (), and testing a new importer from the TCE-SP, using memory-efficient chunking.
--   **Client: PNCP Authenticated Client - Implemented:** Developed and integrated a new, robust client () with OAuth 2.0 support, exponential backoff, and rate-limit handling, preparing the system for PNCP credentials.
--   **Investigation:** Analyzed multiple states (AM, PA, MT, etc.), concluding they lack viable open data sources for now, saving development time.
+-   **Feature: Prospecção de Futuros (Future/Open Tenders) - Implemented & Tested:** Successfully implemented the top-priority feature. All relevant scrapers and the main search endpoint were updated to filter for tenders with future or open dates, correcting a major functional gap.
+-   **New Data Source: PNCP Official Public API - Implemented & Tested:** A new, highly effective scraper () was created to consume the official, unauthenticated PNCP API. This added high-quality data for open tenders across multiple states without requiring credentials.
+-   **Feature:  (Urgency) - Implemented & Tested:** A new  field is now calculated on the backend () and displayed on the frontend () with color-coded badges (e.g., 🔴 HOJE!), providing critical at-a-glance information to users.
+-   **Reverse Engineering: Effecti Platform - Documented:** Successfully logged into the Effecti platform, captured key API endpoints, and documented its data structure and list of 22 integrated portals in .
+-   **Investigation & Pivot: Mato Grosso do Sul (MS):** Investigated MS portals, found them inaccessible, and made a strategic decision to deprioritize a dedicated importer, relying on the new PNCP API for coverage instead. The file  was updated to reflect this decision.
+-   **Testing:** End-to-end validation of the Prospecção de Futuros and Iminencia features was performed using , log analysis, and the , which confirmed perfect functionality.
 
 **Earlier issues found/mentioned but not fixed**
--   These are the known, documented blockers listed in **All Pending/In progress Issue list**. They have been consciously de-prioritized or are waiting for external resolution.
+-   All known issues are tracked in the **All Pending/In progress Issue list**.
 
 **Known issue recurrence from previous fork**
 -   **Issue recurrence in previous fork:** Production URL DNS Resolution Failure.
--   **Recurrence count:** 3+
+-   **Recurrence count:** 4+
 -   **Status:** BLOCKED (persistent environmental issue).
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Backend:** FastAPI, MongoDB (motor)
--   **Frontend:** React, TailwindCSS
--   **Data Acquisition Strategy:** A refined, multi-tiered approach:
-    1.  **CSV/API First:** The primary strategy. Prioritize finding official Dados Abertos or TCE portals for direct CSV/JSON downloads.
-    2.  **Memory Optimization:** Mandatory use of  or  chunking for large files to prevent memory overload.
-    3.  **Authenticated API Clients:** For federal sources like PNCP, use robust clients with OAuth, backoff, and rate-limiting.
-    4.  **Playwright Scrapers:** A legacy fallback, currently de-prioritized due to instability and complexity.
+-   **Proactive Filtering:** Shifting from post-processing to pre-filtering data at the source (API/CSV level) using date and status parameters ().
+-   **Urgency Calculation ():** A new business logic concept implemented on the backend and visualized on the frontend to prioritize tenders based on their deadline.
+-   **Ethical Reverse Engineering:** Using browser developer tools (Network tab) on third-party platforms to understand public API contracts and inform data aggregation strategies.
+-   **Asynchronous API Client:** Use of  for the new  scraper.
 
 **key DB schema**
--   : The single collection used for storing all tender data from all sources. No schema changes in this session.
+-   : No schema changes. The  field is calculated on-the-fly and not stored.
 
 **changes in tech stack**
--   No changes to the core technologies. The main evolution is the standardization and successful application of the **CSV/API First** data acquisition strategy with memory optimization.
+-   **Backend:** Added  dependency for the new asynchronous PNCP API client.
 
 **All files of reference**
--   **New Importers:** , , , , . These are the templates for future CSV-based integrations.
--   **New Client:** .
--   **Core Services:**  (orchestration) and  (monitoring).
+-   **New Files:**
+    -   : The new, active scraper for the official public PNCP API.
+    -   : Multiple new documentation files created from reverse engineering and investigation efforts.
+-   **Updated Files:**
+    -   : Added  calculation and sorting logic.
+    -   : Integrated the new  scraper.
+    -   : Registered the new scraper.
+    -   : Multiple CSV importers updated with  logic.
+    -   : Updated to display  and new status badges.
 
 **Areas that need refactoring**:
--    is becoming a large orchestrator file. It's a candidate for future refactoring to improve modularity and separation of concerns as more states are added.
+-    continues to grow in complexity and is a candidate for future refactoring.
 
 **key api endpoints**
--   : The main search endpoint, aggregating data from all active sources.
--   : Endpoint for the real-time scraper health dashboard.
+-   : Behavior was significantly enhanced. It now accepts an  boolean flag and returns an  field in the results.
 
 **Critical Info for New Agent**
--   **Your immediate task is to complete the integration of the Mato Grosso do Sul (MS) CSV importer.** Resume by editing  and , then test thoroughly with the backend testing agent.
--   **The PNCP integration is the highest priority blocker.** The client is ready. The system is waiting for the user to provide  and  environment variables. Do not start complex new scrapers before this is resolved.
--   **Strictly adhere to the CSV/API First strategy.** Always search for an open data portal before attempting a Playwright scraper.
--   **Implement chunking for all large CSV files.** This is now a mandatory pattern to manage memory.
+-   **Follow the User's New Priority:** The plan has been explicitly set by the user: 1. Finalize Effecti reverse engineering. 2. Investigate TCE-PB. 3. Investigate e-Compras DF.
+-   **PNCP Status:** The authenticated PNCP client is still BLOCKED on credentials. However, the newly implemented **unauthenticated  client is working perfectly** and is a major data source.
+-   **MS Importer is Deprioritized:** Do not spend time trying to fix the dedicated MS importer. The strategic decision was to rely on PNCP for MS data for now.
+-   **Licitações-e is Blocked:** The high-value Licitações-e portal is protected by Cloudflare and is currently inaccessible. Do not attempt to scrape it directly.
 
 **documents created in this job**
 -   
 -   
 -   
 -   
--   
--   
 
 **Last 10 User Messages and any pending user messages**
--   The user approved the strategy of pivoting to solve the PNCP blocker (Message 242).
--   The agent completed the PNCP client, summarized the session, and highlighted the need for credentials (Message 253).
--   The user acknowledged the progress and approved the plan to investigate more TCEs (starting with MT) while waiting for PNCP credentials (Message 254).
--   The agent followed the plan, investigated MT (no data), found data for MS, and began implementation (Messages 255-270).
--   **Pending User Action:** The agent is waiting for the user to provide  and  to unblock the highest-priority task.
+1.  **User (263):** Suggested continuing with MS integration based on a simulated script.
+2.  **Agent (264-276):** Correctly identified that a real MS importer file already existed, investigated the actual data sources, found them to be inaccessible/broken, and pivoted to using PNCP for MS coverage.
+3.  **Agent (277-290):** Found and fixed a bug in the PNCP Official API client, confirming it was now fetching recent data correctly.
+4.  **Agent (291-301):** Updated the MS importer file with comments explaining the situation and provided a full summary of the system's status, asking the user for the next priority.
+5.  **User (302):** Acknowledged the excellent progress. Agreed with deprioritizing Licitações-e. Set the new priority: 1) Finalize Effecti reverse engineering, 2) Investigate TCE-PB, 3) Investigate e-Compras DF.
+6.  **Agent (303-310):** Started the Effecti reverse engineering, captured valuable data including the list of 22 integrated portals, and updated the documentation.
+7.  **Agent (311-315):** Began the TCE-PB investigation, finding a transparency portal with CSV/Excel export options, but noted a potential configuration error.
 
 **Project Health Check:**
 -   **Broken:**
     -   Production URL DNS resolution (Persistent environmental issue).
--   **Mocked:**
-    -    authentication is mocked and will remain so until real credentials are provided.
--   **Partially Working:**
-    -   PNCP Integration: Client is built but functionality is disabled pending authentication.
-    -   BEC/SP Scraper: Blocked by CAPTCHA, superseded by a working alternative.
+-   **Mocked/Blocked:**
+    -    authentication is blocked pending credentials.
+    -   Dedicated  is deprioritized due to inaccessible sources.
+    -    scraper is blocked by Cloudflare.
+    -    is blocked by CAPTCHA.
 
 **3rd Party Integrations**
--   **Active (13):** ComprasNet (Federal), PNCP (public/limited), Ceará (CE), Rio de Janeiro (RJ), Rio Grande do Sul (RS), Santa Catarina (SC), Paraná (PR), Bahia (BA), Pernambuco (PE), São Paulo (TCE), Minas Gerais (CSV), Goiás (CSV), Espírito Santo (CSV).
--   **In Progress (1):** Mato Grosso do Sul (MS).
--   **Blocked (7+):** PNCP (authenticated mode), BEC/SP, Amazonas (AM), Pará (PA), Rio Grande do Norte (RN), Maranhão (MA), Piauí (PI), Distrito Federal (DF), Mato Grosso (MT).
+-   **Active (14):**
+    -   **PNCP-OFICIAL (Public API)**
+    -   ComprasNet (Federal)
+    -   PNCP (Public/Limited - Original Client)
+    -   Ceará (CE)
+    -   Rio de Janeiro (RJ)
+    -   Rio Grande do Sul (RS)
+    -   Santa Catarina (SC)
+    -   Paraná (PR)
+    -   Bahia (BA)
+    -   Pernambuco (PE)
+    -   São Paulo (TCE)
+    -   Minas Gerais (CSV)
+    -   Goiás (CSV)
+    -   Espírito Santo (CSV)
+-   **Blocked/Pending:**
+    -   PNCP (Authenticated Mode)
+    -   Licitações-e (Banco do Brasil)
+    -   BEC/SP
+    -   Mato Grosso do Sul (Dedicated)
+    -   Several other states (AM, PA, MT, etc.)
 
 **Testing status**
--   **Testing agent used after significant changes:** YES. It was used successfully to validate the SP, MG, GO, and ES importers.
--   **Troubleshoot agent used after agent stuck in loop:** Not explicitly, but the agent correctly handled pod restarts due to memory limits by adopting a more memory-efficient chunking strategy.
--   **Test files created:** None. Testing was performed ad-hoc and via the testing agent.
+-   **Testing agent used after significant changes:** YES. The testing agent was used to validate the end-to-end implementation of the Prospecção de Futuros and Iminencia features, confirming they worked correctly on the frontend.
+-   **Troubleshoot agent used after agent stuck in loop:** NO.
+-   **Test files created:**  was created and used for the testing agent.
 -   **Known regressions:** None.
 
 **Credentials to test flow:**
--   No credentials are required for the immediate task (MS integration).
--    and  are required to test and enable the full PNCP integration.
+-   **Effecti:**  /  (Used for successful reverse engineering).
+-   **eLicitação:**  /  (Account is inactive).
+-   **PNCP (Authenticated):**  and  are still required from the user.
 
 **What agent forgot to execute**
--   The agent performed exceptionally well, correctly prioritizing tasks based on the CSV First strategy and user feedback. It did not forget or overlook any requested items.</analysis>
+-   The agent performed exceptionally well, correctly prioritizing the user's main concern (future tenders) and adapting its plan based on technical discoveries (e.g., inaccessible MS portals). No tasks were forgotten or overlooked.</analysis>
