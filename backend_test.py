@@ -1,51 +1,43 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE PROSPECÇÃO FUTURA - GSM BUSCADOR DE EDITAIS v16.0
+🧪 TESTE OTIMIZAÇÃO PERFORMANCE - GSM BUSCADOR DE EDITAIS v17.0
 
-Testa a implementação da funcionalidade de prospecção de processos futuros no GSM.
-Foi implementada uma otimização P0 para garantir que as fontes de dados busquem 
-ativamente processos FUTUROS e ABERTOS (avisos de licitação, licitações abertas), 
-não apenas dados históricos.
+Testa a implementação da otimização crítica de performance (P0) que mudou a execução 
+de scrapers de SEQUENCIAL para PARALELA usando asyncio.gather().
 
-## ENDPOINTS A TESTAR
+## MUDANÇAS IMPLEMENTADAS
+- Arquivo modificado: `/app/backend/services/scraper_service.py`
+- Mudança: Implementação de `asyncio.gather()` para executar 17 scrapers em paralelo
+- Timeouts individuais por scraper (20-40s)
+- Resultado esperado: Tempo de busca reduzido de 90-120s para ~40s
 
-### 1. POST /api/search - Com Prospecção Futura
-```json
-{
-  "medicamento": "saúde",
-  "apenas_futuras": true,
-  "per_page": 10
-}
-```
-**Validar:**
-- Resposta retorna licitações
-- Verificar que os status retornados são: "Aberto", "Em Andamento", "Agendado", "Publicado", "Em Proposta", "Ativa"
-- Verificar que datas de abertura/final estão no futuro ou são recentes (últimos 30 dias)
+## TESTES NECESSÁRIOS
 
-### 2. POST /api/search - Sem Prospecção (comportamento normal)
-```json
-{
-  "medicamento": "medicamento",
-  "apenas_futuras": false,
-  "per_page": 10
-}
-```
-**Validar:**
-- Resposta retorna licitações
-- Pode incluir processos encerrados
+### 1. Teste de Performance da API de Busca
+- Endpoint: POST `/api/search`
+- Payload: `{"medicamento":"dipirona","apenas_futuras":false,"per_page":20}`
+- Critério de sucesso: Resposta em menos de 60 segundos
+- Verificar: Total de resultados, paginação funcionando
 
-### 3. Verificar Logs do Backend
-Após as chamadas, verificar nos logs (`/var/log/supervisor/backend.err.log`) que:
-- Aparecem mensagens "(FUTUROS/ABERTOS)" quando `apenas_futuras=true`
-- Aparecem contadores de filtros como "filtrados por status", "filtrados por data"
+### 2. Teste de Busca com Filtro "apenas_futuras"
+- Endpoint: POST `/api/search`
+- Payload: `{"medicamento":"saude","apenas_futuras":true,"per_page":10}`
+- Verificar: Filtro aplicado corretamente
 
-## ARQUIVOS MODIFICADOS
-- `/app/backend/scrapers/pncp_authenticated_client.py`
-- `/app/backend/scrapers/espirito_santo_csv_importer.py`
-- `/app/backend/scrapers/minas_gerais_csv_importer.py`
-- `/app/backend/scrapers/goias_csv_importer.py`
-- `/app/backend/services/scraper_service.py`
-- `/app/backend/server.py`
+### 3. Teste de Dados Enriquecidos
+- Verificar que resultados contêm:
+  - `score_relevancia` (número entre 0-100)
+  - `tags_display` ou `tags_saude` (array de strings)
+  - `is_saude` (boolean)
+  - `iminencia` (número ou null)
+
+### 4. Teste do Dashboard de Métricas
+- Endpoint: GET `/api/stats`
+- Verificar: Retorna estatísticas do sistema
+
+### 5. Teste de Status dos Scrapers
+- Endpoint: GET `/api/status/scrapers`
+- Verificar: Status de saúde dos scrapers após execução paralela
 
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
 """
