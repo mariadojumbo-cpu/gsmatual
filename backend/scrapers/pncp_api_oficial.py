@@ -97,29 +97,21 @@ class PNCPApiOficial:
                         if len(resultados) >= limit:
                             break
                         
-                        # Filtrar por data de abertura recente (últimos 2 anos)
-                        data_abertura_str = contratacao.get('dataAberturaProposta')
-                        if data_abertura_str:
-                            try:
-                                data_abertura = datetime.strptime(data_abertura_str[:10], '%Y-%m-%d')
-                                if data_abertura < (hoje - timedelta(days=730)):  # Mais de 2 anos
-                                    continue
-                            except:
-                                pass
+                        objeto = contratacao.get('objetoCompra', '').lower()
+                        orgao = contratacao.get('orgaoEntidade', {}).get('razaoSocial', '').lower()
+                        texto_completo = f"{objeto} {orgao}"
                         
-                        # Filtrar por saúde
-                        if apenas_saude:
-                            objeto = contratacao.get('objetoCompra', '').lower()
-                            orgao = contratacao.get('orgaoEntidade', {}).get('razaoSocial', '').lower()
-                            texto = f"{objeto} {orgao}"
-                            
-                            if not any(kw in texto for kw in self.KEYWORDS_SAUDE):
+                        # Filtrar por termo (se especificado)
+                        if termo_busca:
+                            termo = termo_busca.lower()
+                            # Se o termo estiver no objeto, aceita
+                            if termo not in texto_completo:
                                 continue
                         
-                        # Filtrar por termo
-                        if termo_busca:
-                            objeto = contratacao.get('objetoCompra', '').lower()
-                            if termo_busca.lower() not in objeto:
+                        # Filtrar por saúde (se especificado E não há termo de busca)
+                        # Quando há termo de busca específico, não aplicamos filtro de saúde
+                        if apenas_saude and not termo_busca:
+                            if not any(kw in texto_completo for kw in self.KEYWORDS_SAUDE):
                                 continue
                         
                         # Converter para formato padrão
