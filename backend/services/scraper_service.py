@@ -204,8 +204,8 @@ class ScraperService:
         tasks = []
         
         if incluir_agregadores:
-            # PNCP API Oficial (propostas abertas) - API pode ser lenta
-            # Timeout aumentado para 45s porque a API PNCP retorna muitos dados
+            # PNCP API Oficial (propostas abertas) - API PÚBLICA DESBLOQUEADA!
+            # Timeout de 60s para garantir sucesso mesmo com rede lenta
             if apenas_futuras:
                 tasks.append(self._executar_scraper_async(
                     'PNCP-OFICIAL',
@@ -216,7 +216,7 @@ class ScraperService:
                         limit=limit_por_fonte
                     ),
                     medicamento,
-                    timeout_seconds=45
+                    timeout_seconds=60
                 ))
             
             # EFFECTI (22 portais) - precisa login
