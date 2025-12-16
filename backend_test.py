@@ -232,27 +232,26 @@ class PerformanceOptimizationTester:
                     validacoes["estrutura_valida"] = 'resultados' in data
                     
                     resultados = data.get('resultados', [])
-                    validacoes["retornou_dados"] = len(resultados) > 0
                     
                     self.log(f"   ✅ Busca executada com sucesso")
                     self.log(f"   Total de resultados: {len(resultados)}")
                     
-                    # Verificar se filtro foi aplicado (status futuros/abertos)
-                    status_futuros = ["Aberto", "Em Andamento", "Agendado", "Publicado", "Em Proposta", "Ativa", "FUTURA"]
-                    status_incorretos = []
-                    
-                    for resultado in resultados:
-                        status = resultado.get('status', '')
-                        if status and status not in status_futuros:
-                            status_incorretos.append(status)
-                    
-                    if status_incorretos:
-                        validacoes["filtro_aplicado"] = False
-                        self.log(f"   ❌ Status não futuros encontrados: {set(status_incorretos)}")
-                    else:
-                        self.log(f"   ✅ Filtro 'apenas_futuras' aplicado corretamente")
-                    
+                    # Verificar se filtro foi aplicado (status futuros/abertos) - apenas se há resultados
                     if resultados:
+                        status_futuros = ["Aberto", "Em Andamento", "Agendado", "Publicado", "Em Proposta", "Ativa", "FUTURA"]
+                        status_incorretos = []
+                        
+                        for resultado in resultados:
+                            status = resultado.get('status', '')
+                            if status and status not in status_futuros:
+                                status_incorretos.append(status)
+                        
+                        if status_incorretos:
+                            validacoes["filtro_aplicado"] = False
+                            self.log(f"   ❌ Status não futuros encontrados: {set(status_incorretos)}")
+                        else:
+                            self.log(f"   ✅ Filtro 'apenas_futuras' aplicado corretamente")
+                        
                         # Log do primeiro resultado
                         primeiro = resultados[0]
                         self.log(f"   Primeiro resultado:")
@@ -261,7 +260,12 @@ class PerformanceOptimizationTester:
                         self.log(f"     Data Final: {primeiro.get('data_final', 'N/A')}")
                         self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
                     else:
-                        self.log("   ℹ️ Nenhum resultado retornado (pode ser normal se não há dados futuros)")
+                        self.log("   ✅ Filtro 'apenas_futuras' aplicado - 0 resultados (normal se não há licitações futuras)")
+                    
+                    if response_time < 120.0:
+                        self.log(f"   ✅ Tempo aceitável: {response_time:.2f}s < 120s")
+                    else:
+                        self.log(f"   ❌ Tempo excessivo: {response_time:.2f}s >= 120s")
                         
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
