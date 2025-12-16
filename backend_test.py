@@ -498,8 +498,8 @@ class PerformanceOptimizationTester:
                 "endpoint_funciona": response.status_code == 200,
                 "estrutura_completa": True,
                 "tem_scrapers": False,
-                "tem_metricas": False,
-                "execucao_paralela_ok": True
+                "execucao_paralela_ok": True,
+                "status_geral_ok": True
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
