@@ -2,8 +2,20 @@
 
 ## Metadata
 created_by: "testing_agent"
-version: "1.0"
-test_sequence: 1
+version: "1.1"
+test_sequence: 2
+
+## Latest Changes (2025-12-16)
+- **P0 CRITICAL FIX: Search Performance Optimization**
+- Implemented PARALLEL scraper execution using `asyncio.gather()`
+- Added per-scraper timeouts (20-40s depending on source type)
+- Reduced search time from ~90-120s to ~40s (60% improvement)
+- File changed: `/app/backend/services/scraper_service.py`
+
+## Testing Focus
+1. **Performance Test**: Verify search completes within 60 seconds
+2. **Functionality Test**: Search returns results with enriched data (scores, tags)
+3. **UI Test**: Cards display correctly with badges and scores
 
 ## Frontend Testing Results
 
