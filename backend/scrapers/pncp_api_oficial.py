@@ -70,33 +70,46 @@ class PNCPApiOficial:
             logger.info(f"🔍 [PNCP-OFICIAL] Buscando propostas ABERTAS...")
             
             async with aiohttp.ClientSession(timeout=self.timeout, headers=self.headers) as session:
-                # Parâmetros da API PNCP (CORRIGIDO - dataInicial e dataFinal são obrigatórios)
-                # Buscar propostas abertas: de 60 dias atrás até 90 dias no futuro
+                # Parâmetros da API PNCP - buscar o máximo possível
+                # Período: de 60 dias atrás até 90 dias no futuro
                 params = {
                     'dataInicial': (hoje - timedelta(days=60)).strftime('%Y%m%d'),
                     'dataFinal': (hoje + timedelta(days=90)).strftime('%Y%m%d'),
                     'pagina': pagina,
-                    'tamanhoPagina': min(500, limit * 2)  # Buscar mais para filtrar
+                    'tamanhoPagina': 500  # Máximo permitido pela API
                 }
                 
                 url = f"{self.BASE_URL}/contratacoes/proposta"
                 
-                async with session.get(url, params=params) as response:
-                    if response.status != 200:
-                        logger.error(f"  ❌ Erro HTTP: {response.status}")
-                        return []
+                # Buscar até 3 páginas se necessário para encontrar resultados
+                max_paginas = 3 if termo_busca else 1
+                
+                for pag in range(max_paginas):
+                    if len(resultados) >= limit:
+                        break
                     
-                    data = await response.json()
+                    params['pagina'] = pag + 1
                     
-                    # Extrair dados
-                    contratacoes = data.get('data', [])
-                    total = data.get('totalRegistros', 0)
-                    
-                    logger.info(f"  ✅ Recebidos {len(contratacoes)} de {total} contratações com propostas abertas")
-                    
-                    for contratacao in contratacoes:
-                        if len(resultados) >= limit:
+                    async with session.get(url, params=params) as response:
+                        if response.status != 200:
+                            logger.error(f"  ❌ Erro HTTP: {response.status}")
                             break
+                        
+                        data = await response.json()
+                        
+                        # Extrair dados
+                        contratacoes = data.get('data', [])
+                        total = data.get('totalRegistros', 0)
+                        
+                        if pag == 0:
+                            logger.info(f"  ✅ API retornou {total} contratações com propostas abertas")
+                        
+                        if not contratacoes:
+                            break
+                        
+                        for contratacao in contratacoes:
+                            if len(resultados) >= limit:
+                                break
                         
                         objeto = contratacao.get('objetoCompra', '').lower()
                         orgao = contratacao.get('orgaoEntidade', {}).get('razaoSocial', '').lower()
