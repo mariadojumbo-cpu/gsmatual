@@ -296,7 +296,7 @@ class ScraperService:
                 timeout_seconds=25
             ))
             
-            # PR (CSV)
+            # PR (CSV) - arquivo ~1MB
             tasks.append(self._executar_scraper_async(
                 'PR',
                 self.pr_importer.buscar_licitacoes(
@@ -304,10 +304,11 @@ class ScraperService:
                     apenas_saude=True,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=40
             ))
             
-            # BA (CSV)
+            # BA (CSV) - arquivo grande ~120MB
             tasks.append(self._executar_scraper_async(
                 'BA',
                 self.ba_importer.buscar_licitacoes(
@@ -315,10 +316,11 @@ class ScraperService:
                     apenas_saude=True,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=40
             ))
             
-            # PE (CSV)
+            # PE (CSV) - arquivo ~10MB
             tasks.append(self._executar_scraper_async(
                 'PE',
                 self.pe_importer.buscar_licitacoes(
@@ -326,10 +328,11 @@ class ScraperService:
                     apenas_saude=True,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=40
             ))
             
-            # SP-TCE (CSV)
+            # SP-TCE (CSV) - arquivo grande ~50MB
             tasks.append(self._executar_scraper_async(
                 'SP-TCE',
                 self.sp_tce_importer.buscar_licitacoes(
@@ -337,10 +340,11 @@ class ScraperService:
                     apenas_saude=True,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=40
             ))
             
-            # MG (CSV)
+            # MG (CSV) - arquivo ~25MB
             tasks.append(self._executar_scraper_async(
                 'MG',
                 self.mg_csv_importer.buscar_licitacoes(
@@ -349,10 +353,11 @@ class ScraperService:
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=40
             ))
             
-            # GO (CSV)
+            # GO (CSV) - arquivos múltiplos
             tasks.append(self._executar_scraper_async(
                 'GO',
                 self.go_importer.buscar_licitacoes(
@@ -361,10 +366,11 @@ class ScraperService:
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=40
             ))
             
-            # ES (CSV)
+            # ES (CSV) - arquivo ~2.5MB
             tasks.append(self._executar_scraper_async(
                 'ES-CSV',
                 self.es_csv_importer.buscar_licitacoes(
@@ -373,7 +379,8 @@ class ScraperService:
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
                 ),
-                medicamento
+                medicamento,
+                timeout_seconds=40
             ))
         
         # Scrapers estaduais (CE, SP)
