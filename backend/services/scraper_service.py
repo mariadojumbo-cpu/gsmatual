@@ -1,4 +1,4 @@
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Callable, Any, Tuple
 from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter, MinasGeraisCsvImporter, GoiasCsvImporter, EspiritoSantoCsvImporter, MatoGrossoSulCsvImporter, PNCPApiOficial, EffectiClient
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
@@ -7,8 +7,12 @@ from scrapers.minas_gerais_scraper import MinasGeraisScraper
 import logging
 import asyncio
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 logger = logging.getLogger(__name__)
+
+# Pool de threads para scrapers síncronos (PNCP, ComprasNet)
+_thread_pool = ThreadPoolExecutor(max_workers=10)
 
 class ScraperService:
     """
