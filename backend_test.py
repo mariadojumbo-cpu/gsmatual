@@ -104,19 +104,19 @@ class PerformanceOptimizationTester:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
 
-    def test_1_busca_com_prospeccao_futura(self) -> Dict:
-        """TESTE 1: Busca com Prospecção Futura - apenas_futuras=true"""
-        self.log("🧪 TESTE 1: Busca com Prospecção Futura")
+    def test_1_performance_busca_api(self) -> Dict:
+        """TESTE 1: Performance da API de Busca - deve completar em menos de 60 segundos"""
+        self.log("🧪 TESTE 1: Performance da API de Busca")
         
         try:
             start_time = time.time()
             
-            # Testar busca com prospecção futura
-            self.log("   Testando POST /api/search com apenas_futuras=true...")
+            # Testar busca com performance otimizada
+            self.log("   Testando POST /api/search com medicamento 'dipirona'...")
             payload = {
-                "medicamento": "saúde",
-                "apenas_futuras": True,
-                "per_page": 10
+                "medicamento": "dipirona",
+                "apenas_futuras": False,
+                "per_page": 20
             }
             
             response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=TIMEOUT)
@@ -125,71 +125,52 @@ class PerformanceOptimizationTester:
             # Validações
             validacoes = {
                 "endpoint_funciona": response.status_code == 200,
+                "tempo_aceitavel": response_time < 60.0,  # Menos de 60 segundos
                 "retornou_dados": False,
-                "status_futuros_corretos": True,
-                "datas_futuras_corretas": True,
+                "paginacao_funciona": False,
                 "estrutura_valida": False
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
             
             if response.status_code == 200:
                 try:
                     data = response.json()
-                    validacoes["estrutura_valida"] = 'resultados' in data
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
                     
                     resultados = data.get('resultados', [])
+                    total = data.get('total', 0)
                     validacoes["retornou_dados"] = len(resultados) > 0
                     
+                    # Verificar paginação
+                    pagination = data.get('pagination', {})
+                    validacoes["paginacao_funciona"] = (
+                        'page' in pagination and 
+                        'per_page' in pagination and 
+                        'total_pages' in pagination
+                    )
+                    
                     self.log(f"   ✅ Busca executada com sucesso")
-                    self.log(f"   Total de resultados: {len(resultados)}")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Resultados na página: {len(resultados)}")
+                    self.log(f"   Paginação: página {pagination.get('page', 'N/A')} de {pagination.get('total_pages', 'N/A')}")
                     
-                    # Verificar status futuros/abertos
-                    status_futuros = ["Aberto", "Em Andamento", "Agendado", "Publicado", "Em Proposta", "Ativa", "FUTURA"]
-                    status_incorretos = []
-                    
-                    for resultado in resultados:
-                        status = resultado.get('status', '')
-                        if status not in status_futuros:
-                            status_incorretos.append(status)
-                    
-                    if status_incorretos:
-                        validacoes["status_futuros_corretos"] = False
-                        self.log(f"   ❌ Status não futuros encontrados: {set(status_incorretos)}")
+                    if response_time < 60.0:
+                        self.log(f"   ✅ Performance OK: {response_time:.2f}s < 60s")
                     else:
-                        self.log(f"   ✅ Todos os status são futuros/abertos")
-                    
-                    # Verificar datas futuras
-                    datas_passadas = 0
-                    agora = datetime.now()
-                    
-                    for resultado in resultados:
-                        data_final = resultado.get('data_final')
-                        if data_final:
-                            try:
-                                if isinstance(data_final, str):
-                                    data_final = datetime.fromisoformat(data_final.replace('Z', ''))
-                                if isinstance(data_final, datetime) and data_final < agora:
-                                    datas_passadas += 1
-                            except:
-                                pass
-                    
-                    if datas_passadas > len(resultados) * 0.2:  # Máximo 20% de datas passadas (tolerância)
-                        validacoes["datas_futuras_corretas"] = False
-                        self.log(f"   ❌ Muitas datas passadas: {datas_passadas}/{len(resultados)}")
-                    else:
-                        self.log(f"   ✅ Datas futuras corretas: {datas_passadas}/{len(resultados)} passadas (tolerável)")
+                        self.log(f"   ❌ Performance LENTA: {response_time:.2f}s >= 60s")
                     
                     if resultados:
                         # Log do primeiro resultado
                         primeiro = resultados[0]
                         self.log(f"   Primeiro resultado:")
-                        self.log(f"     Status: {primeiro.get('status', 'N/A')}")
-                        self.log(f"     Data Final: {primeiro.get('data_final', 'N/A')}")
-                        self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
                         self.log(f"     Medicamento: {primeiro.get('medicamento', 'N/A')}")
+                        self.log(f"     Estado: {primeiro.get('estado', 'N/A')}")
+                        self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
+                        self.log(f"     Status: {primeiro.get('status', 'N/A')}")
                     else:
-                        self.log("   ℹ️ Nenhum resultado retornado (pode ser normal se não há dados futuros)")
+                        self.log("   ℹ️ Nenhum resultado retornado")
                         
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
@@ -203,7 +184,8 @@ class PerformanceOptimizationTester:
             return {
                 "status": status,
                 "status_code": response.status_code,
-                "total_resultados": len(resultados) if 'resultados' in locals() else 0,
+                "total_resultados": total if 'total' in locals() else 0,
+                "resultados_pagina": len(resultados) if 'resultados' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
