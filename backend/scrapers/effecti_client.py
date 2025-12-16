@@ -274,40 +274,52 @@ class EffectiClient:
         """
         Mapeia um aviso do Effecti para o formato padronizado GSM.
         
-        Campos do Effecti:
+        Campos do Effecti (descobertos via engenharia reversa):
         - id, refer, objeto, portal, portalNome, pregao, uasgNome
         - url, dataEnvioEmail, dataInicial, dataFinal, dataPublicacao
-        - uasg, orgao, uf, tipo, isSrp, iminencia
+        - uasg, orgao (pode ser None), uf (nome completo), tipo, isSrp, iminencia (boolean!)
         
         Returns:
             Dict no formato GSM ou None se inválido
         """
         try:
-            # Extrair datas
+            # Extrair datas (formato: "DD/MM/YYYY HH:MM:SS")
             data_inicial = self._parse_date(aviso.get('dataInicial'))
             data_final = self._parse_date(aviso.get('dataFinal'))
             data_publicacao = self._parse_date(aviso.get('dataPublicacao'))
             
-            # Calcular iminência se não vier do Effecti
-            iminencia = aviso.get('iminencia')
-            if iminencia is None and data_final:
+            # Calcular iminência em DIAS (o Effecti retorna boolean, precisamos calcular)
+            iminencia_dias = None
+            if data_final:
                 delta = (data_final - datetime.now()).days
-                iminencia = max(0, delta)
+                iminencia_dias = max(0, delta)
             
             # Determinar status
-            status = self._determinar_status(data_final, iminencia)
+            status = self._determinar_status(data_final, iminencia_dias)
+            
+            # Extrair estado (UF) - o Effecti retorna nome completo
+            uf_completo = aviso.get('uf', '')
+            uf_sigla = self._extrair_uf_sigla(uf_completo)
             
             # Extrair itens se disponíveis
             itens = []
             if aviso.get('item'):
                 for item in aviso.get('item', []):
                     itens.append({
-                        "numero": item.get('numero', 0),
-                        "descricao": item.get('descricao', ''),
+                        "numero": item.get('codigo', item.get('numero', 0)),
+                        "descricao": item.get('descricao', item.get('objeto', '')),
                         "quantidade": item.get('quantidade'),
                         "unidade": item.get('unidade'),
                         "valor_estimado": item.get('valor')
                     })
+            
+            # Determinar órgão (pode ser None)
+            orgao = aviso.get('uasgNome') or aviso.get('orgao') or 'Não informado'
+            
+            # Determinar se é SRP (pode ser string "Sim"/"Não" ou boolean)
+            is_srp = aviso.get('isSrp')
+            if isinstance(is_srp, str):
+                is_srp = is_srp.lower() == 'sim'
             
             # Construir licitação no formato GSM
             licitacao = {
@@ -315,26 +327,26 @@ class EffectiClient:
                 "fonte_id": str(aviso.get('id', '')),
                 "fonte": f"EFFECTI/{aviso.get('portalNome', 'Desconhecido')}",
                 "fonte_nome": aviso.get('portalNome', 'Effecti'),
-                "medicamento": aviso.get('objeto', '')[:100] if aviso.get('objeto') else '',
-                "objeto": aviso.get('objeto', ''),
-                "estado": aviso.get('uf', ''),
+                "medicamento": (aviso.get('objeto') or '')[:100],
+                "objeto": aviso.get('objeto') or '',
+                "estado": uf_sigla,
                 "status": status,
-                "orgao_licitante": aviso.get('uasgNome', aviso.get('orgao', '')),
-                "modalidade": aviso.get('tipo', 'Não informado'),
-                "numero_processo": aviso.get('pregao', ''),
-                "numero_pregao": aviso.get('pregao', ''),
-                "uasg": aviso.get('uasg', ''),
+                "orgao_licitante": orgao,
+                "modalidade": aviso.get('tipo') or 'Não informado',
+                "numero_processo": aviso.get('pregao') or '',
+                "numero_pregao": aviso.get('pregao') or '',
+                "uasg": str(aviso.get('uasg') or ''),
                 "esfera": self._determinar_esfera(aviso),
                 "data_abertura": data_inicial.isoformat() if data_inicial else None,
                 "data_final": data_final.isoformat() if data_final else None,
                 "data_publicacao": data_publicacao.isoformat() if data_publicacao else None,
                 "data_referencia": datetime.now().isoformat(),
-                "link_origem": aviso.get('url', ''),
+                "link_origem": aviso.get('url') or '',
                 "link_documento": self._extrair_link_edital(aviso),
-                "is_srp": aviso.get('isSrp', False),
-                "iminencia": iminencia,
+                "is_srp": is_srp,
+                "iminencia": iminencia_dias,
                 "itens": itens,
-                "tags": self._extrair_tags(aviso),
+                "tags": self._extrair_tags(aviso, iminencia_dias),
                 "is_mock": False,
                 "created_at": datetime.now().isoformat(),
                 "updated_at": datetime.now().isoformat()
@@ -345,6 +357,24 @@ class EffectiClient:
         except Exception as e:
             logger.warning(f"⚠️ [EFFECTI] Erro ao mapear aviso {aviso.get('id')}: {str(e)}")
             return None
+    
+    def _extrair_uf_sigla(self, uf_completo: str) -> str:
+        """Converte nome do estado para sigla UF."""
+        if not uf_completo:
+            return ''
+        
+        uf_map = {
+            'acre': 'AC', 'alagoas': 'AL', 'amapá': 'AP', 'amazonas': 'AM',
+            'bahia': 'BA', 'ceará': 'CE', 'distrito federal': 'DF', 'espírito santo': 'ES',
+            'goiás': 'GO', 'maranhão': 'MA', 'mato grosso': 'MT', 'mato grosso do sul': 'MS',
+            'minas gerais': 'MG', 'pará': 'PA', 'paraíba': 'PB', 'paraná': 'PR',
+            'pernambuco': 'PE', 'piauí': 'PI', 'rio de janeiro': 'RJ', 'rio grande do norte': 'RN',
+            'rio grande do sul': 'RS', 'rondônia': 'RO', 'roraima': 'RR', 'santa catarina': 'SC',
+            'são paulo': 'SP', 'sergipe': 'SE', 'tocantins': 'TO'
+        }
+        
+        uf_lower = uf_completo.lower().strip()
+        return uf_map.get(uf_lower, uf_completo[:2].upper())
     
     def _parse_date(self, date_str: str) -> Optional[datetime]:
         """Converte string de data para datetime."""
