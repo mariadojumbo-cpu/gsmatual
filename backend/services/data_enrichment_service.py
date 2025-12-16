@@ -72,9 +72,16 @@ TAGS_SAUDE = {
         "transplante", "ortopédic", "protese", "órtese"
     ],
     "👨‍⚕️ Serviços de Saúde": [
-        "serviço médico", "atendimento médico", "consulta médica",
+        "serviço médico", "serviços médicos", "atendimento médico", "consulta médica",
         "fisioterapia", "fonoaudiologia", "nutrição clínica",
-        "psicologia", "terapia ocupacional", "assistência à saúde"
+        "psicologia", "terapia ocupacional", "assistência à saúde",
+        "prestação de serviços médicos", "credenciamento médico",
+        "contratação de médicos", "profissionais de saúde"
+    ],
+    "🩹 Saúde Geral": [
+        "saúde", "saude", "sus ", "sus,", "sistema único de saúde",
+        "secretaria de saúde", "fundo de saúde", "fundo municipal de saúde",
+        "consórcio de saúde", "consorcio de saude"
     ]
 }
 
