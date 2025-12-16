@@ -113,17 +113,20 @@ class MockDataService:
                 'medicamento': medicamento,
                 'principio_ativo': None,
                 'estado': estado,
-                'status': 'FUTURA' if random.random() > 0.5 else random.choice(self.status_list),
+                'status': 'FUTURA' if random.random() > 0.3 else random.choice(self.status_list),
                 'orgao_licitante': f'Secretaria de Saúde do Estado - {estado}',
                 'modalidade': random.choice(self.modalidades),
                 'numero_processo': numero_processo,
-                'data_referencia': data_ref,
-                'data_abertura': data_abertura,
-                'link_origem': url_pncp_direta,  # URL DIRETA ao edital (sem 999 páginas)
+                'data_referencia': data_ref.isoformat(),
+                'data_abertura': data_abertura.isoformat(),
+                'data_final': data_final.isoformat(),
+                'data_publicacao': data_publicacao.isoformat(),
+                'link_origem': url_pncp_direta,  # URL DIRETA ao edital
                 'link_documento': None,  # Dados mockados não têm PDF real
+                'fonte_id': f'pncp-{cnpj}-{ano_atual}-{sequencial}',
                 'tags': random.choice(self.tags_pool),
                 'is_mock': True,
-                'fonte': 'PNCP'  # Indicar que vem do PNCP
+                'fonte': f'PNCP-{estado}'  # Indicar fonte com estado
             }
             resultados.append(resultado)
         
