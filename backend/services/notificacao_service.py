@@ -93,6 +93,7 @@ class NotificacaoService:
                 'estados': [e.upper() for e in alerta_data.estados],
                 'modalidades': alerta_data.modalidades,
                 'frequencia_horas': alerta_data.frequencia_horas,
+                'email_notificacao': alerta_data.email_notificacao,  # Email customizado por alerta
                 'criado_em': agora,
                 'atualizado_em': agora,
                 'ultima_verificacao': None,
