@@ -593,11 +593,12 @@ class GSMNewFeaturesTester:
         
         # Executar todos os testes
         tests = [
-            ("TESTE 1: Performance da API de Busca", self.test_1_performance_busca_api),
-            ("TESTE 2: Busca com Filtro 'apenas_futuras'", self.test_2_busca_apenas_futuras),
-            ("TESTE 3: Dados Enriquecidos", self.test_3_dados_enriquecidos),
-            ("TESTE 4: Dashboard de Métricas", self.test_4_dashboard_metricas),
-            ("TESTE 5: Status dos Scrapers", self.test_5_status_scrapers)
+            ("TESTE 1: Local-First Search (P0)", self.test_1_local_first_search),
+            ("TESTE 2: Sync Stats", self.test_2_sync_stats),
+            ("TESTE 3: Sync Trigger", self.test_3_sync_trigger),
+            ("TESTE 4: Email Status (P1)", self.test_4_email_status),
+            ("TESTE 5: Email Test", self.test_5_email_test),
+            ("TESTE 6: Scheduler Logs", self.test_6_scheduler_logs)
         ]
         
         # Executar testes
