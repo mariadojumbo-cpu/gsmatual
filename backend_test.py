@@ -94,35 +94,35 @@ class GSMNewFeaturesTester:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
 
-    def test_1_performance_busca_api(self) -> Dict:
-        """TESTE 1: Performance da API de Busca - deve completar em menos de 60 segundos"""
-        self.log("🧪 TESTE 1: Performance da API de Busca")
+    def test_1_local_first_search(self) -> Dict:
+        """TESTE 1: Local-First Search - deve retornar em menos de 100ms"""
+        self.log("🧪 TESTE 1: Local-First Search (P0 - Crítico)")
         
         try:
             start_time = time.time()
             
-            # Testar busca com performance otimizada
-            self.log("   Testando POST /api/search com medicamento 'dipirona'...")
-            payload = {
-                "medicamento": "dipirona",
-                "apenas_futuras": False,
-                "per_page": 20
+            # Testar busca local ultra-rápida
+            self.log("   Testando GET /api/search/local?q=saude&limit=5...")
+            params = {
+                "q": "saude",
+                "limit": 5
             }
             
-            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=TIMEOUT)
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
             response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
             
             # Validações
             validacoes = {
                 "endpoint_funciona": response.status_code == 200,
-                "tempo_aceitavel": response_time < 60.0,  # Menos de 60 segundos
+                "tempo_ultra_rapido": response_time_ms < 100.0,  # Menos de 100ms
                 "retornou_dados": False,
-                "paginacao_funciona": False,
+                "origem_banco_local": False,
                 "estrutura_valida": False
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
-            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
             
             if response.status_code == 200:
                 try:
@@ -131,42 +131,37 @@ class GSMNewFeaturesTester:
                     
                     resultados = data.get('resultados', [])
                     total = data.get('total', 0)
+                    origem = data.get('origem', '')
+                    
                     validacoes["retornou_dados"] = len(resultados) > 0
+                    validacoes["origem_banco_local"] = "Banco Local" in origem
                     
-                    # Verificar paginação
-                    pagination = data.get('pagination', {})
-                    validacoes["paginacao_funciona"] = (
-                        'page' in pagination and 
-                        'per_page' in pagination and 
-                        'total_pages' in pagination
-                    )
-                    
-                    self.log(f"   ✅ Busca executada com sucesso")
+                    self.log(f"   ✅ Busca local executada com sucesso")
                     self.log(f"   Total de resultados: {total}")
-                    self.log(f"   Resultados na página: {len(resultados)}")
-                    self.log(f"   Paginação: página {pagination.get('page', 'N/A')} de {pagination.get('total_pages', 'N/A')}")
+                    self.log(f"   Resultados retornados: {len(resultados)}")
+                    self.log(f"   Origem: {origem}")
                     
-                    if response_time < 60.0:
-                        self.log(f"   ✅ Performance OK: {response_time:.2f}s < 60s")
+                    if response_time_ms < 100.0:
+                        self.log(f"   ✅ Performance ULTRA-RÁPIDA: {response_time_ms:.1f}ms < 100ms")
                     else:
-                        self.log(f"   ❌ Performance LENTA: {response_time:.2f}s >= 60s")
+                        self.log(f"   ❌ Performance LENTA: {response_time_ms:.1f}ms >= 100ms")
                     
                     if resultados:
                         # Log do primeiro resultado
                         primeiro = resultados[0]
                         self.log(f"   Primeiro resultado:")
-                        self.log(f"     Medicamento: {primeiro.get('medicamento', 'N/A')}")
+                        self.log(f"     Objeto: {primeiro.get('objeto', 'N/A')[:80]}...")
+                        self.log(f"     Órgão: {primeiro.get('orgao', 'N/A')}")
                         self.log(f"     Estado: {primeiro.get('estado', 'N/A')}")
-                        self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
-                        self.log(f"     Status: {primeiro.get('status', 'N/A')}")
+                        self.log(f"     Link: {primeiro.get('link_origem', 'N/A')[:50]}...")
                     else:
-                        self.log("   ℹ️ Nenhum resultado retornado")
+                        self.log("   ℹ️ Nenhum resultado retornado (pode ser normal se banco local vazio)")
                         
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
                     validacoes["estrutura_valida"] = False
             else:
-                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   ❌ Erro na busca local: {response.status_code}")
                 self.log(f"   Response: {response.text[:200]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
@@ -175,16 +170,16 @@ class GSMNewFeaturesTester:
                 "status": status,
                 "status_code": response.status_code,
                 "total_resultados": total if 'total' in locals() else 0,
-                "resultados_pagina": len(resultados) if 'resultados' in locals() else 0,
+                "resultados_retornados": len(resultados) if 'resultados' in locals() else 0,
                 "validacoes": validacoes,
-                "tempo": response_time
+                "tempo_ms": response_time_ms
             }
             
         except Exception as e:
             return {
                 "status": "❌ FALHOU",
                 "erro": str(e),
-                "tempo": time.time() - start_time
+                "tempo_ms": (time.time() - start_time) * 1000
             }
 
     def test_2_busca_apenas_futuras(self) -> Dict:
