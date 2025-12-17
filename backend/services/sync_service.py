@@ -244,6 +244,7 @@ class SyncService:
     async def buscar_local(
         self, 
         termo_busca: str = None,
+        keywords: List[str] = None,
         estados: List[str] = None,
         modalidade: str = None,
         esfera: str = None,
@@ -254,10 +255,14 @@ class SyncService:
         """
         Busca editais no banco local usando Full Text Search
         
+        BUSCA HÍBRIDA: Combina termo digitado + palavras-chave das listas do usuário
+        Lógica: Resultado = (Termo Pesquisado) OR (Termos da Lista)
+        
         Tempo estimado: < 100ms (vs 45s na API externa)
         
         Args:
-            termo_busca: Palavras-chave para buscar (opcional)
+            termo_busca: Palavra-chave digitada no momento (opcional)
+            keywords: Lista de palavras-chave das listas do usuário (opcional)
             estados: Lista de estados para filtrar (UF)
             modalidade: Filtro por modalidade (Pregão, Concorrência, etc)
             esfera: Filtro por esfera (Federal, Estadual, Municipal)
@@ -274,9 +279,17 @@ class SyncService:
             # Construir query
             query = {}
             
-            # Full Text Search (opcional - permite busca sem termo)
+            # BUSCA HÍBRIDA: Combinar termo atual + keywords das listas
+            termos_busca = []
             if termo_busca and termo_busca.strip():
-                query["$text"] = {"$search": termo_busca}
+                termos_busca.append(termo_busca.strip())
+            if keywords:
+                termos_busca.extend([k.strip() for k in keywords if k.strip()])
+            
+            # Full Text Search com todos os termos (operador OR implícito)
+            if termos_busca:
+                # MongoDB Full Text Search usa OR por padrão entre palavras
+                query["$text"] = {"$search": " ".join(termos_busca)}
             
             # Filtro por estados (UF)
             if estados:
