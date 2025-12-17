@@ -468,6 +468,55 @@ test_priority: "high_first"
   - idx_texto: full-text search ✅
   - Propriedade única verificada: idx_hash_dedup_unique é único ✅
 
+## Backend Test Results - Matcher v2 (2025-12-17 21:55)
+
+### ✅ Teste 11: Matcher v2 - Processar Todos Alertas
+- **Status**: APROVADO
+- **Tempo**: 0.02s
+- **Detalhes**:
+  - Endpoint: POST /api/matcher/processar
+  - Resposta: 200 OK
+  - Alertas processados: 10
+  - Total matches: 14
+  - Score médio: 53.99
+  - Duração: 0.011792s
+  - Performance excelente (< 1s critério)
+  - Pipeline editais_normalizados → matcher_v2 → matches funcionando
+
+### ✅ Teste 12: Matcher v2 - Stats do Matcher
+- **Status**: APROVADO
+- **Tempo**: 0.01s
+- **Detalhes**:
+  - Endpoint: GET /api/matcher/stats
+  - Resposta: 200 OK
+  - Total matches: 14 (>= 14 critério) ✅
+  - Matches pendentes: 14
+  - Score médio recente: 53.99
+  - Threshold mínimo: 20
+  - Todos os critérios de teste atendidos
+
+### ✅ Teste 13: Matcher v2 - Processar Alerta Específico
+- **Status**: APROVADO
+- **Tempo**: 0.03s
+- **Detalhes**:
+  - Endpoint: POST /api/matcher/alerta/39594a0b-4286-4c0d-b74f-13ab6e5e6899
+  - Resposta: 200 OK
+  - Alerta ID: 39594a0b-4286-4c0d-b74f-13ab6e5e6899
+  - Total matches: 13
+  - Primeiro match score: 74.17 (0-100 range) ✅
+  - Motivos: ['Palavras-chave: saude, credenciamento', 'Tags: saude_geral', 'Estado: MG'] ✅
+  - Sistema de scoring e motivos explicativos funcionando perfeitamente
+
+### ✅ Teste 14: Matcher v2 - Performance Test
+- **Status**: APROVADO
+- **Tempo**: 0.15s (total), 0.063s (performance)
+- **Detalhes**:
+  - Performance de processamento: 0.063s (< 1s critério) ✅
+  - Alertas processados: 10
+  - Total matches: 14
+  - Performance excelente mesmo com múltiplos alertas
+  - Sistema otimizado para produção
+
 ## Detailed Test Results
 
 ## Frontend Test Results - Integração Filtros Expandidos (2025-12-17 20:47)
