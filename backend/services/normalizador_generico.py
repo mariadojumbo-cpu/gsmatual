@@ -434,7 +434,7 @@ class NormalizadorGenerico:
                 valor_limpo = valor_limpo.replace(',', '.')
             
             return float(valor_limpo) if valor_limpo else None
-        except:
+        except (ValueError, AttributeError):
             return None
     
     async def normalizar_e_salvar(self, raw_doc: Dict) -> Dict[str, Any]:
