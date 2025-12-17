@@ -59,7 +59,7 @@ def get_backend_url():
 BACKEND_URL = get_backend_url()
 TIMEOUT = 300  # 5 minutos para download de CSV
 
-class PerformanceOptimizationTester:
+class GSMNewFeaturesTester:
     def __init__(self):
         self.session = requests.Session()
         self.session.headers.update({
