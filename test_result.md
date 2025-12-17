@@ -421,4 +421,74 @@ Sistema GSM - Buscador de Editais está 100% funcional com novas funcionalidades
 
 **Novas Funcionalidades**: ✅ APROVADO - Local-First Search, Sync Service, Email Service, Scheduler - todos funcionando corretamente.
 
-**Sistema completo com integração de filtros expandidos pronto para uso em produção.**
+**Sistema completo com integração de filtros expandidos e Busca Híbrida pronto para uso em produção.**
+
+## Frontend Test Results - Busca Híbrida (2025-12-17 21:15)
+
+### ✅ Teste 1: UI de Busca Híbrida
+- **Status**: APROVADO
+- **Detalhes**:
+  - Checkbox "🔀 Busca Híbrida" presente e marcado por padrão: ✅
+  - Descrição "(combina termo digitado + palavras-chave das suas listas)" visível: ✅
+  - Checkbox "Busca Local-First" funcionando com indicador "~10ms": ✅
+  - 43 editais sincronizados exibidos corretamente: ✅
+
+### ✅ Teste 2: Listas do Usuário como Pills Clicáveis
+- **Status**: APROVADO
+- **Detalhes**:
+  - Lista "Canabidiol" exibida como pill clicável: ✅
+  - Lista "Importados Premium" exibida como pill clicável: ✅
+  - Contador de palavras-chave "3" presente na lista Canabidiol: ✅
+  - Pills com design responsivo e visual atrativo: ✅
+
+### ✅ Teste 3: Ativação de Lista
+- **Status**: APROVADO
+- **Detalhes**:
+  - Clique na lista "Canabidiol" ativa com destaque visual roxo: ✅
+  - Lista ativada mostra fundo purple (bg-purple-600): ✅
+  - Contador de palavras-chave permanece visível: ✅
+  - Transição visual suave e intuitiva: ✅
+
+### ✅ Teste 4: Busca com Lista Ativa
+- **Status**: APROVADO
+- **Tempo**: 1.93ms (< 100ms critério)
+- **Detalhes**:
+  - Termo "medicamento" digitado no campo de busca: ✅
+  - Busca executada com lista Canabidiol ativa: ✅
+  - Indicador "🔍 Busca expandida: 'medicamento' + Canabidiol + Mevatyl + CBD" presente: ✅
+  - Combinação de termo digitado + palavras-chave funcionando: ✅
+
+### ✅ Teste 5: Resultados e Performance
+- **Status**: APROVADO
+- **Tempo**: 1.93ms (< 100ms critério)
+- **Detalhes**:
+  - 7 resultado(s) encontrado(s) exibidos: ✅
+  - Tempo de resposta "1.93ms" mostrado na interface: ✅
+  - Performance excepcional (1.93ms << 100ms): ✅
+  - Cards com badges PNCP-OFICIAL presentes: ✅
+  - Estrutura de resultados consistente: ✅
+
+### ✅ Teste 6: Múltiplas Listas Ativas
+- **Status**: APROVADO
+- **Detalhes**:
+  - Ativação simultânea de "Canabidiol" + "Importados Premium": ✅
+  - Busca expandida mostra keywords de ambas as listas: ✅
+  - Indicador: "medicamento + Pembrolizumabe + Adalimumabe + Lenacapavir + Canabidiol + Mevatyl + 1 mais": ✅
+  - Performance mantida com múltiplas listas (1.97ms): ✅
+
+### ✅ Teste 7: Desativação de Listas
+- **Status**: APROVADO
+- **Detalhes**:
+  - Clique novamente na lista desativa corretamente: ✅
+  - Destaque visual removido (volta ao fundo branco): ✅
+  - Busca sem lista ativa não mostra indicador expandido: ✅
+  - Comportamento de toggle funcionando perfeitamente: ✅
+
+### ✅ Teste 8: Performance Consistente
+- **Status**: APROVADO
+- **Detalhes**:
+  - Busca "saúde": 1.87ms ✅
+  - Busca "medicamento": 1.93ms ✅
+  - Busca final: 1.97ms ✅
+  - Todas as buscas < 100ms (critério atendido): ✅
+  - Performance estável e previsível: ✅
