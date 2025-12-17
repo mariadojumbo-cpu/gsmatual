@@ -177,22 +177,29 @@ async def _enviar_emails_pendentes():
         logger.error(f"❌ [SCHEDULER] Erro ao enviar emails: {str(e)}")
 
 
-async def _mock_enviar_email(notificacao: dict) -> bool:
+async def _mock_enviar_email(notificacao: dict, email_destino: str = None) -> bool:
     """
-    MOCK: Simula envio de email
+    MOCK: Simula envio de email para o destinatário específico do alerta
     
     Em produção, substituir por integração real com:
     - SendGrid: https://sendgrid.com/
     - Resend: https://resend.com/
     - Amazon SES
     
+    Args:
+        notificacao: Dados da notificação
+        email_destino: Email específico do alerta (pode ser diferente do email da conta)
+    
     Returns:
         bool: True se enviado com sucesso
     """
     try:
+        # Usar email específico do alerta ou fallback para padrão
+        email_para = email_destino or "claudio@gruposmartmedical.com.br"
+        
         # Log simulando envio
         logger.info(f"📧 [MOCK EMAIL] Nova licitação: {notificacao.get('titulo', 'N/A')[:50]}...")
-        logger.info(f"   Para: usuario@exemplo.com")
+        logger.info(f"   Para: {email_para}")
         logger.info(f"   Órgão: {notificacao.get('orgao', 'N/A')}")
         logger.info(f"   Estado: {notificacao.get('estado', 'N/A')}")
         
