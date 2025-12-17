@@ -79,38 +79,65 @@ const SearchPage = React.forwardRef((props, ref) => {
   const handleSearch = async (e, page = 1) => {
     if (e) e.preventDefault();
     
-    if (!medicamento.trim() && tagsFiltro.length === 0 && !listaSelecionada) {
+    // Se busca local está ativa, permitir busca sem termo (mostra todos com filtros)
+    if (!usarBuscaLocal && !medicamento.trim() && tagsFiltro.length === 0 && !listaSelecionada) {
       alert('Digite um medicamento OU selecione um filtro OU use uma lista');
       return;
     }
 
     setLoading(true);
     setResultados([]);
+    setPerformanceInfo(null);
     
     try {
-      const payload = {
-        medicamento: medicamento.trim() || null,
-        tags: tagsFiltro.length > 0 ? tagsFiltro : null,
-        apenas_reais: apenasReais,
-        apenas_futuras: apenasFuturas,
-        lista_id: listaSelecionada?.id || null,
-        status_filtro: statusFiltro !== 'Todas' ? statusFiltro : null,
-        modalidade_filtro: modalidadeFiltro.length > 0 ? modalidadeFiltro : null,
-        esfera_filtro: esferaFiltro || null,
-        // NOVOS filtros de inteligência de negócios
-        apenas_saude: apenasSaude,
-        apenas_urgentes: apenasUrgentes,
-        categorias_saude: categoriaSaudeFiltro.length > 0 ? categoriaSaudeFiltro : null,
-        page: page,
-        per_page: perPage
-      };
+      let response;
+      
+      // 🚀 LOCAL-FIRST: Usar endpoint de busca local (ultra-rápido)
+      if (usarBuscaLocal && !listaSelecionada) {
+        const params = new URLSearchParams();
+        if (medicamento.trim()) params.append('q', medicamento.trim());
+        if (estadoFiltro) params.append('estados', estadoFiltro);
+        if (modalidadeFiltro.length > 0) params.append('modalidade', modalidadeFiltro[0]);
+        if (esferaFiltro) params.append('esfera', esferaFiltro);
+        if (apenasSaude) params.append('apenas_saude', 'true');
+        params.append('limit', perPage);
+        params.append('page', page);
+        
+        response = await axios.get(`${API}/search/local?${params.toString()}`);
+        
+        // Guardar info de performance
+        setPerformanceInfo(response.data.performance);
+        
+        setResultados(response.data.resultados || []);
+        setTotalResultados(response.data.total || 0);
+        setPaginationInfo(response.data.pagination);
+        setCurrentPage(page);
+      } else {
+        // Busca tradicional via scrapers (mais lenta, mas mais completa)
+        const payload = {
+          medicamento: medicamento.trim() || null,
+          tags: tagsFiltro.length > 0 ? tagsFiltro : null,
+          apenas_reais: apenasReais,
+          apenas_futuras: apenasFuturas,
+          lista_id: listaSelecionada?.id || null,
+          status_filtro: statusFiltro !== 'Todas' ? statusFiltro : null,
+          modalidade_filtro: modalidadeFiltro.length > 0 ? modalidadeFiltro : null,
+          esfera_filtro: esferaFiltro || null,
+          apenas_saude: apenasSaude,
+          apenas_urgentes: apenasUrgentes,
+          categorias_saude: categoriaSaudeFiltro.length > 0 ? categoriaSaudeFiltro : null,
+          page: page,
+          per_page: perPage
+        };
 
-      const response = await axios.post(`${API}/search`, payload);
-
-      setResultados(response.data.resultados || []);
-      setTotalResultados(response.data.total || 0);
-      setPaginationInfo(response.data.pagination);
-      setCurrentPage(page);
+        response = await axios.post(`${API}/search`, payload);
+        
+        setResultados(response.data.resultados || []);
+        setTotalResultados(response.data.total || 0);
+        setPaginationInfo(response.data.pagination);
+        setCurrentPage(page);
+      }
+      
       setLoading(false);
     } catch (error) {
       console.error('Erro na busca:', error);
