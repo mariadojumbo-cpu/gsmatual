@@ -24,6 +24,7 @@ _scheduler: Optional[AsyncIOScheduler] = None
 _db = None
 _notificacao_service = None
 _scraper_service = None
+_sync_service = None
 
 
 def get_scheduler() -> Optional[AsyncIOScheduler]:
