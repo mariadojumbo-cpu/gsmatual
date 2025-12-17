@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, Activity, Bell, BarChart3 } from 'lucide-react';
+import { Search, Activity, Bell, BarChart3, Monitor } from 'lucide-react';
 import NotificacaoBadge from '../NotificacaoBadge';
 
 const Header = ({ stats, onShowListas }) => {
@@ -9,6 +9,7 @@ const Header = ({ stats, onShowListas }) => {
   const isDashboardPage = location.pathname === '/dashboard';
   const isMetricsPage = location.pathname === '/metrics';
   const isNotificacoesPage = location.pathname === '/notificacoes';
+  const isMonitoringPage = location.pathname === '/monitoring';
 
   return (
     <header className="bg-gradient-to-r from-blue-700 to-blue-900 text-white shadow-lg">
