@@ -1389,6 +1389,195 @@ async def trigger_sync():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== ROTAS MULTI-FONTE (EXPANSÃO) ====================
+
+@api_router.post("/sync/fonte/{fonte}")
+async def sync_fonte_especifica(
+    fonte: str,
+    limit: int = Query(50, ge=1, le=200, description="Máximo de registros"),
+    apenas_saude: bool = Query(False, description="Filtrar apenas saúde")
+):
+    """
+    🔄 Sincroniza uma fonte específica de dados
+    
+    Fontes disponíveis:
+    - comprasnet: Portal Federal de Compras
+    - tce-sp: Tribunal de Contas de SP
+    - mg-csv: Dados Abertos de Minas Gerais
+    - pr-csv: Portal da Transparência do Paraná
+    - go-csv: Dados Abertos de Goiás
+    
+    Args:
+        fonte: Identificador da fonte
+        limit: Máximo de registros a buscar
+        apenas_saude: Se True, filtra apenas editais de saúde
+        
+    Returns:
+        Estatísticas da sincronização
+    """
+    from services.normalizador_generico import get_normalizador_generico
+    from services.multi_source_sync import get_multi_source_sync
+    
+    fontes_validas = ['comprasnet', 'tce-sp', 'mg-csv', 'pr-csv', 'go-csv']
+    
+    if fonte.lower() not in fontes_validas:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Fonte inválida. Opções: {fontes_validas}"
+        )
+    
+    try:
+        normalizador = get_normalizador_generico(db)
+        multi_sync = get_multi_source_sync(db, normalizador)
+        
+        logger.info(f"🔄 [MULTI-SYNC] Sincronização manual: {fonte}")
+        stats = await multi_sync.sync_fonte(fonte.lower(), limit=limit, apenas_saude=apenas_saude)
+        
+        return {
+            "message": f"Sincronização de {fonte} concluída",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro na sincronização de {fonte}: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/sync/all")
+async def sync_todas_fontes(
+    limit_por_fonte: int = Query(50, ge=1, le=100, description="Máximo por fonte"),
+    fontes: str = Query(None, description="Fontes específicas (separadas por vírgula)")
+):
+    """
+    🚀 Sincroniza TODAS as fontes de dados
+    
+    Executa sincronização em sequência de todas as fontes configuradas:
+    1. ComprasNet (Federal)
+    2. TCE-SP (São Paulo)
+    3. MG-CSV (Minas Gerais)
+    4. PR-CSV (Paraná)
+    5. GO-CSV (Goiás)
+    
+    Args:
+        limit_por_fonte: Máximo de registros por fonte (1-100)
+        fontes: Lista específica de fontes (opcional)
+        
+    Returns:
+        Estatísticas consolidadas de todas as fontes
+    """
+    from services.normalizador_generico import get_normalizador_generico
+    from services.multi_source_sync import get_multi_source_sync
+    
+    try:
+        normalizador = get_normalizador_generico(db)
+        multi_sync = get_multi_source_sync(db, normalizador)
+        
+        # Parsear fontes se especificadas
+        lista_fontes = None
+        if fontes:
+            lista_fontes = [f.strip().lower() for f in fontes.split(',')]
+        
+        logger.info(f"🚀 [MULTI-SYNC] Sincronização completa iniciada...")
+        stats = await multi_sync.sync_all(fontes=lista_fontes, limit_por_fonte=limit_por_fonte)
+        
+        return {
+            "message": "Sincronização multi-fonte concluída",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro na sincronização multi-fonte: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/sync/fontes/status")
+async def get_status_todas_fontes():
+    """
+    📊 Retorna status de todas as fontes de dados
+    
+    Informações por fonte:
+    - Status (OK / ERRO / ATRASO / DESCONHECIDO)
+    - Última execução
+    - Total de registros
+    - Detalhes da última sincronização
+    """
+    from services.normalizador_generico import get_normalizador_generico
+    from services.multi_source_sync import get_multi_source_sync
+    
+    try:
+        normalizador = get_normalizador_generico(db)
+        multi_sync = get_multi_source_sync(db, normalizador)
+        
+        status_list = await multi_sync.get_status_fontes()
+        
+        return {
+            "fontes": status_list,
+            "total_fontes": len(status_list),
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar status das fontes: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/normalize/stats/por-fonte")
+async def get_normalize_stats_por_fonte():
+    """
+    📈 Retorna estatísticas de normalização por fonte
+    
+    Mostra quantos editais de cada fonte foram normalizados
+    para o modelo canônico.
+    """
+    from services.normalizador_generico import get_normalizador_generico
+    
+    try:
+        normalizador = get_normalizador_generico(db)
+        stats = await normalizador.get_stats_por_fonte()
+        
+        return stats
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar stats por fonte: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/normalize/backfill/{fonte}")
+async def backfill_fonte_especifica(
+    fonte: str,
+    batch_size: int = Query(100, ge=10, le=500)
+):
+    """
+    🔄 Executa backfill de normalização para uma fonte específica
+    
+    Processa todos os documentos raw de uma fonte e normaliza
+    para o modelo canônico.
+    
+    Args:
+        fonte: Identificador da fonte (pncp, comprasnet, tce-sp, mg-csv, pr-csv, go-csv)
+        batch_size: Tamanho do batch de processamento
+        
+    Returns:
+        Estatísticas do backfill
+    """
+    from services.normalizador_generico import get_normalizador_generico
+    
+    try:
+        normalizador = get_normalizador_generico(db)
+        
+        logger.info(f"🔄 [BACKFILL] Iniciando para fonte: {fonte}")
+        stats = await normalizador.backfill_por_fonte(fonte=fonte, batch_size=batch_size)
+        
+        return {
+            "message": f"Backfill de {fonte} concluído",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro no backfill de {fonte}: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ==================== ROTAS DE EMAIL (P1) ====================
 
 @api_router.get("/email/status")
