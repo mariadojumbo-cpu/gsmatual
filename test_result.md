@@ -219,9 +219,10 @@ test_sequence: 6
 
 ## Test Plan
 current_focus:
-  - "Sistema GSM - Buscador de Editais com recursos de prospecção"
-  - "Campo iminência e badges de urgência nos cards"
-  - "Dashboard de Saúde das fontes de dados"
+  - "Local-First Search Architecture (P0)"
+  - "Sync Service - Sincronização PNCP → MongoDB"
+  - "Email Service Integration (P1)"
+  - "Scheduler Jobs Configuration"
 
 stuck_tasks: []
 
