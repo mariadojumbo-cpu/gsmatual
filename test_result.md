@@ -373,11 +373,11 @@ test_sequence: 6
 
 ## Test Plan
 current_focus:
-  - "Modelo Canônico e Normalizador PNCP (P0)"
-  - "Normalize Backfill - Normalização PNCP → Modelo Canônico"
-  - "Normalize Stats - Estatísticas dos Dados Normalizados"
-  - "MongoDB Structure - Estrutura dos Documentos Normalizados"
-  - "MongoDB Indexes - Índices para Performance"
+  - "Matcher v2 - Sistema de Matching sobre editais_normalizados (P0)"
+  - "Matcher v2 - Processar Todos Alertas"
+  - "Matcher v2 - Stats do Matcher"
+  - "Matcher v2 - Processar Alerta Específico"
+  - "Matcher v2 - Performance Test"
 
 stuck_tasks: []
 
