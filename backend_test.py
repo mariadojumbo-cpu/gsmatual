@@ -1460,7 +1460,11 @@ class GSMNewFeaturesTester:
             ("TESTE 7: Normalize Backfill", self.test_7_normalize_backfill),
             ("TESTE 8: Normalize Stats", self.test_8_normalize_stats),
             ("TESTE 9: MongoDB Structure", self.test_9_mongodb_structure),
-            ("TESTE 10: MongoDB Indexes", self.test_10_mongodb_indexes)
+            ("TESTE 10: MongoDB Indexes", self.test_10_mongodb_indexes),
+            ("TESTE 11: Matcher v2 - Processar Todos", self.test_11_matcher_processar),
+            ("TESTE 12: Matcher v2 - Stats", self.test_12_matcher_stats),
+            ("TESTE 13: Matcher v2 - Alerta Específico", self.test_13_matcher_alerta_especifico),
+            ("TESTE 14: Matcher v2 - Performance", self.test_14_matcher_performance)
         ]
         
         # Executar testes
