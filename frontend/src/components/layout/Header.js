@@ -71,6 +71,18 @@ const Header = ({ stats, onShowListas }) => {
               Alertas
             </Link>
             
+            <Link
+              to="/monitoring"
+              className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                isMonitoringPage
+                  ? 'bg-white text-blue-900 shadow-md'
+                  : 'bg-purple-600 text-white hover:bg-purple-500'
+              }`}
+            >
+              <Monitor className="w-4 h-4" />
+              Monitor
+            </Link>
+            
             {/* Sino de notificações */}
             <NotificacaoBadge />
             
