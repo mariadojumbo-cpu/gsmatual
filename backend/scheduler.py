@@ -146,6 +146,106 @@ async def job_limpar_notificacoes_antigas():
         await _registrar_worker_log('cleanup', 'erro', {'erro': str(e)})
 
 
+async def _registrar_worker_log(worker: str, status: str, detalhes: dict = None):
+    """
+    Registra log de execução de worker para Dashboard de Monitoramento
+    
+    Args:
+        worker: Nome do worker (sync_pncp, check_alerts, matcher_v2, cleanup, sync_multi)
+        status: 'inicio', 'sucesso', 'erro'
+        detalhes: Informações adicionais (métricas, erros, etc)
+    """
+    try:
+        if _db is None:
+            return
+        
+        await _db.worker_logs.insert_one({
+            'worker': worker,
+            'status': status,
+            'timestamp': datetime.now(timezone.utc),
+            'detalhes': detalhes or {}
+        })
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER] Erro ao registrar log: {str(e)}")
+
+
+async def job_sincronizar_multi_fonte():
+    """
+    Job SECUNDÁRIO: Sincroniza fontes adicionais (ComprasNet, TCE-SP, MG, PR, GO)
+    Executa a cada 1 hora
+    
+    Fontes sincronizadas:
+    - ComprasNet (Federal)
+    - TCE-SP (São Paulo)
+    - MG-CSV (Minas Gerais)
+    - PR-CSV (Paraná)
+    - GO-CSV (Goiás)
+    
+    Registra execução para Dashboard de Monitoramento
+    """
+    logger.info("🌐 [SCHEDULER] Iniciando sincronização multi-fonte...")
+    
+    try:
+        await _registrar_worker_log('sync_multi', 'inicio', {})
+        
+        if _multi_source_sync is None:
+            logger.warning("⚠️ MultiSourceSync não inicializado")
+            await _registrar_worker_log('sync_multi', 'erro', {'motivo': 'MultiSourceSync não inicializado'})
+            return
+        
+        # Sincronizar todas as fontes
+        stats = await _multi_source_sync.sync_all(limit_por_fonte=30)
+        
+        logger.info(f"✅ [SCHEDULER] Multi-fonte concluída:")
+        logger.info(f"   📊 Fontes OK: {stats.get('fontes_processadas', 0)}")
+        logger.info(f"   📊 Total raw: {stats.get('total_raw', 0)}")
+        logger.info(f"   📊 Normalizados: {stats.get('total_normalizados', 0)}")
+        logger.info(f"   ⏱️ Duração: {stats.get('duracao_total_segundos', 0):.1f}s")
+        
+        await _registrar_worker_log('sync_multi', 'sucesso', stats)
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER] Erro na sincronização multi-fonte: {str(e)}")
+        await _registrar_worker_log('sync_multi', 'erro', {'erro': str(e)})
+
+
+async def job_executar_matcher():
+    """
+    Job de processamento: Executa Matcher v2 sobre editais normalizados
+    Executa a cada 30 minutos (após sincronização)
+    
+    Pipeline:
+        editais_normalizados → matcher_v2 → matches → notificações
+    
+    Registra execução para Dashboard de Monitoramento
+    """
+    logger.info("🎯 [SCHEDULER] Iniciando Matcher v2...")
+    
+    try:
+        await _registrar_worker_log('matcher_v2', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado")
+            await _registrar_worker_log('matcher_v2', 'erro', {'motivo': 'Database não inicializado'})
+            return
+        
+        from services.matcher_service import MatcherServiceV2
+        matcher = MatcherServiceV2(_db)
+        
+        stats = await matcher.processar_todos_alertas()
+        
+        logger.info(f"✅ [SCHEDULER] Matcher v2 concluído:")
+        logger.info(f"   📊 Alertas: {stats.get('alertas_processados', 0)}")
+        logger.info(f"   📊 Matches: {stats.get('total_matches', 0)}")
+        logger.info(f"   📊 Score médio: {stats.get('score_medio', 0):.1f}")
+        
+        await _registrar_worker_log('matcher_v2', 'sucesso', stats)
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER] Erro no Matcher v2: {str(e)}")
+        await _registrar_worker_log('matcher_v2', 'erro', {'erro': str(e)})
+
+
 async def _salvar_licitacoes_pncp(licitacoes: list):
     """Salva licitações do PNCP no banco local para processamento de alertas"""
     try:
