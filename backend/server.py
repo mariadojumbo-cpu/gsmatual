@@ -1352,18 +1352,47 @@ async def startup_db_indexes():
 
 
 @app.on_event("startup")
+async def startup_sync_service():
+    """
+    P0: Inicializa o SyncService para arquitetura Local-First
+    Deve rodar ANTES do scheduler para garantir que a instância está disponível
+    """
+    global _sync_service_instance
+    try:
+        logger.info("🔄 Inicializando SyncService (Local-First Architecture)...")
+        
+        # Importar cliente PNCP
+        from scrapers.pncp_api_oficial import PNCPApiOficial
+        pncp_client = PNCPApiOficial()
+        
+        # Inicializar SyncService
+        _sync_service_instance = init_sync_service(db, pncp_client)
+        
+        # Configurar índices da collection 'editais'
+        await _sync_service_instance.setup_indexes()
+        
+        logger.info("✅ SyncService inicializado com sucesso!")
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao inicializar SyncService: {str(e)}")
+        _sync_service_instance = None
+
+
+@app.on_event("startup")
 async def startup_scheduler():
     """
     Inicializa o APScheduler para verificação automática de alertas
+    Agora inclui job de sincronização PNCP (Local-First)
     """
     try:
         logger.info("⏰ Inicializando APScheduler...")
         
-        # Inicializar scheduler com serviços
+        # Inicializar scheduler com serviços (incluindo sync_service)
         success = init_scheduler(
             db=db,
             notificacao_service=notificacao_service,
-            scraper_service=scraper_service
+            scraper_service=scraper_service,
+            sync_service=_sync_service_instance  # Passando sync_service para sincronização local
         )
         
         if success:
