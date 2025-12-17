@@ -351,6 +351,24 @@ const SearchPage = React.forwardRef((props, ref) => {
 
           {/* 🚀 Toggle Busca Local + 🔀 Busca Híbrida */}
           <div className="flex flex-col gap-3 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+            {/* 💾 Indicador de Sincronização */}
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-500">Configurações de Busca</span>
+              <div className="flex items-center gap-1.5">
+                {isSaving ? (
+                  <>
+                    <Save className="w-3 h-3 text-amber-500 animate-pulse" />
+                    <span className="text-amber-600">Salvando...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-3 h-3 text-green-500" />
+                    <span className="text-green-600">Preferências salvas</span>
+                  </>
+                )}
+              </div>
+            </div>
+            
             <div className="flex flex-col md:flex-row md:items-center gap-3">
               <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2 cursor-pointer">
