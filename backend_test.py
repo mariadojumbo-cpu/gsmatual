@@ -944,6 +944,416 @@ class GSMNewFeaturesTester:
                 "tempo": time.time() - start_time
             }
 
+    def test_11_matcher_processar(self) -> Dict:
+        """TESTE 11: Matcher v2 - Processar Todos Alertas"""
+        self.log("🧪 TESTE 11: Matcher v2 - Processar Todos Alertas")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar endpoint de processamento do matcher
+            self.log("   Testando POST /api/matcher/processar...")
+            
+            response = self.session.post(f"{BACKEND_URL}/matcher/processar", timeout=120)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "tem_stats": False,
+                "alertas_processados": False,
+                "total_matches_positivo": False,
+                "score_medio_positivo": False,
+                "tempo_aceitavel": response_time < 120.0
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    message = data.get('message', '')
+                    stats = data.get('stats', {})
+                    
+                    validacoes["tem_stats"] = isinstance(stats, dict) and len(stats) > 0
+                    
+                    if stats:
+                        alertas_processados = stats.get('alertas_processados', 0)
+                        total_matches = stats.get('total_matches', 0)
+                        score_medio = stats.get('score_medio', 0)
+                        
+                        validacoes["alertas_processados"] = alertas_processados >= 0
+                        validacoes["total_matches_positivo"] = total_matches > 0
+                        validacoes["score_medio_positivo"] = score_medio > 0
+                        
+                        self.log(f"   ✅ Matcher v2 executado com sucesso")
+                        self.log(f"   Mensagem: {message}")
+                        self.log(f"   Alertas processados: {alertas_processados}")
+                        self.log(f"   Total matches: {total_matches}")
+                        self.log(f"   Score médio: {score_medio}")
+                        
+                        if 'duracao_segundos' in stats:
+                            self.log(f"   Duração: {stats['duracao_segundos']}s")
+                        if 'matches_por_alerta' in stats:
+                            self.log(f"   Matches por alerta: {stats['matches_por_alerta']}")
+                    else:
+                        self.log("   ⚠️ Stats não retornadas")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro no matcher: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "stats": stats if 'stats' in locals() else {},
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_12_matcher_stats(self) -> Dict:
+        """TESTE 12: Matcher v2 - Stats do Matcher"""
+        self.log("🧪 TESTE 12: Matcher v2 - Stats do Matcher")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar endpoint de stats do matcher
+            self.log("   Testando GET /api/matcher/stats...")
+            
+            response = self.session.get(f"{BACKEND_URL}/matcher/stats", timeout=30)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "total_matches_minimo": False,
+                "tem_matches_pendentes": False,
+                "tem_score_medio": False,
+                "tem_threshold": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    total_matches = data.get('total_matches', 0)
+                    matches_pendentes = data.get('matches_pendentes', 0)
+                    score_medio_recente = data.get('score_medio_recente', 0)
+                    threshold_minimo = data.get('threshold_minimo', 0)
+                    
+                    # Validar critérios específicos
+                    validacoes["total_matches_minimo"] = total_matches >= 14
+                    validacoes["tem_matches_pendentes"] = isinstance(matches_pendentes, int)
+                    validacoes["tem_score_medio"] = isinstance(score_medio_recente, (int, float))
+                    validacoes["tem_threshold"] = threshold_minimo > 0
+                    
+                    self.log(f"   ✅ Stats do matcher obtidas com sucesso")
+                    self.log(f"   Total matches: {total_matches}")
+                    self.log(f"   Matches pendentes: {matches_pendentes}")
+                    self.log(f"   Score médio recente: {score_medio_recente}")
+                    self.log(f"   Threshold mínimo: {threshold_minimo}")
+                    
+                    # Verificar critério específico
+                    if total_matches >= 14:
+                        self.log(f"   ✅ Total matches >= 14: {total_matches}")
+                    else:
+                        self.log(f"   ❌ Total matches < 14: {total_matches}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro ao obter stats do matcher: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total_matches": total_matches if 'total_matches' in locals() else 0,
+                "matches_pendentes": matches_pendentes if 'matches_pendentes' in locals() else 0,
+                "score_medio": score_medio_recente if 'score_medio_recente' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_13_matcher_alerta_especifico(self) -> Dict:
+        """TESTE 13: Matcher v2 - Processar Alerta Específico"""
+        self.log("🧪 TESTE 13: Matcher v2 - Processar Alerta Específico")
+        
+        try:
+            start_time = time.time()
+            
+            # Primeiro, tentar criar um alerta de teste se não existir
+            alerta_id = "39594a0b-4286-4c0d-b74f-13ab6e5e6899"
+            
+            # Verificar se alerta existe, se não, criar um
+            self.log(f"   Verificando se alerta {alerta_id} existe...")
+            
+            # Tentar buscar o alerta primeiro
+            get_response = self.session.get(f"{BACKEND_URL}/alertas/{alerta_id}", timeout=10)
+            
+            if get_response.status_code == 404:
+                # Criar alerta de teste
+                self.log("   Alerta não existe, criando alerta de teste...")
+                alerta_data = {
+                    "nome": "Teste Matcher v2",
+                    "palavras_chave": ["medicamento", "saúde", "hospitalar"],
+                    "estados": ["SP", "RJ", "MG"],
+                    "modalidades": ["Pregão"],
+                    "email_destinatario": "teste@example.com",
+                    "frequencia_horas": 24,
+                    "ativo": True
+                }
+                
+                create_response = self.session.post(f"{BACKEND_URL}/alertas", json=alerta_data, timeout=30)
+                if create_response.status_code == 201:
+                    created_alerta = create_response.json()
+                    alerta_id = created_alerta.get('id', alerta_id)
+                    self.log(f"   ✅ Alerta criado com ID: {alerta_id}")
+                else:
+                    self.log(f"   ⚠️ Não foi possível criar alerta: {create_response.status_code}")
+            
+            # Testar endpoint de processamento de alerta específico
+            self.log(f"   Testando POST /api/matcher/alerta/{alerta_id}...")
+            
+            response = self.session.post(f"{BACKEND_URL}/matcher/alerta/{alerta_id}", timeout=60)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "tem_alerta_id": False,
+                "tem_total_matches": False,
+                "tem_matches": False,
+                "matches_com_score": False,
+                "matches_com_motivos": False,
+                "tempo_aceitavel": response_time < 60.0
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    returned_alerta_id = data.get('alerta_id', '')
+                    total_matches = data.get('total_matches', 0)
+                    matches = data.get('matches', [])
+                    
+                    validacoes["tem_alerta_id"] = returned_alerta_id == alerta_id
+                    validacoes["tem_total_matches"] = isinstance(total_matches, int)
+                    validacoes["tem_matches"] = isinstance(matches, list)
+                    
+                    self.log(f"   ✅ Alerta específico processado com sucesso")
+                    self.log(f"   Alerta ID: {returned_alerta_id}")
+                    self.log(f"   Total matches: {total_matches}")
+                    self.log(f"   Matches retornados: {len(matches)}")
+                    
+                    # Verificar estrutura dos matches
+                    if matches:
+                        primeiro_match = matches[0]
+                        if isinstance(primeiro_match, dict):
+                            score = primeiro_match.get('score', 0)
+                            motivos = primeiro_match.get('motivos', [])
+                            
+                            validacoes["matches_com_score"] = isinstance(score, (int, float)) and 0 <= score <= 100
+                            validacoes["matches_com_motivos"] = isinstance(motivos, list) and len(motivos) > 0
+                            
+                            self.log(f"   Primeiro match - Score: {score}, Motivos: {motivos}")
+                            
+                            # Verificar se score está no range correto
+                            if 0 <= score <= 100:
+                                self.log(f"   ✅ Score no range correto (0-100): {score}")
+                            else:
+                                self.log(f"   ❌ Score fora do range: {score}")
+                        else:
+                            self.log("   ⚠️ Match não é um dicionário válido")
+                    else:
+                        self.log("   ℹ️ Nenhum match encontrado (pode ser normal)")
+                        # Se não há matches, ainda consideramos válido se a estrutura está correta
+                        validacoes["matches_com_score"] = True
+                        validacoes["matches_com_motivos"] = True
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            elif response.status_code == 404:
+                self.log(f"   ❌ Alerta não encontrado: {alerta_id}")
+            else:
+                self.log(f"   ❌ Erro ao processar alerta: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "alerta_id": alerta_id,
+                "total_matches": total_matches if 'total_matches' in locals() else 0,
+                "matches_count": len(matches) if 'matches' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_14_matcher_performance(self) -> Dict:
+        """TESTE 14: Matcher v2 - Performance (10 alertas < 1 segundo)"""
+        self.log("🧪 TESTE 14: Matcher v2 - Performance")
+        
+        try:
+            start_time = time.time()
+            
+            # Criar múltiplos alertas de teste para performance
+            self.log("   Criando alertas de teste para performance...")
+            
+            alertas_criados = []
+            palavras_teste = [
+                ["medicamento", "saúde"],
+                ["equipamento", "hospitalar"],
+                ["serviço", "médico"],
+                ["material", "cirúrgico"],
+                ["sistema", "informação"]
+            ]
+            
+            # Criar até 5 alertas de teste
+            for i, palavras in enumerate(palavras_teste):
+                alerta_data = {
+                    "nome": f"Teste Performance {i+1}",
+                    "palavras_chave": palavras,
+                    "estados": ["SP", "RJ"],
+                    "modalidades": ["Pregão"],
+                    "email_destinatario": f"teste{i+1}@example.com",
+                    "frequencia_horas": 24,
+                    "ativo": True
+                }
+                
+                try:
+                    create_response = self.session.post(f"{BACKEND_URL}/alertas", json=alerta_data, timeout=10)
+                    if create_response.status_code == 201:
+                        created_alerta = create_response.json()
+                        alertas_criados.append(created_alerta.get('id'))
+                        self.log(f"   ✅ Alerta {i+1} criado")
+                    else:
+                        self.log(f"   ⚠️ Falha ao criar alerta {i+1}: {create_response.status_code}")
+                except Exception as e:
+                    self.log(f"   ⚠️ Erro ao criar alerta {i+1}: {str(e)}")
+            
+            # Testar performance do processamento
+            self.log(f"   Testando performance com {len(alertas_criados)} alertas...")
+            
+            performance_start = time.time()
+            response = self.session.post(f"{BACKEND_URL}/matcher/processar", timeout=120)
+            performance_time = time.time() - performance_start
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "performance_aceitavel": performance_time < 1.0,  # Menos de 1 segundo
+                "alertas_processados": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de performance: {performance_time:.3f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    stats = data.get('stats', {})
+                    if stats:
+                        alertas_processados = stats.get('alertas_processados', 0)
+                        validacoes["alertas_processados"] = alertas_processados >= len(alertas_criados)
+                        
+                        self.log(f"   ✅ Performance test executado")
+                        self.log(f"   Alertas processados: {alertas_processados}")
+                        self.log(f"   Total matches: {stats.get('total_matches', 0)}")
+                        
+                        if performance_time < 1.0:
+                            self.log(f"   ✅ Performance excelente: {performance_time:.3f}s < 1s")
+                        else:
+                            self.log(f"   ❌ Performance lenta: {performance_time:.3f}s >= 1s")
+                    else:
+                        self.log("   ⚠️ Stats não retornadas")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro no teste de performance: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            total_time = time.time() - start_time
+            
+            # Limpeza: deletar alertas de teste criados
+            self.log("   Limpando alertas de teste...")
+            for alerta_id in alertas_criados:
+                try:
+                    delete_response = self.session.delete(f"{BACKEND_URL}/alertas/{alerta_id}", timeout=10)
+                    if delete_response.status_code == 200:
+                        self.log(f"   ✅ Alerta {alerta_id} deletado")
+                except Exception as e:
+                    self.log(f"   ⚠️ Erro ao deletar alerta {alerta_id}: {str(e)}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "performance_time": performance_time,
+                "alertas_criados": len(alertas_criados),
+                "validacoes": validacoes,
+                "tempo": total_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
     async def _check_mongodb_indexes(self) -> Dict:
         """Função auxiliar assíncrona para verificar índices MongoDB"""
         from motor.motor_asyncio import AsyncIOMotorClient
