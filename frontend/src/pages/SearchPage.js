@@ -322,17 +322,67 @@ const SearchPage = React.forwardRef((props, ref) => {
                 </select>
               </div>
 
+              {/* Estado (UF) - Dados reais do banco local */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Esfera</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Estado (UF)
+                  {usarBuscaLocal && filtrosDisponiveis.estados.length > 0 && (
+                    <span className="text-xs text-green-600 ml-2">({filtrosDisponiveis.estados.length} disponíveis)</span>
+                  )}
+                </label>
+                <select
+                  value={estadoFiltro}
+                  onChange={(e) => setEstadoFiltro(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                >
+                  <option value="">Todos os Estados</option>
+                  {filtrosDisponiveis.estados.length > 0 ? (
+                    filtrosDisponiveis.estados.map((uf) => (
+                      <option key={uf} value={uf}>{uf}</option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="SP">São Paulo</option>
+                      <option value="RJ">Rio de Janeiro</option>
+                      <option value="MG">Minas Gerais</option>
+                      <option value="BA">Bahia</option>
+                      <option value="PR">Paraná</option>
+                      <option value="RS">Rio Grande do Sul</option>
+                      <option value="PE">Pernambuco</option>
+                      <option value="CE">Ceará</option>
+                      <option value="DF">Distrito Federal</option>
+                      <option value="SC">Santa Catarina</option>
+                      <option value="GO">Goiás</option>
+                      <option value="ES">Espírito Santo</option>
+                    </>
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Esfera
+                  {usarBuscaLocal && filtrosDisponiveis.esferas.length > 0 && (
+                    <span className="text-xs text-green-600 ml-2">({filtrosDisponiveis.esferas.length} disponíveis)</span>
+                  )}
+                </label>
                 <select
                   value={esferaFiltro}
                   onChange={(e) => setEsferaFiltro(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
                 >
                   <option value="">Todas</option>
-                  <option value="Federal">Federal</option>
-                  <option value="Estadual">Estadual</option>
-                  <option value="Municipal">Municipal</option>
+                  {filtrosDisponiveis.esferas.length > 0 ? (
+                    filtrosDisponiveis.esferas.map((esfera) => (
+                      <option key={esfera} value={esfera}>{esfera}</option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="Federal">Federal</option>
+                      <option value="Estadual">Estadual</option>
+                      <option value="Municipal">Municipal</option>
+                    </>
+                  )}
                 </select>
               </div>
 
