@@ -58,6 +58,12 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [estadoFiltro, setEstadoFiltro] = useState('');
   const [performanceInfo, setPerformanceInfo] = useState(null);
   
+  // 🔀 BUSCA HÍBRIDA: Combina termo digitado + palavras-chave das listas
+  const [usarBuscaHibrida, setUsarBuscaHibrida] = useState(true);
+  const [listasUsuario, setListasUsuario] = useState([]);
+  const [listasAtivas, setListasAtivas] = useState([]); // IDs das listas ativas para busca híbrida
+  const [buscaHibridaInfo, setBuscaHibridaInfo] = useState(null);
+  
   // Carregar filtros disponíveis ao montar
   useEffect(() => {
     const carregarFiltros = async () => {
