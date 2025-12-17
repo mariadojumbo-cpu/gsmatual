@@ -46,6 +46,7 @@ class AlertaConfigBase(BaseModel):
     # Email de notificação customizado por alerta
     email_notificacao: Optional[str] = Field(
         default=None, 
+        pattern=r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$|^$',
         description="E-mail específico para receber notificações deste alerta (pode ser diferente do e-mail da conta)"
     )
 
