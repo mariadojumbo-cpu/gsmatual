@@ -1349,6 +1349,36 @@ async def startup_db_indexes():
     except Exception as e:
         logger.error(f"❌ Erro ao criar índices: {str(e)}")
 
+
+@app.on_event("startup")
+async def startup_scheduler():
+    """
+    Inicializa o APScheduler para verificação automática de alertas
+    """
+    try:
+        logger.info("⏰ Inicializando APScheduler...")
+        
+        # Inicializar scheduler com serviços
+        success = init_scheduler(
+            db=db,
+            notificacao_service=notificacao_service,
+            scraper_service=scraper_service
+        )
+        
+        if success:
+            logger.info("✅ APScheduler inicializado com sucesso!")
+        else:
+            logger.warning("⚠️ APScheduler não pôde ser inicializado")
+            
+    except Exception as e:
+        logger.error(f"❌ Erro ao inicializar scheduler: {str(e)}")
+
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    # Encerrar scheduler
+    shutdown_scheduler()
+    logger.info("🛑 Scheduler encerrado")
+    
+    # Fechar conexão com MongoDB
     client.close()
