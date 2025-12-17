@@ -257,98 +257,65 @@ class GSMNewFeaturesTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_3_dados_enriquecidos(self) -> Dict:
-        """TESTE 3: Dados Enriquecidos - verificar score_relevancia, tags_saude, is_saude, iminencia"""
-        self.log("🧪 TESTE 3: Dados Enriquecidos")
+    def test_3_sync_trigger(self) -> Dict:
+        """TESTE 3: Sync Trigger - disparar sincronização manual"""
+        self.log("🧪 TESTE 3: Sync Trigger")
         
         try:
             start_time = time.time()
             
-            # Testar busca para verificar enriquecimento de dados
-            self.log("   Testando POST /api/search para verificar dados enriquecidos...")
-            payload = {
-                "medicamento": "saude",
-                "per_page": 5
-            }
+            # Testar disparo de sincronização manual
+            self.log("   Testando POST /api/sync/trigger...")
             
-            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=TIMEOUT)
+            response = self.session.post(f"{BACKEND_URL}/sync/trigger", timeout=60)
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
                 "endpoint_funciona": response.status_code == 200,
-                "retornou_dados": False,
-                "tem_score_relevancia": False,
-                "tem_tags_saude": False,
-                "tem_is_saude": False,
-                "tem_iminencia": False,
-                "estrutura_valida": False
+                "estrutura_valida": False,
+                "tem_stats": False,
+                "tem_duracao": False,
+                "tempo_aceitavel": response_time < 60.0
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
             
             if response.status_code == 200:
                 try:
                     data = response.json()
-                    validacoes["estrutura_valida"] = 'resultados' in data
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
                     
-                    resultados = data.get('resultados', [])
-                    validacoes["retornou_dados"] = len(resultados) > 0
+                    message = data.get('message', '')
+                    stats = data.get('stats', {})
                     
-                    self.log(f"   ✅ Busca executada com sucesso")
-                    self.log(f"   Total de resultados: {len(resultados)}")
+                    validacoes["tem_stats"] = isinstance(stats, dict) and len(stats) > 0
+                    validacoes["tem_duracao"] = 'duracao_segundos' in stats or 'tempo_execucao' in stats
                     
-                    # Verificar campos de enriquecimento
-                    if resultados:
-                        campos_encontrados = {
-                            'score_relevancia': 0,
-                            'tags_saude': 0,
-                            'tags_display': 0,
-                            'is_saude': 0,
-                            'iminencia': 0
-                        }
+                    self.log(f"   ✅ Sincronização manual executada com sucesso")
+                    self.log(f"   Mensagem: {message}")
+                    
+                    if stats:
+                        self.log(f"   Stats da sincronização:")
+                        for key, value in stats.items():
+                            self.log(f"     {key}: {value}")
                         
-                        for resultado in resultados:
-                            if 'score_relevancia' in resultado:
-                                campos_encontrados['score_relevancia'] += 1
-                            if 'tags_saude' in resultado:
-                                campos_encontrados['tags_saude'] += 1
-                            if 'tags_display' in resultado:
-                                campos_encontrados['tags_display'] += 1
-                            if 'is_saude' in resultado:
-                                campos_encontrados['is_saude'] += 1
-                            if 'iminencia' in resultado:
-                                campos_encontrados['iminencia'] += 1
-                        
-                        # Validar presença dos campos (pelo menos 50% dos resultados devem ter)
-                        total_resultados = len(resultados)
-                        validacoes["tem_score_relevancia"] = campos_encontrados['score_relevancia'] >= total_resultados * 0.5
-                        validacoes["tem_tags_saude"] = (campos_encontrados['tags_saude'] + campos_encontrados['tags_display']) >= total_resultados * 0.5
-                        validacoes["tem_is_saude"] = campos_encontrados['is_saude'] >= total_resultados * 0.5
-                        validacoes["tem_iminencia"] = campos_encontrados['iminencia'] >= total_resultados * 0.5
-                        
-                        self.log(f"   Campos de enriquecimento encontrados:")
-                        self.log(f"     score_relevancia: {campos_encontrados['score_relevancia']}/{total_resultados}")
-                        self.log(f"     tags_saude/tags_display: {campos_encontrados['tags_saude'] + campos_encontrados['tags_display']}/{total_resultados}")
-                        self.log(f"     is_saude: {campos_encontrados['is_saude']}/{total_resultados}")
-                        self.log(f"     iminencia: {campos_encontrados['iminencia']}/{total_resultados}")
-                        
-                        # Log do primeiro resultado com detalhes
-                        primeiro = resultados[0]
-                        self.log(f"   Primeiro resultado (enriquecido):")
-                        self.log(f"     Medicamento: {primeiro.get('medicamento', 'N/A')}")
-                        self.log(f"     Score Relevância: {primeiro.get('score_relevancia', 'N/A')}")
-                        self.log(f"     Tags Saúde: {primeiro.get('tags_saude', primeiro.get('tags_display', 'N/A'))}")
-                        self.log(f"     Is Saúde: {primeiro.get('is_saude', 'N/A')}")
-                        self.log(f"     Iminência: {primeiro.get('iminencia', 'N/A')}")
+                        # Verificar campos específicos
+                        if 'novos_editais' in stats:
+                            self.log(f"   Novos editais sincronizados: {stats.get('novos_editais', 0)}")
+                        if 'editais_atualizados' in stats:
+                            self.log(f"   Editais atualizados: {stats.get('editais_atualizados', 0)}")
+                        if 'duracao_segundos' in stats:
+                            self.log(f"   Duração da sincronização: {stats.get('duracao_segundos', 0)}s")
                     else:
-                        self.log("   ℹ️ Nenhum resultado retornado")
+                        self.log("   ⚠️ Stats não retornadas")
                         
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
                     validacoes["estrutura_valida"] = False
             else:
-                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   ❌ Erro ao disparar sincronização: {response.status_code}")
                 self.log(f"   Response: {response.text[:200]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
@@ -356,7 +323,7 @@ class GSMNewFeaturesTester:
             return {
                 "status": status,
                 "status_code": response.status_code,
-                "total_resultados": len(resultados) if 'resultados' in locals() else 0,
+                "stats": stats if 'stats' in locals() else {},
                 "validacoes": validacoes,
                 "tempo": response_time
             }
