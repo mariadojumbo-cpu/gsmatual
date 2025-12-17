@@ -51,6 +51,25 @@ const SearchPage = React.forwardRef((props, ref) => {
   // Listas
   const [mostrarListas, setMostrarListas] = useState(false);
   const [listaSelecionada, setListaSelecionada] = useState(null);
+  
+  // 🚀 LOCAL-FIRST: Busca rápida no banco local
+  const [usarBuscaLocal, setUsarBuscaLocal] = useState(true);
+  const [filtrosDisponiveis, setFiltrosDisponiveis] = useState({ estados: [], modalidades: [], esferas: [], total_editais: 0 });
+  const [estadoFiltro, setEstadoFiltro] = useState('');
+  const [performanceInfo, setPerformanceInfo] = useState(null);
+  
+  // Carregar filtros disponíveis ao montar
+  useEffect(() => {
+    const carregarFiltros = async () => {
+      try {
+        const response = await axios.get(`${API}/search/local/filters`);
+        setFiltrosDisponiveis(response.data);
+      } catch (error) {
+        console.log('Filtros locais não disponíveis:', error);
+      }
+    };
+    carregarFiltros();
+  }, []);
 
   // Expor função para abrir modal via ref
   React.useImperativeHandle(ref, () => ({
