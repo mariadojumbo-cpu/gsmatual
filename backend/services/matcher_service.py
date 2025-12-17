@@ -214,10 +214,8 @@ class MatcherServiceV2:
         """
         Constrói query MongoDB otimizada para editais_normalizados
         
-        Usa:
-        - Full-text search quando disponível
-        - Regex como fallback
-        - Índices geográficos e de categoria
+        IMPORTANTE: $text não pode ser combinado com $or em sub-queries
+        Por isso usamos apenas regex para máxima flexibilidade
         """
         query = {}
         conditions = []
@@ -232,21 +230,20 @@ class MatcherServiceV2:
             ]
         })
         
-        # Filtro por palavras-chave
+        # Filtro por palavras-chave (usando regex para flexibilidade)
         if palavras_chave:
             keyword_conditions = []
             
-            # Tentar full-text search primeiro
-            texto_busca = ' '.join(palavras_chave)
-            keyword_conditions.append({'$text': {'$search': texto_busca}})
-            
-            # Adicionar regex para cada palavra (fallback/complemento)
             for palavra in palavras_chave:
+                # Case-insensitive regex
                 regex = {'$regex': re.escape(palavra), '$options': 'i'}
                 keyword_conditions.append({'objeto': regex})
                 keyword_conditions.append({'objeto_resumido': regex})
                 keyword_conditions.append({'orgao': regex})
+                # Também buscar nas tags
+                keyword_conditions.append({'tags': regex})
             
+            # OR entre todas as condições de keyword
             conditions.append({'$or': keyword_conditions})
         
         # Filtro por estados (UF)
