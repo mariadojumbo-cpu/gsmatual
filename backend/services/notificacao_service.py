@@ -160,6 +160,8 @@ class NotificacaoService:
                 update_fields['modalidades'] = update_data.modalidades
             if update_data.frequencia_horas is not None:
                 update_fields['frequencia_horas'] = update_data.frequencia_horas
+            if update_data.email_notificacao is not None:
+                update_fields['email_notificacao'] = update_data.email_notificacao
             
             update_fields['atualizado_em'] = datetime.now(timezone.utc)
             
