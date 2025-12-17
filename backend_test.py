@@ -182,30 +182,26 @@ class GSMNewFeaturesTester:
                 "tempo_ms": (time.time() - start_time) * 1000
             }
 
-    def test_2_busca_apenas_futuras(self) -> Dict:
-        """TESTE 2: Busca com Filtro 'apenas_futuras' - verificar filtro aplicado corretamente"""
-        self.log("🧪 TESTE 2: Busca com Filtro 'apenas_futuras'")
+    def test_2_sync_stats(self) -> Dict:
+        """TESTE 2: Sync Stats - verificar estatísticas de sincronização"""
+        self.log("🧪 TESTE 2: Sync Stats")
         
         try:
             start_time = time.time()
             
-            # Testar busca com filtro apenas_futuras
-            self.log("   Testando POST /api/search com apenas_futuras=true...")
-            payload = {
-                "medicamento": "saude",
-                "apenas_futuras": True,
-                "per_page": 10
-            }
+            # Testar endpoint de estatísticas de sincronização
+            self.log("   Testando GET /api/sync/stats...")
             
-            response = self.session.post(f"{BACKEND_URL}/search", json=payload, timeout=TIMEOUT)
+            response = self.session.get(f"{BACKEND_URL}/sync/stats", timeout=30)
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
                 "endpoint_funciona": response.status_code == 200,
                 "estrutura_valida": False,
-                "filtro_aplicado": True,
-                "tempo_aceitavel": response_time < 120.0  # Aceitar até 2 minutos para busca com filtro
+                "tem_total_editais": False,
+                "status_active": False,
+                "tem_ultima_sincronizacao": False
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
@@ -214,49 +210,34 @@ class GSMNewFeaturesTester:
             if response.status_code == 200:
                 try:
                     data = response.json()
-                    validacoes["estrutura_valida"] = 'resultados' in data
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
                     
-                    resultados = data.get('resultados', [])
+                    total_editais = data.get('total_editais', 0)
+                    status = data.get('status', '')
+                    ultima_sincronizacao = data.get('ultima_sincronizacao')
                     
-                    self.log(f"   ✅ Busca executada com sucesso")
-                    self.log(f"   Total de resultados: {len(resultados)}")
+                    validacoes["tem_total_editais"] = isinstance(total_editais, int) and total_editais >= 0
+                    validacoes["status_active"] = status == "active"
+                    validacoes["tem_ultima_sincronizacao"] = ultima_sincronizacao is not None
                     
-                    # Verificar se filtro foi aplicado (status futuros/abertos) - apenas se há resultados
-                    if resultados:
-                        status_futuros = ["Aberto", "Em Andamento", "Agendado", "Publicado", "Em Proposta", "Ativa", "FUTURA"]
-                        status_incorretos = []
-                        
-                        for resultado in resultados:
-                            status = resultado.get('status', '')
-                            if status and status not in status_futuros:
-                                status_incorretos.append(status)
-                        
-                        if status_incorretos:
-                            validacoes["filtro_aplicado"] = False
-                            self.log(f"   ❌ Status não futuros encontrados: {set(status_incorretos)}")
-                        else:
-                            self.log(f"   ✅ Filtro 'apenas_futuras' aplicado corretamente")
-                        
-                        # Log do primeiro resultado
-                        primeiro = resultados[0]
-                        self.log(f"   Primeiro resultado:")
-                        self.log(f"     Medicamento: {primeiro.get('medicamento', 'N/A')}")
-                        self.log(f"     Status: {primeiro.get('status', 'N/A')}")
-                        self.log(f"     Data Final: {primeiro.get('data_final', 'N/A')}")
-                        self.log(f"     Fonte: {primeiro.get('fonte', 'N/A')}")
-                    else:
-                        self.log("   ✅ Filtro 'apenas_futuras' aplicado - 0 resultados (normal se não há licitações futuras)")
+                    self.log(f"   ✅ Stats de sincronização obtidas com sucesso")
+                    self.log(f"   Total editais: {total_editais}")
+                    self.log(f"   Status: {status}")
+                    self.log(f"   Última sincronização: {ultima_sincronizacao}")
                     
-                    if response_time < 120.0:
-                        self.log(f"   ✅ Tempo aceitável: {response_time:.2f}s < 120s")
-                    else:
-                        self.log(f"   ❌ Tempo excessivo: {response_time:.2f}s >= 120s")
+                    # Log de campos adicionais se presentes
+                    if 'novos_editais' in data:
+                        self.log(f"   Novos editais: {data.get('novos_editais', 'N/A')}")
+                    if 'editais_atualizados' in data:
+                        self.log(f"   Editais atualizados: {data.get('editais_atualizados', 'N/A')}")
+                    if 'fonte_dados' in data:
+                        self.log(f"   Fonte de dados: {data.get('fonte_dados', 'N/A')}")
                         
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
                     validacoes["estrutura_valida"] = False
             else:
-                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   ❌ Erro ao obter stats de sync: {response.status_code}")
                 self.log(f"   Response: {response.text[:200]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
@@ -264,7 +245,7 @@ class GSMNewFeaturesTester:
             return {
                 "status": status,
                 "status_code": response.status_code,
-                "total_resultados": len(resultados) if 'resultados' in locals() else 0,
+                "total_editais": total_editais if 'total_editais' in locals() else 0,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
