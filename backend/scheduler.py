@@ -474,5 +474,5 @@ def shutdown_scheduler():
 async def executar_verificacao_manual():
     """Executa verificação manual (chamada via API)"""
     await job_verificar_alertas()
-    if _scraper_service:
-        await job_buscar_pncp_oficial()
+    if _sync_service:
+        await job_sincronizar_pncp()
