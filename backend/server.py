@@ -1144,6 +1144,126 @@ async def processar_alerta_especifico(alerta_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== ROTAS DE MONITORAMENTO (DASHBOARD) ====================
+
+@api_router.get("/monitoring/dashboard")
+async def get_monitoring_dashboard():
+    """
+    🎛️ Dashboard de Monitoramento Completo
+    
+    Retorna todas as métricas operacionais do sistema:
+    - Status dos workers (OK / ERRO / ATRASO)
+    - Status das fontes de dados
+    - Métricas do pipeline (raw → normalizado → match)
+    - Métricas de alertas (disparados vs suprimidos)
+    - Score de saúde geral (0-100)
+    
+    Este endpoint fecha o ciclo:
+    Fonte → Normalização → Match → Alerta → Monitoramento
+    """
+    from services.monitoring_service import MonitoringService
+    
+    try:
+        monitoring = MonitoringService(db)
+        dashboard = await monitoring.get_dashboard_completo()
+        
+        return dashboard
+        
+    except Exception as e:
+        logger.error(f"❌ Erro no dashboard: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/monitoring/workers")
+async def get_workers_status():
+    """
+    Retorna status detalhado dos workers
+    
+    Workers monitorados:
+    - sync_pncp: Sincronização PNCP → MongoDB
+    - check_alerts: Verificação de alertas
+    - matcher_v2: Processamento de matches
+    - cleanup: Limpeza de dados antigos
+    """
+    from services.monitoring_service import MonitoringService
+    
+    try:
+        monitoring = MonitoringService(db)
+        return await monitoring._get_workers_status()
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar workers: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/monitoring/fontes")
+async def get_fontes_status():
+    """
+    Retorna status das fontes de dados
+    
+    Informações por fonte:
+    - Status (OK / ERRO)
+    - Última execução
+    - Taxa de sucesso
+    - Total de resultados
+    """
+    from services.monitoring_service import MonitoringService
+    
+    try:
+        monitoring = MonitoringService(db)
+        return await monitoring._get_fontes_status()
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar fontes: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/monitoring/pipeline")
+async def get_pipeline_metrics():
+    """
+    Retorna métricas do pipeline de dados
+    
+    Pipeline: Fonte → Raw → Normalizado → Match
+    
+    Métricas:
+    - Editais raw vs normalizados
+    - Taxa de normalização
+    - Matches gerados
+    - Editais de saúde
+    """
+    from services.monitoring_service import MonitoringService
+    
+    try:
+        monitoring = MonitoringService(db)
+        return await monitoring._get_pipeline_metrics()
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar pipeline: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/monitoring/alertas")
+async def get_alertas_metrics():
+    """
+    Retorna métricas do sistema de alertas
+    
+    Métricas:
+    - Alertas ativos/inativos
+    - Matches disparados vs suprimidos
+    - Score médio
+    - Notificações enviadas
+    """
+    from services.monitoring_service import MonitoringService
+    
+    try:
+        monitoring = MonitoringService(db)
+        return await monitoring._get_alertas_metrics()
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar alertas: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/search/local/filters")
 async def get_local_filters():
     """
