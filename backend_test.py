@@ -693,7 +693,7 @@ class GSMNewFeaturesTester:
 
 def main():
     """Função principal"""
-    tester = PerformanceOptimizationTester()
+    tester = GSMNewFeaturesTester()
     tester.run_all_tests()
 
 
