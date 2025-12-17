@@ -1,43 +1,33 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE OTIMIZAÇÃO PERFORMANCE - GSM BUSCADOR DE EDITAIS v17.0
+🧪 TESTE NOVAS FUNCIONALIDADES - GSM BUSCADOR DE EDITAIS
 
-Testa a implementação da otimização crítica de performance (P0) que mudou a execução 
-de scrapers de SEQUENCIAL para PARALELA usando asyncio.gather().
+Testa as novas funcionalidades implementadas no GSM Buscador de Editais:
 
-## MUDANÇAS IMPLEMENTADAS
-- Arquivo modificado: `/app/backend/services/scraper_service.py`
-- Mudança: Implementação de `asyncio.gather()` para executar 17 scrapers em paralelo
-- Timeouts individuais por scraper (20-40s)
-- Resultado esperado: Tempo de busca reduzido de 90-120s para ~40s
+## FUNCIONALIDADES TESTADAS
 
-## TESTES NECESSÁRIOS
+### 1. Local-First Search (P0 - Crítico)
+- GET /api/search/local?q=saude&limit=5
+  - Verificar: tempo de resposta < 100ms, retorna resultados, campo "origem" = "Banco Local"
+  
+- GET /api/sync/stats
+  - Verificar: retorna total_editais > 0, status = "active", ultima_sincronizacao presente
 
-### 1. Teste de Performance da API de Busca
-- Endpoint: POST `/api/search`
-- Payload: `{"medicamento":"dipirona","apenas_futuras":false,"per_page":20}`
-- Critério de sucesso: Resposta em menos de 60 segundos
-- Verificar: Total de resultados, paginação funcionando
+- POST /api/sync/trigger
+  - Verificar: retorna stats com novos/atualizados, duracao_segundos presente
 
-### 2. Teste de Busca com Filtro "apenas_futuras"
-- Endpoint: POST `/api/search`
-- Payload: `{"medicamento":"saude","apenas_futuras":true,"per_page":10}`
-- Verificar: Filtro aplicado corretamente
+### 2. Email Service (P1)
+- GET /api/email/status
+  - Verificar: retorna servico = "Resend", modulo_disponivel = true
 
-### 3. Teste de Dados Enriquecidos
-- Verificar que resultados contêm:
-  - `score_relevancia` (número entre 0-100)
-  - `tags_display` ou `tags_saude` (array de strings)
-  - `is_saude` (boolean)
-  - `iminencia` (número ou null)
+- POST /api/email/test?destinatario=teste@example.com
+  - Verificar: retorna status = "mocked" (sem API key configurada)
 
-### 4. Teste do Dashboard de Métricas
-- Endpoint: GET `/api/stats`
-- Verificar: Retorna estatísticas do sistema
-
-### 5. Teste de Status dos Scrapers
-- Endpoint: GET `/api/status/scrapers`
-- Verificar: Status de saúde dos scrapers após execução paralela
+### 3. Scheduler
+- Verificar nos logs que 3 jobs estão configurados:
+  - "Sincronização PNCP → MongoDB"
+  - "Verificação de Alertas (Local)"
+  - "Limpeza de Notificações Antigas"
 
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
 """
