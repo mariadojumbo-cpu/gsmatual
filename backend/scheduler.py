@@ -5,6 +5,8 @@ Responsabilidades:
 - Executar verificação de alertas periodicamente (a cada 30 min)
 - Limpar notificações antigas (diariamente às 3h)
 - Buscar novas licitações do PNCP-OFICIAL
+- Sincronizar múltiplas fontes de dados (ComprasNet, TCE-SP, MG, PR, GO)
+- Registrar logs de execução para Dashboard de Monitoramento
 
 Usa APScheduler com BackgroundScheduler para execução assíncrona.
 """
@@ -25,6 +27,8 @@ _db = None
 _notificacao_service = None
 _scraper_service = None
 _sync_service = None
+_multi_source_sync = None
+_normalizador = None
 
 
 def get_scheduler() -> Optional[AsyncIOScheduler]:
