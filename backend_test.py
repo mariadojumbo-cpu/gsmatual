@@ -583,7 +583,7 @@ class GSMNewFeaturesTester:
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
-        self.log("🚀 INICIANDO TESTE OTIMIZAÇÃO PERFORMANCE - GSM v17.0")
+        self.log("🚀 INICIANDO TESTE NOVAS FUNCIONALIDADES - GSM BUSCADOR DE EDITAIS")
         self.log("=" * 80)
         
         # Teste de conectividade
