@@ -64,6 +64,78 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [listasAtivas, setListasAtivas] = useState([]); // IDs das listas ativas para busca híbrida
   const [buscaHibridaInfo, setBuscaHibridaInfo] = useState(null);
   
+  // 💾 PERSISTÊNCIA DE ESTADO: Indicadores de sincronização
+  const [isSaving, setIsSaving] = useState(false);
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  
+  // 💾 PERSISTÊNCIA: Carregar preferências do localStorage ao montar
+  useEffect(() => {
+    try {
+      // Carregar estado da busca local
+      const savedBuscaLocal = localStorage.getItem('gsm_busca_local');
+      if (savedBuscaLocal !== null) {
+        setUsarBuscaLocal(JSON.parse(savedBuscaLocal));
+      }
+      
+      // Carregar estado da busca híbrida
+      const savedBuscaHibrida = localStorage.getItem('gsm_busca_hibrida');
+      if (savedBuscaHibrida !== null) {
+        setUsarBuscaHibrida(JSON.parse(savedBuscaHibrida));
+      }
+      
+      // Carregar listas ativas
+      const savedListasAtivas = localStorage.getItem('gsm_listas_ativas');
+      if (savedListasAtivas !== null) {
+        setListasAtivas(JSON.parse(savedListasAtivas));
+      }
+      
+      // Carregar filtro de estado
+      const savedEstadoFiltro = localStorage.getItem('gsm_estado_filtro');
+      if (savedEstadoFiltro !== null) {
+        setEstadoFiltro(savedEstadoFiltro);
+      }
+      
+      // Carregar filtro de esfera
+      const savedEsferaFiltro = localStorage.getItem('gsm_esfera_filtro');
+      if (savedEsferaFiltro !== null) {
+        setEsferaFiltro(savedEsferaFiltro);
+      }
+      
+      setPreferencesLoaded(true);
+      console.log('✅ Preferências carregadas do localStorage');
+    } catch (error) {
+      console.error('Erro ao carregar preferências:', error);
+      setPreferencesLoaded(true);
+    }
+  }, []);
+  
+  // 💾 PERSISTÊNCIA: Salvar preferências automaticamente quando mudarem
+  useEffect(() => {
+    // Só salvar depois que as preferências forem carregadas (evita sobrescrever com valores default)
+    if (!preferencesLoaded) return;
+    
+    const savePreferences = () => {
+      setIsSaving(true);
+      try {
+        localStorage.setItem('gsm_busca_local', JSON.stringify(usarBuscaLocal));
+        localStorage.setItem('gsm_busca_hibrida', JSON.stringify(usarBuscaHibrida));
+        localStorage.setItem('gsm_listas_ativas', JSON.stringify(listasAtivas));
+        localStorage.setItem('gsm_estado_filtro', estadoFiltro);
+        localStorage.setItem('gsm_esfera_filtro', esferaFiltro);
+        
+        // Simular delay de sincronização para feedback visual
+        setTimeout(() => setIsSaving(false), 500);
+      } catch (error) {
+        console.error('Erro ao salvar preferências:', error);
+        setIsSaving(false);
+      }
+    };
+    
+    // Debounce para não salvar a cada keystroke
+    const timeoutId = setTimeout(savePreferences, 300);
+    return () => clearTimeout(timeoutId);
+  }, [usarBuscaLocal, usarBuscaHibrida, listasAtivas, estadoFiltro, esferaFiltro, preferencesLoaded]);
+  
   // Carregar filtros disponíveis ao montar
   useEffect(() => {
     const carregarFiltros = async () => {
