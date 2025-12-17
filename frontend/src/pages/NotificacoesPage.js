@@ -18,7 +18,8 @@ const AlertaModal = ({ isOpen, onClose, alerta, onSave }) => {
     palavras_chave: '',
     estados: [],
     modalidades: [],
-    frequencia_horas: 6
+    frequencia_horas: 6,
+    email_notificacao: ''
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -38,7 +39,8 @@ const AlertaModal = ({ isOpen, onClose, alerta, onSave }) => {
         palavras_chave: (alerta.palavras_chave || []).join(', '),
         estados: alerta.estados || [],
         modalidades: alerta.modalidades || [],
-        frequencia_horas: alerta.frequencia_horas || 6
+        frequencia_horas: alerta.frequencia_horas || 6,
+        email_notificacao: alerta.email_notificacao || ''
       });
     } else {
       setFormData({
@@ -48,7 +50,8 @@ const AlertaModal = ({ isOpen, onClose, alerta, onSave }) => {
         palavras_chave: '',
         estados: [],
         modalidades: [],
-        frequencia_horas: 6
+        frequencia_horas: 6,
+        email_notificacao: ''
       });
     }
     setError('');
