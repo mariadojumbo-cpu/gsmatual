@@ -228,7 +228,7 @@ async def _mock_enviar_email(notificacao: dict, email_destino: str = None) -> bo
         return False
 
 
-def init_scheduler(db, notificacao_service, scraper_service=None):
+def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=None):
     """
     Inicializa o scheduler com os serviços necessários
     
@@ -236,39 +236,43 @@ def init_scheduler(db, notificacao_service, scraper_service=None):
         db: Conexão com MongoDB
         notificacao_service: Instância do NotificacaoService
         scraper_service: Instância do ScraperService (opcional)
+        sync_service: Instância do SyncService para sincronização local
     """
-    global _scheduler, _db, _notificacao_service, _scraper_service
+    global _scheduler, _db, _notificacao_service, _scraper_service, _sync_service
     
     _db = db
     _notificacao_service = notificacao_service
     _scraper_service = scraper_service
+    _sync_service = sync_service
     
     try:
         # Criar scheduler assíncrono
         _scheduler = AsyncIOScheduler(timezone="America/Sao_Paulo")
         
-        # Job 1: Verificação de alertas (a cada 30 minutos)
-        _scheduler.add_job(
-            job_verificar_alertas,
-            trigger=IntervalTrigger(minutes=30),
-            id="verificar_alertas",
-            name="Verificação de Alertas",
-            replace_existing=True,
-            max_instances=1
-        )
-        
-        # Job 2: Buscar PNCP-OFICIAL (a cada 2 horas)
-        if scraper_service:
+        # Job 0: SINCRONIZAÇÃO LOCAL (PRIORIDADE MÁXIMA - a cada 15 min)
+        # Este job mantém o banco local atualizado com editais do PNCP
+        if sync_service:
             _scheduler.add_job(
-                job_buscar_pncp_oficial,
-                trigger=IntervalTrigger(hours=2),
-                id="buscar_pncp",
-                name="Buscar PNCP-OFICIAL",
+                job_sincronizar_pncp,
+                trigger=IntervalTrigger(minutes=15),
+                id="sincronizar_pncp",
+                name="Sincronização PNCP → MongoDB",
                 replace_existing=True,
                 max_instances=1
             )
         
-        # Job 3: Limpeza diária (às 3h da manhã)
+        # Job 1: Verificação de alertas (a cada 30 minutos)
+        # Agora busca no banco LOCAL (instantâneo) ao invés da API externa
+        _scheduler.add_job(
+            job_verificar_alertas,
+            trigger=IntervalTrigger(minutes=30),
+            id="verificar_alertas",
+            name="Verificação de Alertas (Local)",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # Job 2: Limpeza diária (às 3h da manhã)
         _scheduler.add_job(
             job_limpar_notificacoes_antigas,
             trigger=CronTrigger(hour=3, minute=0),
@@ -284,10 +288,10 @@ def init_scheduler(db, notificacao_service, scraper_service=None):
         logger.info("=" * 60)
         logger.info("✅ APScheduler inicializado com sucesso!")
         logger.info("📋 Jobs configurados:")
-        logger.info("   1. Verificação de Alertas - a cada 30 min")
-        if scraper_service:
-            logger.info("   2. Buscar PNCP-OFICIAL - a cada 2 horas")
-        logger.info("   3. Limpeza de Notificações - diário às 03:00")
+        if sync_service:
+            logger.info("   0. 🔄 Sincronização PNCP → MongoDB - a cada 15 min")
+        logger.info("   1. 🔔 Verificação de Alertas (Local) - a cada 30 min")
+        logger.info("   2. 🧹 Limpeza de Notificações - diário às 03:00")
         logger.info("=" * 60)
         
         return True
