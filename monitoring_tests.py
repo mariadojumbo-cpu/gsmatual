@@ -165,10 +165,10 @@ class MonitoringTester:
                     data = response.json()
                     validacoes["estrutura_valida"] = isinstance(data, dict)
                     
-                    workers = data.get('workers', [])
+                    workers = data.get('workers', {})
                     resumo = data.get('resumo', {})
                     
-                    validacoes["tem_workers"] = isinstance(workers, list)
+                    validacoes["tem_workers"] = isinstance(workers, dict)
                     validacoes["tem_resumo"] = isinstance(resumo, dict) and 'total' in resumo
                     
                     # Verificar se workers têm status válidos
@@ -176,7 +176,7 @@ class MonitoringTester:
                         status_validos = ['OK', 'ERRO', 'ATRASO', 'DESCONHECIDO']
                         workers_validos = all(
                             w.get('status') in status_validos 
-                            for w in workers if isinstance(w, dict)
+                            for w in workers.values() if isinstance(w, dict)
                         )
                         validacoes["workers_com_status"] = workers_validos
                         
@@ -184,9 +184,9 @@ class MonitoringTester:
                         self.log(f"   Total workers: {len(workers)}")
                         
                         # Log de cada worker
-                        for worker in workers[:5]:  # Primeiros 5
-                            nome = worker.get('nome', 'N/A')
-                            status = worker.get('status', 'N/A')
+                        for worker_key, worker_data in list(workers.items())[:5]:  # Primeiros 5
+                            nome = worker_data.get('nome', 'N/A')
+                            status = worker_data.get('status', 'N/A')
                             self.log(f"     {nome}: {status}")
                     else:
                         # Se não há workers, ainda consideramos válido
