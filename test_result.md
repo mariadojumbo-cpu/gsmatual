@@ -31,11 +31,11 @@ test_sequence: 6
 - **Configuração**: `RESEND_API_KEY` e `SENDER_EMAIL` no `.env`
 
 ## Testing Focus
-1. **Local-First Search com Filtros**: Verificar busca com estado, esfera, modalidade
-2. **Filtros Disponíveis**: Verificar endpoint /api/search/local/filters retorna dados reais
-3. **Frontend Integrado**: Verificar toggle Local-First, dropdown de estados, tempo de resposta
-4. **Paginação Local**: Verificar paginação funciona na busca local
-5. **Performance**: Verificar tempo de resposta <100ms
+1. **Busca Híbrida Backend**: Verificar endpoint /api/search/local aceita keywords e lista_id
+2. **Busca Híbrida Frontend**: Verificar UI de seleção de listas e indicador de busca expandida
+3. **Integração Termo + Keywords**: Verificar que busca combina termo digitado com palavras das listas
+4. **Performance**: Verificar tempo de resposta <100ms mesmo com busca híbrida
+5. **Indicador Visual**: Verificar que mostra termos combinados na interface
 
 ## Previous Changes (2025-12-16)
 
