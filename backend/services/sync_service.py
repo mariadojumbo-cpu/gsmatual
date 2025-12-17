@@ -39,7 +39,7 @@ class SyncService:
         """
         self.db = db
         self.pncp_client = pncp_client
-        self.editais_collection = db.editais_sync if db else None
+        self.editais_collection = db.editais_sync if db is not None else None
         
         # Configurações
         self.BATCH_SIZE = 500  # Máximo de editais por sincronização
