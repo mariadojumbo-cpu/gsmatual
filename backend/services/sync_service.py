@@ -243,24 +243,30 @@ class SyncService:
     
     async def buscar_local(
         self, 
-        termo_busca: str,
+        termo_busca: str = None,
         estados: List[str] = None,
+        modalidade: str = None,
+        esfera: str = None,
         apenas_saude: bool = False,
-        limit: int = 50
-    ) -> List[Dict]:
+        limit: int = 50,
+        skip: int = 0
+    ) -> Dict:
         """
         Busca editais no banco local usando Full Text Search
         
         Tempo estimado: < 100ms (vs 45s na API externa)
         
         Args:
-            termo_busca: Palavras-chave para buscar
-            estados: Lista de estados para filtrar
+            termo_busca: Palavras-chave para buscar (opcional)
+            estados: Lista de estados para filtrar (UF)
+            modalidade: Filtro por modalidade (Pregão, Concorrência, etc)
+            esfera: Filtro por esfera (Federal, Estadual, Municipal)
             apenas_saude: Se True, filtra apenas editais de saúde
             limit: Máximo de resultados
+            skip: Pular N resultados (paginação)
             
         Returns:
-            Lista de editais encontrados
+            Dict com resultados, total e metadados
         """
         try:
             inicio = datetime.now()
@@ -268,40 +274,64 @@ class SyncService:
             # Construir query
             query = {}
             
-            # Full Text Search
-            if termo_busca:
+            # Full Text Search (opcional - permite busca sem termo)
+            if termo_busca and termo_busca.strip():
                 query["$text"] = {"$search": termo_busca}
             
-            # Filtro por estados
+            # Filtro por estados (UF)
             if estados:
                 query["estado"] = {"$in": [e.upper() for e in estados]}
+            
+            # Filtro por modalidade
+            if modalidade:
+                # Busca case-insensitive usando regex
+                query["modalidade"] = {"$regex": modalidade, "$options": "i"}
+            
+            # Filtro por esfera
+            if esfera:
+                query["esfera"] = {"$regex": esfera, "$options": "i"}
             
             # Filtro de saúde
             if apenas_saude:
                 query["is_saude"] = True
             
+            # Contar total antes de paginar
+            total = await self.editais_collection.count_documents(query)
+            
             # Executar busca com score de relevância
-            if termo_busca:
+            if termo_busca and termo_busca.strip():
                 cursor = self.editais_collection.find(
                     query,
                     {"score": {"$meta": "textScore"}, "_id": 0}
-                ).sort([("score", {"$meta": "textScore"})]).limit(limit)
+                ).sort([("score", {"$meta": "textScore"})]).skip(skip).limit(limit)
             else:
                 cursor = self.editais_collection.find(
                     query,
                     {"_id": 0}
-                ).sort([("data_abertura", -1)]).limit(limit)
+                ).sort([("data_abertura", -1)]).skip(skip).limit(limit)
             
             resultados = await cursor.to_list(length=limit)
             
             tempo_ms = (datetime.now() - inicio).total_seconds() * 1000
-            logger.info(f"🔍 [SYNC] Busca local: '{termo_busca}' → {len(resultados)} resultados em {tempo_ms:.1f}ms")
             
-            return resultados
+            filtros_aplicados = []
+            if termo_busca: filtros_aplicados.append(f"termo='{termo_busca}'")
+            if estados: filtros_aplicados.append(f"estados={estados}")
+            if modalidade: filtros_aplicados.append(f"modalidade='{modalidade}'")
+            if esfera: filtros_aplicados.append(f"esfera='{esfera}'")
+            if apenas_saude: filtros_aplicados.append("apenas_saude=True")
+            
+            logger.info(f"🔍 [SYNC] Busca local: {', '.join(filtros_aplicados) or 'sem filtros'} → {len(resultados)}/{total} resultados em {tempo_ms:.1f}ms")
+            
+            return {
+                "resultados": resultados,
+                "total": total,
+                "tempo_ms": tempo_ms
+            }
             
         except Exception as e:
             logger.error(f"❌ [SYNC] Erro na busca local: {str(e)}")
-            return []
+            return {"resultados": [], "total": 0, "tempo_ms": 0}
     
     async def buscar_para_alerta(self, alerta: Dict) -> List[Dict]:
         """
