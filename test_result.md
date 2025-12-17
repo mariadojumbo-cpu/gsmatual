@@ -193,6 +193,58 @@ test_sequence: 6
 - **agent**: "testing"
 - **comment**: "✅ STATUS DOS SCRAPERS FUNCIONANDO - Endpoint GET /api/status/scrapers retornando status completo: 13 fontes totais, 8 UP, 5 DEGRADED, 0 DOWN. Status geral DEGRADED (aceitável). Taxa de scrapers funcionais: 100% (execução paralela OK)."
 
+### Task: Normalize Backfill - Normalização PNCP → Modelo Canônico
+- **implemented**: true
+- **working**: true
+- **file**: "/app/backend/services/normalizador_pncp.py"
+- **stuck_count**: 0
+- **priority**: "high"
+- **needs_retesting**: false
+
+#### Status History:
+- **working**: true
+- **agent**: "testing"
+- **comment**: "✅ NORMALIZE BACKFILL FUNCIONANDO PERFEITAMENTE - POST /api/normalize/backfill executado com sucesso em 0.03s. Processou 43 documentos (0 inseridos, 43 atualizados, 0 erros). Sistema é idempotente: segunda execução inseriu 0 documentos conforme esperado. Pipeline editais_sync → editais_normalizados funcionando corretamente."
+
+### Task: Normalize Stats - Estatísticas dos Dados Normalizados
+- **implemented**: true
+- **working**: true
+- **file**: "/app/backend/services/normalizador_pncp.py"
+- **stuck_count**: 0
+- **priority**: "high"
+- **needs_retesting**: false
+
+#### Status History:
+- **working**: true
+- **agent**: "testing"
+- **comment**: "✅ NORMALIZE STATS FUNCIONANDO - GET /api/normalize/stats retornando estatísticas completas: 43 editais normalizados, fonte PNCP com 43 editais, top 10 UF (MG: 13, PR: 7, PA: 6, etc.), 18 editais de saúde (41.86% do total). Todos os critérios atendidos: total >= 43 ✅, fonte PNCP presente ✅, editais de saúde detectados ✅."
+
+### Task: MongoDB Structure - Estrutura dos Documentos Normalizados
+- **implemented**: true
+- **working**: true
+- **file**: "/app/backend/models/edital_normalizado.py"
+- **stuck_count**: 0
+- **priority**: "high"
+- **needs_retesting**: false
+
+#### Status History:
+- **working**: true
+- **agent**: "testing"
+- **comment**: "✅ MONGODB STRUCTURE VALIDADA - Collection 'editais_normalizados' com 43 documentos. Estrutura do modelo canônico verificada: hash_dedup presente (SHA256), cnpj_orgao extraído (18314617000147), objeto_resumido truncado corretamente, tags detectadas automaticamente (['saude_geral']), origem_dados completa para auditoria. Todos os campos obrigatórios do modelo canônico presentes."
+
+### Task: MongoDB Indexes - Índices para Performance
+- **implemented**: true
+- **working**: true
+- **file**: "/app/backend/services/normalizador_pncp.py"
+- **stuck_count**: 0
+- **priority**: "high"
+- **needs_retesting**: false
+
+#### Status History:
+- **working**: true
+- **agent**: "testing"
+- **comment**: "✅ MONGODB INDEXES CONFIGURADOS - Todos os 7 índices esperados criados com sucesso: idx_hash_dedup_unique (único para deduplicação), idx_uf_municipio (busca geográfica), idx_data_abertura (ordenação temporal), idx_tags (busca por categoria), idx_ncm (busca por NCM), idx_fonte (filtro por fonte), idx_texto (full-text search). Índice único funcionando corretamente."
+
 ## Frontend Testing Results
 
 ### Task: Sistema GSM - Buscador de Editais com recursos de prospecção
