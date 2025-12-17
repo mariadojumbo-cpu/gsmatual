@@ -1019,7 +1019,11 @@ class GSMNewFeaturesTester:
             ("TESTE 3: Sync Trigger", self.test_3_sync_trigger),
             ("TESTE 4: Email Status (P1)", self.test_4_email_status),
             ("TESTE 5: Email Test", self.test_5_email_test),
-            ("TESTE 6: Scheduler Logs", self.test_6_scheduler_logs)
+            ("TESTE 6: Scheduler Logs", self.test_6_scheduler_logs),
+            ("TESTE 7: Normalize Backfill", self.test_7_normalize_backfill),
+            ("TESTE 8: Normalize Stats", self.test_8_normalize_stats),
+            ("TESTE 9: MongoDB Structure", self.test_9_mongodb_structure),
+            ("TESTE 10: MongoDB Indexes", self.test_10_mongodb_indexes)
         ]
         
         # Executar testes
