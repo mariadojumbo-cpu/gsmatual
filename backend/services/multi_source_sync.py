@@ -153,14 +153,27 @@ class MultiSourceSync:
                     apenas_futuras=True,
                     limit=limit
                 )
-            else:
-                # Demais são assíncronos
+            elif fonte == 'tce-sp':
+                # TCE-SP tem assinatura específica
                 licitacoes = await scraper.buscar_licitacoes(
                     termo_busca=None,
-                    apenas_saude=apenas_saude,
-                    apenas_futuras=True,
                     limit=limit
                 )
+            else:
+                # Demais são assíncronos com parâmetros padrão
+                try:
+                    licitacoes = await scraper.buscar_licitacoes(
+                        termo_busca=None,
+                        apenas_saude=apenas_saude,
+                        apenas_futuras=True,
+                        limit=limit
+                    )
+                except TypeError:
+                    # Fallback para scrapers com assinatura simples
+                    licitacoes = await scraper.buscar_licitacoes(
+                        termo_busca=None,
+                        limit=limit
+                    )
             
             stats['raw_encontrados'] = len(licitacoes)
             logger.info(f"  ✅ {fonte}: {len(licitacoes)} licitações encontradas")
