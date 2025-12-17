@@ -1048,6 +1048,102 @@ async def get_normalized_stats():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== ROTAS DO MATCHER V2 ====================
+
+@api_router.post("/matcher/processar")
+async def processar_matcher():
+    """
+    Executa o Matcher v2 sobre editais_normalizados
+    
+    Processa todos os alertas ativos e gera matches com scoring.
+    
+    Pipeline:
+        editais_normalizados → matcher_v2 → matches → notificações
+    
+    Returns:
+        Estatísticas do processamento (alertas, matches, score médio)
+    """
+    from services.matcher_service import MatcherServiceV2
+    
+    try:
+        matcher = MatcherServiceV2(db)
+        await matcher.setup_indexes()
+        
+        stats = await matcher.processar_todos_alertas()
+        
+        return {
+            "message": "Matcher v2 executado",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro no matcher: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/matcher/stats")
+async def get_matcher_stats():
+    """
+    Retorna estatísticas do Matcher v2
+    
+    Informações:
+    - Total de matches
+    - Matches pendentes (não processados)
+    - Score médio recente
+    - Threshold mínimo configurado
+    """
+    from services.matcher_service import MatcherServiceV2
+    
+    try:
+        matcher = MatcherServiceV2(db)
+        stats = await matcher.get_stats()
+        
+        return stats
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar stats do matcher: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/matcher/alerta/{alerta_id}")
+async def processar_alerta_especifico(alerta_id: str):
+    """
+    Processa um alerta específico e retorna matches
+    
+    Args:
+        alerta_id: ID do alerta a processar
+        
+    Returns:
+        Lista de matches com score e motivos
+    """
+    from services.matcher_service import MatcherServiceV2
+    
+    try:
+        # Buscar alerta
+        alerta = await db.alertas_notificacao.find_one(
+            {'id': alerta_id},
+            {'_id': 0}
+        )
+        
+        if not alerta:
+            raise HTTPException(status_code=404, detail="Alerta não encontrado")
+        
+        matcher = MatcherServiceV2(db)
+        matches = await matcher.processar_alerta(alerta)
+        
+        return {
+            "alerta_id": alerta_id,
+            "total_matches": len(matches),
+            "matches": [m.to_dict() for m in matches[:20]]  # Limitar resposta
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao processar alerta: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/search/local/filters")
 async def get_local_filters():
     """
