@@ -42,6 +42,12 @@ class AlertaConfigBase(BaseModel):
     
     # Configurações
     frequencia_horas: int = Field(default=6, ge=1, le=24, description="Frequência de verificação em horas")
+    
+    # Email de notificação customizado por alerta
+    email_notificacao: Optional[str] = Field(
+        default=None, 
+        description="E-mail específico para receber notificações deste alerta (pode ser diferente do e-mail da conta)"
+    )
 
 
 class AlertaConfigCreate(AlertaConfigBase):
