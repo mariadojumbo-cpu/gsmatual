@@ -512,7 +512,7 @@ const SearchPage = React.forwardRef((props, ref) => {
 
       {!loading && resultados.length === 0 && totalResultados === 0 && medicamento && (
         <div className="text-center py-12 bg-gray-50 rounded-lg">
-          <p className="text-gray-600 text-lg">Nenhum resultado encontrado para "{medicamento}"</p>
+          <p className="text-gray-600 text-lg">Nenhum resultado encontrado para &quot;{medicamento}&quot;</p>
         </div>
       )}
 
