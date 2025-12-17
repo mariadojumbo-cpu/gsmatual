@@ -40,12 +40,16 @@ async def job_verificar_alertas():
     """
     Job principal: Verifica alertas ativos e gera notificações
     Executa a cada 30 minutos
+    Registra execução para Dashboard de Monitoramento
     """
     logger.info("🔔 [SCHEDULER] Iniciando verificação periódica de alertas...")
     
     try:
+        await _registrar_worker_log('check_alerts', 'inicio', {})
+        
         if _notificacao_service is None:
             logger.warning("⚠️ NotificacaoService não inicializado")
+            await _registrar_worker_log('check_alerts', 'erro', {'motivo': 'NotificacaoService não inicializado'})
             return
         
         # Executar verificação
@@ -53,12 +57,16 @@ async def job_verificar_alertas():
         
         logger.info(f"✅ [SCHEDULER] Verificação concluída: {resultado}")
         
+        # Registrar sucesso
+        await _registrar_worker_log('check_alerts', 'sucesso', resultado)
+        
         # Se houver notificações novas, enviar emails
         if resultado.get('notificacoes_criadas', 0) > 0:
             await _enviar_emails_pendentes()
         
     except Exception as e:
         logger.error(f"❌ [SCHEDULER] Erro na verificação: {str(e)}")
+        await _registrar_worker_log('check_alerts', 'erro', {'erro': str(e)})
 
 
 async def job_sincronizar_pncp():
