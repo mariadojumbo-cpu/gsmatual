@@ -845,7 +845,9 @@ async def clear_cache():
 
 @api_router.get("/search/local")
 async def search_local(
-    q: str = Query(None, description="Termo de busca (opcional)"),
+    q: str = Query(None, description="Termo de busca digitado pelo usuário"),
+    keywords: str = Query(None, description="Palavras-chave das listas do usuário (separadas por vírgula)"),
+    lista_id: str = Query(None, description="ID da lista de medicamentos para busca híbrida"),
     estados: str = Query(None, description="Estados separados por vírgula (ex: SP,RJ,MG)"),
     modalidade: str = Query(None, description="Filtro por modalidade (Pregão, Concorrência, etc)"),
     esfera: str = Query(None, description="Filtro por esfera (Federal, Estadual, Municipal)"),
@@ -854,26 +856,32 @@ async def search_local(
     page: int = Query(1, ge=1, description="Número da página")
 ):
     """
-    🚀 BUSCA LOCAL-FIRST (P0 - Otimização de Performance)
+    🚀 BUSCA LOCAL-FIRST COM BUSCA HÍBRIDA
     
-    Busca editais no banco MongoDB local (sincronizado pelo SyncService).
+    Busca editais no banco MongoDB local combinando:
+    - Termo digitado pelo usuário (parâmetro q)
+    - Palavras-chave das listas salvas (parâmetro keywords ou lista_id)
+    
+    LÓGICA HÍBRIDA: Resultado = (Termo Pesquisado AGORA) OR (Termos da Lista)
     
     Performance:
     - Tempo de resposta: < 100ms (vs 45-60s na API externa)
-    - Usa Full-Text Search do MongoDB
+    - Usa Full-Text Search do MongoDB com operador OR implícito
     - Dados sincronizados a cada 15 minutos
     
     Args:
-        q: Palavras-chave para buscar (opcional - retorna todos se vazio)
+        q: Termo digitado no momento (opcional)
+        keywords: Lista de palavras-chave separadas por vírgula
+        lista_id: ID de uma lista de medicamentos para incluir automaticamente
         estados: Lista de UFs separadas por vírgula (opcional)
-        modalidade: Tipo de modalidade (Pregão, Concorrência, Tomada de Preços, etc)
+        modalidade: Tipo de modalidade (Pregão, Concorrência, etc)
         esfera: Federal, Estadual ou Municipal
         apenas_saude: Se True, filtra editais da área de saúde
         limit: Máximo de resultados por página (1-200)
         page: Número da página para paginação
         
     Returns:
-        Lista de editais do banco local com metadados de performance e paginação
+        Lista de editais com metadados de busca híbrida e performance
     """
     import time
     inicio = time.time()
