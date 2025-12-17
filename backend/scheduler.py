@@ -111,12 +111,16 @@ async def job_limpar_notificacoes_antigas():
     """
     Job de manutenção: Remove notificações arquivadas com mais de 30 dias
     Executa diariamente às 3h
+    Registra execução para Dashboard de Monitoramento
     """
     logger.info("🧹 [SCHEDULER] Iniciando limpeza de notificações antigas...")
     
     try:
+        await _registrar_worker_log('cleanup', 'inicio', {})
+        
         if _db is None:
             logger.warning("⚠️ Database não inicializado")
+            await _registrar_worker_log('cleanup', 'erro', {'motivo': 'Database não inicializado'})
             return
         
         # Calcular data limite (30 dias atrás)
@@ -128,13 +132,18 @@ async def job_limpar_notificacoes_antigas():
             'criado_em': {'$lt': limite}
         })
         
+        stats = {'notificacoes_removidas': result.deleted_count}
+        
         if result.deleted_count > 0:
             logger.info(f"✅ [SCHEDULER] Limpeza: {result.deleted_count} notificações removidas")
         else:
             logger.info("ℹ️ [SCHEDULER] Limpeza: Nenhuma notificação antiga para remover")
         
+        await _registrar_worker_log('cleanup', 'sucesso', stats)
+        
     except Exception as e:
         logger.error(f"❌ [SCHEDULER] Erro na limpeza: {str(e)}")
+        await _registrar_worker_log('cleanup', 'erro', {'erro': str(e)})
 
 
 async def _salvar_licitacoes_pncp(licitacoes: list):
