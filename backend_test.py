@@ -627,7 +627,7 @@ class GSMNewFeaturesTester:
     def generate_report(self):
         """Gera relatório final dos testes"""
         self.log("\n" + "=" * 60)
-        self.log("📊 RELATÓRIO FINAL DOS TESTES - OTIMIZAÇÃO PERFORMANCE GSM v17.0")
+        self.log("📊 RELATÓRIO FINAL DOS TESTES - NOVAS FUNCIONALIDADES GSM")
         self.log("=" * 60)
         
         passed = 0
