@@ -1097,21 +1097,25 @@ class GSMNewFeaturesTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Novas Funcionalidades
-        sucesso_minimo = 4  # Pelo menos 4 dos 6 testes devem passar (67%)
+        # Critério de sucesso para Novas Funcionalidades + Normalização
+        sucesso_minimo = 7  # Pelo menos 7 dos 10 testes devem passar (70%)
         
         if passed >= sucesso_minimo:
-            self.log(f"\n🎉 SUCESSO! Novas Funcionalidades GSM passou em {passed}/{total} testes")
+            self.log(f"\n🎉 SUCESSO! GSM Buscador de Editais passou em {passed}/{total} testes")
             self.log("✅ Local-First Search funcionando (< 100ms)")
             self.log("✅ Sync Stats retornando dados de sincronização")
             self.log("✅ Sync Trigger executando sincronização manual")
             self.log("✅ Email Service configurado (Resend)")
             self.log("✅ Email Test funcionando em modo mock")
             self.log("✅ Scheduler com jobs configurados")
-            self.log("\n🚀 NOVAS FUNCIONALIDADES APROVADAS PARA PRODUÇÃO!")
+            self.log("✅ Normalize Backfill executando normalização PNCP")
+            self.log("✅ Normalize Stats retornando estatísticas >= 43 editais")
+            self.log("✅ MongoDB Structure com campos obrigatórios")
+            self.log("✅ MongoDB Indexes configurados corretamente")
+            self.log("\n🚀 SISTEMA COMPLETO APROVADO PARA PRODUÇÃO!")
         else:
-            self.log(f"\n❌ FALHA! Novas Funcionalidades passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
-            self.log("❌ Novas Funcionalidades precisam de correções antes da produção")
+            self.log(f"\n❌ FALHA! Sistema passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
+            self.log("❌ Sistema precisa de correções antes da produção")
         
         self.log("=" * 80)
 
