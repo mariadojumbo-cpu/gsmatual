@@ -312,7 +312,8 @@ class SyncService:
             total = await self.editais_collection.count_documents(query)
             
             # Executar busca com score de relevância
-            if termo_busca and termo_busca.strip():
+            # Executar busca com score de relevância se tiver termos
+            if termos_busca:
                 cursor = self.editais_collection.find(
                     query,
                     {"score": {"$meta": "textScore"}, "_id": 0}
@@ -327,19 +328,25 @@ class SyncService:
             
             tempo_ms = (datetime.now() - inicio).total_seconds() * 1000
             
+            # Log detalhado dos filtros
             filtros_aplicados = []
             if termo_busca: filtros_aplicados.append(f"termo='{termo_busca}'")
+            if keywords: filtros_aplicados.append(f"keywords={keywords[:3]}{'...' if len(keywords) > 3 else ''}")
             if estados: filtros_aplicados.append(f"estados={estados}")
             if modalidade: filtros_aplicados.append(f"modalidade='{modalidade}'")
             if esfera: filtros_aplicados.append(f"esfera='{esfera}'")
             if apenas_saude: filtros_aplicados.append("apenas_saude=True")
             
-            logger.info(f"🔍 [SYNC] Busca local: {', '.join(filtros_aplicados) or 'sem filtros'} → {len(resultados)}/{total} resultados em {tempo_ms:.1f}ms")
+            busca_hibrida = bool(termo_busca and keywords)
+            
+            logger.info(f"🔍 [SYNC] Busca {'HÍBRIDA' if busca_hibrida else 'local'}: {', '.join(filtros_aplicados) or 'sem filtros'} → {len(resultados)}/{total} resultados em {tempo_ms:.1f}ms")
             
             return {
                 "resultados": resultados,
                 "total": total,
-                "tempo_ms": tempo_ms
+                "tempo_ms": tempo_ms,
+                "busca_hibrida": busca_hibrida,
+                "termos_combinados": termos_busca
             }
             
         except Exception as e:
