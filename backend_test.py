@@ -581,6 +581,427 @@ class GSMNewFeaturesTester:
                 "tempo": time.time() - start_time
             }
 
+    def test_7_normalize_backfill(self) -> Dict:
+        """TESTE 7: Normalize Backfill - executar normalização de dados PNCP"""
+        self.log("🧪 TESTE 7: Normalize Backfill")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar endpoint de backfill
+            self.log("   Testando POST /api/normalize/backfill...")
+            
+            response = self.session.post(f"{BACKEND_URL}/normalize/backfill", timeout=120)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "tem_stats": False,
+                "idempotente": False,
+                "tempo_aceitavel": response_time < 120.0
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    message = data.get('message', '')
+                    stats = data.get('stats', {})
+                    
+                    validacoes["tem_stats"] = isinstance(stats, dict) and len(stats) > 0
+                    
+                    self.log(f"   ✅ Backfill executado com sucesso")
+                    self.log(f"   Mensagem: {message}")
+                    
+                    if stats:
+                        self.log(f"   Stats do backfill:")
+                        for key, value in stats.items():
+                            self.log(f"     {key}: {value}")
+                        
+                        # Verificar se é idempotente (segunda execução deve mostrar 0 inseridos)
+                        processados = stats.get('processados', 0)
+                        inseridos = stats.get('inseridos', 0)
+                        atualizados = stats.get('atualizados', 0)
+                        duplicados = stats.get('duplicados', 0)
+                        erros = stats.get('erros', 0)
+                        
+                        # Primeira execução: deve processar algo
+                        if processados > 0:
+                            self.log(f"   ✅ Processou {processados} documentos")
+                            
+                            # Executar segunda vez para testar idempotência
+                            self.log("   Testando idempotência (segunda execução)...")
+                            response2 = self.session.post(f"{BACKEND_URL}/normalize/backfill", timeout=120)
+                            
+                            if response2.status_code == 200:
+                                data2 = response2.json()
+                                stats2 = data2.get('stats', {})
+                                inseridos2 = stats2.get('inseridos', 0)
+                                
+                                if inseridos2 == 0:
+                                    validacoes["idempotente"] = True
+                                    self.log(f"   ✅ Idempotente: segunda execução inseriu {inseridos2} (esperado: 0)")
+                                else:
+                                    self.log(f"   ⚠️ Não idempotente: segunda execução inseriu {inseridos2}")
+                            else:
+                                self.log(f"   ⚠️ Segunda execução falhou: {response2.status_code}")
+                        else:
+                            # Se não processou nada, pode ser que já estava normalizado
+                            validacoes["idempotente"] = True
+                            self.log("   ℹ️ Nenhum documento processado (pode já estar normalizado)")
+                    else:
+                        self.log("   ⚠️ Stats não retornadas")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro no backfill: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "stats": stats if 'stats' in locals() else {},
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_8_normalize_stats(self) -> Dict:
+        """TESTE 8: Normalize Stats - verificar estatísticas dos dados normalizados"""
+        self.log("🧪 TESTE 8: Normalize Stats")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar endpoint de stats normalizados
+            self.log("   Testando GET /api/normalize/stats...")
+            
+            response = self.session.get(f"{BACKEND_URL}/normalize/stats", timeout=30)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "total_minimo": False,
+                "tem_fonte_pncp": False,
+                "tem_top_uf": False,
+                "tem_saude": False,
+                "percentual_calculado": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    total = data.get('total', 0)
+                    por_fonte = data.get('por_fonte', {})
+                    top_10_uf = data.get('top_10_uf', {})
+                    total_saude = data.get('total_saude', 0)
+                    percentual_saude = data.get('percentual_saude', 0)
+                    
+                    # Validar critérios específicos
+                    validacoes["total_minimo"] = total >= 43
+                    validacoes["tem_fonte_pncp"] = "PNCP" in por_fonte
+                    validacoes["tem_top_uf"] = isinstance(top_10_uf, dict) and len(top_10_uf) > 0
+                    validacoes["tem_saude"] = total_saude > 0
+                    validacoes["percentual_calculado"] = isinstance(percentual_saude, (int, float)) and percentual_saude >= 0
+                    
+                    self.log(f"   ✅ Stats normalizados obtidos com sucesso")
+                    self.log(f"   Total editais normalizados: {total}")
+                    self.log(f"   Por fonte: {por_fonte}")
+                    self.log(f"   Top 10 UF: {top_10_uf}")
+                    self.log(f"   Total saúde: {total_saude}")
+                    self.log(f"   Percentual saúde: {percentual_saude}%")
+                    
+                    # Verificar critérios específicos
+                    if total >= 43:
+                        self.log(f"   ✅ Total >= 43: {total}")
+                    else:
+                        self.log(f"   ❌ Total < 43: {total}")
+                    
+                    if "PNCP" in por_fonte:
+                        self.log(f"   ✅ Fonte PNCP presente: {por_fonte.get('PNCP', 0)} editais")
+                    else:
+                        self.log(f"   ❌ Fonte PNCP não encontrada")
+                    
+                    if total_saude > 0:
+                        self.log(f"   ✅ Editais de saúde detectados: {total_saude}")
+                    else:
+                        self.log(f"   ❌ Nenhum edital de saúde detectado")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro ao obter stats normalizados: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "por_fonte": por_fonte if 'por_fonte' in locals() else {},
+                "total_saude": total_saude if 'total_saude' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_9_mongodb_structure(self) -> Dict:
+        """TESTE 9: MongoDB Structure - verificar estrutura dos documentos normalizados"""
+        self.log("🧪 TESTE 9: MongoDB Structure")
+        
+        try:
+            start_time = time.time()
+            
+            # Conectar ao MongoDB para verificar estrutura
+            self.log("   Conectando ao MongoDB para verificar estrutura...")
+            
+            from motor.motor_asyncio import AsyncIOMotorClient
+            import os
+            
+            # Usar as mesmas configurações do backend
+            mongo_url = "mongodb://localhost:27017"
+            db_name = "test_database"
+            
+            client = AsyncIOMotorClient(mongo_url)
+            db = client[db_name]
+            collection = db.editais_normalizados
+            
+            # Validações
+            validacoes = {
+                "conexao_mongodb": False,
+                "collection_existe": False,
+                "tem_documentos": False,
+                "estrutura_hash_dedup": False,
+                "estrutura_cnpj_orgao": False,
+                "estrutura_objeto_resumido": False,
+                "estrutura_tags": False,
+                "estrutura_origem_dados": False
+            }
+            
+            try:
+                # Testar conexão
+                await client.admin.command('ping')
+                validacoes["conexao_mongodb"] = True
+                self.log("   ✅ Conexão MongoDB estabelecida")
+                
+                # Verificar se collection existe
+                collections = await db.list_collection_names()
+                if "editais_normalizados" in collections:
+                    validacoes["collection_existe"] = True
+                    self.log("   ✅ Collection 'editais_normalizados' existe")
+                    
+                    # Contar documentos
+                    count = await collection.count_documents({})
+                    if count > 0:
+                        validacoes["tem_documentos"] = True
+                        self.log(f"   ✅ Collection tem {count} documentos")
+                        
+                        # Buscar um documento de exemplo
+                        sample_doc = await collection.find_one({})
+                        
+                        if sample_doc:
+                            self.log("   Verificando estrutura do documento...")
+                            
+                            # Verificar campos obrigatórios
+                            if 'hash_dedup' in sample_doc and sample_doc['hash_dedup']:
+                                validacoes["estrutura_hash_dedup"] = True
+                                self.log(f"   ✅ hash_dedup presente: {sample_doc['hash_dedup'][:16]}...")
+                            
+                            if 'cnpj_orgao' in sample_doc:
+                                validacoes["estrutura_cnpj_orgao"] = True
+                                cnpj = sample_doc.get('cnpj_orgao', 'N/A')
+                                self.log(f"   ✅ cnpj_orgao presente: {cnpj}")
+                            
+                            if 'objeto_resumido' in sample_doc and sample_doc['objeto_resumido']:
+                                validacoes["estrutura_objeto_resumido"] = True
+                                resumo = sample_doc['objeto_resumido'][:50]
+                                self.log(f"   ✅ objeto_resumido presente: {resumo}...")
+                            
+                            if 'tags' in sample_doc and isinstance(sample_doc['tags'], list):
+                                validacoes["estrutura_tags"] = True
+                                tags = sample_doc['tags']
+                                self.log(f"   ✅ tags presente: {tags}")
+                            
+                            if 'origem_dados' in sample_doc and sample_doc['origem_dados']:
+                                validacoes["estrutura_origem_dados"] = True
+                                origem = sample_doc['origem_dados']
+                                self.log(f"   ✅ origem_dados presente: {origem}")
+                            
+                            # Log de campos principais
+                            self.log("   Campos do documento de exemplo:")
+                            for campo in ['id_externo', 'fonte', 'uf', 'orgao', 'objeto', 'status']:
+                                valor = sample_doc.get(campo, 'N/A')
+                                if isinstance(valor, str) and len(valor) > 50:
+                                    valor = valor[:50] + "..."
+                                self.log(f"     {campo}: {valor}")
+                        else:
+                            self.log("   ⚠️ Não foi possível obter documento de exemplo")
+                    else:
+                        self.log("   ⚠️ Collection está vazia")
+                else:
+                    self.log("   ❌ Collection 'editais_normalizados' não existe")
+                
+            except Exception as e:
+                self.log(f"   ❌ Erro ao acessar MongoDB: {str(e)}")
+            finally:
+                client.close()
+            
+            response_time = time.time() - start_time
+            
+            # Considerar sucesso se conexão funciona e tem estrutura básica
+            sucesso_geral = (validacoes["conexao_mongodb"] and 
+                           validacoes["collection_existe"] and
+                           validacoes["estrutura_hash_dedup"])
+            
+            status = "✅ PASSOU" if sucesso_geral else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_10_mongodb_indexes(self) -> Dict:
+        """TESTE 10: MongoDB Indexes - verificar índices criados"""
+        self.log("🧪 TESTE 10: MongoDB Indexes")
+        
+        try:
+            start_time = time.time()
+            
+            # Conectar ao MongoDB para verificar índices
+            self.log("   Conectando ao MongoDB para verificar índices...")
+            
+            from motor.motor_asyncio import AsyncIOMotorClient
+            
+            # Usar as mesmas configurações do backend
+            mongo_url = "mongodb://localhost:27017"
+            db_name = "test_database"
+            
+            client = AsyncIOMotorClient(mongo_url)
+            db = client[db_name]
+            collection = db.editais_normalizados
+            
+            # Validações
+            validacoes = {
+                "conexao_mongodb": False,
+                "idx_hash_dedup_unique": False,
+                "idx_uf_municipio": False,
+                "idx_data_abertura": False,
+                "idx_tags": False,
+                "idx_ncm": False,
+                "idx_fonte": False,
+                "idx_texto": False
+            }
+            
+            indices_esperados = [
+                "idx_hash_dedup_unique",
+                "idx_uf_municipio", 
+                "idx_data_abertura",
+                "idx_tags",
+                "idx_ncm",
+                "idx_fonte",
+                "idx_texto"
+            ]
+            
+            try:
+                # Testar conexão
+                await client.admin.command('ping')
+                validacoes["conexao_mongodb"] = True
+                self.log("   ✅ Conexão MongoDB estabelecida")
+                
+                # Listar índices
+                indexes = await collection.list_indexes().to_list(length=None)
+                index_names = [idx.get('name', '') for idx in indexes]
+                
+                self.log(f"   Índices encontrados: {len(index_names)}")
+                for idx_name in index_names:
+                    self.log(f"     - {idx_name}")
+                
+                # Verificar índices específicos
+                for idx_esperado in indices_esperados:
+                    if idx_esperado in index_names:
+                        validacoes[idx_esperado] = True
+                        self.log(f"   ✅ {idx_esperado} encontrado")
+                    else:
+                        self.log(f"   ❌ {idx_esperado} não encontrado")
+                
+                # Verificar propriedades do índice único
+                for idx in indexes:
+                    if idx.get('name') == 'idx_hash_dedup_unique':
+                        if idx.get('unique', False):
+                            self.log("   ✅ idx_hash_dedup_unique é único")
+                        else:
+                            self.log("   ⚠️ idx_hash_dedup_unique não é único")
+                        break
+                
+            except Exception as e:
+                self.log(f"   ❌ Erro ao acessar MongoDB: {str(e)}")
+            finally:
+                client.close()
+            
+            response_time = time.time() - start_time
+            
+            # Considerar sucesso se pelo menos 4 dos 7 índices estão presentes
+            indices_encontrados = sum(validacoes[idx] for idx in indices_esperados)
+            sucesso_geral = validacoes["conexao_mongodb"] and indices_encontrados >= 4
+            
+            status = "✅ PASSOU" if sucesso_geral else "❌ FALHOU"
+            
+            self.log(f"   Índices encontrados: {indices_encontrados}/{len(indices_esperados)}")
+            
+            return {
+                "status": status,
+                "indices_encontrados": indices_encontrados,
+                "total_indices": len(indices_esperados),
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
         self.log("🚀 INICIANDO TESTE NOVAS FUNCIONALIDADES - GSM BUSCADOR DE EDITAIS")
