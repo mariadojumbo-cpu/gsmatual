@@ -6,73 +6,71 @@ The user wants to build a GSM - Buscador de Editais, a State-level Tender Finder
 **PRODUCT REQUIREMENTS:**
 
 1.  **Data Source:** Scrape data from the procurement portals of all 27 Brazilian federative units.
-2.  **Critical Link Logic:** Provide a direct download link to the tender's binary file (PDF/ZIP).
-3.  **Expanded Data Model:** Capture rich data for each tender.
-4.  **Advanced UI/UX:** Include advanced filters and an expandable card format.
-5.  **Custom Lists:** Allow users to create and manage keyword lists for search filters.
-6.  **System Health & Performance:** A dashboard to monitor scraper status and data export functionality.
-7.  **Custom Notifications:** Allow users to set up multiple (up to 10) custom alerts with a dedicated recipient email for each.
+2.  **Expanded Data Model:** Capture rich data for each tender and standardize it into a canonical format.
+3.  **Advanced UI/UX:** Include advanced filters, an expandable card format, and a monitoring dashboard.
+4.  **Custom Lists & Hybrid Search:** Allow users to create keyword lists and combine them with ad-hoc search terms (Hybrid Search). User preferences must be persistent across sessions.
+5.  **System Health & Performance:** A dashboard to monitor scraper/worker status and data pipeline performance.
+6.  **Custom Notifications:** Allow users to set up alerts with custom keywords and receive notifications with a relevance score.
+7.  **Autonomous Architecture:** The system must be self-sufficient, relying on a local database fed by autonomous background workers, independent of temporary external partner credentials.
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-The application is a full-stack React/FastAPI/MongoDB system. The main search performance bottleneck was resolved by refactoring the  to execute scraper calls in parallel using , reducing search times by over 60%. A major breakthrough was the discovery and integration of a public, undocumented PNCP (National Public Procurement Portal) API, which provides a high volume of structured data without requiring credentials, resolving a key blocker.
+The application is a mature full-stack React/FastAPI/MongoDB system featuring a Local-First and Canonical-First architecture. All primary operations (search, filtering, matching) are performed on a local, normalized MongoDB collection (), ensuring high performance (<100ms) and data consistency.
 
-A complete, pre-existing notification system was discovered, including backend services (), a frontend management page (), and MongoDB models. This system was enhanced to support up to 10 alerts per user, each with a custom recipient email address. The system's robustness was verified through a comprehensive suite of 4 critical backend tests.
-
-To further enhance performance and scalability, the architecture is being shifted to a Local-First Search model. A new  has been created to periodically fetch all data from sources like the PNCP API and store it in a local MongoDB collection () with full-text search indexes. A background scheduler () has been implemented and configured to run this synchronization job, as well as to process alerts against the local database.
+Key features implemented include:
+*   **Canonical Data Pipeline:** A background worker fetches raw data (currently from PNCP), which is then processed by a normalizer () and stored in a standardized format defined by a Pydantic model (). This pipeline includes deduplication via a content hash.
+*   **Matcher v2:** A sophisticated matching service () runs exclusively on the canonical data, using a weighted scoring algorithm to determine the relevance of tenders to user alerts.
+*   **Advanced Search:** The UI and API support a Hybrid Search that combines ad-hoc user queries with keywords from their saved lists. Search preferences and active lists are persisted in the browser's .
+*   **Monitoring Dashboard:** A full-stack dashboard () provides real-time visibility into system health, pipeline metrics (raw vs. normalized), and matcher performance (matches found, average score).
+*   **Email Integration:** An email service using  is integrated but currently operates in mock mode, awaiting a user-provided API key.
 
 **Last working item**:
--   **Last item agent was working:** Implementing the Sincronizador Mestre (Master Synchronizer) and Local-First Search architecture. The agent created  to populate a local MongoDB collection with data from external sources and updated  to run this synchronization as a background job. The goal is to make the main search query the local database instead of making real-time API calls to external scrapers, drastically improving speed and reliability.
--   **Status:** IN PROGRESS
--   **Agent Testing Done:** N
--   **Which testing method agent to use?** backend testing agent. This is a major architectural change. The agent must verify that the  correctly populates the database, that the scheduler triggers the jobs, and that the search endpoints are correctly refactored to query the local  collection instead of the .
--   **User Testing Done:** N
+*   **Last item agent was working:** Implementing the Dashboard de Monitoramento (Monitoring Dashboard) as an MVP. This involved creating the backend service to aggregate system metrics, the API endpoint to expose them, and the frontend React page to visualize the data.
+*   **Status:** USER VERIFICATION PENDING
+*   **Agent Testing Done:** Y
+*   **Which testing method agent to use?** N/A (The feature is complete and was tested by the agent. The user should now verify it.)
+*   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: (P1) Mato Grosso do Sul (MS) Integration Blocked**
-    -   **Description:** Dedicated MS data portals are broken or require authentication. This is deprioritized as PNCP provides some coverage.
-    -   **Status:** BLOCKED
--   **Issue 2: (P2) BEC/SP Scraper CAPTCHA Block**
-    -   **Description:** The scraper for São Paulo's main portal (BEC/SP) is blocked by a CAPTCHA. Low priority as the TCE-SP importer is an alternative.
-    -   **Status:** NOT STARTED
--   **Issue 3: (P3) States Lacking Open Data Sources**
-    -   **Description:** Investigations for several states (AM, PA, RN, MA, PI, DF, MT) concluded they lack easily accessible open data sources. Work is paused.
-    -   **Status:** BLOCKED
--   **Issue 4: (P4) Production URL DNS Resolution Failure**
-    -   **Description:** A recurring environmental issue where the production URL is not accessible from the agent's container.
-    -   **Status:** BLOCKED
+*   **Issue 1: (P1) Mato Grosso do Sul (MS) Integration Blocked**
+    *   **Description:** Dedicated MS data portals are broken or require authentication. This is deprioritized as PNCP provides some coverage.
+    *   **Status:** BLOCKED
+*   **Issue 2: (P2) BEC/SP Scraper CAPTCHA Block**
+    *   **Description:** The scraper for São Paulo's main portal (BEC/SP) is blocked by a CAPTCHA. Low priority as the TCE-SP importer is an alternative.
+    *   **Status:** NOT STARTED
+*   **Issue 3: (P3) States Lacking Open Data Sources**
+    *   **Description:** Investigations for several states (AM, PA, RN, MA, PI, DF, MT) concluded they lack easily accessible open data sources. Work is paused.
+    *   **Status:** BLOCKED
 
 **In progress Task List**:
--   **Task 1: (P0) Complete Local-First Search Implementation**
-    -   **Where to resume:** The core components (, ) are created. The next step is to refactor the main search endpoint ( in ) to query the local  collection via  instead of calling the old . After the refactor, the entire flow must be tested.
-    -   **What will be achieved with this?** Search response times will be reduced from ~40 seconds to under 1 second, and the system will no longer be dependent on the real-time availability of external APIs for its primary search function.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** backend
-    -   **Blocked on something:** No
+*   None.
 
 **Upcoming and Future Tasks**
 
--   **Upcoming Tasks:**
-    -   **(P1) Integrate Real Email Service:** Replace the mock email service with a real implementation (e.g., Resend) to send notifications. This requires adding the  to the environment.
-    -   **(P2) Implement Cache Layer:** Integrate a Redis cache for common search queries to further reduce latency and API calls, as discussed in the V2 roadmap.
--   **Future Tasks:**
-    -   **(P3)** Re-evaluate complex, blocked portals like Licitações-e (Banco do Brasil) and BEC/SP.
-    -   **(P4)** Add a favorites feature for individual tenders.
-    -   **(P5)** Expand data sources by creating new adapters for state-level Diários Oficiais and other portals (e.g., Compras.gov.br).
-    -   **(P6)** Implement vector search for semantic queries (busca semântica) to improve search relevance.
-    -   **(P7)** Transition the architecture to use worker queues (Celery/RabbitMQ) for even greater scalability.
+*   **Upcoming Tasks:**
+    *   **(P0) Enhance Worker Logging for Dashboard:** The Monitoring Dashboard revealed that workers (from ) are not logging their execution status (start, success, failure) to the database. This is critical for the dashboard's health score to be accurate.
+    *   **(P1) Activate Real Email Service:** Integrate the user-provided  into the  file to switch the  from mock mode to production.
+    *   **(P2) Expand Data Sources:** The main bottleneck is the low volume of data (43 tenders). The next step is to activate more scrapers (e.g., ComprasNet) and connect them to the existing normalization pipeline.
+*   **Future Tasks:**
+    *   **(P3)** Populate the  field in the canonical model using NLP or regex.
+    *   **(P4)** Implement a Redis cache layer for frequently accessed data.
+    *   **(P5)** Re-evaluate blocked data portals (Licitações-e, BEC/SP).
+    *   **(P6)** Add a favorites feature for individual tenders.
+    *   **(P7)** Implement vector search for semantic queries.
 
 **Completed work in this session**
--   **Performance Optimization (P0):** Refactored  to run scrapers in parallel using , reducing search time from ~100s to ~40-60s.
--   **PNCP API Integration:** Discovered and integrated the public, official PNCP REST API, resolving a major blocker and providing a high-quality, structured data source without needing credentials.
--   **Feature Discovery & Enhancement:** Uncovered and validated a complete, pre-existing Notification System. Enhanced it to support up to 10 alerts per user, each with a custom destination email ().
--   **Backend Automation (Scheduler):** Implemented and configured  to run background jobs for fetching new data, processing alerts, and cleaning up old notifications.
--   **System Homologation:** Successfully executed a full suite of 4 critical backend tests, validating alert limits, email format, input sanitization, and scheduler functionality.
--   **Architectural Shift (In Progress):** Designed and began implementing a Local-First Search architecture with a new  to populate a local database, decoupling the search function from real-time API calls.
+-   **Completed Local-First Search Architecture:** Refactored  to use a fast, local, and filtered search.
+-   **Implemented Hybrid Search:** Developed the logic to combine ad-hoc search with user-defined keyword lists.
+-   **Implemented State Persistence:** Made UI preferences (active lists, toggles) survive page reloads using .
+-   **Created Canonical Data Model & Pipeline:** Implemented  and a backfill process, establishing a single source of truth for all business logic.
+-   **Developed Matcher v2:** Created a new matching service with relevance scoring that operates on the canonical data model.
+-   **Built Monitoring Dashboard MVP:** Implemented a full-stack dashboard for system health and pipeline visibility.
+-   **Integrated Email Service (Mock):** Prepared the system for real email notifications via Resend.
+-   **Comprehensive Testing:** Validated all major features using the testing subagent, , and screenshots.
 
 **Earlier issues found/mentioned but not fixed**
--   All unresolved issues from the previous fork are tracked in the **All Pending/In progress Issue list**. They are lower priority compared to the current architectural work.
+-   All known issues are tracked in the **All Pending/In progress Issue list**.
 
 **Known issue recurrence from previous fork**
 -   **Issue recurrence in previous fork:** Production URL DNS Resolution Failure.
@@ -83,90 +81,83 @@ To further enhance performance and scalability, the architecture is being shifte
 
 
 **Key Technical Concepts**
--   **Asynchronous I/O:** Using  to run multiple network-bound scraper tasks in parallel, significantly reducing overall execution time.
--   **Background Job Scheduling:** Using  to automate recurring tasks like data synchronization and alert processing, making the system proactive.
--   **Local-First Search Architecture:** A paradigm shift where data is first synced to a local database, and user queries are run against this local, indexed copy. This provides fast, reliable search results independent of external API latency.
--   **Full-Text Search:** Leveraging MongoDB's built-in text search indexes () for high-performance keyword queries on the local database.
--   **API Reverse Engineering:** Successfully identifying and utilizing an undocumented public API () to bypass authentication requirements.
+-   **Canonical Data Model:** A standardized Pydantic model () is the single source of truth for all business logic, ensuring consistency from any data source.
+-   **Declarative Normalization:** A dedicated service () transforms raw, unpredictable data into a clean, validated canonical format.
+-   **Relevance Scoring:** The  implements a weighted scoring algorithm to rank the relevance of a tender to a user's alert, enabling threshold-based notifications.
+-   **Hybrid Search:** A boolean  logic combines a user's ad-hoc search query with keywords from their saved lists using MongoDB's operators.
+-   **Systems Monitoring:** A dedicated dashboard provides real-time visibility into the health and performance of the data pipeline, workers, and matching engine.
 
 **key DB schema**
--   : { , , ,  (NEW),  } - Stores user-configured search alerts.
--   : { , , ,  } - Stores notifications generated by the scheduler.
--    (NEW): { , , , , ,  } - The new primary collection for storing all tender data, with a full-text search index on .
+-   : { , , , , , , ,  } - **The new source of truth.**
+-   : { ... (raw data from sources) }
+-   : { , , ,  }
+-   : { , ,  }
 
 **changes in tech stack**
--   **Backend:** Added  dependency.
+-   **Backend:**  library was added.
 
 **All files of reference**
 -   **New Files:**
-    -   : Implements the logic to synchronize external data to the local MongoDB.
-    -   : Configures and manages all background jobs using APScheduler.
-    -   : Documentation for the notification system plan.
+    -   
+    -   
+    -   
+    -   
+    -   
+    -   
 -   **Updated Files:**
-    -   : Refactored for parallel execution. Its role is being superseded by  for primary searches.
-    -   : Major refactor to use the newly discovered public API endpoints and handle pagination.
-    -   : Added the  field to the  model.
-    -   : Updated to handle the custom  logic and limit alerts.
-    -   : Integrated APScheduler to start on application lifecycle events.
-    -   : Added the input field for  in the alert creation/editing modal.
-
-**Areas that need refactoring**:
--   ** ( endpoint):** This endpoint is the next critical piece to refactor. It must be updated to use  instead of making calls to , completing the Local-First Search architecture.
+    -   : Major updates for new endpoints (local search, filters, hybrid, monitoring).
+    -   : Updated to use Matcher v2.
+    -   : Major updates for hybrid search and state persistence.
+    -   : Added route for the monitoring dashboard.
+    -   : Added link to the monitoring dashboard.
 
 **key api endpoints**
--   : The main search endpoint. **Needs refactoring** to use the new local database search.
--   : Full CRUD endpoints for managing notification alerts. Verified and working.
--   : Endpoint to retrieve generated notifications for the user. Verified and working.
--   : Triggers a manual run of the notification-checking job. Verified and working.
+-   : The main search endpoint. Supports , , , , .
+-   : Provides dynamic filter options from the database.
+-   : Triggers the normalization process from raw to canonical data.
+-   : Provides all data for the monitoring dashboard.
+-   : Triggers a manual run of the Matcher v2.
 
 **Critical Info for New Agent**
--   **Complete the Architectural Shift:** Your absolute top priority (P0) is to finish the transition to the Local-First Search architecture. This means modifying the  endpoint in  to query the local  collection via . The system's performance and scalability depend on this change.
--   **Scheduler is Live:**  is configured and running. The  file defines the jobs. The  is now the primary data-gathering engine, not .
--   **Notification System is Feature-Complete:** The P1 task from the previous fork is done. The notification system is fully implemented on both backend and frontend, including the latest enhancement for custom email destinations. Do not try to rebuild it.
--   **PNCP Public API is the Key:** The blocker for PNCP credentials was solved by finding a public API. The  client is stable and should be the primary model for any new scrapers/adapters.
+-   **The architecture is Canonical-First:** All new features (matching, search) MUST operate on the  collection, not raw data.
+-   **Matcher v2 is Live:** The scheduler now calls  which uses a relevance score. The old matching logic is obsolete.
+-   **Data is the Main Bottleneck:** The top priority is to increase the volume of real data by activating more scrapers and connecting them to the normalization pipeline.
+-   **The Monitoring Dashboard is Key:** It has already identified a gap: workers are not logging their status. This should be addressed to make the dashboard fully effective.
+-   **Email Service is Ready but Inactive:** To enable real notifications, the user must provide the  in the  file.
 
 **documents created in this job**
--   
+-   None.
 
 **Last 10 User Messages and any pending user messages**
-1.  **User (349):** Acknowledges the successful homologation and receives a final operations dashboard HTML file summarizing the project's success.
-2.  **User (352):** Receives a roadmap for a v2.0 of the application, including concepts like caching, vector search, and worker queues.
-3.  **User (353):** Acknowledges the v2.0 roadmap.
-4.  **User (355):** Receives a more detailed plan focusing on a Local-First Search architecture as the most critical next step.
-5.  **User (356):** Acknowledges the Local-First plan.
-6.  **User (357):** Asks the agent to proceed with implementing the Sincronizador Mestre with text indexing.
-7.  **User (358):** Agrees and chooses to implement the Sincronizador Mestre with text indexing as the top priority. The agent provides the full code implementation for this new architecture.
-8.  **User (359):** Confirms they will proceed with implementing the Sincronizador Mestre.
-
-There are no pending user messages. The user has approved the implementation of the .
+1.  **User:** Asks for an architecture change to be independent of partner credentials, focusing on specific cities and a persistent database.
+2.  **User:** Agrees with the agent's recommendation to stick with MongoDB and prioritize an autonomous worker architecture.
+3.  **User:** Agrees to start with defining a Canonical Data Model before implementing the worker.
+4.  **User:** Confirms to start with the Normalizer part of the data model implementation.
+5.  **User:** Asks for a comprehensive technical status report to onboard a new assistant.
+6.  **User:** Receives the report and decides the next step is to adjust the Matcher to use the new canonical model.
+7.  **User:** Validates the new Matcher v2 and agrees the next priority is building the Monitoring Dashboard.
+8.  There are no pending user messages. The agent has successfully followed the user's directives, culminating in the creation of the Monitoring Dashboard.
 
 **Project Health Check:**
--   **Broken:**
-    -   None.
--   **In Progress:**
-    -   **Local-First Search Architecture:** The backend search logic is in the middle of a major refactor.  and  are created, but the  search endpoint has not yet been updated to use them.
+-   **Broken:** None.
+-   **In Progress:** None.
 -   **Mocked/Blocked:**
-    -   **Email Service:** Email sending is mocked in  and . It's ready for a real integration (e.g., Resend).
-    -   Multiple data source scrapers (BEC/SP, MS, etc.) remain blocked by CAPTCHA or lack of available data.
+    -   **Email Service:**  is integrated but in mock mode pending a .
+    -   Multiple data source scrapers (BEC/SP, etc.) remain blocked.
 
 **3rd Party Integrations**
--   **Active (15+):**
-    -   **PNCP-OFICIAL (Public API)** - The primary, high-volume data source.
-    -   Effecti Platform (API)
-    -   ComprasNet (Federal)
-    -   ...and ~12 other state-level scrapers/importers (running in parallel but with lower priority/yield than PNCP).
--   **Blocked/Pending:**
-    -   Licitações-e (Banco do Brasil)
-    -   BEC/SP (São Paulo)
+-   **Resend:** For sending email notifications. Integrated but requires a user API key to be fully active.
+-   **PNCP (Portal Nacional de Contratações Públicas):** The primary active data source via a public API.
+-   **Multiple State/Federal Portals:** Scrapers exist but are mostly inactive or blocked.
 
 **Testing status**
--   **Testing agent used after significant changes:** NO. The agent performed extensive manual  tests and created temporary test scripts to validate the notification system enhancements. The new  architecture has not been tested by a subagent.
+-   **Testing agent used after significant changes:** YES. The agent ran the testing subagent after every major feature implementation, including the canonical model, matcher v2, and monitoring dashboard.
 -   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** None.
+-   **Test files created:** None. Test definitions were updated in .
 -   **Known regressions:** None.
 
 **Credentials to test flow:**
--   **Effecti:**  / 
+-   **Effecti (if needed for testing):**  / 
 
 **What agent forgot to execute**
--   The agent performed exceptionally well, discovering existing features and correctly prioritizing critical tasks. No significant tasks were forgotten. The agent laid out a clear plan for the next developer to complete the architectural refactor.</analysis>
+-   The agent correctly identified from the new dashboard that worker execution logs were missing but did not create a follow-up task to implement this logging. This is a critical next step for the dashboard to be fully effective.</analysis>
