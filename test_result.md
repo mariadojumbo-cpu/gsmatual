@@ -458,11 +458,12 @@ test_sequence: 7
 
 ## Test Plan
 current_focus:
-  - "Matcher v2 - Sistema de Matching sobre editais_normalizados (P0)"
-  - "Matcher v2 - Processar Todos Alertas"
-  - "Matcher v2 - Stats do Matcher"
-  - "Matcher v2 - Processar Alerta Específico"
-  - "Matcher v2 - Performance Test"
+  - "Dashboard de Monitoramento - Sistema completo de métricas operacionais (P0)"
+  - "Dashboard Completo"
+  - "Workers Status Monitoring"
+  - "Fontes Status Monitoring"
+  - "Pipeline Metrics Monitoring"
+  - "Alertas Metrics Monitoring"
 
 stuck_tasks: []
 
