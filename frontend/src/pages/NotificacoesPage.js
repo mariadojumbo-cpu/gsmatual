@@ -75,7 +75,8 @@ const AlertaModal = ({ isOpen, onClose, alerta, onSave }) => {
         palavras_chave: palavrasArray,
         estados: formData.estados,
         modalidades: formData.modalidades,
-        frequencia_horas: formData.frequencia_horas
+        frequencia_horas: formData.frequencia_horas,
+        email_notificacao: formData.email_notificacao || null
       };
 
       if (alerta?.id) {
