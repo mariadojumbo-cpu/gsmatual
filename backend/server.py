@@ -988,6 +988,66 @@ async def search_local(
         raise HTTPException(status_code=500, detail=f"Erro na busca local: {str(e)}")
 
 
+# ==================== ROTAS DE NORMALIZAÇÃO ====================
+
+@api_router.post("/normalize/backfill")
+async def run_backfill():
+    """
+    Executa backfill: Normaliza todos os editais raw → editais_normalizados
+    
+    Pipeline:
+        editais_sync (raw) → normalizador_pncp → editais_normalizados
+        
+    Características:
+    - Idempotente (pode rodar múltiplas vezes)
+    - Usa hash_dedup para evitar duplicatas
+    - Retorna estatísticas do processamento
+    """
+    from services.normalizador_pncp import NormalizadorPNCP
+    
+    try:
+        normalizador = NormalizadorPNCP(db)
+        
+        # Configurar índices (idempotente)
+        await normalizador.setup_indexes()
+        
+        # Executar backfill
+        stats = await normalizador.backfill(batch_size=100)
+        
+        return {
+            "message": "Backfill concluído",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro no backfill: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/normalize/stats")
+async def get_normalized_stats():
+    """
+    Retorna estatísticas da collection editais_normalizados
+    
+    Informações:
+    - Total de editais normalizados
+    - Distribuição por fonte
+    - Top 10 UFs
+    - Percentual de editais de saúde
+    """
+    from services.normalizador_pncp import NormalizadorPNCP
+    
+    try:
+        normalizador = NormalizadorPNCP(db)
+        stats = await normalizador.get_stats()
+        
+        return stats
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar stats: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/search/local/filters")
 async def get_local_filters():
     """
