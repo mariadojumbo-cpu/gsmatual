@@ -191,6 +191,10 @@ test_sequence: 6
 - **agent**: "testing"
 - **comment**: "✅ TODOS OS TESTES APROVADOS - Sistema funcionando perfeitamente. Filtro 'Apenas Futuras' implementado e funcional. Badges de iminência exibindo corretamente com cores e emojis (🔴 HOJE!, 🟢 28 dias, 🟢 29 dias). Status badges com emojis funcionais (🟡 Publicado, 🟢 Em Proposta). Dashboard de saúde operacional com 13 fontes UP, métricas detalhadas e auto-refresh. Busca retornou 14 resultados com termo 'saúde' + filtro 'Apenas Futuras'."
 
+- **working**: true
+- **agent**: "testing"
+- **comment**: "✅ INTEGRAÇÃO FILTROS EXPANDIDOS APROVADA - Teste completo dos filtros expandidos executado com sucesso: Toggle Busca Local-First marcado por padrão ✅, indicador ~10ms presente ✅, 43 editais sincronizados exibidos ✅, filtros avançados expandem corretamente ✅, Estado (UF) mostra (14 disponíveis) ✅, Esfera mostra (3 disponíveis) ✅, seleção Estado MG funcional ✅, busca com filtros retorna 13 resultados em 2ms ✅, cards mostram badges PNCP-OFICIAL ✅, estado MG ✅, e esfera (Municipal/Federal) ✅. Performance excepcional (<100ms) e integração perfeita!"
+
 ### Task: Campo iminência e badges de urgência nos cards
 - **implemented**: true
 - **working**: true
