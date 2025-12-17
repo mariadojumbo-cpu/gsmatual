@@ -277,38 +277,126 @@ const SearchPage = React.forwardRef((props, ref) => {
             </button>
           </div>
 
-          {/* 🚀 Toggle Busca Local */}
-          <div className="flex flex-col md:flex-row md:items-center gap-3 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
-            <div className="flex items-center gap-3">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={usarBuscaLocal}
-                  onChange={(e) => setUsarBuscaLocal(e.target.checked)}
-                  className="w-5 h-5 text-blue-600 rounded"
-                />
-                <span className="flex items-center gap-1.5 font-medium text-blue-800">
-                  <Zap className="w-4 h-4 text-yellow-500" />
-                  Busca Local-First
-                </span>
-              </label>
-              {usarBuscaLocal && (
-                <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">
-                  ⚡ ~10ms
-                </span>
+          {/* 🚀 Toggle Busca Local + 🔀 Busca Híbrida */}
+          <div className="flex flex-col gap-3 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+            <div className="flex flex-col md:flex-row md:items-center gap-3">
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={usarBuscaLocal}
+                    onChange={(e) => setUsarBuscaLocal(e.target.checked)}
+                    className="w-5 h-5 text-blue-600 rounded"
+                  />
+                  <span className="flex items-center gap-1.5 font-medium text-blue-800">
+                    <Zap className="w-4 h-4 text-yellow-500" />
+                    Busca Local-First
+                  </span>
+                </label>
+                {usarBuscaLocal && (
+                  <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">
+                    ⚡ ~10ms
+                  </span>
+                )}
+              </div>
+              
+              {usarBuscaLocal && filtrosDisponiveis.total_editais > 0 && (
+                <div className="flex items-center gap-2 text-sm text-blue-600">
+                  <Database className="w-4 h-4" />
+                  <span>{filtrosDisponiveis.total_editais} editais sincronizados</span>
+                </div>
+              )}
+              
+              {performanceInfo && (
+                <div className="ml-auto text-xs text-gray-500">
+                  Tempo: <span className="font-mono text-green-600">{performanceInfo.tempo_ms}ms</span>
+                </div>
               )}
             </div>
             
-            {usarBuscaLocal && filtrosDisponiveis.total_editais > 0 && (
-              <div className="flex items-center gap-2 text-sm text-blue-600">
-                <Database className="w-4 h-4" />
-                <span>{filtrosDisponiveis.total_editais} editais sincronizados</span>
-              </div>
-            )}
-            
-            {performanceInfo && (
-              <div className="ml-auto text-xs text-gray-500">
-                Tempo: <span className="font-mono text-green-600">{performanceInfo.tempo_ms}ms</span>
+            {/* 🔀 BUSCA HÍBRIDA: Seleção de listas ativas */}
+            {usarBuscaLocal && listasUsuario.length > 0 && (
+              <div className="border-t border-blue-200 pt-3 mt-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={usarBuscaHibrida}
+                      onChange={(e) => {
+                        setUsarBuscaHibrida(e.target.checked);
+                        if (!e.target.checked) setListasAtivas([]);
+                      }}
+                      className="w-4 h-4 text-purple-600 rounded"
+                    />
+                    <span className="text-sm font-medium text-purple-800">
+                      🔀 Busca Híbrida
+                    </span>
+                  </label>
+                  <span className="text-xs text-gray-500">
+                    (combina termo digitado + palavras-chave das suas listas)
+                  </span>
+                </div>
+                
+                {usarBuscaHibrida && (
+                  <div className="flex flex-wrap gap-2">
+                    {listasUsuario.map((lista) => (
+                      <label 
+                        key={lista.id}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all
+                          ${listasAtivas.includes(lista.id)
+                            ? 'bg-purple-600 text-white shadow-md'
+                            : 'bg-white text-gray-700 border border-gray-300 hover:border-purple-400'
+                          }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={listasAtivas.includes(lista.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setListasAtivas([...listasAtivas, lista.id]);
+                            } else {
+                              setListasAtivas(listasAtivas.filter(id => id !== lista.id));
+                            }
+                          }}
+                          className="hidden"
+                        />
+                        <span>{lista.nome}</span>
+                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                          listasAtivas.includes(lista.id) ? 'bg-purple-500' : 'bg-gray-200'
+                        }`}>
+                          {lista.medicamentos?.length || 0}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Indicador de busca expandida */}
+                {buscaHibridaInfo?.ativa && (
+                  <div className="mt-2 p-2 bg-purple-100 rounded-md text-xs text-purple-800">
+                    <span className="font-medium">🔍 Busca expandida: </span>
+                    {buscaHibridaInfo.termo_digitado && (
+                      <span className="bg-purple-200 px-1.5 py-0.5 rounded mr-1">
+                        &quot;{buscaHibridaInfo.termo_digitado}&quot;
+                      </span>
+                    )}
+                    {buscaHibridaInfo.keywords_lista?.length > 0 && (
+                      <>
+                        <span className="text-purple-600">+</span>
+                        <span className="ml-1">
+                          {buscaHibridaInfo.keywords_lista.slice(0, 5).map((kw, i) => (
+                            <span key={i} className="bg-white px-1.5 py-0.5 rounded mx-0.5 border border-purple-300">
+                              {kw}
+                            </span>
+                          ))}
+                          {buscaHibridaInfo.keywords_lista.length > 5 && (
+                            <span className="text-purple-600 ml-1">+{buscaHibridaInfo.keywords_lista.length - 5} mais</span>
+                          )}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
