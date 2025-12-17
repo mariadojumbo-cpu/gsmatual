@@ -305,10 +305,11 @@ test_sequence: 6
 
 ## Test Plan
 current_focus:
-  - "Local-First Search Architecture (P0)"
-  - "Sync Service - Sincronização PNCP → MongoDB"
-  - "Email Service Integration (P1)"
-  - "Scheduler Jobs Configuration"
+  - "Modelo Canônico e Normalizador PNCP (P0)"
+  - "Normalize Backfill - Normalização PNCP → Modelo Canônico"
+  - "Normalize Stats - Estatísticas dos Dados Normalizados"
+  - "MongoDB Structure - Estrutura dos Documentos Normalizados"
+  - "MongoDB Indexes - Índices para Performance"
 
 stuck_tasks: []
 
