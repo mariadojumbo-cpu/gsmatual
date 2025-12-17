@@ -827,107 +827,97 @@ class GSMNewFeaturesTester:
         db = client[db_name]
         collection = db.editais_normalizados
             
-            # Validações
-            validacoes = {
-                "conexao_mongodb": False,
-                "collection_existe": False,
-                "tem_documentos": False,
-                "estrutura_hash_dedup": False,
-                "estrutura_cnpj_orgao": False,
-                "estrutura_objeto_resumido": False,
-                "estrutura_tags": False,
-                "estrutura_origem_dados": False
-            }
+        # Validações
+        validacoes = {
+            "conexao_mongodb": False,
+            "collection_existe": False,
+            "tem_documentos": False,
+            "estrutura_hash_dedup": False,
+            "estrutura_cnpj_orgao": False,
+            "estrutura_objeto_resumido": False,
+            "estrutura_tags": False,
+            "estrutura_origem_dados": False
+        }
+        
+        try:
+            # Testar conexão
+            await client.admin.command('ping')
+            validacoes["conexao_mongodb"] = True
+            self.log("   ✅ Conexão MongoDB estabelecida")
             
-            try:
-                # Testar conexão
-                await client.admin.command('ping')
-                validacoes["conexao_mongodb"] = True
-                self.log("   ✅ Conexão MongoDB estabelecida")
+            # Verificar se collection existe
+            collections = await db.list_collection_names()
+            if "editais_normalizados" in collections:
+                validacoes["collection_existe"] = True
+                self.log("   ✅ Collection 'editais_normalizados' existe")
                 
-                # Verificar se collection existe
-                collections = await db.list_collection_names()
-                if "editais_normalizados" in collections:
-                    validacoes["collection_existe"] = True
-                    self.log("   ✅ Collection 'editais_normalizados' existe")
+                # Contar documentos
+                count = await collection.count_documents({})
+                if count > 0:
+                    validacoes["tem_documentos"] = True
+                    self.log(f"   ✅ Collection tem {count} documentos")
                     
-                    # Contar documentos
-                    count = await collection.count_documents({})
-                    if count > 0:
-                        validacoes["tem_documentos"] = True
-                        self.log(f"   ✅ Collection tem {count} documentos")
+                    # Buscar um documento de exemplo
+                    sample_doc = await collection.find_one({})
+                    
+                    if sample_doc:
+                        self.log("   Verificando estrutura do documento...")
                         
-                        # Buscar um documento de exemplo
-                        sample_doc = await collection.find_one({})
+                        # Verificar campos obrigatórios
+                        if 'hash_dedup' in sample_doc and sample_doc['hash_dedup']:
+                            validacoes["estrutura_hash_dedup"] = True
+                            self.log(f"   ✅ hash_dedup presente: {sample_doc['hash_dedup'][:16]}...")
                         
-                        if sample_doc:
-                            self.log("   Verificando estrutura do documento...")
-                            
-                            # Verificar campos obrigatórios
-                            if 'hash_dedup' in sample_doc and sample_doc['hash_dedup']:
-                                validacoes["estrutura_hash_dedup"] = True
-                                self.log(f"   ✅ hash_dedup presente: {sample_doc['hash_dedup'][:16]}...")
-                            
-                            if 'cnpj_orgao' in sample_doc:
-                                validacoes["estrutura_cnpj_orgao"] = True
-                                cnpj = sample_doc.get('cnpj_orgao', 'N/A')
-                                self.log(f"   ✅ cnpj_orgao presente: {cnpj}")
-                            
-                            if 'objeto_resumido' in sample_doc and sample_doc['objeto_resumido']:
-                                validacoes["estrutura_objeto_resumido"] = True
-                                resumo = sample_doc['objeto_resumido'][:50]
-                                self.log(f"   ✅ objeto_resumido presente: {resumo}...")
-                            
-                            if 'tags' in sample_doc and isinstance(sample_doc['tags'], list):
-                                validacoes["estrutura_tags"] = True
-                                tags = sample_doc['tags']
-                                self.log(f"   ✅ tags presente: {tags}")
-                            
-                            if 'origem_dados' in sample_doc and sample_doc['origem_dados']:
-                                validacoes["estrutura_origem_dados"] = True
-                                origem = sample_doc['origem_dados']
-                                self.log(f"   ✅ origem_dados presente: {origem}")
-                            
-                            # Log de campos principais
-                            self.log("   Campos do documento de exemplo:")
-                            for campo in ['id_externo', 'fonte', 'uf', 'orgao', 'objeto', 'status']:
-                                valor = sample_doc.get(campo, 'N/A')
-                                if isinstance(valor, str) and len(valor) > 50:
-                                    valor = valor[:50] + "..."
-                                self.log(f"     {campo}: {valor}")
-                        else:
-                            self.log("   ⚠️ Não foi possível obter documento de exemplo")
+                        if 'cnpj_orgao' in sample_doc:
+                            validacoes["estrutura_cnpj_orgao"] = True
+                            cnpj = sample_doc.get('cnpj_orgao', 'N/A')
+                            self.log(f"   ✅ cnpj_orgao presente: {cnpj}")
+                        
+                        if 'objeto_resumido' in sample_doc and sample_doc['objeto_resumido']:
+                            validacoes["estrutura_objeto_resumido"] = True
+                            resumo = sample_doc['objeto_resumido'][:50]
+                            self.log(f"   ✅ objeto_resumido presente: {resumo}...")
+                        
+                        if 'tags' in sample_doc and isinstance(sample_doc['tags'], list):
+                            validacoes["estrutura_tags"] = True
+                            tags = sample_doc['tags']
+                            self.log(f"   ✅ tags presente: {tags}")
+                        
+                        if 'origem_dados' in sample_doc and sample_doc['origem_dados']:
+                            validacoes["estrutura_origem_dados"] = True
+                            origem = sample_doc['origem_dados']
+                            self.log(f"   ✅ origem_dados presente: {origem}")
+                        
+                        # Log de campos principais
+                        self.log("   Campos do documento de exemplo:")
+                        for campo in ['id_externo', 'fonte', 'uf', 'orgao', 'objeto', 'status']:
+                            valor = sample_doc.get(campo, 'N/A')
+                            if isinstance(valor, str) and len(valor) > 50:
+                                valor = valor[:50] + "..."
+                            self.log(f"     {campo}: {valor}")
                     else:
-                        self.log("   ⚠️ Collection está vazia")
+                        self.log("   ⚠️ Não foi possível obter documento de exemplo")
                 else:
-                    self.log("   ❌ Collection 'editais_normalizados' não existe")
-                
-            except Exception as e:
-                self.log(f"   ❌ Erro ao acessar MongoDB: {str(e)}")
-            finally:
-                client.close()
-            
-            response_time = time.time() - start_time
-            
-            # Considerar sucesso se conexão funciona e tem estrutura básica
-            sucesso_geral = (validacoes["conexao_mongodb"] and 
-                           validacoes["collection_existe"] and
-                           validacoes["estrutura_hash_dedup"])
-            
-            status = "✅ PASSOU" if sucesso_geral else "❌ FALHOU"
-            
-            return {
-                "status": status,
-                "validacoes": validacoes,
-                "tempo": response_time
-            }
+                    self.log("   ⚠️ Collection está vazia")
+            else:
+                self.log("   ❌ Collection 'editais_normalizados' não existe")
             
         except Exception as e:
-            return {
-                "status": "❌ FALHOU",
-                "erro": str(e),
-                "tempo": time.time() - start_time
-            }
+            self.log(f"   ❌ Erro ao acessar MongoDB: {str(e)}")
+        finally:
+            client.close()
+        
+        # Considerar sucesso se conexão funciona e tem estrutura básica
+        sucesso_geral = (validacoes["conexao_mongodb"] and 
+                       validacoes["collection_existe"] and
+                       validacoes["estrutura_hash_dedup"])
+        
+        status = "✅ PASSOU" if sucesso_geral else "❌ FALHOU"
+        
+        return {
+            "status": status,
+            "validacoes": validacoes
+        }
 
     def test_10_mongodb_indexes(self) -> Dict:
         """TESTE 10: MongoDB Indexes - verificar índices criados"""
