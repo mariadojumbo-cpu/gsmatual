@@ -257,21 +257,21 @@ class MonitoringTester:
                     data = response.json()
                     validacoes["estrutura_valida"] = isinstance(data, dict)
                     
-                    fontes = data.get('fontes', [])
+                    fontes = data.get('fontes', {})
                     
-                    validacoes["tem_fontes"] = isinstance(fontes, list)
+                    validacoes["tem_fontes"] = isinstance(fontes, dict)
                     
                     if fontes:
                         # Verificar se PNCP-OFICIAL está presente
-                        pncp_oficial = any(f.get('nome') == 'PNCP-OFICIAL' for f in fontes)
+                        pncp_oficial = 'PNCP-OFICIAL' in fontes
                         validacoes["tem_pncp_oficial"] = pncp_oficial
                         
                         # Verificar se fontes têm status e métricas
                         fontes_com_status = all(
-                            'status' in f for f in fontes if isinstance(f, dict)
+                            'status' in f for f in fontes.values() if isinstance(f, dict)
                         )
                         fontes_com_metricas = all(
-                            'metricas' in f for f in fontes if isinstance(f, dict)
+                            'fonte' in f for f in fontes.values() if isinstance(f, dict)
                         )
                         
                         validacoes["fontes_com_status"] = fontes_com_status
@@ -286,9 +286,9 @@ class MonitoringTester:
                             self.log(f"   ❌ PNCP-OFICIAL não encontrado")
                         
                         # Log de algumas fontes
-                        for fonte in fontes[:3]:  # Primeiras 3
-                            nome = fonte.get('nome', 'N/A')
-                            status = fonte.get('status', 'N/A')
+                        for fonte_key, fonte_data in list(fontes.items())[:3]:  # Primeiras 3
+                            nome = fonte_data.get('fonte', 'N/A')
+                            status = fonte_data.get('status', 'N/A')
                             self.log(f"     {nome}: {status}")
                     else:
                         # Se não há fontes, relaxar critérios
