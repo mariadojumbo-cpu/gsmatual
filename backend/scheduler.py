@@ -360,7 +360,7 @@ async def _enviar_emails_pendentes():
         logger.error(f"❌ [SCHEDULER] Erro ao enviar emails: {str(e)}")
 
 
-def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=None):
+def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=None, multi_source_sync=None, normalizador=None):
     """
     Inicializa o scheduler com os serviços necessários
     
@@ -369,25 +369,29 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         notificacao_service: Instância do NotificacaoService
         scraper_service: Instância do ScraperService (opcional)
         sync_service: Instância do SyncService para sincronização local
+        multi_source_sync: Instância do MultiSourceSync para fontes adicionais
+        normalizador: Instância do NormalizadorGenerico
     """
-    global _scheduler, _db, _notificacao_service, _scraper_service, _sync_service
+    global _scheduler, _db, _notificacao_service, _scraper_service, _sync_service, _multi_source_sync, _normalizador
     
     _db = db
     _notificacao_service = notificacao_service
     _scraper_service = scraper_service
     _sync_service = sync_service
+    _multi_source_sync = multi_source_sync
+    _normalizador = normalizador
     
     try:
         # Criar scheduler assíncrono
         _scheduler = AsyncIOScheduler(timezone="America/Sao_Paulo")
         
-        # Job 0: SINCRONIZAÇÃO LOCAL (PRIORIDADE MÁXIMA - a cada 15 min)
+        # Job 0: SINCRONIZAÇÃO PNCP (PRIORIDADE MÁXIMA - a cada 15 min)
         # Este job mantém o banco local atualizado com editais do PNCP
         if sync_service:
             _scheduler.add_job(
                 job_sincronizar_pncp,
                 trigger=IntervalTrigger(minutes=15),
-                id="sincronizar_pncp",
+                id="sync_pncp",
                 name="Sincronização PNCP → MongoDB",
                 replace_existing=True,
                 max_instances=1
@@ -398,17 +402,39 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         _scheduler.add_job(
             job_verificar_alertas,
             trigger=IntervalTrigger(minutes=30),
-            id="verificar_alertas",
+            id="check_alerts",
             name="Verificação de Alertas (Local)",
             replace_existing=True,
             max_instances=1
         )
         
-        # Job 2: Limpeza diária (às 3h da manhã)
+        # Job 2: Matcher v2 (a cada 30 minutos, offset de 5 min após verificação)
+        _scheduler.add_job(
+            job_executar_matcher,
+            trigger=IntervalTrigger(minutes=30, start_date=datetime.now() + timedelta(minutes=5)),
+            id="matcher_v2",
+            name="Matcher v2 - Scoring de Relevância",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # Job 3: SINCRONIZAÇÃO MULTI-FONTE (a cada 1 hora)
+        # ComprasNet, TCE-SP, MG, PR, GO
+        if multi_source_sync:
+            _scheduler.add_job(
+                job_sincronizar_multi_fonte,
+                trigger=IntervalTrigger(hours=1),
+                id="sync_multi",
+                name="Sincronização Multi-Fonte",
+                replace_existing=True,
+                max_instances=1
+            )
+        
+        # Job 4: Limpeza diária (às 3h da manhã)
         _scheduler.add_job(
             job_limpar_notificacoes_antigas,
             trigger=CronTrigger(hour=3, minute=0),
-            id="limpar_notificacoes",
+            id="cleanup",
             name="Limpeza de Notificações Antigas",
             replace_existing=True,
             max_instances=1
@@ -423,7 +449,10 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         if sync_service:
             logger.info("   0. 🔄 Sincronização PNCP → MongoDB - a cada 15 min")
         logger.info("   1. 🔔 Verificação de Alertas (Local) - a cada 30 min")
-        logger.info("   2. 🧹 Limpeza de Notificações - diário às 03:00")
+        logger.info("   2. 🎯 Matcher v2 - a cada 30 min (offset 5min)")
+        if multi_source_sync:
+            logger.info("   3. 🌐 Sincronização Multi-Fonte - a cada 1 hora")
+        logger.info("   4. 🧹 Limpeza de Notificações - diário às 03:00")
         logger.info("=" * 60)
         
         return True
