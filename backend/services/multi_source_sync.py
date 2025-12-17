@@ -91,8 +91,8 @@ class MultiSourceSync:
                 from scrapers.comprasnet_client import ComprasNetClient
                 self._scrapers[fonte] = ComprasNetClient()
             elif fonte == 'tce-sp':
-                from scrapers.sao_paulo_tce_importer import SaoPauloTceImporter
-                self._scrapers[fonte] = SaoPauloTceImporter()
+                from scrapers.sao_paulo_tce_importer import SaoPauloTceCsvImporter
+                self._scrapers[fonte] = SaoPauloTceCsvImporter()
             elif fonte == 'mg-csv':
                 from scrapers.minas_gerais_csv_importer import MinasGeraisCsvImporter
                 self._scrapers[fonte] = MinasGeraisCsvImporter()
