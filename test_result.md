@@ -342,6 +342,61 @@ test_priority: "high_first"
 - **agent**: "testing"
 - **message**: "💾 TESTE PERSISTÊNCIA DE ESTADO APROVADO! Funcionalidade de persistência de preferências implementada e funcionando perfeitamente: (1) Indicadores de sincronização '✅ Preferências salvas' e 'Salvando...' funcionais ✅, (2) Toggle Busca Local-First mantém estado após refresh (testado: marcado→desmarcado→refresh→permanece desmarcado) ✅, (3) Toggle Busca Híbrida mantém estado após refresh ✅, (4) LocalStorage com chaves gsm_busca_local, gsm_busca_hibrida, gsm_listas_ativas funcionando ✅, (5) Sistema de debounce (300ms) evita salvamentos excessivos ✅, (6) Carregamento automático de preferências ao inicializar página ✅. Sistema de persistência robusto e pronto para produção!"
 
+## Backend Test Results - Modelo Canônico e Normalizador PNCP (2025-12-17 21:38)
+
+### ✅ Teste 7: Normalize Backfill
+- **Status**: APROVADO
+- **Tempo**: 0.03s
+- **Detalhes**:
+  - Endpoint: POST /api/normalize/backfill
+  - Resposta: 200 OK
+  - Documentos processados: 43
+  - Inseridos: 0 (segunda execução - idempotente)
+  - Atualizados: 43
+  - Duplicados: 0
+  - Erros: 0
+  - Idempotência verificada: segunda execução inseriu 0 documentos ✅
+
+### ✅ Teste 8: Normalize Stats
+- **Status**: APROVADO
+- **Tempo**: 0.01s
+- **Detalhes**:
+  - Endpoint: GET /api/normalize/stats
+  - Resposta: 200 OK
+  - Total editais normalizados: 43 (>= 43 critério) ✅
+  - Por fonte: PNCP com 43 editais ✅
+  - Top 10 UF: MG (13), PR (7), PA (6), SC (3), SP (3), MT (2), RS (2), DF (1), GO (1), RJ (1) ✅
+  - Total saúde: 18 editais (> 0 critério) ✅
+  - Percentual saúde: 41.86% (calculado corretamente) ✅
+
+### ✅ Teste 9: MongoDB Structure
+- **Status**: APROVADO
+- **Tempo**: 0.08s
+- **Detalhes**:
+  - Collection 'editais_normalizados' existe: ✅
+  - Total documentos: 43 ✅
+  - Estrutura do modelo canônico verificada:
+    - hash_dedup presente: 1637e4e27bdfd3b0... (SHA256) ✅
+    - cnpj_orgao extraído: 18314617000147 ✅
+    - objeto_resumido truncado: "O presente Credenciamento Eletrônico tem por objet..." ✅
+    - tags detectadas: ['saude_geral'] ✅
+    - origem_dados completa para auditoria ✅
+  - Campos principais validados: id_externo, fonte, uf, orgao, objeto, status ✅
+
+### ✅ Teste 10: MongoDB Indexes
+- **Status**: APROVADO
+- **Tempo**: 0.00s
+- **Detalhes**:
+  - Índices encontrados: 7/7 (100%) ✅
+  - idx_hash_dedup_unique: único para deduplicação ✅
+  - idx_uf_municipio: busca geográfica ✅
+  - idx_data_abertura: ordenação temporal ✅
+  - idx_tags: busca por categoria ✅
+  - idx_ncm: busca por NCM ✅
+  - idx_fonte: filtro por fonte ✅
+  - idx_texto: full-text search ✅
+  - Propriedade única verificada: idx_hash_dedup_unique é único ✅
+
 ## Detailed Test Results
 
 ## Frontend Test Results - Integração Filtros Expandidos (2025-12-17 20:47)
