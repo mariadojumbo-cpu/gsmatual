@@ -845,10 +845,13 @@ async def clear_cache():
 
 @api_router.get("/search/local")
 async def search_local(
-    q: str = Query(..., min_length=2, description="Termo de busca"),
+    q: str = Query(None, description="Termo de busca (opcional)"),
     estados: str = Query(None, description="Estados separados por vírgula (ex: SP,RJ,MG)"),
+    modalidade: str = Query(None, description="Filtro por modalidade (Pregão, Concorrência, etc)"),
+    esfera: str = Query(None, description="Filtro por esfera (Federal, Estadual, Municipal)"),
     apenas_saude: bool = Query(False, description="Filtrar apenas editais de saúde"),
-    limit: int = Query(50, ge=1, le=200, description="Máximo de resultados")
+    limit: int = Query(50, ge=1, le=200, description="Máximo de resultados"),
+    page: int = Query(1, ge=1, description="Número da página")
 ):
     """
     🚀 BUSCA LOCAL-FIRST (P0 - Otimização de Performance)
@@ -861,13 +864,16 @@ async def search_local(
     - Dados sincronizados a cada 15 minutos
     
     Args:
-        q: Palavras-chave para buscar (mínimo 2 caracteres)
+        q: Palavras-chave para buscar (opcional - retorna todos se vazio)
         estados: Lista de UFs separadas por vírgula (opcional)
+        modalidade: Tipo de modalidade (Pregão, Concorrência, Tomada de Preços, etc)
+        esfera: Federal, Estadual ou Municipal
         apenas_saude: Se True, filtra editais da área de saúde
-        limit: Máximo de resultados (1-200)
+        limit: Máximo de resultados por página (1-200)
+        page: Número da página para paginação
         
     Returns:
-        Lista de editais do banco local com metadados de performance
+        Lista de editais do banco local com metadados de performance e paginação
     """
     import time
     inicio = time.time()
@@ -884,25 +890,53 @@ async def search_local(
         if estados:
             lista_estados = [e.strip().upper() for e in estados.split(',')]
         
-        # Executar busca local
-        resultados = await _sync_service_instance.buscar_local(
+        # Calcular skip para paginação
+        skip = (page - 1) * limit
+        
+        # Executar busca local com filtros expandidos
+        resultado = await _sync_service_instance.buscar_local(
             termo_busca=q,
             estados=lista_estados,
+            modalidade=modalidade,
+            esfera=esfera,
             apenas_saude=apenas_saude,
-            limit=limit
+            limit=limit,
+            skip=skip
         )
         
-        tempo_ms = (time.time() - inicio) * 1000
+        tempo_total_ms = (time.time() - inicio) * 1000
         
-        logger.info(f"🔍 [LOCAL-FIRST] Busca '{q}' → {len(resultados)} resultados em {tempo_ms:.1f}ms")
+        # Calcular metadados de paginação
+        total = resultado.get('total', 0)
+        total_pages = (total + limit - 1) // limit if total > 0 else 1
+        
+        # Construir filtros ativos para resposta
+        filtros_ativos = {}
+        if q: filtros_ativos['termo'] = q
+        if estados: filtros_ativos['estados'] = lista_estados
+        if modalidade: filtros_ativos['modalidade'] = modalidade
+        if esfera: filtros_ativos['esfera'] = esfera
+        if apenas_saude: filtros_ativos['apenas_saude'] = True
+        
+        logger.info(f"🔍 [LOCAL-FIRST] Busca com {len(filtros_ativos)} filtros → {len(resultado.get('resultados', []))}/{total} resultados em {tempo_total_ms:.1f}ms")
         
         return {
-            "termo": q,
-            "total": len(resultados),
-            "resultados": resultados,
+            "termo": q or "",
+            "total": total,
+            "resultados": resultado.get('resultados', []),
             "origem": "Banco Local (PNCP Sincronizado)",
+            "filtros_ativos": filtros_ativos,
+            "pagination": {
+                "page": page,
+                "per_page": limit,
+                "total_pages": total_pages,
+                "total_items": total,
+                "has_next": page < total_pages,
+                "has_prev": page > 1
+            },
             "performance": {
-                "tempo_ms": round(tempo_ms, 2),
+                "tempo_ms": round(tempo_total_ms, 2),
+                "tempo_query_ms": round(resultado.get('tempo_ms', 0), 2),
                 "fonte": "MongoDB Local"
             }
         }
