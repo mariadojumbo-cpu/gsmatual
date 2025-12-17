@@ -237,6 +237,42 @@ const SearchPage = React.forwardRef((props, ref) => {
             </button>
           </div>
 
+          {/* 🚀 Toggle Busca Local */}
+          <div className="flex flex-col md:flex-row md:items-center gap-3 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+            <div className="flex items-center gap-3">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={usarBuscaLocal}
+                  onChange={(e) => setUsarBuscaLocal(e.target.checked)}
+                  className="w-5 h-5 text-blue-600 rounded"
+                />
+                <span className="flex items-center gap-1.5 font-medium text-blue-800">
+                  <Zap className="w-4 h-4 text-yellow-500" />
+                  Busca Local-First
+                </span>
+              </label>
+              {usarBuscaLocal && (
+                <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">
+                  ⚡ ~10ms
+                </span>
+              )}
+            </div>
+            
+            {usarBuscaLocal && filtrosDisponiveis.total_editais > 0 && (
+              <div className="flex items-center gap-2 text-sm text-blue-600">
+                <Database className="w-4 h-4" />
+                <span>{filtrosDisponiveis.total_editais} editais sincronizados</span>
+              </div>
+            )}
+            
+            {performanceInfo && (
+              <div className="ml-auto text-xs text-gray-500">
+                Tempo: <span className="font-mono text-green-600">{performanceInfo.tempo_ms}ms</span>
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={() => setMostrarFiltros(!mostrarFiltros)}
