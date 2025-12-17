@@ -956,88 +956,78 @@ class GSMNewFeaturesTester:
         db = client[db_name]
         collection = db.editais_normalizados
             
-            # Validações
-            validacoes = {
-                "conexao_mongodb": False,
-                "idx_hash_dedup_unique": False,
-                "idx_uf_municipio": False,
-                "idx_data_abertura": False,
-                "idx_tags": False,
-                "idx_ncm": False,
-                "idx_fonte": False,
-                "idx_texto": False
-            }
+        # Validações
+        validacoes = {
+            "conexao_mongodb": False,
+            "idx_hash_dedup_unique": False,
+            "idx_uf_municipio": False,
+            "idx_data_abertura": False,
+            "idx_tags": False,
+            "idx_ncm": False,
+            "idx_fonte": False,
+            "idx_texto": False
+        }
+        
+        indices_esperados = [
+            "idx_hash_dedup_unique",
+            "idx_uf_municipio", 
+            "idx_data_abertura",
+            "idx_tags",
+            "idx_ncm",
+            "idx_fonte",
+            "idx_texto"
+        ]
+        
+        try:
+            # Testar conexão
+            await client.admin.command('ping')
+            validacoes["conexao_mongodb"] = True
+            self.log("   ✅ Conexão MongoDB estabelecida")
             
-            indices_esperados = [
-                "idx_hash_dedup_unique",
-                "idx_uf_municipio", 
-                "idx_data_abertura",
-                "idx_tags",
-                "idx_ncm",
-                "idx_fonte",
-                "idx_texto"
-            ]
+            # Listar índices
+            indexes = await collection.list_indexes().to_list(length=None)
+            index_names = [idx.get('name', '') for idx in indexes]
             
-            try:
-                # Testar conexão
-                await client.admin.command('ping')
-                validacoes["conexao_mongodb"] = True
-                self.log("   ✅ Conexão MongoDB estabelecida")
-                
-                # Listar índices
-                indexes = await collection.list_indexes().to_list(length=None)
-                index_names = [idx.get('name', '') for idx in indexes]
-                
-                self.log(f"   Índices encontrados: {len(index_names)}")
-                for idx_name in index_names:
-                    self.log(f"     - {idx_name}")
-                
-                # Verificar índices específicos
-                for idx_esperado in indices_esperados:
-                    if idx_esperado in index_names:
-                        validacoes[idx_esperado] = True
-                        self.log(f"   ✅ {idx_esperado} encontrado")
+            self.log(f"   Índices encontrados: {len(index_names)}")
+            for idx_name in index_names:
+                self.log(f"     - {idx_name}")
+            
+            # Verificar índices específicos
+            for idx_esperado in indices_esperados:
+                if idx_esperado in index_names:
+                    validacoes[idx_esperado] = True
+                    self.log(f"   ✅ {idx_esperado} encontrado")
+                else:
+                    self.log(f"   ❌ {idx_esperado} não encontrado")
+            
+            # Verificar propriedades do índice único
+            for idx in indexes:
+                if idx.get('name') == 'idx_hash_dedup_unique':
+                    if idx.get('unique', False):
+                        self.log("   ✅ idx_hash_dedup_unique é único")
                     else:
-                        self.log(f"   ❌ {idx_esperado} não encontrado")
-                
-                # Verificar propriedades do índice único
-                for idx in indexes:
-                    if idx.get('name') == 'idx_hash_dedup_unique':
-                        if idx.get('unique', False):
-                            self.log("   ✅ idx_hash_dedup_unique é único")
-                        else:
-                            self.log("   ⚠️ idx_hash_dedup_unique não é único")
-                        break
-                
-            except Exception as e:
-                self.log(f"   ❌ Erro ao acessar MongoDB: {str(e)}")
-            finally:
-                client.close()
-            
-            response_time = time.time() - start_time
-            
-            # Considerar sucesso se pelo menos 4 dos 7 índices estão presentes
-            indices_encontrados = sum(validacoes[idx] for idx in indices_esperados)
-            sucesso_geral = validacoes["conexao_mongodb"] and indices_encontrados >= 4
-            
-            status = "✅ PASSOU" if sucesso_geral else "❌ FALHOU"
-            
-            self.log(f"   Índices encontrados: {indices_encontrados}/{len(indices_esperados)}")
-            
-            return {
-                "status": status,
-                "indices_encontrados": indices_encontrados,
-                "total_indices": len(indices_esperados),
-                "validacoes": validacoes,
-                "tempo": response_time
-            }
+                        self.log("   ⚠️ idx_hash_dedup_unique não é único")
+                    break
             
         except Exception as e:
-            return {
-                "status": "❌ FALHOU",
-                "erro": str(e),
-                "tempo": time.time() - start_time
-            }
+            self.log(f"   ❌ Erro ao acessar MongoDB: {str(e)}")
+        finally:
+            client.close()
+        
+        # Considerar sucesso se pelo menos 4 dos 7 índices estão presentes
+        indices_encontrados = sum(validacoes[idx] for idx in indices_esperados)
+        sucesso_geral = validacoes["conexao_mongodb"] and indices_encontrados >= 4
+        
+        status = "✅ PASSOU" if sucesso_geral else "❌ FALHOU"
+        
+        self.log(f"   Índices encontrados: {indices_encontrados}/{len(indices_esperados)}")
+        
+        return {
+            "status": status,
+            "indices_encontrados": indices_encontrados,
+            "total_indices": len(indices_esperados),
+            "validacoes": validacoes
+        }
 
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
