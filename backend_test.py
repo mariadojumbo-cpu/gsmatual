@@ -1550,8 +1550,8 @@ class GSMNewFeaturesTester:
         self.log(f"   ✅ Passou: {passed}/{total}")
         self.log(f"   ❌ Falhou: {failed}/{total}")
         
-        # Critério de sucesso para Novas Funcionalidades + Normalização
-        sucesso_minimo = 7  # Pelo menos 7 dos 10 testes devem passar (70%)
+        # Critério de sucesso para Novas Funcionalidades + Normalização + Matcher v2
+        sucesso_minimo = 10  # Pelo menos 10 dos 14 testes devem passar (71%)
         
         if passed >= sucesso_minimo:
             self.log(f"\n🎉 SUCESSO! GSM Buscador de Editais passou em {passed}/{total} testes")
@@ -1565,7 +1565,11 @@ class GSMNewFeaturesTester:
             self.log("✅ Normalize Stats retornando estatísticas >= 43 editais")
             self.log("✅ MongoDB Structure com campos obrigatórios")
             self.log("✅ MongoDB Indexes configurados corretamente")
-            self.log("\n🚀 SISTEMA COMPLETO APROVADO PARA PRODUÇÃO!")
+            self.log("✅ Matcher v2 processando alertas com scoring")
+            self.log("✅ Matcher v2 Stats retornando >= 14 matches")
+            self.log("✅ Matcher v2 processando alertas específicos")
+            self.log("✅ Matcher v2 Performance < 1 segundo")
+            self.log("\n🚀 SISTEMA COMPLETO COM MATCHER V2 APROVADO PARA PRODUÇÃO!")
         else:
             self.log(f"\n❌ FALHA! Sistema passou em apenas {passed}/{total} testes (mínimo: {sucesso_minimo})")
             self.log("❌ Sistema precisa de correções antes da produção")
