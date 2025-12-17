@@ -410,6 +410,9 @@ test_priority: "high_first"
 - **agent**: "testing"
 - **message**: "💾 TESTE PERSISTÊNCIA DE ESTADO APROVADO! Funcionalidade de persistência de preferências implementada e funcionando perfeitamente: (1) Indicadores de sincronização '✅ Preferências salvas' e 'Salvando...' funcionais ✅, (2) Toggle Busca Local-First mantém estado após refresh (testado: marcado→desmarcado→refresh→permanece desmarcado) ✅, (3) Toggle Busca Híbrida mantém estado após refresh ✅, (4) LocalStorage com chaves gsm_busca_local, gsm_busca_hibrida, gsm_listas_ativas funcionando ✅, (5) Sistema de debounce (300ms) evita salvamentos excessivos ✅, (6) Carregamento automático de preferências ao inicializar página ✅. Sistema de persistência robusto e pronto para produção!"
 
+- **agent**: "testing"
+- **message**: "🎯 TESTE MATCHER V2 APROVADO COM EXCELÊNCIA! Sistema de matching sobre editais_normalizados implementado e funcionando perfeitamente: (1) POST /api/matcher/processar processou 10 alertas em 0.02s gerando 14 matches com score médio 53.99 ✅, (2) GET /api/matcher/stats retornando 14 total matches (>= 14 critério), score médio 53.99, threshold 20 ✅, (3) POST /api/matcher/alerta/{id} processando alerta específico com 13 matches, scoring 0-100 e motivos explicativos ✅, (4) Performance excelente: processamento múltiplos alertas em 0.063s (< 1s critério) ✅. Pipeline editais_normalizados → matcher_v2 → matches operacional. Sistema de scoring inteligente com pesos (Texto 40%, Tags 25%, Geografia 20%, Modalidade 10%, Recência 5%) funcionando corretamente. Matcher v2 pronto para produção!"
+
 ## Backend Test Results - Modelo Canônico e Normalizador PNCP (2025-12-17 21:38)
 
 ### ✅ Teste 7: Normalize Backfill
