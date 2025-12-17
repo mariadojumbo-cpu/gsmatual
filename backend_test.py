@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-🧪 TESTE NOVAS FUNCIONALIDADES - GSM BUSCADOR DE EDITAIS
+🧪 TESTE COMPLETO - GSM BUSCADOR DE EDITAIS
 
-Testa as novas funcionalidades implementadas no GSM Buscador de Editais:
+Testa todas as funcionalidades implementadas no GSM Buscador de Editais:
 
 ## FUNCIONALIDADES TESTADAS
 
@@ -28,6 +28,19 @@ Testa as novas funcionalidades implementadas no GSM Buscador de Editais:
   - "Sincronização PNCP → MongoDB"
   - "Verificação de Alertas (Local)"
   - "Limpeza de Notificações Antigas"
+
+### 4. Modelo Canônico e Normalizador PNCP
+- POST /api/normalize/backfill
+  - Verificar: executa normalização, é idempotente, retorna stats
+
+- GET /api/normalize/stats  
+  - Verificar: total >= 43, por_fonte contém "PNCP", top_10_uf, total_saude > 0
+
+- MongoDB editais_normalizados
+  - Verificar: hash_dedup, cnpj_orgao, objeto_resumido, tags, origem_dados
+
+- Índices MongoDB
+  - Verificar: idx_hash_dedup_unique, idx_uf_municipio, idx_data_abertura, etc.
 
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
 """
