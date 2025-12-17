@@ -113,10 +113,28 @@ const SearchPage = React.forwardRef((props, ref) => {
     try {
       let response;
       
-      // 🚀 LOCAL-FIRST: Usar endpoint de busca local (ultra-rápido)
+      // 🚀 LOCAL-FIRST + BUSCA HÍBRIDA: Usar endpoint de busca local (ultra-rápido)
       if (usarBuscaLocal && !listaSelecionada) {
         const params = new URLSearchParams();
         if (medicamento.trim()) params.append('q', medicamento.trim());
+        
+        // 🔀 BUSCA HÍBRIDA: Adicionar keywords das listas ativas
+        if (usarBuscaHibrida && listasAtivas.length > 0) {
+          // Coletar todas as palavras-chave das listas ativas
+          const keywordsColetadas = [];
+          listasUsuario
+            .filter(lista => listasAtivas.includes(lista.id))
+            .forEach(lista => {
+              if (lista.medicamentos) {
+                keywordsColetadas.push(...lista.medicamentos);
+              }
+            });
+          
+          if (keywordsColetadas.length > 0) {
+            params.append('keywords', keywordsColetadas.join(','));
+          }
+        }
+        
         if (estadoFiltro) params.append('estados', estadoFiltro);
         if (modalidadeFiltro.length > 0) params.append('modalidade', modalidadeFiltro[0]);
         if (esferaFiltro) params.append('esfera', esferaFiltro);
@@ -126,8 +144,9 @@ const SearchPage = React.forwardRef((props, ref) => {
         
         response = await axios.get(`${API}/search/local?${params.toString()}`);
         
-        // Guardar info de performance
+        // Guardar info de performance e busca híbrida
         setPerformanceInfo(response.data.performance);
+        setBuscaHibridaInfo(response.data.busca_hibrida);
         
         setResultados(response.data.resultados || []);
         setTotalResultados(response.data.total || 0);
