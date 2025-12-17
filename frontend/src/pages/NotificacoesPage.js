@@ -396,6 +396,10 @@ const AlertaCard = ({ alerta, onEdit, onDelete, onToggle }) => {
                 <p>{alerta.modalidades?.join(', ') || 'Todas'}</p>
               </div>
               <div>
+                <p className="font-medium text-gray-700">E-mail para notificações:</p>
+                <p className="text-blue-600">{alerta.email_notificacao || 'Padrão da conta'}</p>
+              </div>
+              <div>
                 <p className="font-medium text-gray-700">Última verificação:</p>
                 <p>{alerta.ultima_verificacao 
                   ? new Date(alerta.ultima_verificacao).toLocaleString('pt-BR')
