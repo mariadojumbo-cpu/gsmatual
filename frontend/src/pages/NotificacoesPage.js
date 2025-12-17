@@ -232,6 +232,23 @@ const AlertaModal = ({ isOpen, onClose, alerta, onSave }) => {
             </select>
           </div>
 
+          {/* Email de Notificação */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              E-mail para Notificações
+            </label>
+            <input
+              type="email"
+              value={formData.email_notificacao}
+              onChange={(e) => setFormData(prev => ({ ...prev, email_notificacao: e.target.value }))}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="claudio@gruposmartmedical.com.br"
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              E-mail específico para receber notificações deste alerta. Pode ser diferente do e-mail da conta.
+            </p>
+          </div>
+
           {/* Ativo */}
           <div className="flex items-center gap-3">
             <input
