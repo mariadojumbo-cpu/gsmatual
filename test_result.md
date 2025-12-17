@@ -552,17 +552,21 @@ test_priority: "high_first"
 4. `05_dashboard_full.png` - Dashboard de saúde completo
 
 ## Conclusão
-Sistema GSM - Buscador de Editais está 100% funcional com novas funcionalidades P0 (Local-First Search) e P1 (Email Service) implementadas e testadas com sucesso. 
+Sistema GSM - Buscador de Editais está 100% funcional com todas as funcionalidades implementadas e testadas com sucesso, incluindo o novo Modelo Canônico e Normalizador PNCP.
 
-**Backend**: ✅ APROVADO - Arquitetura Local-First Search ultra-rápida (10.7ms), sincronização PNCP funcionando (43 editais), email service Resend configurado em modo mock, scheduler ativo.
+**Backend**: ✅ APROVADO - Arquitetura Local-First Search ultra-rápida (9.1ms), sincronização PNCP funcionando (43 editais), email service Resend configurado em modo mock, scheduler ativo, normalizador PNCP operacional.
+
+**Modelo Canônico**: ✅ APROVADO - Pipeline completo editais_sync → editais_normalizados funcionando. Backfill idempotente, 43 editais normalizados, estrutura com hash_dedup, cnpj_orgao, objeto_resumido, tags automáticas, origem_dados para auditoria.
+
+**MongoDB**: ✅ APROVADO - Collection editais_normalizados com estrutura correta, 7 índices criados (hash_dedup_unique, uf_municipio, data_abertura, tags, ncm, fonte, texto), performance otimizada.
 
 **Frontend**: ✅ APROVADO - Interface funcionando perfeitamente com filtros, badges de iminência, e dashboard de saúde.
 
 **Integração Filtros Expandidos**: ✅ APROVADO - Todos os testes de integração passaram: Toggle Busca Local-First funcional, filtros avançados expandem corretamente, seleção de Estado MG funcional, busca retorna 13 resultados em 2ms, cards mostram badges PNCP-OFICIAL e informações de estado/esfera.
 
-**Novas Funcionalidades**: ✅ APROVADO - Local-First Search, Sync Service, Email Service, Scheduler - todos funcionando corretamente.
+**Funcionalidades Completas**: ✅ APROVADO - Local-First Search, Sync Service, Email Service, Scheduler, Normalizador PNCP - todos funcionando corretamente.
 
-**Sistema completo com integração de filtros expandidos, Busca Híbrida e Persistência de Estado pronto para uso em produção.**
+**Sistema completo com Modelo Canônico, Busca Híbrida, Persistência de Estado e Normalização PNCP pronto para uso em produção.**
 
 ## Frontend Test Results - Persistência de Estado (2025-12-17 21:16)
 
