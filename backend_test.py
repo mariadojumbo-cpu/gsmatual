@@ -42,6 +42,18 @@ Testa todas as funcionalidades implementadas no GSM Buscador de Editais:
 - Índices MongoDB
   - Verificar: idx_hash_dedup_unique, idx_uf_municipio, idx_data_abertura, etc.
 
+### 5. Matcher v2 - Sistema de Matching sobre editais_normalizados
+- POST /api/matcher/processar
+  - Verificar: retorna stats com alertas_processados, total_matches > 0, score_medio > 0
+
+- GET /api/matcher/stats
+  - Verificar: total_matches >= 14, matches_pendentes, score_medio_recente, threshold_minimo
+
+- POST /api/matcher/alerta/{alerta_id}
+  - Verificar: retorna matches com score (0-100) e motivos explicativos
+
+- Performance: processamento de múltiplos alertas deve levar < 1 segundo
+
 URL do Backend: Use a variável REACT_APP_BACKEND_URL do arquivo /app/frontend/.env
 """
 
