@@ -948,6 +948,72 @@ async def search_local(
         raise HTTPException(status_code=500, detail=f"Erro na busca local: {str(e)}")
 
 
+@api_router.get("/search/local/filters")
+async def get_local_filters():
+    """
+    Retorna os filtros disponíveis baseados nos dados reais do banco local
+    
+    Útil para popular dropdowns de filtro no frontend
+    
+    Returns:
+        - estados: Lista de UFs disponíveis
+        - modalidades: Lista de modalidades disponíveis
+        - esferas: Lista de esferas (Federal, Estadual, Municipal)
+    """
+    try:
+        if _sync_service_instance is None:
+            return {
+                "estados": [],
+                "modalidades": [],
+                "esferas": [],
+                "total_editais": 0
+            }
+        
+        # Agregar valores únicos de cada campo
+        collection = _sync_service_instance.editais_collection
+        
+        # Estados únicos
+        estados_pipeline = [
+            {"$match": {"estado": {"$ne": None, "$ne": ""}}},
+            {"$group": {"_id": "$estado"}},
+            {"$sort": {"_id": 1}}
+        ]
+        estados_result = await collection.aggregate(estados_pipeline).to_list(100)
+        estados = [e["_id"] for e in estados_result if e["_id"]]
+        
+        # Modalidades únicas
+        modalidades_pipeline = [
+            {"$match": {"modalidade": {"$ne": None, "$ne": ""}}},
+            {"$group": {"_id": "$modalidade"}},
+            {"$sort": {"_id": 1}}
+        ]
+        modalidades_result = await collection.aggregate(modalidades_pipeline).to_list(50)
+        modalidades = [m["_id"] for m in modalidades_result if m["_id"]]
+        
+        # Esferas únicas
+        esferas_pipeline = [
+            {"$match": {"esfera": {"$ne": None, "$ne": ""}}},
+            {"$group": {"_id": "$esfera"}},
+            {"$sort": {"_id": 1}}
+        ]
+        esferas_result = await collection.aggregate(esferas_pipeline).to_list(10)
+        esferas = [e["_id"] for e in esferas_result if e["_id"]]
+        
+        # Total de editais
+        total = await collection.count_documents({})
+        
+        return {
+            "estados": estados,
+            "modalidades": modalidades,
+            "esferas": esferas,
+            "total_editais": total
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar filtros: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/sync/stats")
 async def get_sync_stats():
     """
