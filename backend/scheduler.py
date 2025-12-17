@@ -70,12 +70,17 @@ async def job_sincronizar_pncp():
     - Baixa todos os editais novos do PNCP
     - Salva no MongoDB com índices de texto
     - Permite buscas instantâneas (<1s) vs 45s na API externa
+    - Registra execução para Dashboard de Monitoramento
     """
     logger.info("🔄 [SCHEDULER] Iniciando sincronização PNCP-OFICIAL...")
     
     try:
+        # Registrar início para dashboard
+        await _registrar_worker_log('sync_pncp', 'inicio', {})
+        
         if _sync_service is None:
             logger.warning("⚠️ SyncService não inicializado")
+            await _registrar_worker_log('sync_pncp', 'erro', {'motivo': 'SyncService não inicializado'})
             return
         
         # Executar sincronização
@@ -86,8 +91,12 @@ async def job_sincronizar_pncp():
         logger.info(f"   📊 Atualizados: {stats.get('atualizados', 0)}")
         logger.info(f"   ⏱️ Duração: {stats.get('duracao_segundos', 0):.1f}s")
         
+        # Registrar sucesso para dashboard
+        await _registrar_worker_log('sync_pncp', 'sucesso', stats)
+        
     except Exception as e:
         logger.error(f"❌ [SCHEDULER] Erro na sincronização: {str(e)}")
+        await _registrar_worker_log('sync_pncp', 'erro', {'erro': str(e)})
 
 
 async def job_limpar_notificacoes_antigas():
