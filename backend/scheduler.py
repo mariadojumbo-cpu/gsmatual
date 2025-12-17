@@ -143,7 +143,8 @@ async def _salvar_licitacoes_pncp(licitacoes: list):
 
 async def _enviar_emails_pendentes():
     """
-    Envia emails para notificações pendentes
+    Envia emails para notificações pendentes.
+    Cada alerta pode ter um email_notificacao diferente.
     NOTA: Esta é uma implementação mockada. 
     Em produção, integrar com SendGrid/Resend.
     """
@@ -160,14 +161,30 @@ async def _enviar_emails_pendentes():
         notificacoes = await cursor.to_list(length=20)
         
         for notif in notificacoes:
-            # MOCK: Simular envio de email
-            email_enviado = await _mock_enviar_email(notif)
+            # Buscar o email específico do alerta que gerou esta notificação
+            email_destino = None
+            alerta_id = notif.get('alerta_id')
+            
+            if alerta_id:
+                alerta = await _db.alertas_notificacao.find_one(
+                    {'id': alerta_id},
+                    {'email_notificacao': 1}
+                )
+                if alerta:
+                    email_destino = alerta.get('email_notificacao')
+            
+            # Enviar email para o destinatário específico do alerta
+            email_enviado = await _mock_enviar_email(notif, email_destino)
             
             if email_enviado:
-                # Marcar como enviado
+                # Marcar como enviado e registrar para qual email foi
                 await _db.notificacoes.update_one(
                     {'id': notif['id']},
-                    {'$set': {'email_enviado': True, 'email_enviado_em': datetime.now(timezone.utc)}}
+                    {'$set': {
+                        'email_enviado': True, 
+                        'email_enviado_em': datetime.now(timezone.utc),
+                        'email_enviado_para': email_destino or 'claudio@gruposmartmedical.com.br'
+                    }}
                 )
         
         if notificacoes:
