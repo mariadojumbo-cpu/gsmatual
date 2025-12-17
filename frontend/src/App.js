@@ -65,6 +65,10 @@ function App() {
             path="/notificacoes" 
             element={<NotificacoesPage />} 
           />
+          <Route 
+            path="/monitoring" 
+            element={<MonitoringDashboard />} 
+          />
         </Routes>
       </div>
     </Router>
