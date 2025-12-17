@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://gsm-editais.preview.emergentagent.com
+# URL: https://licitafinder-4.preview.emergentagent.com
 ```
 
 ### MongoDB

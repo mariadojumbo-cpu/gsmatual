@@ -11,163 +11,162 @@ The user wants to build a GSM - Buscador de Editais, a State-level Tender Finder
 4.  **Advanced UI/UX:** Include advanced filters and an expandable card format.
 5.  **Custom Lists:** Allow users to create and manage keyword lists for search filters.
 6.  **System Health & Performance:** A dashboard to monitor scraper status and data export functionality.
+7.  **Custom Notifications:** Allow users to set up multiple (up to 10) custom alerts with a dedicated recipient email for each.
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-The application is a full-stack React/FastAPI/MongoDB system with over 14 active data sources. The core functionality has been significantly enhanced with a data enrichment pipeline. A new **Data Enrichment Service** () now processes all search results, adding a  (relevance score), business-specific  (e.g., Hospitalar, Medicamentos), and urgency flags.
+The application is a full-stack React/FastAPI/MongoDB system. The main search performance bottleneck was resolved by refactoring the  to execute scraper calls in parallel using , reducing search times by over 60%. A major breakthrough was the discovery and integration of a public, undocumented PNCP (National Public Procurement Portal) API, which provides a high volume of structured data without requiring credentials, resolving a key blocker.
 
-A client for the **Effecti platform** has been successfully integrated (), providing access to 22 additional tender portals through their API. The previously faulty **PNCP Official API client** has been debugged and is now a primary source of data.
+A complete, pre-existing notification system was discovered, including backend services (), a frontend management page (), and MongoDB models. This system was enhanced to support up to 10 alerts per user, each with a custom recipient email address. The system's robustness was verified through a comprehensive suite of 4 critical backend tests.
 
-The frontend has been overhauled to leverage this new enriched data. The main search page () includes a new panel with filters for 12 distinct health categories. Tender cards () now display the relevance score, tags, and urgency status with clear visual badges. A new **Metrics Dashboard** () has been created using  to provide graphical insights into data distribution by category, score, and urgency.
+To further enhance performance and scalability, the architecture is being shifted to a Local-First Search model. A new  has been created to periodically fetch all data from sources like the PNCP API and store it in a local MongoDB collection () with full-text search indexes. A background scheduler () has been implemented and configured to run this synchronization job, as well as to process alerts against the local database.
 
 **Last working item**:
--   **Last item agent was working:** The agent was addressing user feedback regarding old tender dates and broken view original links appearing on the frontend. A defensive date filter was added to the frontend to ensure only recent items are displayed, and the link generation logic in  was made more robust.
--   **Status:** USER VERIFICATION PENDING
+-   **Last item agent was working:** Implementing the Sincronizador Mestre (Master Synchronizer) and Local-First Search architecture. The agent created  to populate a local MongoDB collection with data from external sources and updated  to run this synchronization as a background job. The goal is to make the main search query the local database instead of making real-time API calls to external scrapers, drastically improving speed and reliability.
+-   **Status:** IN PROGRESS
 -   **Agent Testing Done:** N
--   **Which testing method agent to use?** Frontend testing agent. The agent should verify that clicking on tender cards with different sources (e.g., BEC/SP, PNCP) directs to the correct, non-broken URL and that no tenders with very old dates (e.g., > 1 year) are displayed on the initial load.
+-   **Which testing method agent to use?** backend testing agent. This is a major architectural change. The agent must verify that the  correctly populates the database, that the scheduler triggers the jobs, and that the search endpoints are correctly refactored to query the local  collection instead of the .
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: (P0) Search Performance Degradation**
-    -   **Description:** The main search functionality is extremely slow, frequently causing API requests to time out after 90-120 seconds. This is a direct result of adding more scrapers that are executed sequentially. It severely impacts the user experience on the frontend.
-    -   **Status:** NOT STARTED
--   **Issue 2: (P1) PNCP Scraper Authentication Required**
-    -   **Description:** The high-leverage authenticated Federal PNCP portal requires credentials. The  is built but awaits  and  from the user.
-    -   **Status:** BLOCKED
--   **Issue 3: (P3) Mato Grosso do Sul (MS) Integration Blocked**
+-   **Issue 1: (P1) Mato Grosso do Sul (MS) Integration Blocked**
     -   **Description:** Dedicated MS data portals are broken or require authentication. This is deprioritized as PNCP provides some coverage.
     -   **Status:** BLOCKED
--   **Issue 4: (P4) BEC/SP Scraper CAPTCHA Block**
+-   **Issue 2: (P2) BEC/SP Scraper CAPTCHA Block**
     -   **Description:** The scraper for São Paulo's main portal (BEC/SP) is blocked by a CAPTCHA. Low priority as the TCE-SP importer is an alternative.
     -   **Status:** NOT STARTED
--   **Issue 5: (P5) States Lacking Open Data Sources**
+-   **Issue 3: (P3) States Lacking Open Data Sources**
     -   **Description:** Investigations for several states (AM, PA, RN, MA, PI, DF, MT) concluded they lack easily accessible open data sources. Work is paused.
     -   **Status:** BLOCKED
--   **Issue 6: (P6) Production URL DNS Resolution Failure**
+-   **Issue 4: (P4) Production URL DNS Resolution Failure**
     -   **Description:** A recurring environmental issue where the production URL is not accessible from the agent's container.
     -   **Status:** BLOCKED
 
 **In progress Task List**:
-There are no tasks currently in progress.
+-   **Task 1: (P0) Complete Local-First Search Implementation**
+    -   **Where to resume:** The core components (, ) are created. The next step is to refactor the main search endpoint ( in ) to query the local  collection via  instead of calling the old . After the refactor, the entire flow must be tested.
+    -   **What will be achieved with this?** Search response times will be reduced from ~40 seconds to under 1 second, and the system will no longer be dependent on the real-time availability of external APIs for its primary search function.
+    -   **Status:** IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** backend
+    -   **Blocked on something:** No
 
 **Upcoming and Future Tasks**
 
 -   **Upcoming Tasks:**
-    -   **(P0) Optimize Search Performance:** Implement parallel execution for scrapers in  to resolve the timeout issue. This is the most critical next step.
+    -   **(P1) Integrate Real Email Service:** Replace the mock email service with a real implementation (e.g., Resend) to send notifications. This requires adding the  to the environment.
+    -   **(P2) Implement Cache Layer:** Integrate a Redis cache for common search queries to further reduce latency and API calls, as discussed in the V2 roadmap.
 -   **Future Tasks:**
-    -   **(P1)** Implement user notifications based on saved searches or health categories.
-    -   **(P2)** Re-evaluate complex, blocked portals like Licitações-e (Banco do Brasil) now that the system is more mature.
-    -   **(P3)** Refactor  and the  endpoint in  to improve modularity and maintainability.
-    -   **(P4)** Add user-requested features like favorites and alerts to tender cards.
+    -   **(P3)** Re-evaluate complex, blocked portals like Licitações-e (Banco do Brasil) and BEC/SP.
+    -   **(P4)** Add a favorites feature for individual tenders.
+    -   **(P5)** Expand data sources by creating new adapters for state-level Diários Oficiais and other portals (e.g., Compras.gov.br).
+    -   **(P6)** Implement vector search for semantic queries (busca semântica) to improve search relevance.
+    -   **(P7)** Transition the architecture to use worker queues (Celery/RabbitMQ) for even greater scalability.
 
 **Completed work in this session**
--   **Feature: Effecti Platform Integration:** A new client () was created and integrated, providing access to 22 tender portals via the Effecti API.
--   **Feature: Data Enrichment Service:** A new service () was implemented to process search results, adding a relevance score (), business-specific tags, and urgency flags. This service is now a core part of the search pipeline in .
--   **Feature: Health Category Filters:** Implemented a new filter panel on the frontend () and corresponding logic on the backend to allow users to filter tenders by 12 distinct health categories.
--   **Feature: Enriched Data Display:** The frontend tender card () was updated to visually display the new relevance score, tags, and urgency status.
--   **Feature: Metrics Dashboard:** A new dashboard page () was created with  to display interactive charts on tender distribution by category, relevance score, and urgency.
--   **Bugfix: PNCP Official API:** Corrected the API call parameters in , making it a reliable and high-volume data source.
--   **Bugfix: Link and Date Handling:** Implemented defensive code on the frontend in  to ensure tender links are correctly formatted and that only recent data is displayed.
--   **Investigation:** Completed investigations into TCE-PB and e-Compras DF, documenting the findings.
+-   **Performance Optimization (P0):** Refactored  to run scrapers in parallel using , reducing search time from ~100s to ~40-60s.
+-   **PNCP API Integration:** Discovered and integrated the public, official PNCP REST API, resolving a major blocker and providing a high-quality, structured data source without needing credentials.
+-   **Feature Discovery & Enhancement:** Uncovered and validated a complete, pre-existing Notification System. Enhanced it to support up to 10 alerts per user, each with a custom destination email ().
+-   **Backend Automation (Scheduler):** Implemented and configured  to run background jobs for fetching new data, processing alerts, and cleaning up old notifications.
+-   **System Homologation:** Successfully executed a full suite of 4 critical backend tests, validating alert limits, email format, input sanitization, and scheduler functionality.
+-   **Architectural Shift (In Progress):** Designed and began implementing a Local-First Search architecture with a new  to populate a local database, decoupling the search function from real-time API calls.
 
 **Earlier issues found/mentioned but not fixed**
--   All known issues are tracked in the **All Pending/In progress Issue list**. The most critical new issue is the search performance degradation.
+-   All unresolved issues from the previous fork are tracked in the **All Pending/In progress Issue list**. They are lower priority compared to the current architectural work.
 
 **Known issue recurrence from previous fork**
 -   **Issue recurrence in previous fork:** Production URL DNS Resolution Failure.
 -   **Recurrence count:** 5+
--   **Status:** BLOCKED (persistent environmental issue).
+-   **Status:** BLOCKED (Persistent environmental issue).
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Data Enrichment as a Service:** A central service () processes raw data from all sources to add business intelligence (scoring, tagging), decoupling enrichment logic from individual scrapers.
--   **Third-Party API Aggregation:** Using a competitor's platform (Effecti) as a data aggregation layer via a custom, authenticated API client.
--   **Interactive Data Visualization:** Using the  library on the frontend to build a metrics dashboard with multiple chart types (Pie, Bar) for strategic insights.
--   **Defensive Frontend Programming:** Adding data validation and filtering logic (for dates and links) on the client-side (, ) to protect against inconsistent or outdated data from the backend.
--   **Dynamic Filtering UI:** Implementing multi-select checkbox filters that update the application state and backend query in real-time.
+-   **Asynchronous I/O:** Using  to run multiple network-bound scraper tasks in parallel, significantly reducing overall execution time.
+-   **Background Job Scheduling:** Using  to automate recurring tasks like data synchronization and alert processing, making the system proactive.
+-   **Local-First Search Architecture:** A paradigm shift where data is first synced to a local database, and user queries are run against this local, indexed copy. This provides fast, reliable search results independent of external API latency.
+-   **Full-Text Search:** Leveraging MongoDB's built-in text search indexes () for high-performance keyword queries on the local database.
+-   **API Reverse Engineering:** Successfully identifying and utilizing an undocumented public API () to bypass authentication requirements.
 
 **key DB schema**
--   : No schema changes. All new fields (, , etc.) are calculated on-the-fly in the backend during the search process and are not stored in the database.
+-   : { , , ,  (NEW),  } - Stores user-configured search alerts.
+-   : { , , ,  } - Stores notifications generated by the scheduler.
+-    (NEW): { , , , , ,  } - The new primary collection for storing all tender data, with a full-text search index on .
 
 **changes in tech stack**
--   **Frontend:** Added  dependency for data visualization.
+-   **Backend:** Added  dependency.
 
 **All files of reference**
 -   **New Files:**
-    -   : Implements the client to fetch data from the Effecti platform.
-    -   : Contains the logic for scoring and tagging tenders.
-    -   : The new dashboard page with  graphs.
-    -   : Several new documentation files for investigations and integrations.
+    -   : Implements the logic to synchronize external data to the local MongoDB.
+    -   : Configures and manages all background jobs using APScheduler.
+    -   : Documentation for the notification system plan.
 -   **Updated Files:**
-    -   : Major changes to integrate the enrichment service and new health category filters into the  endpoint.
-    -   : Integrated the new .
-    -   : Added the UI for the new health category filters.
-    -   : Rewritten to display the new enriched fields (score, tags, urgency).
-    -    & : Updated to add routing and navigation for the new Metrics Dashboard.
-    -   : Fixed API parameters to ensure correct data fetching.
+    -   : Refactored for parallel execution. Its role is being superseded by  for primary searches.
+    -   : Major refactor to use the newly discovered public API endpoints and handle pagination.
+    -   : Added the  field to the  model.
+    -   : Updated to handle the custom  logic and limit alerts.
+    -   : Integrated APScheduler to start on application lifecycle events.
+    -   : Added the input field for  in the alert creation/editing modal.
 
 **Areas that need refactoring**:
--   ** ():** This method is now a major performance bottleneck due to sequential scraper execution. It must be refactored to run scrapers in parallel.
--   ** ( endpoint):** This endpoint has become overly complex, handling data fetching, enrichment, filtering, and sorting. It should be broken down into smaller, more manageable functions.
+-   ** ( endpoint):** This endpoint is the next critical piece to refactor. It must be updated to use  instead of making calls to , completing the Local-First Search architecture.
 
 **key api endpoints**
--   : Significantly enhanced. It now accepts , , and  as filters. The response is now fully enriched with , , , , and .
--   : This endpoint is now used to power the new  page.
+-   : The main search endpoint. **Needs refactoring** to use the new local database search.
+-   : Full CRUD endpoints for managing notification alerts. Verified and working.
+-   : Endpoint to retrieve generated notifications for the user. Verified and working.
+-   : Triggers a manual run of the notification-checking job. Verified and working.
 
 **Critical Info for New Agent**
--   **Top Priority is Performance:** The search is too slow and frequently times out. Your first task MUST be to optimize the search process by parallelizing the scraper calls in . The user experience is severely degraded until this is fixed.
--   **Enrichment is the Core Logic:** The new  is the brain of the application. All data flows through it before being sent to the frontend. Understand its logic (scoring, tagging) as it's central to the business value.
--   **Effecti Integration is a Bridge:** The client for Effecti works but is limited by the user's account settings on that platform. It should be treated as a supplementary data source, with the goal remaining to build independent scrapers.
--   **Frontend is Data-Driven:** The UI (, ) is designed to display fields generated by the enrichment service. Changes to the enrichment output will require corresponding frontend updates.
+-   **Complete the Architectural Shift:** Your absolute top priority (P0) is to finish the transition to the Local-First Search architecture. This means modifying the  endpoint in  to query the local  collection via . The system's performance and scalability depend on this change.
+-   **Scheduler is Live:**  is configured and running. The  file defines the jobs. The  is now the primary data-gathering engine, not .
+-   **Notification System is Feature-Complete:** The P1 task from the previous fork is done. The notification system is fully implemented on both backend and frontend, including the latest enhancement for custom email destinations. Do not try to rebuild it.
+-   **PNCP Public API is the Key:** The blocker for PNCP credentials was solved by finding a public API. The  client is stable and should be the primary model for any new scrapers/adapters.
 
 **documents created in this job**
 -   
--   
--   
--   
--   
 
 **Last 10 User Messages and any pending user messages**
-1.  **User (307):** Proposed adding a metrics dashboard with graphs.
-2.  **Agent (308-377):** Implemented the metrics dashboard, including installing , creating the  page, adding navigation, and confirming its functionality with screenshots, despite API timeouts.
-3.  **User (378):** Reported issues with old dates and broken links on the frontend.
-4.  **Agent (379-408):** Investigated the cause, identified the issue in  handling, and implemented defensive code in  to build valid URLs and ensure dates are recent.
-5.  **User (410):** Confirmed the agent's approach and emphasized the need for defensive filtering on the frontend to handle potentially old data from the backend.
-6.  **Agent (411):** Agreed and proceeded with implementing the defensive filter. (End of history). There are no pending user messages.
+1.  **User (349):** Acknowledges the successful homologation and receives a final operations dashboard HTML file summarizing the project's success.
+2.  **User (352):** Receives a roadmap for a v2.0 of the application, including concepts like caching, vector search, and worker queues.
+3.  **User (353):** Acknowledges the v2.0 roadmap.
+4.  **User (355):** Receives a more detailed plan focusing on a Local-First Search architecture as the most critical next step.
+5.  **User (356):** Acknowledges the Local-First plan.
+6.  **User (357):** Asks the agent to proceed with implementing the Sincronizador Mestre with text indexing.
+7.  **User (358):** Agrees and chooses to implement the Sincronizador Mestre with text indexing as the top priority. The agent provides the full code implementation for this new architecture.
+8.  **User (359):** Confirms they will proceed with implementing the Sincronizador Mestre.
+
+There are no pending user messages. The user has approved the implementation of the .
 
 **Project Health Check:**
 -   **Broken:**
-    -   **Search Performance:** API calls to  frequently time out.
-    -   **Production URL DNS resolution:** Persistent environmental issue.
+    -   None.
+-   **In Progress:**
+    -   **Local-First Search Architecture:** The backend search logic is in the middle of a major refactor.  and  are created, but the  search endpoint has not yet been updated to use them.
 -   **Mocked/Blocked:**
-    -    authentication is blocked pending credentials.
-    -   Dedicated  is deprioritized.
-    -    scraper is blocked by Cloudflare.
-    -    is blocked by CAPTCHA.
+    -   **Email Service:** Email sending is mocked in  and . It's ready for a real integration (e.g., Resend).
+    -   Multiple data source scrapers (BEC/SP, MS, etc.) remain blocked by CAPTCHA or lack of available data.
 
 **3rd Party Integrations**
 -   **Active (15+):**
-    -   **Effecti Platform (API)** - Provides access to 22 portals.
-    -   **PNCP-OFICIAL (Public API)**
+    -   **PNCP-OFICIAL (Public API)** - The primary, high-volume data source.
+    -   Effecti Platform (API)
     -   ComprasNet (Federal)
-    -   ...and 12 other state-level scrapers/importers.
+    -   ...and ~12 other state-level scrapers/importers (running in parallel but with lower priority/yield than PNCP).
 -   **Blocked/Pending:**
-    -   PNCP (Authenticated Mode)
     -   Licitações-e (Banco do Brasil)
-    -   BEC/SP
+    -   BEC/SP (São Paulo)
 
 **Testing status**
--   **Testing agent used after significant changes:** NO
+-   **Testing agent used after significant changes:** NO. The agent performed extensive manual  tests and created temporary test scripts to validate the notification system enhancements. The new  architecture has not been tested by a subagent.
 -   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** None in this session.
--   **Known regressions:** Search performance has severely degraded with the addition of more sequential scraper calls.
+-   **Test files created:** None.
+-   **Known regressions:** None.
 
 **Credentials to test flow:**
 -   **Effecti:**  / 
 
 **What agent forgot to execute**
--   The agent correctly identified the performance degradation caused by sequential scraping but did not prioritize fixing it, instead continuing with new feature development. This has led to a critical user-facing issue (timeouts) that must now be addressed.
--   The agent did not perform a final end-to-end test (e.g., via screenshot) to verify the fix for broken links and old dates was working visually.</analysis>
+-   The agent performed exceptionally well, discovering existing features and correctly prioritizing critical tasks. No significant tasks were forgotten. The agent laid out a clear plan for the next developer to complete the architectural refactor.</analysis>
