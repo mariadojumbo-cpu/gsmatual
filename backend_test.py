@@ -799,16 +799,33 @@ class GSMNewFeaturesTester:
             # Conectar ao MongoDB para verificar estrutura
             self.log("   Conectando ao MongoDB para verificar estrutura...")
             
-            from motor.motor_asyncio import AsyncIOMotorClient
-            import os
+            # Executar verificação assíncrona
+            result = asyncio.run(self._check_mongodb_structure())
             
-            # Usar as mesmas configurações do backend
-            mongo_url = "mongodb://localhost:27017"
-            db_name = "test_database"
+            response_time = time.time() - start_time
+            result["tempo"] = response_time
             
-            client = AsyncIOMotorClient(mongo_url)
-            db = client[db_name]
-            collection = db.editais_normalizados
+            return result
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    async def _check_mongodb_structure(self) -> Dict:
+        """Função auxiliar assíncrona para verificar estrutura MongoDB"""
+        from motor.motor_asyncio import AsyncIOMotorClient
+        import os
+        
+        # Usar as mesmas configurações do backend
+        mongo_url = "mongodb://localhost:27017"
+        db_name = "test_database"
+        
+        client = AsyncIOMotorClient(mongo_url)
+        db = client[db_name]
+        collection = db.editais_normalizados
             
             # Validações
             validacoes = {
