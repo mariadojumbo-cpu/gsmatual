@@ -52,11 +52,14 @@ app = FastAPI(title="BEM - Buscador Estadual de Medicamentos")
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-# Inicializar servi\u00e7os
+# Inicializar serviços
 mock_service = MockDataService()
 health_monitor = HealthMonitorService(db)
 notificacao_service = NotificacaoService(db)
 scraper_service = ScraperService(health_monitor=health_monitor)
+
+# Variável global para SyncService (inicializada no startup)
+_sync_service_instance = None
 
 # Configure logging
 logging.basicConfig(
