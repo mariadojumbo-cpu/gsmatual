@@ -47,6 +47,22 @@ test_sequence: 6
   - `/app/backend/services/normalizador_pncp.py`
   - `/app/backend/models/edital_normalizado.py`
 
+### 🎯 P0 COMPLETE: Matcher v2 sobre editais_normalizados
+- **MatcherServiceV2**: Sistema de matching inteligente sobre dados normalizados
+- **Pipeline**: editais_normalizados → matcher_v2 → matches → notificações
+- **Novos Endpoints**:
+  - `POST /api/matcher/processar` - Processa todos alertas ativos
+  - `GET /api/matcher/stats` - Estatísticas do matcher (total matches, score médio)
+  - `POST /api/matcher/alerta/{alerta_id}` - Processa alerta específico
+- **Scoring de Relevância**:
+  - Score 0-100 baseado em múltiplos critérios
+  - Pesos: Texto (40%), Tags (25%), Geografia (20%), Modalidade (10%), Recência (5%)
+  - Threshold mínimo: 20 pontos
+  - Motivos explicativos para cada match
+- **Performance**: Processamento de múltiplos alertas < 1 segundo
+- **Arquivos criados**:
+  - `/app/backend/services/matcher_service.py`
+
 ## Testing Focus
 1. ✅ **Busca Híbrida Backend**: Endpoint /api/search/local aceita keywords e lista_id - APROVADO
 2. ✅ **Busca Híbrida Frontend**: UI de seleção de listas e indicador de busca expandida - APROVADO
