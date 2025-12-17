@@ -30,6 +30,23 @@ test_sequence: 6
   - `/app/backend/services/email_service.py`
 - **Configuração**: `RESEND_API_KEY` e `SENDER_EMAIL` no `.env`
 
+### 🔄 P0 COMPLETE: Modelo Canônico e Normalizador PNCP
+- **NormalizadorPNCP**: Serviço para normalização de dados raw PNCP → modelo canônico
+- **Pipeline**: editais_sync (raw) → normalizador_pncp → editais_normalizados
+- **Novos Endpoints**:
+  - `POST /api/normalize/backfill` - Executa normalização completa (idempotente)
+  - `GET /api/normalize/stats` - Estatísticas dos dados normalizados
+- **Estrutura Normalizada**:
+  - hash_dedup (SHA256 único para deduplicação)
+  - cnpj_orgao (extraído do link PNCP)
+  - objeto_resumido (truncado em ~150 chars)
+  - tags (detectadas automaticamente)
+  - origem_dados (para auditoria completa)
+- **Índices MongoDB**: 7 índices criados (hash_dedup_unique, uf_municipio, data_abertura, tags, ncm, fonte, texto)
+- **Arquivos criados**:
+  - `/app/backend/services/normalizador_pncp.py`
+  - `/app/backend/models/edital_normalizado.py`
+
 ## Testing Focus
 1. ✅ **Busca Híbrida Backend**: Endpoint /api/search/local aceita keywords e lista_id - APROVADO
 2. ✅ **Busca Híbrida Frontend**: UI de seleção de listas e indicador de busca expandida - APROVADO
