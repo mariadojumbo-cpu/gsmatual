@@ -59,8 +59,10 @@ health_monitor = HealthMonitorService(db)
 notificacao_service = NotificacaoService(db)
 scraper_service = ScraperService(health_monitor=health_monitor)
 
-# Variável global para SyncService (inicializada no startup)
+# Variáveis globais para serviços (inicializadas no startup)
 _sync_service_instance = None
+_multi_source_sync_instance = None
+_normalizador_instance = None
 
 # Configure logging
 logging.basicConfig(
