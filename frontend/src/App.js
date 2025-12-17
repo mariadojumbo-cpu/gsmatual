@@ -11,6 +11,7 @@ import SearchPage from './pages/SearchPage';
 import HealthDashboard from './pages/HealthDashboard';
 import MetricsDashboard from './pages/MetricsDashboard';
 import NotificacoesPage from './pages/NotificacoesPage';
+import MonitoringDashboard from './pages/MonitoringDashboard';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
