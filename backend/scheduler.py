@@ -57,36 +57,33 @@ async def job_verificar_alertas():
         logger.error(f"❌ [SCHEDULER] Erro na verificação: {str(e)}")
 
 
-async def job_buscar_pncp_oficial():
+async def job_sincronizar_pncp():
     """
-    Job secundário: Busca novas licitações do PNCP-OFICIAL
-    Executa a cada 2 horas
+    Job PRINCIPAL: Sincroniza editais do PNCP-OFICIAL com banco local
+    Executa a cada 15 minutos
+    
+    Arquitetura Local-First:
+    - Baixa todos os editais novos do PNCP
+    - Salva no MongoDB com índices de texto
+    - Permite buscas instantâneas (<1s) vs 45s na API externa
     """
-    logger.info("🎯 [SCHEDULER] Buscando novas licitações do PNCP-OFICIAL...")
+    logger.info("🔄 [SCHEDULER] Iniciando sincronização PNCP-OFICIAL...")
     
     try:
-        if _scraper_service is None:
-            logger.warning("⚠️ ScraperService não inicializado")
+        if _sync_service is None:
+            logger.warning("⚠️ SyncService não inicializado")
             return
         
-        # Buscar licitações de saúde com propostas abertas
-        resultados = await _scraper_service.pncp_api_oficial.buscar_licitacoes(
-            termo_busca=None,
-            apenas_futuras=True,
-            apenas_saude=True,
-            limit=50
-        )
+        # Executar sincronização
+        stats = await _sync_service.sync_pncp()
         
-        if resultados:
-            logger.info(f"✅ [SCHEDULER] PNCP-OFICIAL: {len(resultados)} licitações encontradas")
-            
-            # Salvar no banco para que a verificação de alertas as encontre
-            await _salvar_licitacoes_pncp(resultados)
-        else:
-            logger.info("ℹ️ [SCHEDULER] PNCP-OFICIAL: Nenhuma nova licitação")
+        logger.info(f"✅ [SCHEDULER] Sincronização concluída:")
+        logger.info(f"   📊 Novos: {stats.get('novos', 0)}")
+        logger.info(f"   📊 Atualizados: {stats.get('atualizados', 0)}")
+        logger.info(f"   ⏱️ Duração: {stats.get('duracao_segundos', 0):.1f}s")
         
     except Exception as e:
-        logger.error(f"❌ [SCHEDULER] Erro ao buscar PNCP-OFICIAL: {str(e)}")
+        logger.error(f"❌ [SCHEDULER] Erro na sincronização: {str(e)}")
 
 
 async def job_limpar_notificacoes_antigas():
