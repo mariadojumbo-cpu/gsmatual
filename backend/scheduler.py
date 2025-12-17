@@ -94,7 +94,7 @@ async def job_sincronizar_pncp():
         # Executar sincronização
         stats = await _sync_service.sync_pncp()
         
-        logger.info(f"✅ [SCHEDULER] Sincronização concluída:")
+        logger.info("✅ [SCHEDULER] Sincronização concluída:")
         logger.info(f"   📊 Novos: {stats.get('novos', 0)}")
         logger.info(f"   📊 Atualizados: {stats.get('atualizados', 0)}")
         logger.info(f"   ⏱️ Duração: {stats.get('duracao_segundos', 0):.1f}s")
@@ -196,7 +196,7 @@ async def job_sincronizar_multi_fonte():
         # Sincronizar todas as fontes
         stats = await _multi_source_sync.sync_all(limit_por_fonte=30)
         
-        logger.info(f"✅ [SCHEDULER] Multi-fonte concluída:")
+        logger.info("✅ [SCHEDULER] Multi-fonte concluída:")
         logger.info(f"   📊 Fontes OK: {stats.get('fontes_processadas', 0)}")
         logger.info(f"   📊 Total raw: {stats.get('total_raw', 0)}")
         logger.info(f"   📊 Normalizados: {stats.get('total_normalizados', 0)}")
@@ -234,7 +234,7 @@ async def job_executar_matcher():
         
         stats = await matcher.processar_todos_alertas()
         
-        logger.info(f"✅ [SCHEDULER] Matcher v2 concluído:")
+        logger.info("✅ [SCHEDULER] Matcher v2 concluído:")
         logger.info(f"   📊 Alertas: {stats.get('alertas_processados', 0)}")
         logger.info(f"   📊 Matches: {stats.get('total_matches', 0)}")
         logger.info(f"   📊 Score médio: {stats.get('score_medio', 0):.1f}")

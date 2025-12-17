@@ -290,7 +290,7 @@ class MultiSourceSync:
         stats_consolidado['fim'] = datetime.now(timezone.utc).isoformat()
         stats_consolidado['duracao_total_segundos'] = (datetime.now(timezone.utc) - inicio).total_seconds()
         
-        logger.info(f"✅ [MULTI-SYNC] Sincronização completa:")
+        logger.info("✅ [MULTI-SYNC] Sincronização completa:")
         logger.info(f"   📊 Fontes OK: {stats_consolidado['fontes_processadas']}/{len(fontes)}")
         logger.info(f"   📥 Total raw: {stats_consolidado['total_raw']}")
         logger.info(f"   🆕 Novos: {stats_consolidado['total_novos']}")

@@ -210,7 +210,7 @@ class NormalizadorGenerico:
             
             # Validar campos obrigatórios
             if not objeto and not orgao:
-                logger.warning(f"⚠️ [NORMALIZ] Documento sem objeto e orgao")
+                logger.warning("⚠️ [NORMALIZ] Documento sem objeto e orgao")
                 return None
             
             # Mapear fonte
