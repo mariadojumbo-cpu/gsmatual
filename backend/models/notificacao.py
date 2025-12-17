@@ -64,6 +64,10 @@ class AlertaConfigUpdate(BaseModel):
     estados: Optional[List[str]] = None
     modalidades: Optional[List[str]] = None
     frequencia_horas: Optional[int] = None
+    email_notificacao: Optional[str] = Field(
+        default=None,
+        description="E-mail específico para receber notificações deste alerta"
+    )
 
 
 class AlertaConfig(AlertaConfigBase):
