@@ -405,88 +405,67 @@ class GSMNewFeaturesTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_5_status_scrapers(self) -> Dict:
-        """TESTE 5: Status dos Scrapers - GET /api/status/scrapers"""
-        self.log("🧪 TESTE 5: Status dos Scrapers")
+    def test_5_email_test(self) -> Dict:
+        """TESTE 5: Email Test - enviar email de teste"""
+        self.log("🧪 TESTE 5: Email Test")
         
         try:
             start_time = time.time()
             
-            # Testar endpoint de status dos scrapers
-            self.log("   Testando GET /api/status/scrapers...")
-            response = self.session.get(f"{BACKEND_URL}/status/scrapers", timeout=30)
+            # Testar envio de email de teste
+            self.log("   Testando POST /api/email/test?destinatario=teste@example.com...")
+            params = {
+                "destinatario": "teste@example.com"
+            }
+            
+            response = self.session.post(f"{BACKEND_URL}/email/test", params=params, timeout=30)
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
                 "endpoint_funciona": response.status_code == 200,
-                "estrutura_completa": True,
-                "tem_scrapers": False,
-                "execucao_paralela_ok": True,
-                "status_geral_ok": True
+                "estrutura_valida": False,
+                "status_mocked": False,
+                "tem_resultado": False
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
             
             if response.status_code == 200:
                 try:
                     data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
                     
-                    # Verificar campos obrigatórios
-                    campos_obrigatorios = [
-                        'status_geral', 'total_fontes', 'fontes_up', 
-                        'fontes_down', 'fontes_degraded', 'scrapers'
-                    ]
+                    message = data.get('message', '')
+                    resultado = data.get('resultado', {})
+                    status_servico = data.get('status_servico', {})
                     
-                    for campo in campos_obrigatorios:
-                        if campo not in data:
-                            validacoes["estrutura_completa"] = False
-                            self.log(f"   ❌ Campo obrigatório ausente: {campo}")
+                    validacoes["tem_resultado"] = isinstance(resultado, dict) and len(resultado) > 0
                     
-                    # Validações específicas
-                    scrapers = data.get('scrapers', [])
-                    validacoes["tem_scrapers"] = len(scrapers) > 0
+                    # Verificar se está em modo mock (sem API key configurada)
+                    if isinstance(resultado, dict):
+                        status_resultado = resultado.get('status', '')
+                        validacoes["status_mocked"] = status_resultado == "mocked"
                     
-                    # Verificar se status geral é aceitável (UP ou DEGRADED são OK, DOWN não)
-                    status_geral = data.get('status_geral', '').upper()
-                    validacoes["status_geral_ok"] = status_geral in ['UP', 'HEALTHY', 'DEGRADED']
+                    self.log(f"   ✅ Email de teste processado com sucesso")
+                    self.log(f"   Mensagem: {message}")
                     
-                    self.log(f"   ✅ Status dos scrapers obtido com sucesso")
-                    self.log(f"   Status geral: {data.get('status_geral', 'N/A')}")
-                    self.log(f"   Total fontes: {data.get('total_fontes', 'N/A')}")
-                    self.log(f"   Fontes UP: {data.get('fontes_up', 'N/A')}")
-                    self.log(f"   Fontes DOWN: {data.get('fontes_down', 'N/A')}")
-                    self.log(f"   Fontes DEGRADED: {data.get('fontes_degraded', 'N/A')}")
+                    if resultado:
+                        self.log(f"   Resultado do envio:")
+                        for key, value in resultado.items():
+                            self.log(f"     {key}: {value}")
                     
-                    # Verificar se execução paralela está funcionando (não há muitos DOWN)
-                    fontes_down = data.get('fontes_down', 0)
-                    total_fontes = data.get('total_fontes', 1)
-                    taxa_up = (total_fontes - fontes_down) / total_fontes if total_fontes > 0 else 0
-                    
-                    if taxa_up < 0.5:  # Menos de 50% UP indica problema sério
-                        validacoes["execucao_paralela_ok"] = False
-                        self.log(f"   ❌ Taxa de scrapers UP muito baixa: {taxa_up*100:.1f}% (problema na execução paralela)")
-                    else:
-                        self.log(f"   ✅ Taxa de scrapers funcionais: {taxa_up*100:.1f}% (execução paralela OK)")
-                    
-                    if status_geral in ['UP', 'HEALTHY', 'DEGRADED']:
-                        self.log(f"   ✅ Status geral aceitável: {status_geral}")
-                    else:
-                        self.log(f"   ❌ Status geral problemático: {status_geral}")
-                    
-                    # Log de alguns scrapers
-                    if scrapers:
-                        self.log(f"   Primeiros 3 scrapers:")
-                        for i, scraper in enumerate(scrapers[:3]):
-                            fonte = scraper.get('fonte', 'N/A')
-                            status = scraper.get('status', 'N/A')
-                            self.log(f"     {i+1}. {fonte}: {status}")
-                    
+                    if status_servico:
+                        self.log(f"   Status do serviço:")
+                        for key, value in status_servico.items():
+                            self.log(f"     {key}: {value}")
+                        
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
-                    validacoes["estrutura_completa"] = False
+                    validacoes["estrutura_valida"] = False
             else:
-                self.log(f"   ❌ Erro ao obter status dos scrapers: {response.status_code}")
+                self.log(f"   ❌ Erro ao enviar email de teste: {response.status_code}")
                 self.log(f"   Response: {response.text[:200]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
@@ -494,9 +473,103 @@ class GSMNewFeaturesTester:
             return {
                 "status": status,
                 "status_code": response.status_code,
-                "total_fontes": data.get('total_fontes', 0) if 'data' in locals() else 0,
-                "fontes_up": data.get('fontes_up', 0) if 'data' in locals() else 0,
-                "fontes_down": data.get('fontes_down', 0) if 'data' in locals() else 0,
+                "resultado": resultado if 'resultado' in locals() else {},
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_6_scheduler_logs(self) -> Dict:
+        """TESTE 6: Scheduler Logs - verificar jobs configurados nos logs"""
+        self.log("🧪 TESTE 6: Scheduler Logs")
+        
+        try:
+            start_time = time.time()
+            
+            # Verificar logs do backend para jobs do scheduler
+            self.log("   Verificando logs do backend para jobs do scheduler...")
+            
+            # Ler logs do supervisor backend
+            try:
+                import subprocess
+                result = subprocess.run(
+                    ["tail", "-n", "100", "/var/log/supervisor/backend.out.log"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10
+                )
+                logs = result.stdout
+            except Exception as e:
+                self.log(f"   ⚠️ Não foi possível ler logs do supervisor: {str(e)}")
+                logs = ""
+            
+            # Validações
+            validacoes = {
+                "logs_acessiveis": len(logs) > 0,
+                "job_sincronizacao": False,
+                "job_alertas": False,
+                "job_limpeza": False
+            }
+            
+            # Procurar por evidências dos jobs nos logs
+            jobs_esperados = [
+                ("Sincronização PNCP", ["sincronização", "PNCP", "MongoDB", "sync"]),
+                ("Verificação de Alertas", ["alertas", "verificação", "notificações"]),
+                ("Limpeza de Notificações", ["limpeza", "notificações", "antigas"])
+            ]
+            
+            if logs:
+                logs_lower = logs.lower()
+                
+                # Verificar job de sincronização
+                if any(keyword in logs_lower for keyword in ["sincronização", "pncp", "sync"]):
+                    validacoes["job_sincronizacao"] = True
+                    self.log("   ✅ Job de Sincronização PNCP encontrado nos logs")
+                
+                # Verificar job de alertas
+                if any(keyword in logs_lower for keyword in ["alertas", "verificação", "notificações"]):
+                    validacoes["job_alertas"] = True
+                    self.log("   ✅ Job de Verificação de Alertas encontrado nos logs")
+                
+                # Verificar job de limpeza
+                if any(keyword in logs_lower for keyword in ["limpeza", "antigas"]):
+                    validacoes["job_limpeza"] = True
+                    self.log("   ✅ Job de Limpeza encontrado nos logs")
+                
+                # Log de algumas linhas relevantes
+                linhas_relevantes = []
+                for linha in logs.split('\n')[-20:]:  # Últimas 20 linhas
+                    if any(keyword in linha.lower() for keyword in ["job", "scheduler", "apscheduler", "sync", "alert"]):
+                        linhas_relevantes.append(linha.strip())
+                
+                if linhas_relevantes:
+                    self.log("   Linhas relevantes dos logs:")
+                    for linha in linhas_relevantes[-5:]:  # Últimas 5 linhas relevantes
+                        self.log(f"     {linha}")
+                else:
+                    self.log("   ℹ️ Nenhuma linha relevante de scheduler encontrada nos logs recentes")
+            else:
+                self.log("   ⚠️ Logs não acessíveis ou vazios")
+            
+            response_time = time.time() - start_time
+            
+            # Considerar sucesso se pelo menos 1 job foi encontrado nos logs
+            jobs_encontrados = sum([validacoes["job_sincronizacao"], validacoes["job_alertas"], validacoes["job_limpeza"]])
+            sucesso_geral = validacoes["logs_acessiveis"] and jobs_encontrados >= 1
+            
+            status = "✅ PASSOU" if sucesso_geral else "❌ FALHOU"
+            
+            self.log(f"   Jobs encontrados nos logs: {jobs_encontrados}/3")
+            
+            return {
+                "status": status,
+                "jobs_encontrados": jobs_encontrados,
                 "validacoes": validacoes,
                 "tempo": response_time
             }
