@@ -242,6 +242,57 @@ test_priority: "high_first"
 
 ## Detailed Test Results
 
+## Frontend Test Results - Integração Filtros Expandidos (2025-12-17 20:47)
+
+### ✅ Teste 1: Toggle Busca Local-First
+- **Status**: APROVADO
+- **Detalhes**:
+  - Checkbox "Busca Local-First" marcado por padrão: ✅
+  - Indicador de performance "~10ms" presente: ✅
+  - Contagem "43 editais sincronizados" exibida: ✅
+  - Toggle funcional e visível na interface
+
+### ✅ Teste 2: Filtros Avançados
+- **Status**: APROVADO
+- **Detalhes**:
+  - Botão "Mostrar Filtros Avançados" funcional: ✅
+  - Dropdown Estado (UF) mostra "(14 disponíveis)": ✅
+  - Dropdown Esfera mostra "(3 disponíveis)": ✅
+  - Expansão dos filtros funcionando corretamente
+
+### ✅ Teste 3: Seleção Estado MG
+- **Status**: APROVADO
+- **Detalhes**:
+  - Dropdown Estado permite seleção de "MG": ✅
+  - Seleção aplicada corretamente no filtro
+  - Interface responde adequadamente à seleção
+
+### ✅ Teste 4: Busca com Filtros
+- **Status**: APROVADO
+- **Tempo**: 2ms (< 100ms critério)
+- **Detalhes**:
+  - Busca com Estado "MG" selecionado executada: ✅
+  - Retornou "13 resultado(s) encontrado(s)": ✅
+  - Tempo de resposta "2ms" exibido: ✅
+  - Performance excepcional (2ms << 100ms)
+
+### ✅ Teste 5: Cards de Resultados
+- **Status**: APROVADO
+- **Detalhes**:
+  - 13 cards de resultados encontrados: ✅
+  - Todos os cards mostram badge "PNCP-OFICIAL": ✅
+  - Estado "MG" presente em todos os cards: ✅
+  - Informação de esfera (Municipal/Federal) presente: ✅
+  - Estrutura dos cards consistente e funcional
+
+### ✅ Teste 6: Performance e Badges
+- **Status**: APROVADO
+- **Detalhes**:
+  - 13 badges PNCP encontrados nos resultados: ✅
+  - Performance de busca: 2ms (muito abaixo do limite de 100ms)
+  - Tempo de resposta exibido corretamente na interface
+  - Sistema Local-First funcionando perfeitamente
+
 ## Backend Test Results - Novas Funcionalidades (2025-12-17 17:13)
 
 ### ✅ Teste 1: Local-First Search (P0 - Crítico)
