@@ -1,0 +1,291 @@
+"""
+Scheduler de Jobs Periódicos - GSM Buscador de Editais
+
+Responsabilidades:
+- Executar verificação de alertas periodicamente (a cada 30 min)
+- Limpar notificações antigas (diariamente às 3h)
+- Buscar novas licitações do PNCP-OFICIAL
+
+Usa APScheduler com BackgroundScheduler para execução assíncrona.
+"""
+
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.interval import IntervalTrigger
+from apscheduler.triggers.cron import CronTrigger
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+import logging
+import asyncio
+
+logger = logging.getLogger(__name__)
+
+# Instância global do scheduler
+_scheduler: Optional[AsyncIOScheduler] = None
+_db = None
+_notificacao_service = None
+_scraper_service = None
+
+
+def get_scheduler() -> Optional[AsyncIOScheduler]:
+    """Retorna a instância do scheduler"""
+    return _scheduler
+
+
+async def job_verificar_alertas():
+    """
+    Job principal: Verifica alertas ativos e gera notificações
+    Executa a cada 30 minutos
+    """
+    logger.info("🔔 [SCHEDULER] Iniciando verificação periódica de alertas...")
+    
+    try:
+        if _notificacao_service is None:
+            logger.warning("⚠️ NotificacaoService não inicializado")
+            return
+        
+        # Executar verificação
+        resultado = await _notificacao_service.verificar_novas_licitacoes(forcar=False)
+        
+        logger.info(f"✅ [SCHEDULER] Verificação concluída: {resultado}")
+        
+        # Se houver notificações novas, enviar emails
+        if resultado.get('notificacoes_criadas', 0) > 0:
+            await _enviar_emails_pendentes()
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER] Erro na verificação: {str(e)}")
+
+
+async def job_buscar_pncp_oficial():
+    """
+    Job secundário: Busca novas licitações do PNCP-OFICIAL
+    Executa a cada 2 horas
+    """
+    logger.info("🎯 [SCHEDULER] Buscando novas licitações do PNCP-OFICIAL...")
+    
+    try:
+        if _scraper_service is None:
+            logger.warning("⚠️ ScraperService não inicializado")
+            return
+        
+        # Buscar licitações de saúde com propostas abertas
+        resultados = await _scraper_service.pncp_api_oficial.buscar_licitacoes(
+            termo_busca=None,
+            apenas_futuras=True,
+            apenas_saude=True,
+            limit=50
+        )
+        
+        if resultados:
+            logger.info(f"✅ [SCHEDULER] PNCP-OFICIAL: {len(resultados)} licitações encontradas")
+            
+            # Salvar no banco para que a verificação de alertas as encontre
+            await _salvar_licitacoes_pncp(resultados)
+        else:
+            logger.info("ℹ️ [SCHEDULER] PNCP-OFICIAL: Nenhuma nova licitação")
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER] Erro ao buscar PNCP-OFICIAL: {str(e)}")
+
+
+async def job_limpar_notificacoes_antigas():
+    """
+    Job de manutenção: Remove notificações arquivadas com mais de 30 dias
+    Executa diariamente às 3h
+    """
+    logger.info("🧹 [SCHEDULER] Iniciando limpeza de notificações antigas...")
+    
+    try:
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado")
+            return
+        
+        # Calcular data limite (30 dias atrás)
+        limite = datetime.now(timezone.utc) - timedelta(days=30)
+        
+        # Remover notificações arquivadas antigas
+        result = await _db.notificacoes.delete_many({
+            'status': 'arquivada',
+            'criado_em': {'$lt': limite}
+        })
+        
+        if result.deleted_count > 0:
+            logger.info(f"✅ [SCHEDULER] Limpeza: {result.deleted_count} notificações removidas")
+        else:
+            logger.info("ℹ️ [SCHEDULER] Limpeza: Nenhuma notificação antiga para remover")
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER] Erro na limpeza: {str(e)}")
+
+
+async def _salvar_licitacoes_pncp(licitacoes: list):
+    """Salva licitações do PNCP no banco local para processamento de alertas"""
+    try:
+        if _db is None:
+            return
+        
+        salvos = 0
+        for lic in licitacoes:
+            # Verificar se já existe
+            existe = await _db.licitacoes.find_one({'id': lic.get('id')})
+            if not existe:
+                lic['fonte_scheduler'] = 'PNCP-OFICIAL'
+                lic['importado_em'] = datetime.now(timezone.utc)
+                await _db.licitacoes.insert_one(lic)
+                salvos += 1
+        
+        if salvos > 0:
+            logger.info(f"💾 [SCHEDULER] {salvos} novas licitações salvas do PNCP")
+            
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER] Erro ao salvar licitações: {str(e)}")
+
+
+async def _enviar_emails_pendentes():
+    """
+    Envia emails para notificações pendentes
+    NOTA: Esta é uma implementação mockada. 
+    Em produção, integrar com SendGrid/Resend.
+    """
+    try:
+        if _db is None:
+            return
+        
+        # Buscar notificações não notificadas por email
+        cursor = _db.notificacoes.find({
+            'status': 'pendente',
+            'email_enviado': {'$ne': True}
+        }).limit(20)
+        
+        notificacoes = await cursor.to_list(length=20)
+        
+        for notif in notificacoes:
+            # MOCK: Simular envio de email
+            email_enviado = await _mock_enviar_email(notif)
+            
+            if email_enviado:
+                # Marcar como enviado
+                await _db.notificacoes.update_one(
+                    {'id': notif['id']},
+                    {'$set': {'email_enviado': True, 'email_enviado_em': datetime.now(timezone.utc)}}
+                )
+        
+        if notificacoes:
+            logger.info(f"📧 [SCHEDULER] {len(notificacoes)} emails enviados (mock)")
+            
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER] Erro ao enviar emails: {str(e)}")
+
+
+async def _mock_enviar_email(notificacao: dict) -> bool:
+    """
+    MOCK: Simula envio de email
+    
+    Em produção, substituir por integração real com:
+    - SendGrid: https://sendgrid.com/
+    - Resend: https://resend.com/
+    - Amazon SES
+    
+    Returns:
+        bool: True se enviado com sucesso
+    """
+    try:
+        # Log simulando envio
+        logger.info(f"📧 [MOCK EMAIL] Nova licitação: {notificacao.get('titulo', 'N/A')[:50]}...")
+        logger.info(f"   Para: usuario@exemplo.com")
+        logger.info(f"   Órgão: {notificacao.get('orgao', 'N/A')}")
+        logger.info(f"   Estado: {notificacao.get('estado', 'N/A')}")
+        
+        # Simular delay de envio
+        await asyncio.sleep(0.1)
+        
+        return True
+        
+    except Exception as e:
+        logger.error(f"❌ [MOCK EMAIL] Erro: {str(e)}")
+        return False
+
+
+def init_scheduler(db, notificacao_service, scraper_service=None):
+    """
+    Inicializa o scheduler com os serviços necessários
+    
+    Args:
+        db: Conexão com MongoDB
+        notificacao_service: Instância do NotificacaoService
+        scraper_service: Instância do ScraperService (opcional)
+    """
+    global _scheduler, _db, _notificacao_service, _scraper_service
+    
+    _db = db
+    _notificacao_service = notificacao_service
+    _scraper_service = scraper_service
+    
+    try:
+        # Criar scheduler assíncrono
+        _scheduler = AsyncIOScheduler(timezone="America/Sao_Paulo")
+        
+        # Job 1: Verificação de alertas (a cada 30 minutos)
+        _scheduler.add_job(
+            job_verificar_alertas,
+            trigger=IntervalTrigger(minutes=30),
+            id="verificar_alertas",
+            name="Verificação de Alertas",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # Job 2: Buscar PNCP-OFICIAL (a cada 2 horas)
+        if scraper_service:
+            _scheduler.add_job(
+                job_buscar_pncp_oficial,
+                trigger=IntervalTrigger(hours=2),
+                id="buscar_pncp",
+                name="Buscar PNCP-OFICIAL",
+                replace_existing=True,
+                max_instances=1
+            )
+        
+        # Job 3: Limpeza diária (às 3h da manhã)
+        _scheduler.add_job(
+            job_limpar_notificacoes_antigas,
+            trigger=CronTrigger(hour=3, minute=0),
+            id="limpar_notificacoes",
+            name="Limpeza de Notificações Antigas",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # Iniciar scheduler
+        _scheduler.start()
+        
+        logger.info("=" * 60)
+        logger.info("✅ APScheduler inicializado com sucesso!")
+        logger.info("📋 Jobs configurados:")
+        logger.info("   1. Verificação de Alertas - a cada 30 min")
+        if scraper_service:
+            logger.info("   2. Buscar PNCP-OFICIAL - a cada 2 horas")
+        logger.info("   3. Limpeza de Notificações - diário às 03:00")
+        logger.info("=" * 60)
+        
+        return True
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao inicializar scheduler: {str(e)}")
+        return False
+
+
+def shutdown_scheduler():
+    """Encerra o scheduler de forma limpa"""
+    global _scheduler
+    
+    if _scheduler and _scheduler.running:
+        _scheduler.shutdown(wait=False)
+        logger.info("🛑 Scheduler encerrado")
+
+
+async def executar_verificacao_manual():
+    """Executa verificação manual (chamada via API)"""
+    await job_verificar_alertas()
+    if _scraper_service:
+        await job_buscar_pncp_oficial()
