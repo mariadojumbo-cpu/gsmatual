@@ -335,66 +335,57 @@ class GSMNewFeaturesTester:
                 "tempo": time.time() - start_time
             }
 
-    def test_4_dashboard_metricas(self) -> Dict:
-        """TESTE 4: Dashboard de Métricas - GET /api/stats"""
-        self.log("🧪 TESTE 4: Dashboard de Métricas")
+    def test_4_email_status(self) -> Dict:
+        """TESTE 4: Email Status - verificar configuração do serviço de email"""
+        self.log("🧪 TESTE 4: Email Status (P1)")
         
         try:
             start_time = time.time()
             
-            # Testar endpoint de estatísticas
-            self.log("   Testando GET /api/stats...")
-            response = self.session.get(f"{BACKEND_URL}/stats", timeout=30)
+            # Testar endpoint de status do email
+            self.log("   Testando GET /api/email/status...")
+            response = self.session.get(f"{BACKEND_URL}/email/status", timeout=30)
             response_time = time.time() - start_time
             
             # Validações
             validacoes = {
                 "endpoint_funciona": response.status_code == 200,
-                "estrutura_completa": True,
-                "tem_total_licitacoes": False,
-                "tem_por_estado": False,
-                "tem_estados_scraping": False
+                "estrutura_valida": False,
+                "servico_resend": False,
+                "modulo_disponivel": False
             }
             
             self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
             
             if response.status_code == 200:
                 try:
                     data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
                     
-                    # Verificar campos obrigatórios
-                    campos_obrigatorios = [
-                        'total_licitacoes', 'licitacoes_reais', 'licitacoes_mock',
-                        'por_estado', 'estados_com_scraping'
-                    ]
+                    servico = data.get('servico', '')
+                    modulo_disponivel = data.get('modulo_disponivel', False)
                     
-                    for campo in campos_obrigatorios:
-                        if campo not in data:
-                            validacoes["estrutura_completa"] = False
-                            self.log(f"   ❌ Campo obrigatório ausente: {campo}")
+                    validacoes["servico_resend"] = servico == "Resend"
+                    validacoes["modulo_disponivel"] = modulo_disponivel is True
                     
-                    # Validações específicas
-                    validacoes["tem_total_licitacoes"] = isinstance(data.get('total_licitacoes'), int) and data.get('total_licitacoes', 0) >= 0
-                    validacoes["tem_por_estado"] = isinstance(data.get('por_estado'), list)
-                    validacoes["tem_estados_scraping"] = isinstance(data.get('estados_com_scraping'), list)
+                    self.log(f"   ✅ Status do email obtido com sucesso")
+                    self.log(f"   Serviço: {servico}")
+                    self.log(f"   Módulo disponível: {modulo_disponivel}")
                     
-                    self.log(f"   ✅ Estatísticas obtidas com sucesso")
-                    self.log(f"   Total licitações: {data.get('total_licitacoes', 'N/A')}")
-                    self.log(f"   Licitações reais: {data.get('licitacoes_reais', 'N/A')}")
-                    self.log(f"   Licitações mock: {data.get('licitacoes_mock', 'N/A')}")
-                    self.log(f"   Estados com scraping: {data.get('estados_com_scraping', [])}")
-                    
-                    por_estado = data.get('por_estado', [])
-                    if por_estado:
-                        self.log(f"   Top 3 estados por volume:")
-                        for i, estado_info in enumerate(por_estado[:3]):
-                            self.log(f"     {i+1}. {estado_info.get('estado', 'N/A')}: {estado_info.get('total', 'N/A')} licitações")
-                    
+                    # Log de campos adicionais se presentes
+                    if 'api_key_configurada' in data:
+                        self.log(f"   API Key configurada: {data.get('api_key_configurada', 'N/A')}")
+                    if 'sender_email' in data:
+                        self.log(f"   Email remetente: {data.get('sender_email', 'N/A')}")
+                    if 'modo' in data:
+                        self.log(f"   Modo: {data.get('modo', 'N/A')}")
+                        
                 except Exception as e:
                     self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
-                    validacoes["estrutura_completa"] = False
+                    validacoes["estrutura_valida"] = False
             else:
-                self.log(f"   ❌ Erro ao obter estatísticas: {response.status_code}")
+                self.log(f"   ❌ Erro ao obter status do email: {response.status_code}")
                 self.log(f"   Response: {response.text[:200]}")
             
             status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
@@ -402,7 +393,7 @@ class GSMNewFeaturesTester:
             return {
                 "status": status,
                 "status_code": response.status_code,
-                "total_licitacoes": data.get('total_licitacoes', 0) if 'data' in locals() else 0,
+                "servico": data.get('servico', '') if 'data' in locals() else '',
                 "validacoes": validacoes,
                 "tempo": response_time
             }
