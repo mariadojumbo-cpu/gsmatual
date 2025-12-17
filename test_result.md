@@ -401,6 +401,8 @@ Sistema GSM - Buscador de Editais está 100% funcional com novas funcionalidades
 
 **Frontend**: ✅ APROVADO - Interface funcionando perfeitamente com filtros, badges de iminência, e dashboard de saúde.
 
+**Integração Filtros Expandidos**: ✅ APROVADO - Todos os testes de integração passaram: Toggle Busca Local-First funcional, filtros avançados expandem corretamente, seleção de Estado MG funcional, busca retorna 13 resultados em 2ms, cards mostram badges PNCP-OFICIAL e informações de estado/esfera.
+
 **Novas Funcionalidades**: ✅ APROVADO - Local-First Search, Sync Service, Email Service, Scheduler - todos funcionando corretamente.
 
-**Sistema completo com novas funcionalidades pronto para uso em produção.**
+**Sistema completo com integração de filtros expandidos pronto para uso em produção.**
