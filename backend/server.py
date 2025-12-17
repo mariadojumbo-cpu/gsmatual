@@ -2172,20 +2172,46 @@ async def startup_sync_service():
 
 
 @app.on_event("startup")
+async def startup_multi_source_sync():
+    """
+    P1: Inicializa o serviço de sincronização multi-fonte
+    ComprasNet, TCE-SP, MG, PR, GO
+    """
+    global _multi_source_sync_instance, _normalizador_instance
+    try:
+        logger.info("🌐 Inicializando MultiSourceSync...")
+        
+        from services.normalizador_generico import get_normalizador_generico
+        from services.multi_source_sync import get_multi_source_sync
+        
+        _normalizador_instance = get_normalizador_generico(db)
+        _multi_source_sync_instance = get_multi_source_sync(db, _normalizador_instance)
+        
+        logger.info("✅ MultiSourceSync inicializado com sucesso!")
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao inicializar MultiSourceSync: {str(e)}")
+        _multi_source_sync_instance = None
+        _normalizador_instance = None
+
+
+@app.on_event("startup")
 async def startup_scheduler():
     """
     Inicializa o APScheduler para verificação automática de alertas
-    Agora inclui job de sincronização PNCP (Local-First)
+    Agora inclui jobs de sincronização PNCP e multi-fonte
     """
     try:
         logger.info("⏰ Inicializando APScheduler...")
         
-        # Inicializar scheduler com serviços (incluindo sync_service)
+        # Inicializar scheduler com todos os serviços
         success = init_scheduler(
             db=db,
             notificacao_service=notificacao_service,
             scraper_service=scraper_service,
-            sync_service=_sync_service_instance  # Passando sync_service para sincronização local
+            sync_service=_sync_service_instance,
+            multi_source_sync=_multi_source_sync_instance if '_multi_source_sync_instance' in globals() else None,
+            normalizador=_normalizador_instance if '_normalizador_instance' in globals() else None
         )
         
         if success:
