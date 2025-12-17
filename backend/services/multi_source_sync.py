@@ -231,11 +231,12 @@ class MultiSourceSync:
             stats['fim'] = datetime.now(timezone.utc).isoformat()
             stats['duracao_segundos'] = (datetime.now(timezone.utc) - inicio).total_seconds()
             
-            # Registrar sucesso
-            await self.registrar_worker(worker_name, 'sucesso', stats)
+            # Registrar sucesso (criar cópia para evitar problemas de serialização)
+            stats_log = {k: v for k, v in stats.items() if k not in ['_id']}
+            await self.registrar_worker(worker_name, 'sucesso', stats_log)
             
             # Salvar estatísticas
-            await self.sync_stats.insert_one(stats)
+            await self.sync_stats.insert_one({**stats_log, 'timestamp': datetime.now(timezone.utc)})
             
             logger.info(f"✅ [MULTI-SYNC] {fonte} concluído em {stats['duracao_segundos']:.1f}s")
             
@@ -252,7 +253,8 @@ class MultiSourceSync:
             # Registrar erro
             await self.registrar_worker(worker_name, 'erro', stats)
         
-        return stats
+        # Retornar stats sem _id (serialização segura)
+        return {k: v for k, v in stats.items() if k not in ['_id']}
     
     async def sync_all(self, fontes: List[str] = None, limit_por_fonte: int = 50) -> Dict[str, Any]:
         """
