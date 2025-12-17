@@ -898,12 +898,31 @@ async def search_local(
         if estados:
             lista_estados = [e.strip().upper() for e in estados.split(',')]
         
+        # BUSCA HÍBRIDA: Processar keywords da lista
+        lista_keywords = []
+        lista_nome = None
+        
+        # Se passou keywords diretamente
+        if keywords:
+            lista_keywords = [k.strip() for k in keywords.split(',') if k.strip()]
+        
+        # Se passou lista_id, buscar medicamentos da lista
+        if lista_id:
+            lista_doc = await db.listas_medicamentos.find_one(
+                {"id": lista_id},
+                {"medicamentos": 1, "nome": 1, "_id": 0}
+            )
+            if lista_doc:
+                lista_keywords.extend(lista_doc.get('medicamentos', []))
+                lista_nome = lista_doc.get('nome')
+        
         # Calcular skip para paginação
         skip = (page - 1) * limit
         
-        # Executar busca local com filtros expandidos
+        # Executar busca local com filtros expandidos + BUSCA HÍBRIDA
         resultado = await _sync_service_instance.buscar_local(
             termo_busca=q,
+            keywords=lista_keywords if lista_keywords else None,
             estados=lista_estados,
             modalidade=modalidade,
             esfera=esfera,
@@ -921,12 +940,18 @@ async def search_local(
         # Construir filtros ativos para resposta
         filtros_ativos = {}
         if q: filtros_ativos['termo'] = q
+        if lista_keywords: filtros_ativos['keywords'] = lista_keywords
+        if lista_nome: filtros_ativos['lista_nome'] = lista_nome
         if estados: filtros_ativos['estados'] = lista_estados
         if modalidade: filtros_ativos['modalidade'] = modalidade
         if esfera: filtros_ativos['esfera'] = esfera
         if apenas_saude: filtros_ativos['apenas_saude'] = True
         
-        logger.info(f"🔍 [LOCAL-FIRST] Busca com {len(filtros_ativos)} filtros → {len(resultado.get('resultados', []))}/{total} resultados em {tempo_total_ms:.1f}ms")
+        # Indicador de busca híbrida
+        busca_hibrida = bool(q and lista_keywords)
+        
+        modo_busca = "HÍBRIDA" if busca_hibrida else ("EXPANDIDA" if lista_keywords else "LOCAL-FIRST")
+        logger.info(f"🔍 [{modo_busca}] Busca com {len(filtros_ativos)} filtros → {len(resultado.get('resultados', []))}/{total} resultados em {tempo_total_ms:.1f}ms")
         
         return {
             "termo": q or "",
@@ -934,6 +959,13 @@ async def search_local(
             "resultados": resultado.get('resultados', []),
             "origem": "Banco Local (PNCP Sincronizado)",
             "filtros_ativos": filtros_ativos,
+            "busca_hibrida": {
+                "ativa": busca_hibrida or bool(lista_keywords),
+                "termo_digitado": q,
+                "keywords_lista": lista_keywords,
+                "lista_nome": lista_nome,
+                "termos_combinados": resultado.get('termos_combinados', [])
+            },
             "pagination": {
                 "page": page,
                 "per_page": limit,
