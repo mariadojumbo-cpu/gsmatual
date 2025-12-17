@@ -76,6 +76,21 @@ const SearchPage = React.forwardRef((props, ref) => {
     };
     carregarFiltros();
   }, []);
+  
+  // Carregar listas do usuário para busca híbrida
+  useEffect(() => {
+    const carregarListas = async () => {
+      try {
+        const response = await axios.get(`${API}/listas`);
+        if (response.data.listas) {
+          setListasUsuario(response.data.listas);
+        }
+      } catch (error) {
+        console.log('Listas não disponíveis:', error);
+      }
+    };
+    carregarListas();
+  }, []);
 
   // Expor função para abrir modal via ref
   React.useImperativeHandle(ref, () => ({
