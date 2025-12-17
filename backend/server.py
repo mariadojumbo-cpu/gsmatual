@@ -37,6 +37,7 @@ from services.cache_service import search_cache
 from services.data_enrichment_service import data_enrichment_service
 from scheduler import init_scheduler, shutdown_scheduler
 from services.sync_service import SyncService, init_sync_service
+from services.email_service import get_email_service
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
