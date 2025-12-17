@@ -195,6 +195,19 @@ test_sequence: 6
 - **agent**: "testing"
 - **comment**: "✅ INTEGRAÇÃO FILTROS EXPANDIDOS APROVADA - Teste completo dos filtros expandidos executado com sucesso: Toggle Busca Local-First marcado por padrão ✅, indicador ~10ms presente ✅, 43 editais sincronizados exibidos ✅, filtros avançados expandem corretamente ✅, Estado (UF) mostra (14 disponíveis) ✅, Esfera mostra (3 disponíveis) ✅, seleção Estado MG funcional ✅, busca com filtros retorna 13 resultados em 2ms ✅, cards mostram badges PNCP-OFICIAL ✅, estado MG ✅, e esfera (Municipal/Federal) ✅. Performance excepcional (<100ms) e integração perfeita!"
 
+### Task: Busca Híbrida - Combinação de termo digitado + palavras-chave das listas
+- **implemented**: true
+- **working**: true
+- **file**: "/app/frontend/src/pages/SearchPage.js"
+- **stuck_count**: 0
+- **priority**: "high"
+- **needs_retesting**: false
+
+#### Status History:
+- **working**: true
+- **agent**: "testing"
+- **comment**: "✅ BUSCA HÍBRIDA APROVADA COM EXCELÊNCIA - Teste completo da funcionalidade de Busca Híbrida executado com sucesso: (1) UI completa com checkbox '🔀 Busca Híbrida' e descrição '(combina termo digitado + palavras-chave das suas listas)' ✅, (2) Listas do usuário (Canabidiol, Importados Premium) exibidas como pills clicáveis com contadores de palavras-chave (3, 3) ✅, (3) Ativação de lista com destaque visual roxo funcionando ✅, (4) Busca expandida mostrando '🔍 Busca expandida: medicamento + Canabidiol + Mevatyl + CBD' ✅, (5) Performance excepcional 1.93ms < 100ms ✅, (6) Múltiplas listas ativas funcionando com keywords combinadas ✅, (7) 7 resultados encontrados com badges PNCP corretos ✅, (8) Desativação de listas funcionando corretamente ✅. Sistema de busca híbrida totalmente funcional e pronto para produção!"
+
 ### Task: Campo iminência e badges de urgência nos cards
 - **implemented**: true
 - **working**: true
