@@ -141,14 +141,20 @@ async def _salvar_licitacoes_pncp(licitacoes: list):
 
 async def _enviar_emails_pendentes():
     """
-    Envia emails para notificações pendentes.
+    Envia emails para notificações pendentes via Resend.
     Cada alerta pode ter um email_notificacao diferente.
-    NOTA: Esta é uma implementação mockada. 
-    Em produção, integrar com SendGrid/Resend.
+    
+    Integração com Resend:
+    - Se RESEND_API_KEY configurada: envia emails reais
+    - Se não configurada: modo mock (apenas logs)
     """
+    from services.email_service import get_email_service
+    
     try:
         if _db is None:
             return
+        
+        email_service = get_email_service()
         
         # Buscar notificações não notificadas por email
         cursor = _db.notificacoes.find({
@@ -158,74 +164,70 @@ async def _enviar_emails_pendentes():
         
         notificacoes = await cursor.to_list(length=20)
         
+        emails_enviados = 0
+        
         for notif in notificacoes:
-            # Buscar o email específico do alerta que gerou esta notificação
+            # Buscar o email específico e palavra-chave do alerta
             email_destino = None
+            palavra_chave = "Licitação"
+            nome_alerta = None
             alerta_id = notif.get('alerta_id')
             
             if alerta_id:
                 alerta = await _db.alertas_notificacao.find_one(
                     {'id': alerta_id},
-                    {'email_notificacao': 1}
+                    {'email_notificacao': 1, 'palavras_chave': 1, 'nome': 1, '_id': 0}
                 )
                 if alerta:
                     email_destino = alerta.get('email_notificacao')
+                    palavras = alerta.get('palavras_chave', [])
+                    palavra_chave = ", ".join(palavras) if palavras else "Licitação"
+                    nome_alerta = alerta.get('nome')
             
-            # Enviar email para o destinatário específico do alerta
-            email_enviado = await _mock_enviar_email(notif, email_destino)
+            # Email padrão se não definido
+            if not email_destino:
+                email_destino = "claudio@gruposmartmedical.com.br"
             
-            if email_enviado:
-                # Marcar como enviado e registrar para qual email foi
+            # Extrair licitações da notificação
+            licitacoes = notif.get('licitacoes', [])
+            if not licitacoes:
+                licitacoes = [{
+                    'objeto': notif.get('titulo', 'Licitação encontrada'),
+                    'orgao': notif.get('orgao', 'N/A'),
+                    'estado': notif.get('estado', 'BR'),
+                    'link_origem': notif.get('link', '#')
+                }]
+            
+            # Enviar email via EmailService (Resend ou Mock)
+            resultado = await email_service.enviar_alerta_licitacoes(
+                destinatario=email_destino,
+                palavra_chave=palavra_chave,
+                licitacoes=licitacoes,
+                nome_alerta=nome_alerta
+            )
+            
+            if resultado.get('status') in ['sent', 'mocked']:
+                emails_enviados += 1
+                
+                # Marcar como enviado
                 await _db.notificacoes.update_one(
                     {'id': notif['id']},
                     {'$set': {
                         'email_enviado': True, 
                         'email_enviado_em': datetime.now(timezone.utc),
-                        'email_enviado_para': email_destino or 'claudio@gruposmartmedical.com.br'
+                        'email_enviado_para': email_destino,
+                        'email_status': resultado.get('status'),
+                        'email_id': resultado.get('email_id')
                     }}
                 )
         
-        if notificacoes:
-            logger.info(f"📧 [SCHEDULER] {len(notificacoes)} emails enviados (mock)")
+        if emails_enviados > 0:
+            status = email_service.get_status()
+            modo = "Resend" if status.get('configurado') else "Mock"
+            logger.info(f"📧 [SCHEDULER] {emails_enviados} emails enviados via {modo}")
             
     except Exception as e:
         logger.error(f"❌ [SCHEDULER] Erro ao enviar emails: {str(e)}")
-
-
-async def _mock_enviar_email(notificacao: dict, email_destino: str = None) -> bool:
-    """
-    MOCK: Simula envio de email para o destinatário específico do alerta
-    
-    Em produção, substituir por integração real com:
-    - SendGrid: https://sendgrid.com/
-    - Resend: https://resend.com/
-    - Amazon SES
-    
-    Args:
-        notificacao: Dados da notificação
-        email_destino: Email específico do alerta (pode ser diferente do email da conta)
-    
-    Returns:
-        bool: True se enviado com sucesso
-    """
-    try:
-        # Usar email específico do alerta ou fallback para padrão
-        email_para = email_destino or "claudio@gruposmartmedical.com.br"
-        
-        # Log simulando envio
-        logger.info(f"📧 [MOCK EMAIL] Nova licitação: {notificacao.get('titulo', 'N/A')[:50]}...")
-        logger.info(f"   Para: {email_para}")
-        logger.info(f"   Órgão: {notificacao.get('orgao', 'N/A')}")
-        logger.info(f"   Estado: {notificacao.get('estado', 'N/A')}")
-        
-        # Simular delay de envio
-        await asyncio.sleep(0.1)
-        
-        return True
-        
-    except Exception as e:
-        logger.error(f"❌ [MOCK EMAIL] Erro: {str(e)}")
-        return False
 
 
 def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=None):
