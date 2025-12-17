@@ -973,6 +973,65 @@ async def trigger_sync():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== ROTAS DE EMAIL (P1) ====================
+
+@api_router.get("/email/status")
+async def get_email_status():
+    """
+    Retorna status da configuração do serviço de email
+    
+    Informações:
+    - Se Resend está configurado
+    - Email de origem
+    - Status da API key
+    """
+    email_service = get_email_service()
+    return email_service.get_status()
+
+
+@api_router.post("/email/test")
+async def test_email_sending(
+    destinatario: str = Query(..., description="Email para enviar teste"),
+    assunto: str = Query("Teste GSM Buscador", description="Assunto do email")
+):
+    """
+    Envia email de teste para verificar a configuração
+    
+    Args:
+        destinatario: Email do destinatário
+        assunto: Assunto do email de teste
+    """
+    try:
+        email_service = get_email_service()
+        
+        # Dados de teste
+        licitacoes_teste = [
+            {
+                'objeto': 'AQUISIÇÃO DE MEDICAMENTOS HOSPITALARES - TESTE',
+                'orgao': 'Secretaria Municipal de Saúde - TESTE',
+                'estado': 'SP',
+                'link_origem': 'https://pncp.gov.br/teste'
+            }
+        ]
+        
+        resultado = await email_service.enviar_alerta_licitacoes(
+            destinatario=destinatario,
+            palavra_chave="Teste de Configuração",
+            licitacoes=licitacoes_teste,
+            nome_alerta="Email de Teste GSM"
+        )
+        
+        return {
+            "message": "Email de teste processado",
+            "resultado": resultado,
+            "status_servico": email_service.get_status()
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao enviar email de teste: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/status/scrapers/{fonte}")
 async def get_scraper_status(fonte: str):
     """
