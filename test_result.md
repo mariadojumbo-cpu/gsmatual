@@ -1556,3 +1556,45 @@ quando na verdade são processos administrativos contínuos, NÃO oportunidades 
 ### STATUS FINAL: ✅ AJUSTE P0 IMPLEMENTADO E VALIDADO
 
 ---
+
+---
+## Sessão 2025-12-18 - CORREÇÃO CONCEITUAL V3 - PADRÃO EFFECTI FINAL
+
+### 🎯 FEEDBACK DO USUÁRIO (CRÍTICO)
+A V2 excluía credenciamentos do default, resultando em 0 resultados para termos como canabidiol,
+insulina e adalimumabe - comportamento oposto ao Effecti, que mostra diversas oportunidades.
+
+### CORREÇÃO IMPLEMENTADA - V3
+
+**CONCEITO CORRIGIDO:**
+- ATIVA = Oportunidade acionável AGORA, **independente da modalidade**
+- Credenciamentos vigentes **SÃO** oportunidades ativas (permitem adesão imediata)
+- São a **principal fonte** de oportunidades no mercado de saúde
+
+**Nova Lógica:**
+- 🟢 ATIVA: Competitivas com abertura até 90 dias
+- 🔵 ATIVA - Credenciamento: Credenciamentos vigentes (badge diferenciado)
+- 🟡 FUTURA: Ainda não permite participação
+- 🔴 ENCERRADA: Prazo passou
+
+**Comportamento DEFAULT (Padrão Effecti):**
+- Inclui TODAS oportunidades ATIVAS (competitivas + credenciamentos!)
+- Checkbox opcional para EXCLUIR credenciamentos (não incluir!)
+
+### Validação com Termos do Mercado de Saúde
+
+| Termo | ANTES (V2) | AGORA (V3) | Credenciamentos |
+|-------|-----------|-----------|-----------------|
+| canabidiol | 0 | **10** ✅ | 8 |
+| insulina | 0 | **10** ✅ | 8 |
+| adalimumabe | 0 | **16** ✅ | 14 |
+
+### Validação Visual (Screenshot)
+- ✅ "10 resultado(s) encontrado(s)" para "canabidiol"
+- ✅ Badge azul "ATIVA - Credenciamento • Vigente (até 12 dias)"
+- ✅ Número do edital, modalidade, fonte visíveis
+- ✅ Comportamento idêntico ao Effecti
+
+### STATUS FINAL: ✅ PADRÃO EFFECTI V3 IMPLEMENTADO E VALIDADO
+
+---
