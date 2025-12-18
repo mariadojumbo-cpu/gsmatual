@@ -954,10 +954,11 @@ async def search_local(
             expandir_termos=True,
             incluir_historico=incluir_historico,  # 🔒 FILTRO TEMPORAL
             periodo_dias=periodo_dias,
-            # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
+            # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI)
             incluir_ativas=incluir_ativas,
             incluir_futuras=incluir_futuras,
-            incluir_encerradas=incluir_encerradas
+            incluir_encerradas=incluir_encerradas,
+            incluir_registros_continuos=incluir_registros_continuos  # Credenciamentos
         )
         
         tempo_total_ms = (time.time() - inicio) * 1000
