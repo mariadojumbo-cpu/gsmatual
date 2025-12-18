@@ -23,12 +23,16 @@ Buscar "canabidiol", "insulina", "medicamento hospitalar" e encontrar editais re
 import asyncio
 import logging
 import re
+import time
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional, Set
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 # Importar o classificador de oportunidades (Padrão Effecti)
 from services.classificador_oportunidade import get_classificador, StatusOportunidade
+
+# Importar o serviço de extração de itens (Padrão Effecti)
+from services.item_extractor_service import get_item_extractor
 
 logger = logging.getLogger(__name__)
 
