@@ -98,6 +98,12 @@ class LinkResolverServiceV2:
         - Apenas links DIRETOS para o edital/processo são aceitos
         - Se não há link válido, marcar como INVALIDO
         
+        PRIORIDADE DE RESOLUÇÃO:
+        1. linkSistemaOrigem (portal do órgão - licitardigital, ammlicita, etc)
+        2. PDF do edital
+        3. Link PNCP construído (menos confiável - SPA)
+        4. INVALIDO
+        
         Args:
             edital: Dict com dados do edital
             
@@ -114,44 +120,70 @@ class LinkResolverServiceV2:
             'aviso': None,
         }
         
-        # 1. Verificar linkSistemaOrigem (link original do sistema)
+        # 1. PRIORIDADE MÁXIMA: linkSistemaOrigem (portal real do edital)
+        # Este é o link fornecido pelo órgão para acessar o edital real
         link_origem = (
             edital.get('linkSistemaOrigem') or 
-            edital.get('link_origem') or 
-            edital.get('link_documento')
+            edital.get('link_origem')
         )
         
-        if link_origem and self._validar_url_direta(link_origem):
-            resultado['link_portal'] = link_origem
-            resultado['link_principal'] = link_origem
-            resultado['tipo_link'] = 'portal_orgao'
-            resultado['link_status'] = 'VALIDO'
-            return resultado
+        if link_origem:
+            link_normalizado = self._normalizar_url(link_origem)
+            if link_normalizado and self._validar_url_direta(link_normalizado):
+                resultado['link_portal'] = link_normalizado
+                resultado['link_principal'] = link_normalizado
+                resultado['tipo_link'] = 'portal_orgao'
+                resultado['link_status'] = 'VALIDO'
+                return resultado
         
-        # 2. Tentar construir link PNCP direto
+        # 2. Verificar link de documento/PDF (link direto para arquivo)
+        link_doc = edital.get('link_documento')
+        if link_doc:
+            link_doc_norm = self._normalizar_url(link_doc)
+            if link_doc_norm and self._validar_url_direta(link_doc_norm):
+                if link_doc_norm.lower().endswith('.pdf') or '/pdf' in link_doc_norm.lower():
+                    resultado['link_pdf'] = link_doc_norm
+                    resultado['link_principal'] = link_doc_norm
+                    resultado['tipo_link'] = 'pdf'
+                    resultado['link_status'] = 'VALIDO'
+                    return resultado
+        
+        # 3. Tentar link PNCP construído (MENOS CONFIÁVEL - é um SPA)
+        # Só usar se tiver CNPJ e número de processo bem formatados
         link_pncp = self._construir_link_pncp(edital)
         if link_pncp and self._validar_url_direta(link_pncp):
+            # NOTA: Links PNCP construídos são menos confiáveis
+            # O PNCP é um SPA React, então o link pode não funcionar direito
             resultado['link_pncp'] = link_pncp
             resultado['link_principal'] = link_pncp
             resultado['tipo_link'] = 'pncp_direto'
             resultado['link_status'] = 'VALIDO'
             return resultado
         
-        # 3. Verificar link de documento/PDF
-        link_doc = edital.get('link_documento')
-        if link_doc and self._validar_url_direta(link_doc):
-            if link_doc.lower().endswith('.pdf') or '/pdf' in link_doc.lower():
-                resultado['link_pdf'] = link_doc
-                resultado['link_principal'] = link_doc
-                resultado['tipo_link'] = 'pdf'
-                resultado['link_status'] = 'VALIDO'
-                return resultado
-        
         # 4. NÃO há link válido - NÃO criar fallback de busca
         resultado['link_status'] = 'INVALIDO'
         resultado['aviso'] = f"Buscar: {edital.get('numero_processo', 'N/A')}"
         
         return resultado
+    
+    def _normalizar_url(self, url: str) -> Optional[str]:
+        """
+        Normaliza URL adicionando protocolo se necessário
+        """
+        if not url or not isinstance(url, str):
+            return None
+        
+        url = url.strip()
+        
+        # Se já tem protocolo, retornar
+        if url.startswith(('http://', 'https://')):
+            return url
+        
+        # Adicionar https:// se parece ser URL válida
+        if '.' in url and ('/' in url or url.count('.') >= 1):
+            return f"https://{url}"
+        
+        return None
     
     def _validar_url_direta(self, url: str) -> bool:
         """
