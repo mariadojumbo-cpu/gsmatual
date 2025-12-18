@@ -1837,7 +1837,10 @@ class GSMNewFeaturesTester:
             ("TESTE 16: Workers Status", self.test_16_monitoring_workers),
             ("TESTE 17: Fontes Status", self.test_17_monitoring_fontes),
             ("TESTE 18: Pipeline Metrics", self.test_18_monitoring_pipeline),
-            ("TESTE 19: Alertas Metrics", self.test_19_monitoring_alertas)
+            ("TESTE 19: Alertas Metrics", self.test_19_monitoring_alertas),
+            ("TESTE 20: Validação Links Credenciamento", self.test_20_validacao_links_credenciamento),
+            ("TESTE 21: Backfill de Links", self.test_21_backfill_links),
+            ("TESTE 22: Dashboard de Workers", self.test_22_dashboard_workers)
         ]
         
         # Executar testes
