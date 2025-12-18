@@ -148,11 +148,11 @@ class BuscaServiceV2:
         expandir_termos: bool = True,
         incluir_historico: bool = False,
         periodo_dias: int = 90,
-        # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI)
+        # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI)
         incluir_ativas: bool = True,
         incluir_futuras: bool = False,
         incluir_encerradas: bool = False,
-        incluir_registros_continuos: bool = False  # NOVO: Credenciamentos/Chamamentos
+        excluir_credenciamentos: bool = False  # V3: INVERTIDO - excluir, não incluir!
     ) -> Dict[str, Any]:
         """
         Busca editais com alto recall, filtro temporal e CLASSIFICAÇÃO DE OPORTUNIDADES
