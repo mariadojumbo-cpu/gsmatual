@@ -921,8 +921,11 @@ async def search_local(
         # Calcular skip para paginação
         skip = (page - 1) * limit
         
-        # Executar busca local com filtros expandidos + BUSCA HÍBRIDA
-        resultado = await _sync_service_instance.buscar_local(
+        # BUSCA V2: Alta recall com expansão de termos e múltiplas collections
+        from services.busca_service_v2 import get_busca_service_v2
+        busca_service = get_busca_service_v2(db)
+        
+        resultado = await busca_service.buscar(
             termo_busca=q,
             keywords=lista_keywords if lista_keywords else None,
             estados=lista_estados,
@@ -930,7 +933,8 @@ async def search_local(
             esfera=esfera,
             apenas_saude=apenas_saude,
             limit=limit,
-            skip=skip
+            skip=skip,
+            expandir_termos=True  # Expansão de termos para domínio saúde
         )
         
         tempo_total_ms = (time.time() - inicio) * 1000
