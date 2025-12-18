@@ -229,7 +229,10 @@ class LinkResolverService:
         """
         # 1. Verificar se já tem link PNCP direto
         link_pncp_direto = edital.get('link_pncp_direto')
-        if link_pncp_direto and '/pncp-publicacao/' in link_pncp_direto:
+        if link_pncp_direto and ('/app/editais/' in link_pncp_direto or '/pncp-publicacao/' in link_pncp_direto):
+            # Converter formato antigo se necessário
+            if '/pncp-publicacao/' in link_pncp_direto:
+                link_pncp_direto = link_pncp_direto.replace('/pncp-publicacao/', '/app/editais/')
             return link_pncp_direto
         
         # 2. Verificar link de origem (linkSistemaOrigem - portal do órgão)
