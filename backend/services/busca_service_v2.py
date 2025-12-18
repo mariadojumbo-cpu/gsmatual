@@ -147,10 +147,18 @@ class BuscaServiceV2:
         skip: int = 0,
         expandir_termos: bool = True,
         incluir_historico: bool = False,
-        periodo_dias: int = 90
+        periodo_dias: int = 90,
+        # 🎯 NOVOS PARÂMETROS - CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
+        incluir_ativas: bool = True,
+        incluir_futuras: bool = False,
+        incluir_encerradas: bool = False
     ) -> Dict[str, Any]:
         """
-        Busca editais com alto recall e filtro temporal
+        Busca editais com alto recall, filtro temporal e CLASSIFICAÇÃO DE OPORTUNIDADES
+        
+        🎯 PADRÃO EFFECTI - CLASSIFICAÇÃO DE OPORTUNIDADES:
+        - Por DEFAULT retorna APENAS oportunidades ATIVAS (acionáveis agora)
+        - FUTURAS e ENCERRADAS só aparecem se explicitamente solicitadas
         
         🔒 FILTRO TEMPORAL (OBRIGATÓRIO POR DEFAULT):
         - Retorna APENAS processos recentes (últimos 90 dias) ou com abertura futura
@@ -160,7 +168,9 @@ class BuscaServiceV2:
         1. Busca em editais_normalizados (PNCP) - FONTE PRINCIPAL
         2. Busca em licitacoes SOMENTE se tiver datas válidas
         3. Aplica filtro temporal rigoroso
-        4. Merge e deduplica resultados
+        4. CLASSIFICA cada resultado (ATIVA/FUTURA/ENCERRADA)
+        5. FILTRA por status_oportunidade (DEFAULT: apenas ATIVAS)
+        6. Merge e deduplica resultados
         
         Args:
             termo_busca: Termo de busca principal
@@ -174,9 +184,12 @@ class BuscaServiceV2:
             expandir_termos: Se True, expande termos com sinônimos
             incluir_historico: Se True, inclui processos antigos (DEFAULT: False)
             periodo_dias: Período em dias para considerar "recente" (DEFAULT: 90)
+            incluir_ativas: Se True, inclui oportunidades ATIVAS (DEFAULT: True)
+            incluir_futuras: Se True, inclui oportunidades FUTURAS (DEFAULT: False)
+            incluir_encerradas: Se True, inclui oportunidades ENCERRADAS (DEFAULT: False)
             
         Returns:
-            Dict com resultados, total, metadados
+            Dict com resultados classificados, total, metadados
         """
         inicio = datetime.now()
         
@@ -185,7 +198,11 @@ class BuscaServiceV2:
         agora = datetime.now(timezone.utc)
         limite_publicacao = agora - timedelta(days=periodo_dias)
         
+        # 🎯 OBTER CLASSIFICADOR
+        classificador = get_classificador()
+        
         logger.info(f"🔍 [BUSCA-V2] Filtro temporal: {'DESATIVADO (histórico)' if incluir_historico else f'últimos {periodo_dias} dias'}")
+        logger.info(f"🎯 [BUSCA-V2] Filtro status: ATIVAS={incluir_ativas}, FUTURAS={incluir_futuras}, ENCERRADAS={incluir_encerradas}")
         
         # Preparar termos de busca
         termos_originais = []
@@ -215,18 +232,17 @@ class BuscaServiceV2:
             modalidade=modalidade,
             esfera=esfera,
             apenas_saude=apenas_saude,
-            limit=limit * 2  # Buscar mais para ter margem
+            limit=limit * 3  # Buscar mais para ter margem após filtros
         )
         resultados_total.extend(r1)
         
-        # 2. Busca em licitacoes SOMENTE SE incluir_historico=True
-        # (dados mockados não têm datas confiáveis)
-        if incluir_historico:
+        # 2. Busca em licitacoes SOMENTE SE incluir_historico=True OU incluir_encerradas=True
+        if incluir_historico or incluir_encerradas:
             r2 = await self._buscar_licitacoes(
                 termos=list(termos_expandidos),
                 estados=estados,
                 apenas_saude=apenas_saude,
-                limit=limit * 2
+                limit=limit * 3
             )
             resultados_total.extend(r2)
         
@@ -249,9 +265,25 @@ class BuscaServiceV2:
         # Deduplicar resultados
         resultados_unicos = self._deduplicar_resultados(resultados_total)
         
+        # 🎯 CLASSIFICAR CADA RESULTADO (PADRÃO EFFECTI)
+        resultados_classificados = classificador.classificar_lote(resultados_unicos)
+        
+        # 🎯 FILTRAR POR STATUS DE OPORTUNIDADE
+        resultados_filtrados = classificador.filtrar_por_status(
+            resultados_classificados,
+            incluir_ativas=incluir_ativas,
+            incluir_futuras=incluir_futuras,
+            incluir_encerradas=incluir_encerradas
+        )
+        
+        # Contar por status (antes do filtro para estatísticas)
+        contagem_status = self._contar_por_status(resultados_classificados)
+        
+        logger.info(f"🎯 [BUSCA-V2] Classificação: {contagem_status}")
+        
         # Ordenar por relevância
         resultados_ordenados = self._ordenar_por_relevancia(
-            resultados_unicos, 
+            resultados_filtrados, 
             termos_originais
         )
         
@@ -261,7 +293,7 @@ class BuscaServiceV2:
         
         tempo_ms = (datetime.now() - inicio).total_seconds() * 1000
         
-        logger.info(f"✅ [BUSCA-V2] {total} resultados em {tempo_ms:.1f}ms")
+        logger.info(f"✅ [BUSCA-V2] {total} resultados filtrados em {tempo_ms:.1f}ms")
         
         return {
             "resultados": resultados_paginados,
@@ -269,9 +301,29 @@ class BuscaServiceV2:
             "tempo_ms": tempo_ms,
             "termos_originais": termos_originais,
             "termos_expandidos": list(termos_expandidos)[:20],
-            "origem": "BuscaService V2 (Multi-Collection)",
-            "fontes_consultadas": ["editais_normalizados", "licitacoes"]
+            "origem": "BuscaService V2 (Multi-Collection + Classificação)",
+            "fontes_consultadas": ["editais_normalizados", "licitacoes"],
+            # 🎯 NOVOS CAMPOS - ESTATÍSTICAS DE CLASSIFICAÇÃO
+            "contagem_status": contagem_status,
+            "filtros_aplicados": {
+                "incluir_ativas": incluir_ativas,
+                "incluir_futuras": incluir_futuras,
+                "incluir_encerradas": incluir_encerradas
+            }
         }
+    
+    def _contar_por_status(self, resultados: List[Dict]) -> Dict[str, int]:
+        """Conta resultados por status de oportunidade"""
+        contagem = {
+            StatusOportunidade.ATIVA.value: 0,
+            StatusOportunidade.FUTURA.value: 0,
+            StatusOportunidade.ENCERRADA.value: 0
+        }
+        for r in resultados:
+            status = r.get('status_oportunidade', StatusOportunidade.ENCERRADA.value)
+            if status in contagem:
+                contagem[status] += 1
+        return contagem
     
     async def _buscar_normalizados(
         self,
