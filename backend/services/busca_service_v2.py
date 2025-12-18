@@ -316,19 +316,20 @@ class BuscaServiceV2:
         }
     
     def _contar_por_status(self, resultados: List[Dict]) -> Dict[str, int]:
-        """Conta resultados por status de oportunidade (V2 com REGISTRO_CONTINUO)"""
+        """Conta resultados por status de oportunidade V3"""
         contagem = {
             StatusOportunidade.ATIVA.value: 0,
             StatusOportunidade.FUTURA.value: 0,
             StatusOportunidade.ENCERRADA.value: 0,
-            "REGISTRO_CONTINUO": 0  # Credenciamentos/Chamamentos
+            "CREDENCIAMENTOS": 0  # V3: Contagem separada para credenciamentos (subset de ATIVA)
         }
         for r in resultados:
             status = r.get('status_oportunidade', StatusOportunidade.ENCERRADA.value)
             if status in contagem:
                 contagem[status] += 1
-            elif status == "REGISTRO_CONTINUO":
-                contagem["REGISTRO_CONTINUO"] += 1
+            # Contar credenciamentos separadamente (são ATIVA mas com badge diferente)
+            if r.get('is_credenciamento', False):
+                contagem["CREDENCIAMENTOS"] += 1
         return contagem
     
     async def _buscar_normalizados(
