@@ -737,33 +737,41 @@ class BuscaServiceV2:
         resultados: List[Dict],
         termos_busca: List[str]
     ) -> List[Dict]:
-        """Ordena resultados por relevância"""
+        """Ordena resultados por relevância (considera itens correspondentes)"""
         def calcular_score(doc):
             score = 0
+            
+            # 🎯 SCORE PRINCIPAL: Itens correspondentes (Padrão Effecti)
+            total_itens_match = doc.get('total_itens_match', 0)
+            score += total_itens_match * 100  # Cada item com match vale muito
             
             # Score baseado no tipo de match
             match_type = doc.get('_match_type', '')
             if match_type == 'full_text':
-                score += 100
+                score += 50
             elif match_type == 'regex_objeto':
-                score += 80
-            elif match_type == 'regex_tags':
-                score += 60
-            elif match_type == 'fallback_tags_saude':
                 score += 40
+            elif match_type == 'regex_tags':
+                score += 30
+            elif match_type == 'fallback_tags_saude':
+                score += 20
             
             # Bonus para link válido
             if doc.get('link_status') == 'VALIDO':
-                score += 20
+                score += 15
+            
+            # Bonus para oportunidade ativa
+            if doc.get('status_oportunidade') == 'ATIVA':
+                score += 25
             
             # Bonus para match direto no termo
             objeto = str(doc.get('objeto', '') or doc.get('medicamento', '')).lower()
             for termo in termos_busca:
                 if termo.lower() in objeto:
-                    score += 50
+                    score += 30
             
             # Score do MongoDB (se disponível)
-            score += doc.get('score', 0) * 10
+            score += doc.get('score', 0) * 5
             
             return score
         
