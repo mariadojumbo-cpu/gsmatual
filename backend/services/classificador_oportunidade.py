@@ -1,37 +1,30 @@
 """
-Classificador de Oportunidades - Padrão Effecti
-=================================================
+Classificador de Oportunidades - Padrão Effecti V2
+====================================================
 
 🎯 OBJETIVO:
-Classificar CORRETAMENTE cada licitação como:
-- ATIVA: Oportunidade real, acionável agora
-- FUTURA: Publicada, mas abertura distante
-- ENCERRADA: Prazo já passou
+Classificar CORRETAMENTE cada licitação considerando TIPO DE MODALIDADE.
+
+📌 REGRAS V2 (REFINADAS):
+
+1) MODALIDADES COMPETITIVAS (Pregão, Concorrência, RDC, Tomada de Preços, etc.)
+   - ATIVA: data_abertura >= hoje E data_abertura <= hoje + 60 dias
+   - FUTURA: data_abertura > hoje + 60 dias
+   - ENCERRADA: data_abertura < hoje
+   - DESCARTE: Se (data_abertura - data_publicacao) > 60 dias → Não é ATIVA
+
+2) MODALIDADES ADMINISTRATIVAS/CONTÍNUAS (Credenciamento, Chamamento, Cadastro, etc.)
+   - NUNCA são ATIVAS por default
+   - Classificadas como: REGISTRO_CONTINUO
+   - Só aparecem se usuário marcar explicitamente "Incluir credenciamentos"
+
+3) COMPORTAMENTO DEFAULT:
+   - Feed principal = SOMENTE oportunidades competitivas realmente acionáveis
+   - Nenhum credenciamento antigo aparece por padrão
 
 🚫 PROBLEMA ANTERIOR:
-O sistema tratava qualquer publicação como "válida", misturando:
-- Processos antigos
-- Processos futuros distantes  
-- Processos encerrados
-...como se fossem oportunidades acionáveis.
-
-✅ SOLUÇÃO (PADRÃO EFFECTI):
-Classificar ANTES de exibir, NUNCA misturar por padrão.
-
-📌 REGRAS OFICIAIS DE STATUS:
-
-ATIVA:
-- data_abertura >= agora
-- OU credenciamento com janela aberta
-- Prazo máximo: 90 dias para abertura
-
-FUTURA:
-- publicada
-- abertura > 90 dias no futuro
-
-ENCERRADA:
-- abertura já ocorreu
-- OU status "encerrado" no PNCP/fonte
+Credenciamentos de 2023/2024 com vigência até 31/12/2025 apareciam como ATIVOS,
+quando na verdade são processos administrativos contínuos, NÃO oportunidades competitivas.
 """
 
 from datetime import datetime, timezone, timedelta
@@ -44,49 +37,133 @@ logger = logging.getLogger(__name__)
 
 class StatusOportunidade(str, Enum):
     """
-    ENUM obrigatório de status de oportunidade
+    ENUM de status de oportunidade - V2 com REGISTRO_CONTINUO
     
-    🟢 ATIVA - Oportunidade real, acionável
-    🟡 FUTURA - Publicada, abertura distante
-    🔴 ENCERRADA - Prazo já passou
+    🟢 ATIVA - Oportunidade competitiva real, acionável agora (até 60 dias)
+    🟡 FUTURA - Oportunidade competitiva publicada, abertura > 60 dias
+    🔴 ENCERRADA - Prazo já passou ou status encerrado
+    🔵 REGISTRO_CONTINUO - Credenciamento/Chamamento (não aparece por default)
     """
     ATIVA = "ATIVA"
     FUTURA = "FUTURA"
     ENCERRADA = "ENCERRADA"
+    REGISTRO_CONTINUO = "REGISTRO_CONTINUO"
+
+
+class TipoModalidade(str, Enum):
+    """Tipos de modalidade para classificação"""
+    COMPETITIVA = "COMPETITIVA"
+    ADMINISTRATIVA = "ADMINISTRATIVA"
 
 
 class ClassificadorOportunidade:
     """
-    Classificador de oportunidades conforme Padrão Effecti
+    Classificador de oportunidades V2 - Com distinção por TIPO DE MODALIDADE
     
-    Responsabilidades:
-    1. Classificar status_oportunidade para cada edital
-    2. Garantir que apenas ATIVAS apareçam no default
-    3. Fornecer metadados para badges visuais
+    🎯 PADRÃO EFFECTI V2:
+    - Separa modalidades COMPETITIVAS de ADMINISTRATIVAS
+    - Credenciamentos NUNCA aparecem como ATIVAS por default
+    - Apenas processos competitivos com abertura próxima são ATIVAS
     """
     
-    # Limite em dias para considerar "próxima" (ATIVA)
-    LIMITE_DIAS_ATIVA = 90
+    # Limite em dias para considerar ATIVA (modalidades competitivas)
+    LIMITE_DIAS_ATIVA = 60  # Reduzido de 90 para 60 dias
     
-    # Modalidades que são credenciamentos (sempre abertos enquanto vigentes)
-    MODALIDADES_CREDENCIAMENTO = [
+    # Limite máximo entre publicação e abertura para ser considerado válido
+    MAX_DIAS_PUB_ABERTURA = 60
+    
+    # =====================================================================
+    # MODALIDADES COMPETITIVAS - Oportunidades reais
+    # =====================================================================
+    MODALIDADES_COMPETITIVAS = [
+        "pregão",
+        "pregao",
+        "pregão eletrônico",
+        "pregao eletronico",
+        "concorrência",
+        "concorrencia",
+        "concorrência pública",
+        "concorrencia publica",
+        "tomada de preços",
+        "tomada de precos",
+        "convite",
+        "leilão",
+        "leilao",
+        "rdc",
+        "regime diferenciado",
+        "diálogo competitivo",
+        "dialogo competitivo",
+        "cotação eletrônica",
+        "cotacao eletronica",
+        "dispensa eletrônica",
+        "dispensa eletronica",
+        "dispensa de licitação",
+        "dispensa",
+    ]
+    
+    # =====================================================================
+    # MODALIDADES ADMINISTRATIVAS/CONTÍNUAS - NÃO são oportunidades competitivas
+    # =====================================================================
+    MODALIDADES_ADMINISTRATIVAS = [
         "credenciamento",
-        "chamamento público",
         "chamamento",
+        "chamamento público",
+        "chamamento publico",
+        "cadastro",
+        "registro de preços",  # Pode ser ambíguo, mas geralmente é contínuo
         "inexigibilidade",
+        "ata de registro",
+        "adesão",
+        "adesao",
+        "sistema de registro",
+        "srp",
     ]
     
     def __init__(self):
         pass
     
+    def _identificar_tipo_modalidade(self, modalidade: str, objeto: str) -> TipoModalidade:
+        """
+        Identifica se a modalidade é COMPETITIVA ou ADMINISTRATIVA
+        
+        Prioriza identificar ADMINISTRATIVA (para excluir do default)
+        """
+        modalidade_lower = modalidade.lower().strip()
+        objeto_lower = objeto.lower() if objeto else ""
+        
+        # Primeiro verificar se é ADMINISTRATIVA
+        for admin in self.MODALIDADES_ADMINISTRATIVAS:
+            if admin in modalidade_lower:
+                return TipoModalidade.ADMINISTRATIVA
+            if admin in objeto_lower:
+                return TipoModalidade.ADMINISTRATIVA
+        
+        # Se contém "credenciamento" em qualquer lugar
+        if "credenciamento" in modalidade_lower or "credenciamento" in objeto_lower:
+            return TipoModalidade.ADMINISTRATIVA
+        
+        # Se contém "chamamento" em qualquer lugar
+        if "chamamento" in modalidade_lower or "chamamento" in objeto_lower:
+            return TipoModalidade.ADMINISTRATIVA
+        
+        # Verificar se é COMPETITIVA conhecida
+        for comp in self.MODALIDADES_COMPETITIVAS:
+            if comp in modalidade_lower:
+                return TipoModalidade.COMPETITIVA
+        
+        # Default: assume competitiva (para não perder oportunidades)
+        return TipoModalidade.COMPETITIVA
+    
     def classificar(self, edital: Dict) -> Dict:
         """
-        Classifica uma licitação e retorna com campos enriquecidos
+        Classifica uma licitação considerando TIPO DE MODALIDADE
         
         Adiciona:
-        - status_oportunidade: ATIVA | FUTURA | ENCERRADA
+        - status_oportunidade: ATIVA | FUTURA | ENCERRADA | REGISTRO_CONTINUO
+        - tipo_modalidade: COMPETITIVA | ADMINISTRATIVA
         - badge_status: Dados para renderização do badge
-        - is_acionavel: Boolean para filtro rápido
+        - is_acionavel: Boolean - True SOMENTE para ATIVAS competitivas
+        - is_registro_continuo: Boolean - True para credenciamentos/chamamentos
         
         Args:
             edital: Dict com dados da licitação
@@ -100,93 +177,153 @@ class ClassificadorOportunidade:
         data_abertura = self._parse_data(edital.get('data_abertura'))
         data_publicacao = self._parse_data(edital.get('data_publicacao'))
         
-        # Extrair modalidade
-        modalidade = (edital.get('modalidade') or '').lower().strip()
-        objeto = (edital.get('objeto') or '').lower()
+        # Extrair modalidade e objeto
+        modalidade = edital.get('modalidade') or edital.get('tipo_modalidade') or ''
+        objeto = edital.get('objeto') or ''
         
         # Status da fonte (PNCP)
         status_fonte = (edital.get('status') or '').lower()
         
-        # Classificar
-        status = self._determinar_status(
-            data_abertura=data_abertura,
-            data_publicacao=data_publicacao,
-            modalidade=modalidade,
-            objeto=objeto,
-            status_fonte=status_fonte,
-            agora=agora
-        )
+        # =====================================================================
+        # 1. IDENTIFICAR TIPO DE MODALIDADE
+        # =====================================================================
+        tipo_modalidade = self._identificar_tipo_modalidade(modalidade, objeto)
         
-        # Calcular dias até abertura
+        # =====================================================================
+        # 2. CLASSIFICAR BASEADO NO TIPO
+        # =====================================================================
+        if tipo_modalidade == TipoModalidade.ADMINISTRATIVA:
+            status = self._classificar_administrativa(
+                data_abertura=data_abertura,
+                data_publicacao=data_publicacao,
+                status_fonte=status_fonte,
+                agora=agora
+            )
+        else:
+            status = self._classificar_competitiva(
+                data_abertura=data_abertura,
+                data_publicacao=data_publicacao,
+                status_fonte=status_fonte,
+                agora=agora
+            )
+        
+        # =====================================================================
+        # 3. CALCULAR METADADOS
+        # =====================================================================
         dias_ate_abertura = None
         if data_abertura:
             delta = data_abertura - agora
             dias_ate_abertura = delta.days
         
-        # Enriquecer edital
+        # =====================================================================
+        # 4. ENRIQUECER EDITAL
+        # =====================================================================
         edital['status_oportunidade'] = status.value
-        edital['is_acionavel'] = status == StatusOportunidade.ATIVA
+        edital['tipo_modalidade'] = tipo_modalidade.value
+        
+        # is_acionavel = True SOMENTE para ATIVAS competitivas
+        edital['is_acionavel'] = (
+            status == StatusOportunidade.ATIVA and 
+            tipo_modalidade == TipoModalidade.COMPETITIVA
+        )
+        
+        # Flag específica para registros contínuos
+        edital['is_registro_continuo'] = (
+            tipo_modalidade == TipoModalidade.ADMINISTRATIVA or 
+            status == StatusOportunidade.REGISTRO_CONTINUO
+        )
+        
         edital['dias_ate_abertura'] = dias_ate_abertura
         
         # Badge para frontend
-        edital['badge_status'] = self._gerar_badge(status, dias_ate_abertura)
+        edital['badge_status'] = self._gerar_badge(status, dias_ate_abertura, tipo_modalidade)
         
         return edital
     
-    def _determinar_status(
+    def _classificar_competitiva(
         self,
         data_abertura: Optional[datetime],
         data_publicacao: Optional[datetime],
-        modalidade: str,
-        objeto: str,
         status_fonte: str,
         agora: datetime
     ) -> StatusOportunidade:
         """
-        Determina o status da oportunidade conforme regras Effecti
+        Classifica MODALIDADE COMPETITIVA
+        
+        Regras:
+        - ATIVA: abertura >= hoje E abertura <= hoje + 60 dias
+        - FUTURA: abertura > hoje + 60 dias
+        - ENCERRADA: abertura < hoje OU status encerrado
+        - DESCARTE: Se (abertura - publicação) > 60 dias → FUTURA (não ATIVA)
         """
-        # Se status da fonte indica encerrado
+        # Status da fonte indica encerrado
         if status_fonte in ['encerrado', 'cancelado', 'revogado', 'anulado', 'homologado', 'adjudicado']:
             return StatusOportunidade.ENCERRADA
         
-        # Se é credenciamento, verificar se ainda está vigente
-        is_credenciamento = any(c in modalidade for c in self.MODALIDADES_CREDENCIAMENTO)
-        is_credenciamento = is_credenciamento or 'credenciamento' in objeto
-        
-        if is_credenciamento:
-            # Credenciamentos: se data_abertura é futura, está ATIVO
-            if data_abertura and data_abertura >= agora:
-                return StatusOportunidade.ATIVA
-            # Se não tem data_abertura mas foi publicado recentemente, assume ATIVO
-            if not data_abertura and data_publicacao:
-                dias_desde_pub = (agora - data_publicacao).days
-                if dias_desde_pub <= 365:  # Credenciamentos podem ficar abertos por 1 ano
-                    return StatusOportunidade.ATIVA
-        
-        # Para outras modalidades
+        # Sem data de abertura
         if not data_abertura:
-            # Sem data de abertura: verificar data de publicação
             if data_publicacao:
                 dias_desde_pub = (agora - data_publicacao).days
-                if dias_desde_pub <= self.LIMITE_DIAS_ATIVA:
-                    return StatusOportunidade.FUTURA  # Recém publicado, sem data
-                else:
-                    return StatusOportunidade.ENCERRADA
+                if dias_desde_pub <= 30:  # Publicação muito recente
+                    return StatusOportunidade.FUTURA
             return StatusOportunidade.ENCERRADA
         
         # Com data de abertura
         dias_ate_abertura = (data_abertura - agora).days
         
+        # Abertura já passou
         if dias_ate_abertura < 0:
-            # Abertura já passou
             return StatusOportunidade.ENCERRADA
         
+        # Verificar intervalo publicação-abertura (anti-fraude)
+        if data_publicacao:
+            dias_pub_abertura = (data_abertura - data_publicacao).days
+            if dias_pub_abertura > self.MAX_DIAS_PUB_ABERTURA:
+                # Intervalo muito longo = provavelmente vigência, não oportunidade
+                logger.debug(f"Descartando como ATIVA: intervalo pub-abertura = {dias_pub_abertura} dias")
+                return StatusOportunidade.FUTURA
+        
+        # Abertura dentro do limite de 60 dias
         if dias_ate_abertura <= self.LIMITE_DIAS_ATIVA:
-            # Abertura dentro de 90 dias
             return StatusOportunidade.ATIVA
         
-        # Abertura muito distante
+        # Abertura distante
         return StatusOportunidade.FUTURA
+    
+    def _classificar_administrativa(
+        self,
+        data_abertura: Optional[datetime],
+        data_publicacao: Optional[datetime],
+        status_fonte: str,
+        agora: datetime
+    ) -> StatusOportunidade:
+        """
+        Classifica MODALIDADE ADMINISTRATIVA (Credenciamento, Chamamento, etc.)
+        
+        🚫 NUNCA retorna ATIVA - sempre REGISTRO_CONTINUO ou ENCERRADA
+        
+        Regras:
+        - REGISTRO_CONTINUO: Se vigência ainda não expirou
+        - ENCERRADA: Se vigência expirou ou status encerrado
+        """
+        # Status da fonte indica encerrado
+        if status_fonte in ['encerrado', 'cancelado', 'revogado', 'anulado', 'homologado', 'adjudicado', 'suspenso']:
+            return StatusOportunidade.ENCERRADA
+        
+        # Para credenciamentos, data_abertura geralmente é data de vigência/encerramento
+        if data_abertura:
+            dias_ate_encerramento = (data_abertura - agora).days
+            if dias_ate_encerramento < 0:
+                return StatusOportunidade.ENCERRADA
+        
+        # Se publicação é muito antiga (> 2 anos), considerar encerrado
+        if data_publicacao:
+            dias_desde_pub = (agora - data_publicacao).days
+            if dias_desde_pub > 730:  # 2 anos
+                return StatusOportunidade.ENCERRADA
+        
+        # Credenciamento/Chamamento vigente = REGISTRO_CONTINUO (não ATIVA!)
+        return StatusOportunidade.REGISTRO_CONTINUO
     
     def _parse_data(self, valor) -> Optional[datetime]:
         """Parse de data para datetime com timezone"""
@@ -210,7 +347,12 @@ class ClassificadorOportunidade:
         
         return None
     
-    def _gerar_badge(self, status: StatusOportunidade, dias: Optional[int]) -> Dict:
+    def _gerar_badge(
+        self, 
+        status: StatusOportunidade, 
+        dias: Optional[int],
+        tipo_modalidade: TipoModalidade = TipoModalidade.COMPETITIVA
+    ) -> Dict:
         """
         Gera dados para o badge visual no frontend
         """
@@ -219,34 +361,49 @@ class ClassificadorOportunidade:
                 "cor": "green",
                 "icone": "🟢",
                 "texto": "ATIVA",
-                "classe_css": "bg-green-100 text-green-800 border-green-200",
+                "classe_css": "bg-green-500 text-white border-green-600",
             },
             StatusOportunidade.FUTURA: {
                 "cor": "yellow",
                 "icone": "🟡",
                 "texto": "FUTURA",
-                "classe_css": "bg-yellow-100 text-yellow-800 border-yellow-200",
+                "classe_css": "bg-yellow-500 text-white border-yellow-600",
             },
             StatusOportunidade.ENCERRADA: {
-                "cor": "red",
+                "cor": "gray",
                 "icone": "🔴",
                 "texto": "ENCERRADA",
-                "classe_css": "bg-red-100 text-red-800 border-red-200",
+                "classe_css": "bg-gray-400 text-white border-gray-500",
+            },
+            StatusOportunidade.REGISTRO_CONTINUO: {
+                "cor": "blue",
+                "icone": "🔵",
+                "texto": "REGISTRO CONTÍNUO",
+                "classe_css": "bg-blue-400 text-white border-blue-500",
             },
         }
         
-        badge = badges[status].copy()
+        badge = badges.get(status, badges[StatusOportunidade.ENCERRADA]).copy()
         
         # Adicionar info de dias se disponível
         if dias is not None:
-            if dias == 0:
-                badge["subtexto"] = "Hoje!"
-            elif dias == 1:
-                badge["subtexto"] = "Amanhã"
-            elif dias > 0:
-                badge["subtexto"] = f"Em {dias} dias"
+            if status == StatusOportunidade.REGISTRO_CONTINUO:
+                if dias > 0:
+                    badge["subtexto"] = f"Vigente até {dias} dias"
+                else:
+                    badge["subtexto"] = "Vigência expirada"
             else:
-                badge["subtexto"] = f"Há {abs(dias)} dias"
+                if dias == 0:
+                    badge["subtexto"] = "Hoje!"
+                elif dias == 1:
+                    badge["subtexto"] = "Amanhã"
+                elif dias > 0:
+                    badge["subtexto"] = f"Em {dias} dias"
+                else:
+                    badge["subtexto"] = f"Há {abs(dias)} dias"
+        
+        # Adicionar info de tipo de modalidade
+        badge["tipo_modalidade"] = tipo_modalidade.value
         
         return badge
     
@@ -255,21 +412,32 @@ class ClassificadorOportunidade:
         return [self.classificar(e) for e in editais]
     
     def filtrar_ativos(self, editais: List[Dict]) -> List[Dict]:
-        """Retorna apenas editais com status ATIVO"""
+        """
+        Retorna apenas editais com status ATIVO E tipo COMPETITIVO
+        
+        🚫 EXCLUI credenciamentos/chamamentos por default
+        """
         classificados = self.classificar_lote(editais)
-        return [e for e in classificados if e.get('status_oportunidade') == StatusOportunidade.ATIVA.value]
+        return [
+            e for e in classificados 
+            if e.get('status_oportunidade') == StatusOportunidade.ATIVA.value
+            and e.get('tipo_modalidade') == TipoModalidade.COMPETITIVA.value
+        ]
     
     def filtrar_por_status(
         self, 
         editais: List[Dict], 
         incluir_ativas: bool = True,
         incluir_futuras: bool = False,
-        incluir_encerradas: bool = False
+        incluir_encerradas: bool = False,
+        incluir_registros_continuos: bool = False  # NOVO PARÂMETRO
     ) -> List[Dict]:
         """
         Filtra editais por status
         
-        DEFAULT: Apenas ATIVAS (comportamento Effecti)
+        DEFAULT V2: 
+        - Apenas ATIVAS competitivas
+        - NÃO inclui credenciamentos/chamamentos por padrão
         """
         classificados = self.classificar_lote(editais)
         
@@ -280,8 +448,23 @@ class ClassificadorOportunidade:
             status_permitidos.add(StatusOportunidade.FUTURA.value)
         if incluir_encerradas:
             status_permitidos.add(StatusOportunidade.ENCERRADA.value)
+        if incluir_registros_continuos:
+            status_permitidos.add(StatusOportunidade.REGISTRO_CONTINUO.value)
         
-        return [e for e in classificados if e.get('status_oportunidade') in status_permitidos]
+        resultado = []
+        for e in classificados:
+            status = e.get('status_oportunidade')
+            tipo = e.get('tipo_modalidade')
+            
+            # Se é ATIVA, verificar se é competitiva (exceto se incluir_registros_continuos)
+            if status == StatusOportunidade.ATIVA.value:
+                if tipo == TipoModalidade.ADMINISTRATIVA.value and not incluir_registros_continuos:
+                    continue  # Pular credenciamentos mesmo que "ativos"
+            
+            if status in status_permitidos:
+                resultado.append(e)
+        
+        return resultado
 
 
 # Singleton
