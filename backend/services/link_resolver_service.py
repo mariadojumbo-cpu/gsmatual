@@ -235,12 +235,29 @@ class LinkResolverService:
         # 2. Verificar link de origem (linkSistemaOrigem - portal do órgão)
         link_origem = edital.get('link_origem') or edital.get('link_documento')
         if link_origem and link_origem.startswith('http'):
-            # REJEITAR links de busca
-            if '?q=' not in link_origem and 'status=todos' not in link_origem:
+            # REJEITAR links de busca e datasets
+            if ('?q=' not in link_origem and 
+                'status=todos' not in link_origem and
+                'dados.gov.br' not in link_origem and
+                'conjunto-de-dados' not in link_origem):
                 return link_origem
         
-        # 3. Tentar construir URL DIRETA com CNPJ + processo
+        # 3. Obter CNPJ (do edital ou do mapeamento de municípios)
         cnpj = edital.get('cnpj_orgao')
+        
+        if not cnpj:
+            # Tentar obter CNPJ do mapeamento de municípios
+            municipio = edital.get('municipio')
+            uf = edital.get('uf') or edital.get('estado')
+            
+            if municipio:
+                try:
+                    from data.municipios_cnpj import obter_cnpj_municipio
+                    cnpj = obter_cnpj_municipio(municipio, uf)
+                except ImportError:
+                    pass
+        
+        # 4. Tentar construir URL DIRETA com CNPJ + processo
         numero_processo = edital.get('numero_processo')
         
         if cnpj and numero_processo:
@@ -260,7 +277,7 @@ class LinkResolverService:
                 # URL direta do PNCP
                 return f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}"
         
-        # 4. Sem link válido disponível
+        # 5. Sem link válido disponível
         return None
     
     def _resolver_portal(self, edital: Dict) -> Optional[str]:
