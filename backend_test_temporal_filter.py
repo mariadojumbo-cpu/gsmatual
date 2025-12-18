@@ -59,33 +59,43 @@ class TemporalFilterTester:
         data_publicacao = resultado.get('data_publicacao')
         data_abertura = resultado.get('data_abertura')
         
+        # Normalizar datas de referência (remover timezone para comparação)
+        limite_naive = limite_publicacao.replace(tzinfo=None) if limite_publicacao.tzinfo else limite_publicacao
+        hoje_naive = hoje.replace(tzinfo=None) if hoje.tzinfo else hoje
+        
         # Verificar critério 1: publicação recente
-        if data_publicacao:
+        if data_publicacao and data_publicacao != 'N/A':
             try:
                 if isinstance(data_publicacao, str):
-                    for fmt in ['%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d']:
+                    # Tentar parsear a data
+                    data_pub_dt = None
+                    for fmt in ['%Y-%m-%dT%H:%M:%S.%f', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d']:
                         try:
-                            data_pub_dt = datetime.strptime(data_publicacao.replace('Z', ''), fmt)
-                            if data_pub_dt >= limite_publicacao:
-                                return True
+                            data_pub_dt = datetime.strptime(data_publicacao.replace('Z', '').split('.')[0], fmt.split('.')[0])
                             break
                         except ValueError:
                             continue
+                    
+                    if data_pub_dt and data_pub_dt >= limite_naive:
+                        return True
             except:
                 pass
         
         # Verificar critério 2: abertura futura
-        if data_abertura:
+        if data_abertura and data_abertura != 'N/A':
             try:
                 if isinstance(data_abertura, str):
-                    for fmt in ['%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d']:
+                    # Tentar parsear a data
+                    data_ab_dt = None
+                    for fmt in ['%Y-%m-%dT%H:%M:%S.%f', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d']:
                         try:
-                            data_ab_dt = datetime.strptime(data_abertura.replace('Z', ''), fmt)
-                            if data_ab_dt >= hoje:
-                                return True
+                            data_ab_dt = datetime.strptime(data_abertura.replace('Z', '').split('.')[0], fmt.split('.')[0])
                             break
                         except ValueError:
                             continue
+                    
+                    if data_ab_dt and data_ab_dt >= hoje_naive:
+                        return True
             except:
                 pass
         
