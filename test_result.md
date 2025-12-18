@@ -496,6 +496,19 @@ test_priority: "high_first"
 - **agent**: "testing"
 - **comment**: "⚠️ FUNCIONALIDADE PARCIALMENTE APROVADA - Teste completo dos 5 cenários obrigatórios executado: (1) ✅ Campo de busca livre SEMPRE habilitado (nunca disabled) - termo 'luva' testado, (2) ✅ Modal 'Minhas Listas' funcional com 4 listas disponíveis (Importados Premium, Teste API 2, Importados, Canabidiol) e botões 'Usar', (3) ✅ Toggle de modo de busca presente ('Apenas termo digitado' vs 'Termo + Lista combinados'), (4) ❌ CRÍTICO: Campos obrigatórios nos cards - apenas 2/6 presentes (Portal/Fonte ✅, Botão Ver Edital ✅, mas FALTAM: datas publicação/abertura, número processo, modalidade), (5) ✅ Links 'Ver Edital' funcionais com target='_blank' e URLs válidas. NECESSITA CORREÇÃO: Exibição completa dos campos obrigatórios nos cards conforme especificação."
 
+### Task: P2 Validação - Portais Municipais SP
+- **implemented**: true
+- **working**: true
+- **file**: "/app/backend/server.py"
+- **stuck_count**: 0
+- **priority**: "high"
+- **needs_retesting**: false
+
+#### Status History:
+- **working**: true
+- **agent**: "testing"
+- **comment**: "🎉 P2 VALIDAÇÃO APROVADA COM EXCELÊNCIA - Teste completo dos Portais Municipais SP executado com sucesso: (1) ✅ Endpoint /api/municipios/lista retornando 8 municípios com 7 ativos (>= 7 critério) - APROVADO, (2) ✅ Endpoint /api/municipios/stats retornando 4 municípios prioritários (Guarulhos: 47 editais, Santo André: 46, São Bernardo: 46, Santos: 4) com links válidos - APROVADO, (3) ✅ Busca com filtro temporal DEFAULT funcionando perfeitamente (2 resultados, 0 processos antigos, todos atendem critério temporal) - APROVADO, (4) ✅ Busca COM histórico retornando 39 vs 2 resultados, incluindo todos 4 municípios prioritários - APROVADO, (5) ✅ Padrão Effecti validado (0 links ?q=, 0 dados.gov.br, 0 /dataset/, todos HTTPS) - APROVADO, (6) ✅ Campos obrigatórios presentes (data_publicacao, data_abertura, link_status, tags array) em 100% dos resultados - APROVADO. Performance excepcional: 21.9ms médio (< 150ms). Taxa de sucesso: 100% (6/6 testes). Sistema PRONTO para integração com Portais Municipais SP!"
+
 ## Agent Communication
 - **agent**: "testing"
 - **message**: "🎉 TESTE COMPLETO APROVADO COM EXCELÊNCIA! Sistema GSM Buscador de Editais passou em 10/10 testes incluindo o novo Modelo Canônico e Normalizador PNCP. Funcionalidades testadas: (1) Local-First Search 9.1ms ✅, (2) Sync Stats 43 editais ✅, (3) Sync Trigger 10.88s ✅, (4) Email Status Resend ✅, (5) Email Test modo mock ✅, (6) Scheduler jobs ✅, (7) Normalize Backfill idempotente ✅, (8) Normalize Stats >= 43 editais ✅, (9) MongoDB Structure modelo canônico ✅, (10) MongoDB Indexes 7/7 ✅. Pipeline completo PNCP → editais_normalizados funcionando perfeitamente. Sistema completo aprovado para produção!"
