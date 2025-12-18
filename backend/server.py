@@ -1188,13 +1188,14 @@ async def backfill_links_editais():
                 # Resolver links
                 links = link_resolver.resolver_link(edital)
                 
-                # Atualizar edital com links resolvidos
+                # Atualizar edital com links resolvidos (Padrão Effecti)
                 update_data = {
                     'link_edital': links['link_principal'],
                     'link_pncp': links['link_pncp'],
                     'link_portal_orgao': links['link_portal'],
                     'link_pdf': links['link_pdf'],
-                    'tipo_link': links['tipo_link']
+                    'tipo_link': links['tipo_link'],
+                    'link_status': links['link_status'],  # VALIDO ou INVALIDO
                 }
                 
                 if links['aviso']:
