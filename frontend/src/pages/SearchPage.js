@@ -609,17 +609,17 @@ const SearchPage = React.forwardRef((props, ref) => {
 
           {mostrarFiltros && (
             <div className="bg-gray-50 p-4 rounded-lg space-y-4 border border-gray-200">
-              {/* 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI) */}
+              {/* 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI) */}
               <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-bold text-green-800 flex items-center gap-2">
                     🎯 Status da Oportunidade
-                    <span className="text-xs font-normal text-green-600 bg-green-100 px-2 py-0.5 rounded">Padrão Effecti V2</span>
+                    <span className="text-xs font-normal text-green-600 bg-green-100 px-2 py-0.5 rounded">Padrão Effecti</span>
                   </span>
                 </div>
                 <p className="text-xs text-green-700 mb-3">
-                  Por padrão, mostra apenas <strong>oportunidades COMPETITIVAS e ATIVAS</strong> (até 60 dias). 
-                  Credenciamentos/chamamentos são excluídos por default.
+                  Por padrão, mostra <strong>todas oportunidades ATIVAS</strong> (competitivas + credenciamentos vigentes).
+                  Credenciamentos são incluídos porque permitem adesão imediata.
                 </p>
                 
                 {/* Linha 1: Status de oportunidade */}
@@ -636,7 +636,7 @@ const SearchPage = React.forwardRef((props, ref) => {
                       className="w-4 h-4"
                     />
                     <span className="text-sm font-medium">🟢 ATIVAS</span>
-                    <span className="text-xs opacity-80">(até 60 dias)</span>
+                    <span className="text-xs opacity-80">(acionáveis agora)</span>
                   </label>
                   <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
                     incluirFuturas 
@@ -650,7 +650,7 @@ const SearchPage = React.forwardRef((props, ref) => {
                       className="w-4 h-4"
                     />
                     <span className="text-sm font-medium">🟡 FUTURAS</span>
-                    <span className="text-xs opacity-80">(> 60 dias)</span>
+                    <span className="text-xs opacity-80">(em breve)</span>
                   </label>
                   <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
                     incluirEncerradas 
@@ -668,21 +668,21 @@ const SearchPage = React.forwardRef((props, ref) => {
                   </label>
                 </div>
                 
-                {/* Linha 2: Credenciamentos/Registros Contínuos */}
+                {/* Linha 2: Opção para EXCLUIR credenciamentos */}
                 <div className="border-t border-green-200 pt-3">
                   <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all w-full ${
-                    incluirRegistrosContinuos 
-                      ? 'bg-blue-500 text-white shadow-md' 
-                      : 'bg-white text-gray-700 border border-gray-300 hover:border-blue-400'
+                    excluirCredenciamentos 
+                      ? 'bg-red-100 text-red-700 border border-red-300' 
+                      : 'bg-white text-gray-700 border border-gray-300 hover:border-gray-400'
                   }`}>
                     <input
                       type="checkbox"
-                      checked={incluirRegistrosContinuos}
-                      onChange={(e) => setIncluirRegistrosContinuos(e.target.checked)}
+                      checked={excluirCredenciamentos}
+                      onChange={(e) => setExcluirCredenciamentos(e.target.checked)}
                       className="w-4 h-4"
                     />
-                    <span className="text-sm font-medium">🔵 Incluir Credenciamentos / Registros Contínuos</span>
-                    <span className="text-xs opacity-80">(chamamentos, cadastros - não competitivos)</span>
+                    <span className="text-sm font-medium">❌ Excluir credenciamentos do resultado</span>
+                    <span className="text-xs opacity-80">(mostrar apenas competitivos)</span>
                   </label>
                 </div>
                 
@@ -692,14 +692,14 @@ const SearchPage = React.forwardRef((props, ref) => {
                     <span className="text-green-700 bg-green-100 px-2 py-1 rounded">
                       🟢 {classificacaoInfo.contagem_status.ATIVA || 0} ativas
                     </span>
+                    <span className="text-blue-600 bg-blue-100 px-2 py-1 rounded">
+                      🔵 {classificacaoInfo.contagem_status.CREDENCIAMENTOS || 0} credenciamentos
+                    </span>
                     <span className="text-yellow-700 bg-yellow-100 px-2 py-1 rounded">
                       🟡 {classificacaoInfo.contagem_status.FUTURA || 0} futuras
                     </span>
                     <span className="text-gray-600 bg-gray-100 px-2 py-1 rounded">
                       🔴 {classificacaoInfo.contagem_status.ENCERRADA || 0} encerradas
-                    </span>
-                    <span className="text-blue-600 bg-blue-100 px-2 py-1 rounded">
-                      🔵 {classificacaoInfo.contagem_status.REGISTRO_CONTINUO || 0} credenciamentos
                     </span>
                   </div>
                 )}
