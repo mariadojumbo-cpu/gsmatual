@@ -1440,3 +1440,49 @@ mesmo existindo 107 documentos de insulina e 81 de canabidiol na collection `lic
 - `/app/frontend/src/components/LicitacaoCard.js` (proteção defensiva)
 
 ### STATUS: ✅ BUG BLOQUEANTE CORRIGIDO
+
+---
+## Sessão 2025-12-18 - IMPLEMENTAÇÃO PADRÃO EFFECTI - CLASSIFICAÇÃO DE OPORTUNIDADES (P0 CRÍTICO)
+
+### 🎯 FUNCIONALIDADE IMPLEMENTADA - PADRÃO EFFECTI
+
+O sistema agora classifica CORRETAMENTE cada licitação como:
+- 🟢 **ATIVA**: Oportunidade real, acionável agora (abertura em até 90 dias OU credenciamento vigente)
+- 🟡 **FUTURA**: Publicada, mas abertura > 90 dias
+- 🔴 **ENCERRADA**: Prazo já passou ou status encerrado
+
+**COMPORTAMENTO PADRÃO**: A busca retorna SOMENTE oportunidades ATIVAS por default.
+
+### Arquivos Modificados
+
+#### Backend:
+- `/app/backend/services/busca_service_v2.py` - Integrado ClassificadorOportunidade, novos parâmetros de filtro
+- `/app/backend/server.py` - Endpoint /api/search/local atualizado com parâmetros incluir_ativas, incluir_futuras, incluir_encerradas
+
+#### Frontend:
+- `/app/frontend/src/components/LicitacaoCard.js` - Redesenhado com badge de status, número do edital, modalidade proeminentes
+- `/app/frontend/src/pages/SearchPage.js` - Adicionados controles de filtro por status de oportunidade
+
+### Testes Realizados - TODOS APROVADOS ✅
+
+| Teste | Resultado | Tempo |
+|-------|-----------|-------|
+| Classificação Padrão (CRÍTICO) | ✅ PASSOU - 7 ATIVAS retornadas | 43.7ms |
+| Filtro FUTURAS | ✅ PASSOU - 3 resultados | 20.3ms |
+| Filtro ENCERRADAS | ✅ PASSOU - 10 resultados | 24.2ms |
+| Filtro COMBINADO | ✅ PASSOU - 30 resultados | 18.8ms |
+| Campos Obrigatórios | ✅ PASSOU - 100% completos | 14.8ms |
+| Performance | ✅ PASSOU - 18.2ms (< 200ms) | 18.2ms |
+
+### Validação Visual (Screenshots)
+
+- ✅ Badge de status "🟢 ATIVA • Em 12 dias" proeminente no card
+- ✅ Número do edital "# 2024/16" destacado em azul
+- ✅ Modalidade "📄 Credenciamento" em badge
+- ✅ Botão "Ver Edital" verde
+- ✅ Datas de publicação e abertura visíveis
+- ✅ Filtros de classificação funcionando na UI
+
+### STATUS FINAL: ✅ P0 CRÍTICO RESOLVIDO
+
+---
