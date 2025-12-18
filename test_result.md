@@ -1598,3 +1598,77 @@ insulina e adalimumabe - comportamento oposto ao Effecti, que mostra diversas op
 ### STATUS FINAL: ✅ PADRÃO EFFECTI V3 IMPLEMENTADO E VALIDADO
 
 ---
+
+---
+## Sessão 2025-12-18 - IMPLEMENTAÇÃO P1: EXTRAÇÃO E EXIBIÇÃO DE ITENS (PADRÃO EFFECTI)
+
+### 🎯 FUNCIONALIDADE IMPLEMENTADA
+
+Extração e exibição dos ITENS do edital que correspondem aos termos buscados,
+reproduzindo o comportamento do Effecti.
+
+### Arquivos Criados/Modificados
+
+#### Novo Arquivo:
+- `/app/backend/services/item_extractor_service.py` - Serviço de extração e matching de itens
+
+#### Arquivos Modificados:
+- `/app/backend/services/busca_service_v2.py` - Integração do item extractor
+- `/app/backend/services/classificador_oportunidade.py` - Ajuste para dados sem data
+- `/app/frontend/src/components/LicitacaoCard.js` - Seção de itens correspondentes
+
+### Funcionalidades Entregues
+
+1. **Extração de Itens**
+   - Extrai do campo 'itens' (JSON PNCP)
+   - Fallback para campo 'objeto'
+   - Fallback para campo 'medicamento'
+
+2. **Matching Item ↔ Termo**
+   - Correspondência textual direta
+   - Expansão com sinônimos (ex: adalimumabe → humira)
+   - Score de relevância por match
+
+3. **Regra Anti-Erro**
+   - ❌ Licitação sem item correspondente é removida
+   - ✅ Apenas editais com match válido são exibidos
+
+4. **Frontend (Padrão Effecti)**
+   - Seção amarela "📦 Itens relacionados à sua busca (N)"
+   - Lista de itens com número, descrição e termo match
+   - Botão "Ver todos os itens" para mais de 3
+
+5. **Cache por Hash**
+   - (edital_id + termos) → resultado
+   - Máximo 1000 entradas
+
+### Validação Obrigatória - APROVADA ✅
+
+| Termo | Resultados | Itens Exibidos | Performance |
+|-------|------------|----------------|-------------|
+| canabidiol | 52 | ✅ Item 1, Item 2 🔍canabidiol | 17.4ms |
+| insulina | 59 | ✅ Item 1, Item 2 🔍insulina | 19.6ms |
+| adalimumabe | 54 | ✅ Item 1, Item 2 🔍adalimumabe | 17.1ms |
+
+### Métricas de Performance - APROVADA ✅
+
+- **Tempo total de busca**: 17-20ms
+- **Tempo extração de itens**: 0.2ms
+- **Limite permitido**: +150ms
+- **Status**: ✅ Muito abaixo do limite!
+
+### Screenshots de Validação
+- Screenshot canabidiol: Seção amarela com itens visíveis
+- Screenshot insulina: Seção amarela com itens visíveis
+- Screenshot adalimumabe: Seção amarela com itens visíveis
+
+### Confirmações Objetivas
+
+✅ Cada resultado mostra claramente POR QUE apareceu
+✅ Usuário consegue decidir sem abrir o edital
+✅ Comportamento igual ou melhor que Effecti
+✅ Nenhuma licitação sem item compatível foi retornada
+
+### STATUS FINAL: ✅ P1 IMPLEMENTADO E VALIDADO
+
+---
