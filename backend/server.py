@@ -1281,6 +1281,152 @@ async def backfill_links_editais():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== ROTAS DE PORTAIS MUNICIPAIS (P2) ====================
+
+@api_router.get("/municipios/lista")
+async def listar_municipios_disponiveis():
+    """
+    🏛️ Lista municípios disponíveis para sincronização
+    
+    Retorna lista de municípios SP prioritários com:
+    - Status (ativo/inativo)
+    - CNPJ para busca no PNCP
+    - Portal oficial
+    """
+    from scrapers.portais_municipais_sp import MUNICIPIOS_SP
+    
+    return {
+        "municipios": [
+            {
+                "id": k,
+                "nome": v["nome"],
+                "cnpj": v["cnpj"],
+                "portal": v["portal"],
+                "ativo": v.get("ativo", False),
+            }
+            for k, v in MUNICIPIOS_SP.items()
+        ],
+        "total_ativos": sum(1 for v in MUNICIPIOS_SP.values() if v.get("ativo", False)),
+    }
+
+
+@api_router.post("/municipios/sync")
+async def sincronizar_municipios(
+    municipios: str = Query(None, description="IDs dos municípios separados por vírgula (ex: santo_andre,guarulhos)"),
+    dias: int = Query(90, ge=7, le=365, description="Período em dias"),
+    salvar: bool = Query(True, description="Salvar no banco de dados"),
+):
+    """
+    🏛️ Sincroniza editais dos municípios prioritários via PNCP
+    
+    Estratégia:
+    1. Busca editais no PNCP por CNPJ do município
+    2. Aplica filtro temporal obrigatório
+    3. Garante links no padrão Effecti
+    4. Salva na collection editais_normalizados
+    
+    Args:
+        municipios: Lista de IDs (None = todos ativos)
+        dias: Período de busca
+        salvar: Se True, salva no banco
+    """
+    from scrapers.portais_municipais_sp import get_portais_municipais_sp, MUNICIPIOS_SP
+    from services.link_resolver_service_v2 import get_link_resolver_v2
+    
+    try:
+        integrador = get_portais_municipais_sp()
+        link_resolver = get_link_resolver_v2()
+        
+        # Parsear municípios
+        mun_lista = None
+        if municipios:
+            mun_lista = [m.strip() for m in municipios.split(",") if m.strip()]
+        
+        # Sincronizar
+        resultado = await integrador.sincronizar_municipios(
+            municipios=mun_lista,
+            dias=dias,
+        )
+        
+        # Salvar no banco se solicitado
+        if salvar:
+            total_salvos = 0
+            
+            for mun_id, mun_data in resultado.get("por_municipio", {}).items():
+                for edital in mun_data.get("editais", []):
+                    try:
+                        # Enriquecer com link resolver
+                        edital = link_resolver.enriquecer_edital(edital)
+                        
+                        # Verificar se já existe
+                        existe = await db.editais_normalizados.find_one(
+                            {"id_externo": edital.get("id_externo")},
+                            {"_id": 0, "id_externo": 1}
+                        )
+                        
+                        if not existe:
+                            # Adicionar hash de deduplicação
+                            import hashlib
+                            hash_content = f"{edital.get('cnpj_orgao')}-{edital.get('numero_processo')}-{edital.get('data_abertura')}"
+                            edital["hash_dedup"] = hashlib.md5(hash_content.encode()).hexdigest()
+                            edital["created_at"] = datetime.now(timezone.utc)
+                            
+                            await db.editais_normalizados.insert_one(edital)
+                            total_salvos += 1
+                    
+                    except Exception as e:
+                        logger.error(f"❌ Erro ao salvar edital: {str(e)}")
+            
+            resultado["salvos"] = total_salvos
+        
+        return resultado
+        
+    except Exception as e:
+        logger.error(f"❌ Erro na sincronização municipal: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/municipios/stats")
+async def estatisticas_municipios():
+    """
+    📊 Estatísticas de editais por município
+    
+    Retorna contagem de editais por município SP
+    """
+    try:
+        # Agregação por município
+        pipeline = [
+            {"$match": {"uf": "SP", "esfera": "Municipal"}},
+            {"$group": {
+                "_id": "$municipio",
+                "total": {"$sum": 1},
+                "com_link_valido": {
+                    "$sum": {"$cond": [{"$eq": ["$link_status", "VALIDO"]}, 1, 0]}
+                },
+            }},
+            {"$sort": {"total": -1}},
+        ]
+        
+        cursor = db.editais_normalizados.aggregate(pipeline)
+        stats = await cursor.to_list(length=50)
+        
+        return {
+            "por_municipio": [
+                {
+                    "municipio": s["_id"] or "Não identificado",
+                    "total": s["total"],
+                    "com_link_valido": s["com_link_valido"],
+                }
+                for s in stats
+            ],
+            "total_geral": sum(s["total"] for s in stats),
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro nas estatísticas municipais: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ==================== ROTAS DE MONITORAMENTO (DASHBOARD) ====================
 
 @api_router.get("/monitoring/dashboard")
