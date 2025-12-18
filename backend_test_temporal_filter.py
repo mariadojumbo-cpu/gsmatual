@@ -48,6 +48,49 @@ class TemporalFilterTester:
         timestamp = datetime.now().strftime("%H:%M:%S")
         print(f"[{timestamp}] {level}: {message}")
     
+    def _processo_atende_filtro_temporal(self, resultado: dict, limite_publicacao: datetime, hoje: datetime) -> bool:
+        """
+        Verifica se um processo atende aos critérios do filtro temporal
+        
+        Critérios (pelo menos um deve ser atendido):
+        1. Data de publicação >= limite_publicacao (últimos 90 dias)
+        2. Data de abertura >= hoje (abertura futura)
+        """
+        data_publicacao = resultado.get('data_publicacao')
+        data_abertura = resultado.get('data_abertura')
+        
+        # Verificar critério 1: publicação recente
+        if data_publicacao:
+            try:
+                if isinstance(data_publicacao, str):
+                    for fmt in ['%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d']:
+                        try:
+                            data_pub_dt = datetime.strptime(data_publicacao.replace('Z', ''), fmt)
+                            if data_pub_dt >= limite_publicacao:
+                                return True
+                            break
+                        except ValueError:
+                            continue
+            except:
+                pass
+        
+        # Verificar critério 2: abertura futura
+        if data_abertura:
+            try:
+                if isinstance(data_abertura, str):
+                    for fmt in ['%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d']:
+                        try:
+                            data_ab_dt = datetime.strptime(data_abertura.replace('Z', ''), fmt)
+                            if data_ab_dt >= hoje:
+                                return True
+                            break
+                        except ValueError:
+                            continue
+            except:
+                pass
+        
+        return False
+    
     def test_api_connection(self) -> bool:
         """Testa conectividade básica com a API"""
         try:
