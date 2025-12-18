@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://brazil-tenders.preview.emergentagent.com
+# URL: https://brazil-tenders-1.preview.emergentagent.com
 ```
 
 ### MongoDB

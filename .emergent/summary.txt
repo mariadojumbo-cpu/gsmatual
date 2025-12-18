@@ -1,100 +1,131 @@
-<analysis>Analyse of the LLM message history is complete. Here is the summary:
+<analysis>**original_problem_statement:**
+The user wants to build GSM - Buscador de Editais, a State-level Tender Finder application.
 
-**original_problem_statement:**
-The user wants to build a GSM - Buscador de Editais, a State-level Tender Finder application.
-
-**PRODUCT REQUIREMENTS:**
-
-1.  **Data Source:** Scrape data from the procurement portals of all 27 Brazilian federative units.
+**PRODUCT REQUIREMENTS (Initial):**
+1.  **Data Source:** Scrape data from all 27 Brazilian federative units.
 2.  **Expanded Data Model:** Capture rich data for each tender and standardize it into a canonical format.
 3.  **Advanced UI/UX:** Include advanced filters, an expandable card format, and a monitoring dashboard.
-4.  **Custom Lists & Hybrid Search:** Allow users to create keyword lists and combine them with ad-hoc search terms (Hybrid Search). User preferences must be persistent across sessions.
-5.  **System Health & Performance:** A dashboard to monitor scraper/worker status and data pipeline performance.
-6.  **Custom Notifications:** Allow users to set up alerts with custom keywords and receive notifications with a relevance score.
-7.  **Autonomous Architecture:** The system must be self-sufficient, relying on a local database fed by autonomous background workers, independent of temporary external partner credentials.
+4.  **Custom Lists & Hybrid Search:** Allow users to create keyword lists and combine them with ad-hoc search terms.
+5.  **System Health & Performance:** A dashboard to monitor scraper/worker status.
+6.  **Custom Notifications:** Allow users to set up alerts with custom keywords.
+7.  **Autonomous Architecture:** The system must be self-sufficient, relying on a local database fed by autonomous workers.
+
+**PRODUCT REQUIREMENTS (Evolved during session):**
+1.  **Minhas Listas as Active Search:** The Minhas Listas feature must function as an active, on-demand search tool, not just an email alert scheduler. The UI must support searching by free text, by a selected list, or a combination of both.
+2.  **Effecti Standard for Link Resolution (CRITICAL):** All tender links (Ver Edital) MUST lead directly to the specific tender page or its PDF document. Links to generic search result pages () are strictly forbidden. The system must operate autonomously and not depend on the Effecti platform at runtime, using it only as a benchmark for functionality.
+3.  **Mandatory Card Fields:** Every result card must display: Publication Date, Opening Date, Process Number, Tender Number, Modality, Source Portal, and a prominent Ver Edital link.
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-The application is a mature full-stack React/FastAPI/MongoDB system featuring a Local-First and Canonical-First architecture. All primary operations (search, filtering, matching) are performed on a local, normalized MongoDB collection (), ensuring high performance (<100ms) and data consistency.
+The application is a full-stack system with a multi-source data pipeline. It successfully ingests data from PNCP and various state-level portals (TCE-SP, PR, GO), normalizes it into a canonical format, and stores it in a local  MongoDB collection.
 
-Key features implemented include:
-*   **Canonical Data Pipeline:** A background worker fetches raw data (currently from PNCP), which is then processed by a normalizer () and stored in a standardized format defined by a Pydantic model (). This pipeline includes deduplication via a content hash.
-*   **Matcher v2:** A sophisticated matching service () runs exclusively on the canonical data, using a weighted scoring algorithm to determine the relevance of tenders to user alerts.
-*   **Advanced Search:** The UI and API support a Hybrid Search that combines ad-hoc user queries with keywords from their saved lists. Search preferences and active lists are persisted in the browser's .
-*   **Monitoring Dashboard:** A full-stack dashboard () provides real-time visibility into system health, pipeline metrics (raw vs. normalized), and matcher performance (matches found, average score).
-*   **Email Integration:** An email service using  is integrated but currently operates in mock mode, awaiting a user-provided API key.
+The core architecture now includes:
+-   **Multi-Source Sync:** A new service () and scheduler configuration to manage ingestion from multiple data sources.
+-   **Generic Normalizer:** A  service that processes data from different scrapers into the standard  model.
+-   **Effecti-Standard Link Resolution:** A critical  has been implemented. It generates direct, high-quality URLs to tender pages (e.g., ), avoiding useless search links. It includes a  field (, ) in the database.
+-   **Hybrid Search UI:** The frontend  has been refactored to allow users to search using a free text query, a selected list's keywords, or a combination of both, controlled by a UI toggle.
+-   **Enhanced Tender Card:** The  component has been redesigned to always display all mandatory fields and features a prominent Ver Edital button, which is conditionally rendered based on the .
 
 **Last working item**:
-*   **Last item agent was working:** Implementing the Dashboard de Monitoramento (Monitoring Dashboard) as an MVP. This involved creating the backend service to aggregate system metrics, the API endpoint to expose them, and the frontend React page to visualize the data.
-*   **Status:** USER VERIFICATION PENDING
-*   **Agent Testing Done:** Y
-*   **Which testing method agent to use?** N/A (The feature is complete and was tested by the agent. The user should now verify it.)
-*   **User Testing Done:** N
+    - Last item agent was working: Implementing the Effecti Standard for link resolution. This was a critical correction to ensure the Ver Edital button leads to a direct tender page, not a generic search results page. The agent created , refactored the data normalization pipeline to use it, created a backfill endpoint to update existing records, and modified the UI to respect the new .
+    - Status: USER VERIFICATION PENDING
+    - Agent Testing Done: Y
+    - Which testing method agent to use? Manual testing by user. The user should perform searches and click the Ver Edital buttons to confirm the links lead to the correct, specific tender pages as per the Effecti Standard directive.
+    - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-*   **Issue 1: (P1) Mato Grosso do Sul (MS) Integration Blocked**
-    *   **Description:** Dedicated MS data portals are broken or require authentication. This is deprioritized as PNCP provides some coverage.
-    *   **Status:** BLOCKED
-*   **Issue 2: (P2) BEC/SP Scraper CAPTCHA Block**
-    *   **Description:** The scraper for São Paulo's main portal (BEC/SP) is blocked by a CAPTCHA. Low priority as the TCE-SP importer is an alternative.
-    *   **Status:** NOT STARTED
-*   **Issue 3: (P3) States Lacking Open Data Sources**
-    *   **Description:** Investigations for several states (AM, PA, RN, MA, PI, DF, MT) concluded they lack easily accessible open data sources. Work is paused.
-    *   **Status:** BLOCKED
+  - Issue 1: (P0) ComprasNet Scraper is Blocked
+  - Issue 2: (P1) Data Inconsistencies in CSV Scrapers (MG, PR, GO)
+  - Issue 3: (P2) Mato Grosso do Sul (MS) Integration Blocked
+  - Issue 4: (P3) BEC/SP Scraper CAPTCHA Block
+  
+  Issues Detail:
+  - Issue 1: 
+     - Attempted fixes: The agent tried to run the existing scraper, which failed with 404 errors, indicating the API endpoint  is no longer valid or has moved.
+     - Next debug checklist: 
+       -  to find the new official ComprasNet Dados Abertos API documentation.
+       - Update the API base URL and request parameters in .
+       - Test the connection with a simple  or  script before integrating it back into the  service.
+     - Why fix this issue and what will be achieved with the fix? ComprasNet is the highest priority federal data source. Fixing it will significantly increase the volume and national coverage of tenders in the system.
+     - Status:  BLOCKED
+     - Is recurring issue? N
+     - Should Test frontend/backend/both after fix? Backend
+     - Blocked on other issue: None
+  - Issue 2: 
+     - Attempted fixes: The agent ran the synchronization for these sources, but the backfill process for normalization had errors. The primary issue is that these CSV-based scrapers do not provide a  for the bidding entity, which is critical for the  to create high-quality PNCP links. A partial fix was implemented by mapping some city names to CNPJs.
+     - Next debug checklist: 
+        - Expand the  dictionary with more municipalities from these states.
+        - Modify the respective scrapers (e.g., ) to include a lookup against this dictionary during data extraction.
+        - Rerun the normalization backfill () for these sources.
+     - Why fix this issue and what will be achieved with the fix? This will increase the number of valid, directly-linked tenders from these states, improving data quality and coverage.
+     - Status:  IN PROGRESS
+     - Is recurring issue? N
+     - Should Test frontend/backend/both after fix? Backend
+     - Blocked on other issue: None
+  - Issue 3: 
+     - Attempted fixes: None in this session.
+     - Next debug checklist: Re-investigate data sources for Mato Grosso do Sul.
+     - Why fix this issue and what will be achieved with the fix? Increase data coverage.
+     - Status:  BLOCKED
+     - Is recurring issue? N
+     - Should Test frontend/backend/both after fix? Backend
+     - Blocked on other issue: None
+  - Issue 4: 
+     - Attempted fixes: None in this session.
+     - Next debug checklist: Investigate CAPTCHA-solving services or alternative data sources for São Paulo.
+     - Why fix this issue and what will be achieved with the fix? Increase data coverage.
+     - Status:  NOT STARTED
+     - Is recurring issue? N
+     - Should Test frontend/backend/both after fix? Backend
+     - Blocked on other issue: None
 
 **In progress Task List**:
 *   None.
 
 **Upcoming and Future Tasks**
-
 *   **Upcoming Tasks:**
-    *   **(P0) Enhance Worker Logging for Dashboard:** The Monitoring Dashboard revealed that workers (from ) are not logging their execution status (start, success, failure) to the database. This is critical for the dashboard's health score to be accurate.
-    *   **(P1) Activate Real Email Service:** Integrate the user-provided  into the  file to switch the  from mock mode to production.
-    *   **(P2) Expand Data Sources:** The main bottleneck is the low volume of data (43 tenders). The next step is to activate more scrapers (e.g., ComprasNet) and connect them to the existing normalization pipeline.
+    *   **(P0) Validate Effecti Standard Implementation:** User to verify the new link resolution logic.
+    *   **(P1) Enhance Worker Logging for Dashboard:** Implement database logging in  for worker execution status (start, success, failure) to make the Monitoring Dashboard accurate. This was approved by the user but not implemented.
+    *   **(P2) Activate Real Email Service:** Integrate the user-provided  into .
 *   **Future Tasks:**
-    *   **(P3)** Populate the  field in the canonical model using NLP or regex.
-    *   **(P4)** Implement a Redis cache layer for frequently accessed data.
-    *   **(P5)** Re-evaluate blocked data portals (Licitações-e, BEC/SP).
+    *   **(P3)** Implement a comparative test dashboard to measure the app's performance (tenders found, valid links) against Effecti, as suggested by the user.
+    *   **(P4)** Populate the  field in the canonical model using NLP or regex.
+    *   **(P5)** Implement a Redis cache layer for frequently accessed data.
     *   **(P6)** Add a favorites feature for individual tenders.
     *   **(P7)** Implement vector search for semantic queries.
 
 **Completed work in this session**
--   **Completed Local-First Search Architecture:** Refactored  to use a fast, local, and filtered search.
--   **Implemented Hybrid Search:** Developed the logic to combine ad-hoc search with user-defined keyword lists.
--   **Implemented State Persistence:** Made UI preferences (active lists, toggles) survive page reloads using .
--   **Created Canonical Data Model & Pipeline:** Implemented  and a backfill process, establishing a single source of truth for all business logic.
--   **Developed Matcher v2:** Created a new matching service with relevance scoring that operates on the canonical data model.
--   **Built Monitoring Dashboard MVP:** Implemented a full-stack dashboard for system health and pipeline visibility.
--   **Integrated Email Service (Mock):** Prepared the system for real email notifications via Resend.
--   **Comprehensive Testing:** Validated all major features using the testing subagent, , and screenshots.
+- **Multi-Source Architecture:** Implemented a robust pipeline to ingest and normalize data from multiple sources (, ).
+- **Expanded Data Sources:** Successfully integrated and normalized data from TCE-SP, Paraná (PR), and Goiás (GO).
+- **Minhas Listas & Hybrid Search UI:** Refactored the search page to support combined search (free text + list keywords) and improved the tender card display (, ).
+- **Effecti Standard Link Resolution:** Created a  to generate direct, high-quality tender links, eliminating generic search URLs and significantly improving data utility. Backfilled the database with the correct links.
 
 **Earlier issues found/mentioned but not fixed**
--   All known issues are tracked in the **All Pending/In progress Issue list**.
+   - All known issues are tracked in the **All Pending/In progress Issue list**.
 
 **Known issue recurrence from previous fork**
--   **Issue recurrence in previous fork:** Production URL DNS Resolution Failure.
--   **Recurrence count:** 5+
--   **Status:** BLOCKED (Persistent environmental issue).
+  - Issue recurrence in previous fork: Production URL DNS Resolution Failure.
+  - Recurrence count: 5+
+  - Status: BLOCKED (Persistent environmental issue).
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Canonical Data Model:** A standardized Pydantic model () is the single source of truth for all business logic, ensuring consistency from any data source.
--   **Declarative Normalization:** A dedicated service () transforms raw, unpredictable data into a clean, validated canonical format.
--   **Relevance Scoring:** The  implements a weighted scoring algorithm to rank the relevance of a tender to a user's alert, enabling threshold-based notifications.
--   **Hybrid Search:** A boolean  logic combines a user's ad-hoc search query with keywords from their saved lists using MongoDB's operators.
--   **Systems Monitoring:** A dedicated dashboard provides real-time visibility into the health and performance of the data pipeline, workers, and matching engine.
+-   **Canonical Data Model:** A standardized  model remains the single source of truth.
+-   **Effecti-Standard Link Resolution:** A critical new concept. The system must generate direct, usable links to tender pages or documents, not generic search pages. A  was created for this, and a  field tracks validity.
+-   **Multi-Source Synchronization:** The architecture now supports adding and managing multiple, disparate data scrapers, feeding them into a common normalization pipeline.
+-   **Hybrid Search:** The UI and API support combining a user's ad-hoc search query with keywords from their saved lists.
 
 **key DB schema**
--   : { , , , , , , ,  } - **The new source of truth.**
+-   : { , , , , , ****, **** }
 -   : { ... (raw data from sources) }
--   : { , , ,  }
--   : { , ,  }
+-   : { ... }
+-   : { ... }
 
 **changes in tech stack**
--   **Backend:**  library was added.
+-   None.
 
 **All files of reference**
 -   **New Files:**
@@ -102,62 +133,64 @@ Key features implemented include:
     -   
     -   
     -   
-    -   
-    -   
 -   **Updated Files:**
-    -   : Major updates for new endpoints (local search, filters, hybrid, monitoring).
-    -   : Updated to use Matcher v2.
-    -   : Major updates for hybrid search and state persistence.
-    -   : Added route for the monitoring dashboard.
-    -   : Added link to the monitoring dashboard.
+    -   : Added endpoint .
+    -   : Major updates to support multi-source jobs.
+    -   : Refactored to perform searches on the  collection.
+    -   : Corrected to use .
+    -   : Major updates for hybrid search toggle.
+    -   : Conditional rendering for the Ver Edital button based on .
+
+**Areas that need refactoring**:
+- The CSV-based scrapers (TCE-SP, MG, PR, GO) are brittle and lack essential data like CNPJ. They should be improved to perform lookups or be replaced with more reliable API-based scrapers if possible.
 
 **key api endpoints**
--   : The main search endpoint. Supports , , , , .
--   : Provides dynamic filter options from the database.
--   : Triggers the normalization process from raw to canonical data.
--   : Provides all data for the monitoring dashboard.
--   : Triggers a manual run of the Matcher v2.
+-   : Main search endpoint.
+-   : Triggers synchronization for a specific source.
+-   : **NEW** Triggers the  on all existing documents.
+-   : Provides data for the monitoring dashboard.
 
 **Critical Info for New Agent**
--   **The architecture is Canonical-First:** All new features (matching, search) MUST operate on the  collection, not raw data.
--   **Matcher v2 is Live:** The scheduler now calls  which uses a relevance score. The old matching logic is obsolete.
--   **Data is the Main Bottleneck:** The top priority is to increase the volume of real data by activating more scrapers and connecting them to the normalization pipeline.
--   **The Monitoring Dashboard is Key:** It has already identified a gap: workers are not logging their status. This should be addressed to make the dashboard fully effective.
--   **Email Service is Ready but Inactive:** To enable real notifications, the user must provide the  in the  file.
+-   **The Effecti Standard is a permanent, non-negotiable directive.** All links must be direct and useful. The  is the source of truth for this. Do not re-introduce search-based URLs ().
+-   **The architecture has two main collections:**  for raw, incoming data and  for clean, standardized data used by the entire application (search, matching, UI).
+-   **Data expansion is the priority, but ComprasNet is blocked.** The next logical step is to fix the  scraper.
+-   **Worker logging is an approved but unimplemented task.** This is needed to make the monitoring dashboard fully functional.
 
 **documents created in this job**
--   None.
+  - None.
 
 **Last 10 User Messages and any pending user messages**
-1.  **User:** Asks for an architecture change to be independent of partner credentials, focusing on specific cities and a persistent database.
-2.  **User:** Agrees with the agent's recommendation to stick with MongoDB and prioritize an autonomous worker architecture.
-3.  **User:** Agrees to start with defining a Canonical Data Model before implementing the worker.
-4.  **User:** Confirms to start with the Normalizer part of the data model implementation.
-5.  **User:** Asks for a comprehensive technical status report to onboard a new assistant.
-6.  **User:** Receives the report and decides the next step is to adjust the Matcher to use the new canonical model.
-7.  **User:** Validates the new Matcher v2 and agrees the next priority is building the Monitoring Dashboard.
-8.  There are no pending user messages. The agent has successfully followed the user's directives, culminating in the creation of the Monitoring Dashboard.
+1.  **User (Critical Correction):** Specifies that Minhas Listas is an active search feature, not just for alerts, and details required UI fields and behavior. (Implemented)
+2.  **User (Approval):** Approves the plan to implement the Minhas Listas adjustments. (Implemented)
+3.  **User (CRITICAL DIRECTIVE):** Introduces the Effecti Standard, forbidding generic search links () and mandating direct links to tender pages or documents. (Implemented)
+4.  **User:** Provides updated credentials for the Effecti platform for benchmarking.
+5.  **User (CRITICAL DIRECTIVE):** Clarifies that Effecti is a benchmark for learning, NOT a runtime dependency. The system must be 100% autonomous. (Acknowledged & Implemented)
+6.  **User:** Recommends a 6-point checklist to validate the link resolution logic before moving on. (Executed)
+7.  **User (Approval):** Validates the agent's test results and officially approves advancing to the data source expansion phase.
+8.  **User (CRITICAL CORRECTION):** Identifies that the agent's implementation of valid links is still incorrect because it uses search URLs (). Re-iterates that this is unacceptable and must be fixed before any other work. (Implemented)
+9.  **User:** There are no pending messages from the user.
 
 **Project Health Check:**
--   **Broken:** None.
--   **In Progress:** None.
+-   **Broken:**
+    -   The  scraper is non-functional (returns 404s).
 -   **Mocked/Blocked:**
     -   **Email Service:**  is integrated but in mock mode pending a .
-    -   Multiple data source scrapers (BEC/SP, etc.) remain blocked.
+    -   Data scrapers for MS and BEC/SP are blocked.
 
 **3rd Party Integrations**
--   **Resend:** For sending email notifications. Integrated but requires a user API key to be fully active.
--   **PNCP (Portal Nacional de Contratações Públicas):** The primary active data source via a public API.
--   **Multiple State/Federal Portals:** Scrapers exist but are mostly inactive or blocked.
+-   **Resend:** For email notifications (inactive, needs API key).
+-   **PNCP (Portal Nacional de Contratações Públicas):** Active and primary data source.
+-   **TCE-SP, TCE-PR, TCE-GO:** Active secondary data sources (via CSV importers).
+-   **Effecti:** **Benchmark reference ONLY.** Not an integration. Used for functional comparison.
 
 **Testing status**
--   **Testing agent used after significant changes:** YES. The agent ran the testing subagent after every major feature implementation, including the canonical model, matcher v2, and monitoring dashboard.
--   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** None. Test definitions were updated in .
--   **Known regressions:** None.
+  - Testing agent used after significant changes: YES (but findings were manually overridden by agent based on screenshots and further debugging).
+  - Troubleshoot agent used after agent stuck in loop: NO
+  - Test files created: None. Agent created temporary bash scripts for testing.
+  - Known regressions: None.
 
 **Credentials to test flow:**
--   **Effecti (if needed for testing):**  / 
+-   **Effecti (for benchmarking only):**  /  at 
 
 **What agent forgot to execute**
--   The agent correctly identified from the new dashboard that worker execution logs were missing but did not create a follow-up task to implement this logging. This is a critical next step for the dashboard to be fully effective.</analysis>
+-   The agent did not implement the approved task of adding database logging for worker status (start, success, failure) in . This is needed for the Monitoring Dashboard's accuracy.</analysis>
