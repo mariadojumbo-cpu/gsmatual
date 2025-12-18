@@ -1,0 +1,500 @@
+"""
+BuscaService V2 - Busca com Alto Recall (Padrão Effecti)
+=========================================================
+
+🎯 OBJETIVO: Maximizar recall (encontrar todos os editais relevantes)
+
+PROBLEMA ANTERIOR:
+- Busca limitada a campo 'objeto' em 'editais_normalizados'
+- Não considerava tags, medicamentos, categorias
+- Não expandia termos de saúde
+- RESULTADO: "canabidiol" e "insulina" não retornavam resultados
+
+SOLUÇÃO IMPLEMENTADA:
+1. Busca em MÚLTIPLAS COLLECTIONS (editais_normalizados + licitacoes)
+2. Busca em MÚLTIPLOS CAMPOS (objeto, medicamento, tags, orgao)
+3. EXPANSÃO DE TERMOS para domínio de saúde
+4. FALLBACK por tags quando não há match textual direto
+
+CRITÉRIO DE SUCESSO:
+Buscar "canabidiol", "insulina", "medicamento hospitalar" e encontrar editais reais.
+"""
+
+import asyncio
+import logging
+import re
+from datetime import datetime, timezone
+from typing import List, Dict, Any, Optional, Set
+from motor.motor_asyncio import AsyncIOMotorDatabase
+
+logger = logging.getLogger(__name__)
+
+
+# ==================== EXPANSÃO DE TERMOS (DOMÍNIO SAÚDE) ====================
+
+EXPANSAO_TERMOS_SAUDE = {
+    # Canabidiol e derivados
+    'canabidiol': ['cbd', 'cannabis', 'cannabidiol', 'medicamento controlado', 'mevatyl', 'epidiolex'],
+    'cbd': ['canabidiol', 'cannabis', 'cannabidiol'],
+    
+    # Insulina e diabetes
+    'insulina': ['diabetes', 'medicamento biológico', 'medicamento injetável', 'glicemia', 'lantus', 'novorapid', 'humalog'],
+    'diabetes': ['insulina', 'glicemia', 'antidiabético'],
+    
+    # Medicamentos genéricos
+    'medicamento': ['fármaco', 'insumo farmacêutico', 'produto farmacêutico', 'remédio', 'droga'],
+    'farmaco': ['medicamento', 'insumo farmacêutico'],
+    'fármaco': ['medicamento', 'insumo farmacêutico'],
+    
+    # Hospitalar/Saúde
+    'hospitalar': ['saúde', 'assistência médica', 'hospital', 'uti', 'upa'],
+    'hospital': ['hospitalar', 'saúde', 'assistência médica', 'uti', 'upa', 'ubs'],
+    'saude': ['saúde', 'hospitalar', 'médico', 'assistência médica'],
+    'saúde': ['saude', 'hospitalar', 'médico', 'assistência médica'],
+    
+    # Equipamentos e insumos
+    'equipamento médico': ['equipamento hospitalar', 'aparelho médico', 'dispositivo médico'],
+    'insumo': ['material', 'consumível', 'descartável'],
+    
+    # Medicamentos específicos
+    'adalimumabe': ['humira', 'biológico', 'artrite', 'imunobiológico'],
+    'pembrolizumabe': ['keytruda', 'oncológico', 'imunoterapia'],
+    'rituximabe': ['mabthera', 'biológico', 'linfoma'],
+    
+    # Categorias amplas
+    'oncologia': ['oncológico', 'quimioterapia', 'radioterapia', 'câncer', 'tumor'],
+    'cardiologia': ['cardiológico', 'coração', 'cardiovascular'],
+    'odontologia': ['odontológico', 'dental', 'dentista'],
+}
+
+# Tags de saúde para fallback
+TAGS_SAUDE = [
+    'saude_geral', 'hospitalar', 'medicamentos', 'equipamentos_medicos',
+    'laboratorio', 'insumos', 'odontologia', 'oftalmologia', 'oncologia',
+    'cardiologia', 'saúde', 'médico', 'farmacêutico'
+]
+
+
+class BuscaServiceV2:
+    """
+    Serviço de Busca com Alto Recall
+    
+    Combina múltiplas estratégias para maximizar a chance de encontrar editais relevantes.
+    """
+    
+    def __init__(self, db: AsyncIOMotorDatabase):
+        self.db = db
+        # Collections para busca
+        self.editais_normalizados = db.editais_normalizados
+        self.licitacoes = db.licitacoes
+        self.editais_sync = db.editais_sync
+        
+    def expandir_termos(self, termo: str) -> Set[str]:
+        """
+        Expande termo de busca incluindo sinônimos e termos relacionados
+        
+        Args:
+            termo: Termo original da busca
+            
+        Returns:
+            Set com termo original + expansões
+        """
+        termos = {termo.lower().strip()}
+        
+        # Normalizar (remover acentos para matching)
+        termo_normalizado = self._normalizar_texto(termo)
+        termos.add(termo_normalizado)
+        
+        # Buscar expansões
+        for chave, expansoes in EXPANSAO_TERMOS_SAUDE.items():
+            chave_norm = self._normalizar_texto(chave)
+            
+            # Se o termo contém a chave ou vice-versa
+            if chave_norm in termo_normalizado or termo_normalizado in chave_norm:
+                termos.update([self._normalizar_texto(e) for e in expansoes])
+                termos.add(chave_norm)
+        
+        # Também buscar o termo em expansões de outras chaves
+        for chave, expansoes in EXPANSAO_TERMOS_SAUDE.items():
+            for exp in expansoes:
+                if self._normalizar_texto(exp) in termo_normalizado:
+                    termos.add(self._normalizar_texto(chave))
+                    termos.update([self._normalizar_texto(e) for e in expansoes])
+        
+        return termos
+    
+    def _normalizar_texto(self, texto: str) -> str:
+        """Remove acentos e converte para minúsculo"""
+        if not texto:
+            return ""
+        import unicodedata
+        texto = unicodedata.normalize('NFKD', texto)
+        texto = ''.join(c for c in texto if not unicodedata.combining(c))
+        return texto.lower().strip()
+    
+    async def buscar(
+        self,
+        termo_busca: str = None,
+        keywords: List[str] = None,
+        estados: List[str] = None,
+        modalidade: str = None,
+        esfera: str = None,
+        apenas_saude: bool = False,
+        limit: int = 50,
+        skip: int = 0,
+        expandir_termos: bool = True
+    ) -> Dict[str, Any]:
+        """
+        Busca editais com alto recall
+        
+        Estratégia:
+        1. Busca em editais_normalizados (PNCP)
+        2. Busca em licitacoes (dados mockados/históricos)
+        3. Busca por tags como fallback
+        4. Merge e deduplica resultados
+        
+        Args:
+            termo_busca: Termo de busca principal
+            keywords: Lista de keywords adicionais (busca híbrida)
+            estados: Filtro por UF
+            modalidade: Filtro por modalidade
+            esfera: Filtro por esfera
+            apenas_saude: Se True, filtra apenas editais de saúde
+            limit: Máximo de resultados
+            skip: Offset para paginação
+            expandir_termos: Se True, expande termos com sinônimos
+            
+        Returns:
+            Dict com resultados, total, metadados
+        """
+        inicio = datetime.now()
+        
+        # Preparar termos de busca
+        termos_originais = []
+        if termo_busca and termo_busca.strip():
+            termos_originais.append(termo_busca.strip())
+        if keywords:
+            termos_originais.extend([k.strip() for k in keywords if k.strip()])
+        
+        # Expandir termos se habilitado
+        termos_expandidos = set()
+        for termo in termos_originais:
+            if expandir_termos:
+                termos_expandidos.update(self.expandir_termos(termo))
+            else:
+                termos_expandidos.add(termo.lower())
+        
+        logger.info(f"🔍 [BUSCA-V2] Termos originais: {termos_originais}")
+        logger.info(f"🔍 [BUSCA-V2] Termos expandidos: {list(termos_expandidos)[:10]}...")
+        
+        # Executar buscas em paralelo
+        resultados_total = []
+        
+        # 1. Busca em editais_normalizados
+        r1 = await self._buscar_normalizados(
+            termos=list(termos_expandidos),
+            estados=estados,
+            modalidade=modalidade,
+            esfera=esfera,
+            apenas_saude=apenas_saude,
+            limit=limit * 2  # Buscar mais para ter margem
+        )
+        resultados_total.extend(r1)
+        
+        # 2. Busca em licitacoes (dados históricos/mockados)
+        r2 = await self._buscar_licitacoes(
+            termos=list(termos_expandidos),
+            estados=estados,
+            apenas_saude=apenas_saude,
+            limit=limit * 2
+        )
+        resultados_total.extend(r2)
+        
+        # 3. Fallback: busca por tags se poucos resultados
+        if len(resultados_total) < limit and termos_originais:
+            r3 = await self._buscar_por_tags(
+                termos=termos_originais,
+                limite=limit
+            )
+            resultados_total.extend(r3)
+        
+        # Deduplicar resultados
+        resultados_unicos = self._deduplicar_resultados(resultados_total)
+        
+        # Ordenar por relevância
+        resultados_ordenados = self._ordenar_por_relevancia(
+            resultados_unicos, 
+            termos_originais
+        )
+        
+        # Aplicar paginação
+        total = len(resultados_ordenados)
+        resultados_paginados = resultados_ordenados[skip:skip + limit]
+        
+        tempo_ms = (datetime.now() - inicio).total_seconds() * 1000
+        
+        logger.info(f"✅ [BUSCA-V2] {total} resultados em {tempo_ms:.1f}ms")
+        
+        return {
+            "resultados": resultados_paginados,
+            "total": total,
+            "tempo_ms": tempo_ms,
+            "termos_originais": termos_originais,
+            "termos_expandidos": list(termos_expandidos)[:20],
+            "origem": "BuscaService V2 (Multi-Collection)",
+            "fontes_consultadas": ["editais_normalizados", "licitacoes"]
+        }
+    
+    async def _buscar_normalizados(
+        self,
+        termos: List[str],
+        estados: List[str] = None,
+        modalidade: str = None,
+        esfera: str = None,
+        apenas_saude: bool = False,
+        limit: int = 100
+    ) -> List[Dict]:
+        """Busca em editais_normalizados usando múltiplas estratégias"""
+        resultados = []
+        
+        try:
+            # Estratégia 1: Full Text Search
+            if termos:
+                query_text = {"$text": {"$search": " ".join(termos)}}
+                if estados:
+                    query_text["uf"] = {"$in": [e.upper() for e in estados]}
+                if apenas_saude:
+                    query_text["is_saude"] = True
+                
+                cursor = self.editais_normalizados.find(
+                    query_text,
+                    {"_id": 0, "score": {"$meta": "textScore"}}
+                ).sort([("score", {"$meta": "textScore"})]).limit(limit)
+                
+                async for doc in cursor:
+                    doc['_origem'] = 'editais_normalizados'
+                    doc['_match_type'] = 'full_text'
+                    resultados.append(doc)
+            
+            # Estratégia 2: Regex em múltiplos campos (para termos não indexados)
+            for termo in termos[:5]:  # Limitar para performance
+                regex = {"$regex": termo, "$options": "i"}
+                
+                # Busca em objeto
+                query_regex = {"objeto": regex}
+                if estados:
+                    query_regex["uf"] = {"$in": [e.upper() for e in estados]}
+                
+                cursor = self.editais_normalizados.find(
+                    query_regex,
+                    {"_id": 0}
+                ).limit(limit // 2)
+                
+                async for doc in cursor:
+                    doc['_origem'] = 'editais_normalizados'
+                    doc['_match_type'] = 'regex_objeto'
+                    resultados.append(doc)
+                
+                # Busca em tags
+                query_tags = {"tags": regex}
+                cursor = self.editais_normalizados.find(
+                    query_tags,
+                    {"_id": 0}
+                ).limit(limit // 2)
+                
+                async for doc in cursor:
+                    doc['_origem'] = 'editais_normalizados'
+                    doc['_match_type'] = 'regex_tags'
+                    resultados.append(doc)
+        
+        except Exception as e:
+            logger.error(f"❌ [BUSCA-V2] Erro em _buscar_normalizados: {e}")
+        
+        return resultados
+    
+    async def _buscar_licitacoes(
+        self,
+        termos: List[str],
+        estados: List[str] = None,
+        apenas_saude: bool = False,
+        limit: int = 100
+    ) -> List[Dict]:
+        """Busca em collection licitacoes (dados históricos/mockados)"""
+        resultados = []
+        
+        try:
+            for termo in termos[:10]:  # Limitar para performance
+                regex = {"$regex": termo, "$options": "i"}
+                
+                # Construir query
+                query = {
+                    "$or": [
+                        {"medicamento": regex},
+                        {"objeto": regex},
+                        {"orgao_licitante": regex},
+                    ]
+                }
+                
+                if estados:
+                    query["estado"] = {"$in": [e.upper() for e in estados]}
+                
+                cursor = self.licitacoes.find(
+                    query,
+                    {"_id": 0}
+                ).limit(limit // len(termos[:10]) + 1)
+                
+                async for doc in cursor:
+                    # Normalizar campos para formato padrão
+                    normalizado = self._normalizar_licitacao(doc)
+                    normalizado['_origem'] = 'licitacoes'
+                    normalizado['_match_type'] = 'regex'
+                    normalizado['_termo_match'] = termo
+                    resultados.append(normalizado)
+        
+        except Exception as e:
+            logger.error(f"❌ [BUSCA-V2] Erro em _buscar_licitacoes: {e}")
+        
+        return resultados
+    
+    async def _buscar_por_tags(
+        self,
+        termos: List[str],
+        limite: int = 50
+    ) -> List[Dict]:
+        """
+        Fallback: busca por tags de saúde quando não há match textual direto
+        
+        Se o usuário busca "canabidiol" e não encontra, retorna editais
+        que têm tags de saúde/medicamentos relacionados.
+        """
+        resultados = []
+        
+        try:
+            # Verificar se algum termo está relacionado a saúde
+            termos_saude = False
+            for termo in termos:
+                termo_lower = termo.lower()
+                if any(s in termo_lower for s in ['saude', 'saúde', 'medic', 'hospital', 'farm']):
+                    termos_saude = True
+                    break
+                if termo_lower in EXPANSAO_TERMOS_SAUDE:
+                    termos_saude = True
+                    break
+            
+            if termos_saude:
+                # Buscar editais com tags de saúde
+                query = {
+                    "$or": [
+                        {"is_saude": True},
+                        {"tags": {"$in": TAGS_SAUDE}},
+                    ]
+                }
+                
+                cursor = self.editais_normalizados.find(
+                    query,
+                    {"_id": 0}
+                ).sort([("data_abertura", -1)]).limit(limite)
+                
+                async for doc in cursor:
+                    doc['_origem'] = 'editais_normalizados'
+                    doc['_match_type'] = 'fallback_tags_saude'
+                    resultados.append(doc)
+        
+        except Exception as e:
+            logger.error(f"❌ [BUSCA-V2] Erro em _buscar_por_tags: {e}")
+        
+        return resultados
+    
+    def _normalizar_licitacao(self, doc: Dict) -> Dict:
+        """Normaliza documento da collection licitacoes para formato padrão"""
+        return {
+            "id_externo": doc.get('id', doc.get('fonte_id', '')),
+            "objeto": doc.get('medicamento', '') or doc.get('objeto', ''),
+            "orgao": doc.get('orgao_licitante', ''),
+            "uf": doc.get('estado', ''),
+            "municipio": doc.get('municipio', ''),
+            "esfera": doc.get('esfera', ''),
+            "modalidade": doc.get('modalidade', ''),
+            "status": doc.get('status', ''),
+            "data_publicacao": doc.get('data_publicacao'),
+            "data_abertura": doc.get('data_final') or doc.get('data_abertura'),
+            "link_edital": doc.get('link_origem', ''),
+            "link_status": 'VALIDO' if doc.get('link_origem') else 'INVALIDO',
+            "numero_processo": doc.get('numero_processo', doc.get('numero_pregao', '')),
+            "fonte": doc.get('fonte', 'HISTORICO'),
+            "is_saude": doc.get('is_saude', True),  # Assume saúde para collection licitacoes
+            "tags": doc.get('tags_display', doc.get('tags', [])),
+            "medicamento": doc.get('medicamento', ''),
+        }
+    
+    def _deduplicar_resultados(self, resultados: List[Dict]) -> List[Dict]:
+        """Remove duplicatas mantendo o resultado mais relevante"""
+        vistos = {}
+        unicos = []
+        
+        for r in resultados:
+            # Chave de deduplicação
+            chave = (
+                r.get('numero_processo', ''),
+                r.get('orgao', r.get('orgao_licitante', '')),
+                str(r.get('data_abertura', '')),
+            )
+            
+            # Se já vimos, comparar qual é melhor
+            if chave in vistos:
+                existente = vistos[chave]
+                # Preferir o que tem link válido
+                if r.get('link_status') == 'VALIDO' and existente.get('link_status') != 'VALIDO':
+                    vistos[chave] = r
+            else:
+                vistos[chave] = r
+        
+        return list(vistos.values())
+    
+    def _ordenar_por_relevancia(
+        self,
+        resultados: List[Dict],
+        termos_busca: List[str]
+    ) -> List[Dict]:
+        """Ordena resultados por relevância"""
+        def calcular_score(doc):
+            score = 0
+            
+            # Score baseado no tipo de match
+            match_type = doc.get('_match_type', '')
+            if match_type == 'full_text':
+                score += 100
+            elif match_type == 'regex_objeto':
+                score += 80
+            elif match_type == 'regex_tags':
+                score += 60
+            elif match_type == 'fallback_tags_saude':
+                score += 40
+            
+            # Bonus para link válido
+            if doc.get('link_status') == 'VALIDO':
+                score += 20
+            
+            # Bonus para match direto no termo
+            objeto = str(doc.get('objeto', '') or doc.get('medicamento', '')).lower()
+            for termo in termos_busca:
+                if termo.lower() in objeto:
+                    score += 50
+            
+            # Score do MongoDB (se disponível)
+            score += doc.get('score', 0) * 10
+            
+            return score
+        
+        return sorted(resultados, key=calcular_score, reverse=True)
+
+
+# Singleton
+_instance = None
+
+def get_busca_service_v2(db: AsyncIOMotorDatabase) -> BuscaServiceV2:
+    """Retorna instância do BuscaServiceV2"""
+    global _instance
+    if _instance is None:
+        _instance = BuscaServiceV2(db)
+    return _instance
