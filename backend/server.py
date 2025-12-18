@@ -1379,7 +1379,32 @@ async def sincronizar_municipios(
             
             resultado["salvos"] = total_salvos
         
-        return resultado
+        # Limpar resposta (remover editais detalhados para evitar ObjectId)
+        resposta = {
+            "total": resultado.get("total", 0),
+            "salvos": resultado.get("salvos", 0),
+            "inicio": resultado.get("inicio"),
+            "fim": resultado.get("fim"),
+            "erros": resultado.get("erros", []),
+            "por_municipio": {}
+        }
+        
+        for mun_id, mun_data in resultado.get("por_municipio", {}).items():
+            resposta["por_municipio"][mun_id] = {
+                "nome": mun_data.get("nome"),
+                "total": mun_data.get("total", 0),
+                # Resumo dos primeiros 5 editais (sem ObjectId)
+                "exemplos": [
+                    {
+                        "objeto": (e.get("objeto", "") or "")[:80],
+                        "link_status": e.get("link_status"),
+                        "data_abertura": str(e.get("data_abertura", ""))[:10],
+                    }
+                    for e in mun_data.get("editais", [])[:5]
+                ]
+            }
+        
+        return resposta
         
     except Exception as e:
         logger.error(f"❌ Erro na sincronização municipal: {str(e)}")
