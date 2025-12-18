@@ -91,15 +91,15 @@ class MonitoringService:
         try:
             workers = {}
             
-            # Buscar logs de execução do scheduler
-            logs_collection = self.db.sync_logs
+            # Buscar logs de execução dos workers (collection: worker_logs)
+            logs_collection = self.db.worker_logs
             
             # Worker: Sincronização PNCP
             sync_log = await logs_collection.find_one(
-                {"tipo": "sync_pncp"},
+                {"worker": "sync_pncp", "status": "sucesso"},
                 sort=[("timestamp", -1)]
             )
-            workers["sync_pncp"] = self._avaliar_worker(
+            workers["sync_pncp"] = self._avaliar_worker_v2(
                 sync_log,
                 nome="Sincronização PNCP",
                 intervalo_esperado_min=15
@@ -107,10 +107,10 @@ class MonitoringService:
             
             # Worker: Verificação de Alertas
             alertas_log = await logs_collection.find_one(
-                {"tipo": "check_alerts"},
+                {"worker": "check_alerts", "status": "sucesso"},
                 sort=[("timestamp", -1)]
             )
-            workers["check_alerts"] = self._avaliar_worker(
+            workers["check_alerts"] = self._avaliar_worker_v2(
                 alertas_log,
                 nome="Verificação de Alertas",
                 intervalo_esperado_min=30
@@ -118,10 +118,10 @@ class MonitoringService:
             
             # Worker: Matcher v2
             matcher_log = await logs_collection.find_one(
-                {"tipo": "matcher_v2"},
+                {"worker": "matcher_v2", "status": "sucesso"},
                 sort=[("timestamp", -1)]
             )
-            workers["matcher_v2"] = self._avaliar_worker(
+            workers["matcher_v2"] = self._avaliar_worker_v2(
                 matcher_log,
                 nome="Matcher v2",
                 intervalo_esperado_min=30
@@ -129,10 +129,10 @@ class MonitoringService:
             
             # Worker: Limpeza
             cleanup_log = await logs_collection.find_one(
-                {"tipo": "cleanup"},
+                {"worker": "cleanup", "status": "sucesso"},
                 sort=[("timestamp", -1)]
             )
-            workers["cleanup"] = self._avaliar_worker(
+            workers["cleanup"] = self._avaliar_worker_v2(
                 cleanup_log,
                 nome="Limpeza de Dados",
                 intervalo_esperado_min=1440  # 24 horas
