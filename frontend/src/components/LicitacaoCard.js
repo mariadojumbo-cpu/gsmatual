@@ -147,35 +147,30 @@ export default function LicitacaoCard({ licitacao }) {
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow mb-4 overflow-hidden">
-      {/* 🎯 BARRA SUPERIOR - STATUS DE OPORTUNIDADE V2 */}
+      {/* 🎯 BARRA SUPERIOR - STATUS DE OPORTUNIDADE V3 */}
       <div className={`px-4 py-2 flex items-center justify-between ${
+        licitacao.status_oportunidade === 'ATIVA' && licitacao.is_credenciamento ? 'bg-blue-50 border-b border-blue-200' :
         licitacao.status_oportunidade === 'ATIVA' ? 'bg-green-50 border-b border-green-200' :
         licitacao.status_oportunidade === 'FUTURA' ? 'bg-yellow-50 border-b border-yellow-200' :
-        licitacao.status_oportunidade === 'REGISTRO_CONTINUO' ? 'bg-blue-50 border-b border-blue-200' :
         'bg-gray-50 border-b border-gray-200'
       }`}>
         {/* Badge de status */}
         {getStatusOportunidadeBadge()}
         
-        {/* Info adicional baseada no tipo */}
+        {/* Info adicional */}
         <div className="flex items-center gap-2">
-          {/* Tipo de modalidade */}
-          {licitacao.tipo_modalidade === 'ADMINISTRATIVA' && (
-            <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-              Não Competitivo
-            </span>
-          )}
-          
-          {/* Dias até abertura (se ATIVA ou FUTURA) */}
-          {licitacao.dias_ate_abertura !== null && 
-           licitacao.status_oportunidade !== 'ENCERRADA' && 
-           licitacao.tipo_modalidade !== 'ADMINISTRATIVA' && (
+          {/* Dias até abertura/vigência */}
+          {licitacao.dias_ate_abertura !== null && licitacao.status_oportunidade !== 'ENCERRADA' && (
             <div className="flex items-center gap-1 text-sm text-gray-600">
               <Clock size={14} />
               <span className="font-medium">
-                {licitacao.dias_ate_abertura === 0 ? 'Hoje!' :
-                 licitacao.dias_ate_abertura === 1 ? 'Amanhã' :
-                 `${licitacao.dias_ate_abertura} dias`}
+                {licitacao.is_credenciamento ? (
+                  licitacao.dias_ate_abertura > 0 ? `Vigente` : 'Último dia!'
+                ) : (
+                  licitacao.dias_ate_abertura === 0 ? 'Hoje!' :
+                  licitacao.dias_ate_abertura === 1 ? 'Amanhã' :
+                  `${licitacao.dias_ate_abertura} dias`
+                )}
               </span>
             </div>
           )}
