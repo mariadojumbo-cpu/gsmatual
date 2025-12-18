@@ -164,8 +164,26 @@ class MonitoringService:
         nome: str,
         intervalo_esperado_min: int
     ) -> Dict[str, Any]:
-        """Avalia status de um worker baseado no último log"""
+        """Avalia status de um worker baseado no último log (formato antigo)"""
+        return self._avaliar_worker_v2(log, nome, intervalo_esperado_min)
+    
+    def _avaliar_worker_v2(
+        self,
+        log: Optional[Dict],
+        nome: str,
+        intervalo_esperado_min: int
+    ) -> Dict[str, Any]:
+        """
+        Avalia status de um worker baseado no último log
         
+        Formato esperado dos logs (collection worker_logs):
+        {
+            "worker": "sync_pncp",
+            "status": "sucesso" | "erro" | "inicio",
+            "timestamp": datetime,
+            "detalhes": {...}
+        }
+        """
         if not log:
             return {
                 "nome": nome,
@@ -175,8 +193,9 @@ class MonitoringService:
             }
         
         ultima_execucao = log.get("timestamp")
-        sucesso = log.get("sucesso", False)
-        erro_msg = log.get("erro")
+        status_log = log.get("status", "").lower()
+        detalhes = log.get("detalhes", {})
+        erro_msg = detalhes.get("erro") if isinstance(detalhes, dict) else None
         
         # Calcular tempo desde última execução
         if ultima_execucao:
@@ -184,20 +203,25 @@ class MonitoringService:
                 ultima_execucao = datetime.fromisoformat(ultima_execucao.replace('Z', '+00:00'))
             
             agora = datetime.now(timezone.utc)
-            minutos_desde = (agora - ultima_execucao.replace(tzinfo=timezone.utc)).total_seconds() / 60
+            if hasattr(ultima_execucao, 'tzinfo') and ultima_execucao.tzinfo is None:
+                ultima_execucao = ultima_execucao.replace(tzinfo=timezone.utc)
+            minutos_desde = (agora - ultima_execucao).total_seconds() / 60
         else:
             minutos_desde = float('inf')
         
-        # Determinar status
-        if not sucesso or erro_msg:
+        # Determinar status baseado no log
+        if status_log == "erro" or erro_msg:
             status = WorkerStatus.ERRO
             mensagem = erro_msg or "Última execução falhou"
         elif minutos_desde > intervalo_esperado_min * 2:
             status = WorkerStatus.ATRASO
             mensagem = f"Última execução há {int(minutos_desde)} minutos (esperado: {intervalo_esperado_min})"
-        else:
+        elif status_log == "sucesso":
             status = WorkerStatus.OK
             mensagem = f"Executado há {int(minutos_desde)} minutos"
+        else:
+            status = WorkerStatus.DESCONHECIDO
+            mensagem = f"Status desconhecido: {status_log}"
         
         return {
             "nome": nome,
@@ -206,7 +230,7 @@ class MonitoringService:
             "minutos_desde_execucao": int(minutos_desde) if minutos_desde != float('inf') else None,
             "intervalo_esperado_min": intervalo_esperado_min,
             "mensagem": mensagem,
-            "detalhes": log.get("detalhes", {})
+            "detalhes": detalhes
         }
     
     async def _get_fontes_status(self) -> Dict[str, Any]:
