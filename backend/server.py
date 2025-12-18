@@ -854,17 +854,21 @@ async def search_local(
     modalidade: str = Query(None, description="Filtro por modalidade (Pregão, Concorrência, etc)"),
     esfera: str = Query(None, description="Filtro por esfera (Federal, Estadual, Municipal)"),
     apenas_saude: bool = Query(False, description="Filtrar apenas editais de saúde"),
+    incluir_historico: bool = Query(False, description="Incluir processos antigos (histórico)"),
+    periodo_dias: int = Query(90, ge=7, le=365, description="Período em dias para filtro temporal"),
     limit: int = Query(50, ge=1, le=200, description="Máximo de resultados"),
     page: int = Query(1, ge=1, description="Número da página")
 ):
     """
-    🚀 BUSCA LOCAL-FIRST COM BUSCA HÍBRIDA
+    🚀 BUSCA LOCAL-FIRST COM FILTRO TEMPORAL
+    
+    🔒 FILTRO TEMPORAL (OBRIGATÓRIO POR DEFAULT):
+    - Retorna APENAS processos recentes (últimos 90 dias) OU abertura futura
+    - Processos antigos só aparecem com incluir_historico=true
     
     Busca editais no banco MongoDB local combinando:
     - Termo digitado pelo usuário (parâmetro q)
     - Palavras-chave das listas salvas (parâmetro keywords ou lista_id)
-    
-    LÓGICA HÍBRIDA: Resultado = (Termo Pesquisado AGORA) OR (Termos da Lista)
     
     Performance:
     - Tempo de resposta: < 100ms (vs 45-60s na API externa)
@@ -878,6 +882,8 @@ async def search_local(
         estados: Lista de UFs separadas por vírgula (opcional)
         modalidade: Tipo de modalidade (Pregão, Concorrência, etc)
         esfera: Federal, Estadual ou Municipal
+        incluir_historico: Se True, inclui processos antigos (DEFAULT: False)
+        periodo_dias: Período em dias para considerar "recente" (DEFAULT: 90)
         apenas_saude: Se True, filtra editais da área de saúde
         limit: Máximo de resultados por página (1-200)
         page: Número da página para paginação
