@@ -114,14 +114,15 @@ class PortaisMunicipaisSP:
         limite: int = 50
     ) -> List[Dict]:
         """
-        Busca editais no PNCP filtrados pelo CNPJ do município
+        Busca editais no PNCP por nome do município
         
         Estratégia:
-        1. Buscar todos os editais municipais de SP
-        2. Filtrar pelo CNPJ específico do município
+        1. Identificar nome do município pelo CNPJ
+        2. Buscar editais no PNCP por nome
+        3. Filtrar resultados relevantes
         
         Args:
-            cnpj: CNPJ do órgão municipal (apenas números)
+            cnpj: CNPJ do órgão municipal (para identificar nome)
             dias: Período em dias para buscar (default: 90)
             limite: Máximo de resultados
             
@@ -130,20 +131,31 @@ class PortaisMunicipaisSP:
         """
         editais = []
         
+        # Encontrar nome do município pelo CNPJ
+        municipio_info = None
+        for mun_id, mun_data in MUNICIPIOS_SP.items():
+            if mun_data["cnpj"] == cnpj:
+                municipio_info = mun_data
+                break
+        
+        if not municipio_info:
+            logger.warning(f"⚠️ CNPJ {cnpj} não encontrado nos municípios configurados")
+            return editais
+        
+        nome_municipio = municipio_info["nome"]
+        
         try:
             # Calcular datas
             data_final = datetime.now()
             data_inicial = data_final - timedelta(days=dias)
             
-            # API do PNCP - busca por UF + esfera municipal
+            # API do PNCP - busca geral com filtro de data
             url = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta"
             params = {
                 "dataInicial": data_inicial.strftime("%Y%m%d"),
-                "dataFinal": "20260101",  # Data futura para pegar abertos
-                "uf": "SP",
-                "esfera": "3",  # 3 = Municipal
+                "dataFinal": "20260101",
                 "pagina": 1,
-                "tamanhoPagina": 500,  # Buscar mais para filtrar
+                "tamanhoPagina": 200,
             }
             
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
@@ -152,25 +164,40 @@ class PortaisMunicipaisSP:
                         data = await response.json()
                         items = data.get("data", [])
                         
-                        # Filtrar pelo CNPJ específico
+                        # Filtrar por nome do município no órgão
+                        nome_lower = nome_municipio.lower().replace(" ", "")
+                        
                         for item in items:
                             orgao = item.get("orgaoEntidade", {})
+                            razao_social = orgao.get("razaoSocial", "").lower().replace(" ", "")
                             cnpj_orgao = orgao.get("cnpj", "")
                             
-                            # Verificar se é o município que queremos
-                            if cnpj_orgao == cnpj:
-                                edital = self._normalizar_edital_pncp(item, cnpj)
+                            # Match por nome ou CNPJ
+                            is_match = (
+                                nome_lower in razao_social or
+                                cnpj_orgao == cnpj
+                            )
+                            
+                            if is_match:
+                                edital = self._normalizar_edital_pncp(item, cnpj_orgao)
                                 if edital:
+                                    # Atualizar info do município
+                                    edital["municipio"] = nome_municipio
+                                    edital["_municipio_id"] = next(
+                                        (k for k, v in MUNICIPIOS_SP.items() if v["cnpj"] == cnpj), 
+                                        None
+                                    )
                                     editais.append(edital)
+                                    
                                     if len(editais) >= limite:
                                         break
                         
-                        logger.info(f"✅ PNCP/{cnpj}: {len(editais)} editais encontrados (de {len(items)} SP)")
+                        logger.info(f"✅ PNCP/{nome_municipio}: {len(editais)} editais encontrados")
                     else:
-                        logger.warning(f"⚠️ PNCP/{cnpj}: Status {response.status}")
+                        logger.warning(f"⚠️ PNCP/{nome_municipio}: Status {response.status}")
                         
         except Exception as e:
-            logger.error(f"❌ Erro ao buscar PNCP/{cnpj}: {str(e)}")
+            logger.error(f"❌ Erro ao buscar PNCP/{nome_municipio}: {str(e)}")
         
         return editais
     
