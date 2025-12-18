@@ -158,6 +158,10 @@ class ClassificadorOportunidade:
         # Status da fonte
         status_fonte = (edital.get('status') or '').lower()
         
+        # Verificar origem do dado (licitacoes sem data são considerados ativos)
+        origem = edital.get('_origem', '')
+        sem_datas = not data_abertura and not data_publicacao
+        
         # =====================================================================
         # 1. IDENTIFICAR TIPO DE MODALIDADE (para diferenciação visual)
         # =====================================================================
@@ -166,7 +170,11 @@ class ClassificadorOportunidade:
         # =====================================================================
         # 2. CLASSIFICAR - V3: CREDENCIAMENTOS VIGENTES SÃO ATIVA!
         # =====================================================================
-        if tipo_modalidade == TipoModalidade.CREDENCIAMENTO:
+        # 🔄 FALLBACK: Dados de licitacoes sem data são tratados como ATIVA
+        # porque foram encontrados em busca e são relevantes
+        if sem_datas and origem == 'licitacoes':
+            status = StatusOportunidade.ATIVA
+        elif tipo_modalidade == TipoModalidade.CREDENCIAMENTO:
             status = self._classificar_credenciamento(
                 data_abertura=data_abertura,
                 data_publicacao=data_publicacao,
