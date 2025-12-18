@@ -1,105 +1,84 @@
 <analysis>**original_problem_statement:**
-The user wants to build GSM - Buscador de Editais, a State-level Tender Finder application.
+The user wants to build GSM - Buscador de Editais, a State-level Tender Finder application. The system must scrape data from Brazilian public portals, normalize it, and provide an advanced search interface.
 
-**PRODUCT REQUIREMENTS (Initial):**
-1.  **Data Source:** Scrape data from all 27 Brazilian federative units.
-2.  **Expanded Data Model:** Capture rich data for each tender and standardize it into a canonical format.
-3.  **Advanced UI/UX:** Include advanced filters, an expandable card format, and a monitoring dashboard.
-4.  **Custom Lists & Hybrid Search:** Allow users to create keyword lists and combine them with ad-hoc search terms.
-5.  **System Health & Performance:** A dashboard to monitor scraper/worker status.
-6.  **Custom Notifications:** Allow users to set up alerts with custom keywords.
-7.  **Autonomous Architecture:** The system must be self-sufficient, relying on a local database fed by autonomous workers.
-
-**PRODUCT REQUIREMENTS (Evolved during session):**
-1.  **Minhas Listas as Active Search:** The Minhas Listas feature must function as an active, on-demand search tool, not just an email alert scheduler. The UI must support searching by free text, by a selected list, or a combination of both.
-2.  **Effecti Standard for Link Resolution (CRITICAL):** All tender links (Ver Edital) MUST lead directly to the specific tender page or its PDF document. Links to generic search result pages () are strictly forbidden. The system must operate autonomously and not depend on the Effecti platform at runtime, using it only as a benchmark for functionality.
-3.  **Mandatory Card Fields:** Every result card must display: Publication Date, Opening Date, Process Number, Tender Number, Modality, Source Portal, and a prominent Ver Edital link.
+**PRODUCT REQUIREMENTS (Evolved):**
+1.  **Core Functionality:** The application's primary goal is to identify currently actionable business opportunities, not just list historical or future tender processes.
+2.  **Padrão Effecti - Link Quality:** All links to tenders (Ver Edital) must lead directly to the specific tender page or its PDF. Links to generic search results, datasets, or homepage portals are strictly forbidden.
+3.  **Padrão Effecti - Opportunity Classification (CRITICAL BLOCKER):** The system must classify every tender with a  ENUM:  (active, actionable now),  (published but for a future date), or  (closed/historical).
+4.  **Default Search Behavior:** By default, the search must **ONLY** return tenders with .  and  tenders should only be visible if the user explicitly enables a filter.
+5.  **Padrão Effecti - UI Card:** Every result card must prominently display the **Tender Number** (), **Modality** (), and a clear visual badge corresponding to its .
+6.  **Data Sources:** The PNCP (national portal) is the mandatory backbone. This is to be supplemented by high-priority municipal portals (e.g., Santo André, São Bernardo, Guarulhos) to find opportunities earlier. State-level TCE portals are the last resort.
+7.  **High-Recall Search:** The search functionality must have high recall for health-related terms (e.g., canabidiol, insulina), using techniques like term expansion.
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-The application is a full-stack system with a multi-source data pipeline. It successfully ingests data from PNCP and various state-level portals (TCE-SP, PR, GO), normalizes it into a canonical format, and stores it in a local  MongoDB collection.
+The application is a full-stack system (React/FastAPI/MongoDB) with a multi-source data pipeline. It ingests data from PNCP, normalizes it, and stores it in MongoDB. A high-recall search service () has been implemented, which searches across a primary () and a legacy () collection, including domain-specific term expansion. A temporal filter was added to prioritize recent tenders. A scraper for key municipal portals has been developed.
 
-The core architecture now includes:
--   **Multi-Source Sync:** A new service () and scheduler configuration to manage ingestion from multiple data sources.
--   **Generic Normalizer:** A  service that processes data from different scrapers into the standard  model.
--   **Effecti-Standard Link Resolution:** A critical  has been implemented. It generates direct, high-quality URLs to tender pages (e.g., ), avoiding useless search links. It includes a  field (, ) in the database.
--   **Hybrid Search UI:** The frontend  has been refactored to allow users to search using a free text query, a selected list's keywords, or a combination of both, controlled by a UI toggle.
--   **Enhanced Tender Card:** The  component has been redesigned to always display all mandatory fields and features a prominent Ver Edital button, which is conditionally rendered based on the .
+However, the core business logic is flawed. It treats every tender as an opportunity, failing to distinguish between active, future, and closed processes, which is a critical failure according to the user.
 
 **Last working item**:
-    - Last item agent was working: Implementing the Effecti Standard for link resolution. This was a critical correction to ensure the Ver Edital button leads to a direct tender page, not a generic search results page. The agent created , refactored the data normalization pipeline to use it, created a backfill endpoint to update existing records, and modified the UI to respect the new .
-    - Status: USER VERIFICATION PENDING
-    - Agent Testing Done: Y
-    - Which testing method agent to use? Manual testing by user. The user should perform searches and click the Ver Edital buttons to confirm the links lead to the correct, specific tender pages as per the Effecti Standard directive.
+    - Last item agent was working: Addressing a **systemic business logic error** identified by the user. The agent was tasked with implementing a proper Opportunity Classification model (, , ) to meet the Padrão Effecti standard. The goal is to stop showing historical or irrelevant tenders in the default search results.
+    - The agent created a new service  to handle this logic but has not yet integrated it into the search pipeline.
+    - Status: **IN PROGRESS**
+    - Agent Testing Done: N
+    - Which testing method agent to use? First, backend testing agent to verify that the API correctly classifies and filters tenders by . Second, use the screenshot tool to manually validate that the frontend UI correctly displays the new status badges, tender numbers, and that the default search results show ONLY  opportunities.
     - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-  - Issue 1: (P0) ComprasNet Scraper is Blocked
-  - Issue 2: (P1) Data Inconsistencies in CSV Scrapers (MG, PR, GO)
-  - Issue 3: (P2) Mato Grosso do Sul (MS) Integration Blocked
-  - Issue 4: (P3) BEC/SP Scraper CAPTCHA Block
+  - Issue 1: (P0) Systemic Error in Opportunity Classification (CRITICAL BLOCKER)
+  - Issue 2: (P1) ComprasNet Scraper is Blocked
+  - Issue 3: (P2) Data Inconsistencies in CSV Scrapers (MG, PR, GO)
+  - Issue 4: (P3) Mato Grosso do Sul (MS) Integration Blocked
   
   Issues Detail:
   - Issue 1: 
-     - Attempted fixes: The agent tried to run the existing scraper, which failed with 404 errors, indicating the API endpoint  is no longer valid or has moved.
+     - Attempted fixes: A new file  was created to house the classification logic.
      - Next debug checklist: 
-       -  to find the new official ComprasNet Dados Abertos API documentation.
-       - Update the API base URL and request parameters in .
-       - Test the connection with a simple  or  script before integrating it back into the  service.
-     - Why fix this issue and what will be achieved with the fix? ComprasNet is the highest priority federal data source. Fixing it will significantly increase the volume and national coverage of tenders in the system.
-     - Status:  BLOCKED
-     - Is recurring issue? N
-     - Should Test frontend/backend/both after fix? Backend
-     - Blocked on other issue: None
-  - Issue 2: 
-     - Attempted fixes: The agent ran the synchronization for these sources, but the backfill process for normalization had errors. The primary issue is that these CSV-based scrapers do not provide a  for the bidding entity, which is critical for the  to create high-quality PNCP links. A partial fix was implemented by mapping some city names to CNPJs.
-     - Next debug checklist: 
-        - Expand the  dictionary with more municipalities from these states.
-        - Modify the respective scrapers (e.g., ) to include a lookup against this dictionary during data extraction.
-        - Rerun the normalization backfill () for these sources.
-     - Why fix this issue and what will be achieved with the fix? This will increase the number of valid, directly-linked tenders from these states, improving data quality and coverage.
+        1. Integrate  into  to assign a  to every tender.
+        2. Modify  so the default search returns ONLY tenders where .
+        3. Update the  endpoint and  to support optional filtering for  and  statuses.
+        4. Update  to prominently display , , and a new visual badge for  (e.g., 🟢 ATIVA, 🟡 FUTURA, 🔴 ENCERRADA).
+     - Why fix this issue and what will be achieved with the fix? This is a **critical business logic bug**. Fixing it will make the application commercially viable by showing users only actionable, current opportunities by default, mimicking the core value proposition of the benchmark competitor (Effecti).
      - Status:  IN PROGRESS
-     - Is recurring issue? N
-     - Should Test frontend/backend/both after fix? Backend
-     - Blocked on other issue: None
-  - Issue 3: 
+     - Is recurring issue? Y
+     - Should Test frontend/backend/both after fix? Both
+     - Blocked on other issue: None. This issue blocks all other progress.
+  - Issue 2: 
      - Attempted fixes: None in this session.
-     - Next debug checklist: Re-investigate data sources for Mato Grosso do Sul.
-     - Why fix this issue and what will be achieved with the fix? Increase data coverage.
+     - Next debug checklist: Use  to find new ComprasNet Dados Abertos API documentation and update .
+     - Why fix this issue and what will be achieved with the fix? ComprasNet is a major federal data source that would significantly increase tender volume. (User has currently deprioritized this).
      - Status:  BLOCKED
      - Is recurring issue? N
      - Should Test frontend/backend/both after fix? Backend
-     - Blocked on other issue: None
-  - Issue 4: 
-     - Attempted fixes: None in this session.
-     - Next debug checklist: Investigate CAPTCHA-solving services or alternative data sources for São Paulo.
-     - Why fix this issue and what will be achieved with the fix? Increase data coverage.
-     - Status:  NOT STARTED
-     - Is recurring issue? N
-     - Should Test frontend/backend/both after fix? Backend
-     - Blocked on other issue: None
+     - Blocked on other issue: Issue 1
+  - Issue 3 & 4 are lower priority and blocked by Issue 1.
 
 **In progress Task List**:
-*   None.
+  - Task 1: Integrate Opportunity Classifier and Refactor UI (P0)
+     - Where to resume: The agent has created . The next step is to modify  to import and use this new classifier.
+     - What will be achieved with this? The application will correctly distinguish between active, future, and closed tenders, only showing active ones by default, and the UI will reflect this status, making the product commercially useful.
+     - Status:  IN PROGRESS
+     - Should Test frontend/backend/both after fix? Both
+     - Blocked on something: No.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **(P0) Validate Effecti Standard Implementation:** User to verify the new link resolution logic.
-    *   **(P1) Enhance Worker Logging for Dashboard:** Implement database logging in  for worker execution status (start, success, failure) to make the Monitoring Dashboard accurate. This was approved by the user but not implemented.
-    *   **(P2) Activate Real Email Service:** Integrate the user-provided  into .
+    *   **(P1) Complete Municipal Portal Integration (P2):** Once the classification blocker is fixed, continue integrating the priority municipal portals (Santo André, São Bernardo, Guarulhos, etc.) ensuring they adhere to all quality standards (temporal filter, link quality, opportunity status).
+    *   **(P2) Activate Real Email Service:** Integrate the user-provided .
 *   **Future Tasks:**
-    *   **(P3)** Implement a comparative test dashboard to measure the app's performance (tenders found, valid links) against Effecti, as suggested by the user.
-    *   **(P4)** Populate the  field in the canonical model using NLP or regex.
-    *   **(P5)** Implement a Redis cache layer for frequently accessed data.
-    *   **(P6)** Add a favorites feature for individual tenders.
-    *   **(P7)** Implement vector search for semantic queries.
+    *   Implement a comparative test dashboard vs. Effecti.
+    *   Populate  field using NLP.
+    *   Implement a Redis cache layer.
+    *   Add a favorites feature for individual tenders.
 
 **Completed work in this session**
-- **Multi-Source Architecture:** Implemented a robust pipeline to ingest and normalize data from multiple sources (, ).
-- **Expanded Data Sources:** Successfully integrated and normalized data from TCE-SP, Paraná (PR), and Goiás (GO).
-- **Minhas Listas & Hybrid Search UI:** Refactored the search page to support combined search (free text + list keywords) and improved the tender card display (, ).
-- **Effecti Standard Link Resolution:** Created a  to generate direct, high-quality tender links, eliminating generic search URLs and significantly improving data utility. Backfilled the database with the correct links.
+- **High-Recall Search Engine:** Fixed a critical bug where the search had low recall by creating , which unifies search across two collections and uses health-domain keyword expansion.
+- **Data Contract Bug Fix:** Resolved a frontend crash () by enforcing that the  field is always an array.
+- **Temporal Relevancy Filter:** Implemented a backend filter and corresponding UI control to show only recent or future-opening tenders by default.
+- **Worker Logging Fix:** Repaired the Monitoring Dashboard by fixing the service that reads worker logs.
+- **Effecti Standard Link Hardening:** Significantly improved link quality by iteratively hardening the  to prioritize direct links and reject invalid ones.
+- **Municipal Portal Integration (Started):** Researched portals for priority cities and developed a scraper that successfully found tenders for Guarulhos and Santos.
 
 **Earlier issues found/mentioned but not fixed**
    - All known issues are tracked in the **All Pending/In progress Issue list**.
@@ -107,90 +86,79 @@ The core architecture now includes:
 **Known issue recurrence from previous fork**
   - Issue recurrence in previous fork: Production URL DNS Resolution Failure.
   - Recurrence count: 5+
-  - Status: BLOCKED (Persistent environmental issue).
+  - Status: BLOCKED (Persistent environmental issue, not encountered in this session).
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Canonical Data Model:** A standardized  model remains the single source of truth.
--   **Effecti-Standard Link Resolution:** A critical new concept. The system must generate direct, usable links to tender pages or documents, not generic search pages. A  was created for this, and a  field tracks validity.
--   **Multi-Source Synchronization:** The architecture now supports adding and managing multiple, disparate data scrapers, feeding them into a common normalization pipeline.
--   **Hybrid Search:** The UI and API support combining a user's ad-hoc search query with keywords from their saved lists.
+- **Opportunity Classification (, , ):** The new critical concept. The system must classify tenders based on their dates to differentiate a process from a commercially viable opportunity. This status must drive the default search behavior.
+- **High-Recall Hybrid Search:** The  combines full-text search on the main collection with regex search on a legacy collection, plus domain-specific term expansion, to maximize results.
+- **Temporal Filtering:** A default filter applied to all searches to ensure relevance by showing only tenders published recently or with a future opening date. This is a sub-component of the new Opportunity Classification logic.
 
 **key DB schema**
--   : { , , , , , ****, **** }
--   : { ... (raw data from sources) }
--   : { ... }
--   : { ... }
-
-**changes in tech stack**
--   None.
+-   : Canonical data. Must be updated to include , , and the new  field.
+-   : A legacy collection with valuable health-related data but missing key fields like dates. It's used as a fallback by .
+-   : Stores status of scheduled jobs for the monitoring dashboard.
 
 **All files of reference**
 -   **New Files:**
     -   
     -   
     -   
-    -   
 -   **Updated Files:**
-    -   : Added endpoint .
-    -   : Major updates to support multi-source jobs.
-    -   : Refactored to perform searches on the  collection.
-    -   : Corrected to use .
-    -   : Major updates for hybrid search toggle.
-    -   : Conditional rendering for the Ver Edital button based on .
+    -   : Major updates to the  endpoint to use  and add new filters.
+    -   : Hardened link validation logic.
+    -   : Corrected to read from the proper log collection.
+    -   : Added UI for temporal filtering.
+    -   : Added defensive code for tags and requires significant updates for the new UI requirements.
 
 **Areas that need refactoring**:
-- The CSV-based scrapers (TCE-SP, MG, PR, GO) are brittle and lack essential data like CNPJ. They should be improved to perform lookups or be replaced with more reliable API-based scrapers if possible.
+- The  collection is a temporary solution for data recall. Its data should eventually be properly normalized and migrated to .
+- The  is becoming a monolith, handling data from two sources, expansion, filtering, and soon classification. It could be broken down into more specialized components.
 
 **key api endpoints**
--   : Main search endpoint.
--   : Triggers synchronization for a specific source.
--   : **NEW** Triggers the  on all existing documents.
--   : Provides data for the monitoring dashboard.
+-   : The main search endpoint. It now accepts parameters like , , and  and will need to be updated to handle the new opportunity status filters.
+-   : Triggers scraping for specific municipalities.
 
 **Critical Info for New Agent**
--   **The Effecti Standard is a permanent, non-negotiable directive.** All links must be direct and useful. The  is the source of truth for this. Do not re-introduce search-based URLs ().
--   **The architecture has two main collections:**  for raw, incoming data and  for clean, standardized data used by the entire application (search, matching, UI).
--   **Data expansion is the priority, but ComprasNet is blocked.** The next logical step is to fix the  scraper.
--   **Worker logging is an approved but unimplemented task.** This is needed to make the monitoring dashboard fully functional.
+-   **The Opportunity vs. Process classification is the absolute, non-negotiable priority.** The user has explicitly blocked all other work until the application's default behavior perfectly mirrors the competitor (Effecti) by only showing  opportunities.
+-   **Manual Validation is Mandatory:** The user has lost trust in automated tests for business logic. You must manually test the UI with keywords like canabidiol and insulina and provide screenshots showing that the classification, filtering, and new UI card format are all working correctly from a user's perspective.
+-   **UI Contract Change:** The  component requires a major update. It must prominently feature the tender number and modality, and display a new visual badge for the .
 
-**documents created in this job**
-  - None.
+**documents and test_reports created in this job**
+  -  (updated multiple times)
 
-**Last 10 User Messages and any pending user messages**
-1.  **User (Critical Correction):** Specifies that Minhas Listas is an active search feature, not just for alerts, and details required UI fields and behavior. (Implemented)
-2.  **User (Approval):** Approves the plan to implement the Minhas Listas adjustments. (Implemented)
-3.  **User (CRITICAL DIRECTIVE):** Introduces the Effecti Standard, forbidding generic search links () and mandating direct links to tender pages or documents. (Implemented)
-4.  **User:** Provides updated credentials for the Effecti platform for benchmarking.
-5.  **User (CRITICAL DIRECTIVE):** Clarifies that Effecti is a benchmark for learning, NOT a runtime dependency. The system must be 100% autonomous. (Acknowledged & Implemented)
-6.  **User:** Recommends a 6-point checklist to validate the link resolution logic before moving on. (Executed)
-7.  **User (Approval):** Validates the agent's test results and officially approves advancing to the data source expansion phase.
-8.  **User (CRITICAL CORRECTION):** Identifies that the agent's implementation of valid links is still incorrect because it uses search URLs (). Re-iterates that this is unacceptable and must be fixed before any other work. (Implemented)
-9.  **User:** There are no pending messages from the user.
+**Last 10 User Messages and any pending HUMAN messages**
+1.  **User (CRITICAL BLOCKER):** Reports that the system has a systemic flaw, treating all tenders as opportunities. Demands a new classification model (, , ) and a change in the default search to only show  tenders. Also requires UI cards to be redesigned to show tender number, modality, and the new status badge. This blocks all other progress.
+2.  **User (Approval):** Approves the P2 municipal portal expansion, providing specific portals and strict quality guidelines. This is now superseded by the critical blocker.
+3.  **User (Info):** Provides official URLs for all priority municipal portals.
+4.  **User (Info):** Continues providing URLs for the remaining priority cities.
+5.  **User (Approval):** Confirms that the critical quality adjustments (recall, temporal filter, link quality) are validated and gives the green light to start P2 (Municipal Portals).
+6.  **User (CRITICAL BLOCKER):** Reports a blocking bug in the frontend (), invalidating all previous working claims. Demands a fix before any other work.
+7.  **User (CRITICAL BLOCKER):** Reports a critical business logic bug: search recall is too low. The system fails to find existing tenders for key terms like canabidiol.
+8.  **User (Correction):** States that Todos os testes foram aprovados! is not enough. Demands manual validation.
+9.  **User (Info):** Provided credit.
+10. **User (Correction):** Points out a critical flaw in the Effecti Standard link implementation and demands a fix before any data expansion.
 
 **Project Health Check:**
--   **Broken:**
-    -   The  scraper is non-functional (returns 404s).
+-   **Broken:** The core business logic for identifying and displaying commercially viable opportunities is fundamentally broken, as per the latest user feedback.
 -   **Mocked/Blocked:**
-    -   **Email Service:**  is integrated but in mock mode pending a .
-    -   Data scrapers for MS and BEC/SP are blocked.
+    -   Email Service ( needed).
+    -   Data scrapers for MS, BEC/SP, and ComprasNet are blocked or non-functional.
 
 **3rd Party Integrations**
 -   **Resend:** For email notifications (inactive, needs API key).
 -   **PNCP (Portal Nacional de Contratações Públicas):** Active and primary data source.
--   **TCE-SP, TCE-PR, TCE-GO:** Active secondary data sources (via CSV importers).
--   **Effecti:** **Benchmark reference ONLY.** Not an integration. Used for functional comparison.
 
 **Testing status**
-  - Testing agent used after significant changes: YES (but findings were manually overridden by agent based on screenshots and further debugging).
+  - Testing agent used after significant changes: YES. However, the user noted that automated tests failed to capture critical business logic flaws, emphasizing the need for better test cases and manual, user-centric validation.
   - Troubleshoot agent used after agent stuck in loop: NO
-  - Test files created: None. Agent created temporary bash scripts for testing.
+  - Test files created: None.
   - Known regressions: None.
 
 **Credentials to test flow:**
--   **Effecti (for benchmarking only):**  /  at 
+-   None required for the main application flow.
 
 **What agent forgot to execute**
--   The agent did not implement the approved task of adding database logging for worker status (start, success, failure) in . This is needed for the Monitoring Dashboard's accuracy.</analysis>
+- The agent correctly paused all other tasks to address the user's critical, blocking feedback. No tasks from the user have been forgotten.</analysis>
