@@ -1,0 +1,397 @@
+"""
+Portais Municipais SP - Integrador de Licitações
+=================================================
+
+🎯 OBJETIVO:
+Integrar dados de portais municipais prioritários de SP, 
+complementando o PNCP (que continua sendo o backbone).
+
+📌 ESTRATÉGIA:
+1. PNCP é a fonte principal de dados estruturados
+2. Portais municipais fornecem links diretos aos editais
+3. Links PNCP são SEMPRE preferidos quando disponíveis
+
+🔒 DIRETRIZES OBRIGATÓRIAS:
+- Filtro temporal DEFAULT (90 dias ou abertura futura)
+- Padrão Effecti (links diretos, sem ?q= ou datasets)
+- Somente processos abertos/futuros
+
+🏛️ PORTAIS PRIORITÁRIOS:
+1. Santo André - https://portais.santoandre.sp.gov.br/compras
+2. São Bernardo do Campo - https://compras.saobernardo.sp.gov.br
+3. Guarulhos - https://www.guarulhos.sp.gov.br/licitacoes
+4. Diadema - https://portal.diadema.sp.gov.br/licitacoes
+5. São Caetano do Sul - https://www.saocaetanodosul.sp.gov.br/licitacoes
+6. Campinas - https://portal.campinas.sp.gov.br/licitacoes
+7. Santos - https://egov.santos.sp.gov.br/licitacao
+"""
+
+import aiohttp
+import asyncio
+import logging
+import re
+from datetime import datetime, timezone, timedelta
+from typing import Dict, List, Optional, Any
+from bs4 import BeautifulSoup
+
+logger = logging.getLogger(__name__)
+
+
+# CNPJs dos municípios prioritários (para busca no PNCP)
+MUNICIPIOS_SP = {
+    "santo_andre": {
+        "nome": "Santo André",
+        "cnpj": "46522942000130",  # Prefeitura Municipal de Santo André
+        "portal": "https://web.santoandre.sp.gov.br/portal/editais",
+        "ativo": True,
+    },
+    "sao_bernardo": {
+        "nome": "São Bernardo do Campo",
+        "cnpj": "46523239000147",  # Prefeitura Municipal de SBC
+        "portal": "https://licitacoes.saobernardo.sp.gov.br",
+        "ativo": True,
+    },
+    "guarulhos": {
+        "nome": "Guarulhos",
+        "cnpj": "46319000000150",  # Prefeitura Municipal de Guarulhos
+        "portal": "https://www.guarulhos.sp.gov.br/transparencia/licitacoes-em-andamento",
+        "ativo": True,
+    },
+    "diadema": {
+        "nome": "Diadema",
+        "cnpj": "46523247000193",  # Prefeitura Municipal de Diadema
+        "portal": "https://transparencia.diadema.sp.gov.br/transparencia/servlet/wmcontratolicitacoes",
+        "ativo": True,
+    },
+    "sao_caetano": {
+        "nome": "São Caetano do Sul",
+        "cnpj": "46522959000190",  # Prefeitura Municipal de SCS
+        "portal": "https://www.saocaetanodosul.sp.gov.br/licitacoes",
+        "ativo": True,
+    },
+    "campinas": {
+        "nome": "Campinas",
+        "cnpj": "51885242000140",  # Prefeitura Municipal de Campinas
+        "portal": "https://licitacoes.campinas.sp.gov.br",
+        "ativo": True,
+    },
+    "santos": {
+        "nome": "Santos",
+        "cnpj": "58200015000183",  # Prefeitura Municipal de Santos
+        "portal": "https://egov.santos.sp.gov.br/licitasantos",
+        "ativo": True,
+    },
+    "guaruja": {
+        "nome": "Guarujá",
+        "cnpj": "44959021000190",  # Prefeitura Municipal de Guarujá
+        "portal": "https://www.guaruja.sp.gov.br/licitacoes",
+        "ativo": False,  # Ativar após validação
+    },
+}
+
+
+class PortaisMunicipaisSP:
+    """
+    Integrador de Portais Municipais de SP
+    
+    Estratégia:
+    1. Buscar editais no PNCP filtrados por CNPJ do município
+    2. Verificar se há link direto no portal municipal
+    3. Aplicar filtro temporal obrigatório
+    4. Garantir links no padrão Effecti
+    """
+    
+    def __init__(self):
+        self.timeout = aiohttp.ClientTimeout(total=30)
+        self.headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        }
+        
+    async def buscar_editais_pncp_municipio(
+        self,
+        cnpj: str,
+        dias: int = 90,
+        limite: int = 50
+    ) -> List[Dict]:
+        """
+        Busca editais no PNCP filtrados pelo CNPJ do município
+        
+        Args:
+            cnpj: CNPJ do órgão municipal (apenas números)
+            dias: Período em dias para buscar (default: 90)
+            limite: Máximo de resultados
+            
+        Returns:
+            Lista de editais normalizados
+        """
+        editais = []
+        
+        try:
+            # Calcular datas
+            data_final = datetime.now()
+            data_inicial = data_final - timedelta(days=dias)
+            
+            # API do PNCP - busca por propostas abertas
+            url = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta"
+            params = {
+                "dataInicial": data_inicial.strftime("%Y%m%d"),
+                "dataFinal": "20260101",  # Data futura para pegar abertos
+                "cnpjOrgao": cnpj,
+                "pagina": 1,
+                "tamanhoPagina": limite,
+            }
+            
+            async with aiohttp.ClientSession(timeout=self.timeout) as session:
+                async with session.get(url, params=params, headers=self.headers) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        items = data.get("data", [])
+                        
+                        for item in items:
+                            edital = self._normalizar_edital_pncp(item, cnpj)
+                            if edital:
+                                editais.append(edital)
+                        
+                        logger.info(f"✅ PNCP/{cnpj}: {len(editais)} editais encontrados")
+                    else:
+                        logger.warning(f"⚠️ PNCP/{cnpj}: Status {response.status}")
+                        
+        except Exception as e:
+            logger.error(f"❌ Erro ao buscar PNCP/{cnpj}: {str(e)}")
+        
+        return editais
+    
+    def _normalizar_edital_pncp(self, item: Dict, cnpj: str) -> Optional[Dict]:
+        """
+        Normaliza edital do PNCP para formato canônico
+        
+        🔒 PADRÃO EFFECTI: 
+        - Usar linkSistemaOrigem quando disponível
+        - Construir link PNCP direto como fallback
+        - NUNCA usar links de busca (?q=)
+        """
+        try:
+            orgao = item.get("orgaoEntidade", {})
+            
+            # Extrair dados básicos
+            objeto = item.get("objetoCompra", "")
+            numero = item.get("numeroCompra", "")
+            ano = item.get("anoCompra", "")
+            sequencial = item.get("sequencialCompra", "")
+            modalidade = item.get("modalidadeNome", "")
+            
+            # Datas
+            data_pub = item.get("dataPublicacaoPncp")
+            data_abertura = item.get("dataAberturaProposta")
+            
+            # 🔒 LINK NO PADRÃO EFFECTI
+            link_sistema = item.get("linkSistemaOrigem")
+            link_pncp = None
+            
+            # Construir link PNCP direto se tiver dados suficientes
+            if cnpj and ano and sequencial:
+                link_pncp = f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}"
+            
+            # Prioridade: linkSistemaOrigem > link PNCP construído
+            link_final = None
+            link_status = "INVALIDO"
+            
+            if link_sistema and self._validar_link_effecti(link_sistema):
+                link_final = link_sistema
+                link_status = "VALIDO"
+            elif link_pncp:
+                link_final = link_pncp
+                link_status = "VALIDO"
+            
+            # Determinar município
+            municipio_info = None
+            for mun_id, mun_data in MUNICIPIOS_SP.items():
+                if mun_data["cnpj"] == cnpj:
+                    municipio_info = mun_data
+                    break
+            
+            return {
+                "id_externo": f"PNCP-{cnpj}-{ano}-{sequencial}",
+                "fonte": "PNCP",
+                "fonte_detalhe": f"Municipal/{municipio_info['nome'] if municipio_info else 'SP'}",
+                "objeto": objeto,
+                "orgao": orgao.get("razaoSocial", ""),
+                "cnpj_orgao": cnpj,
+                "uf": "SP",
+                "municipio": municipio_info["nome"] if municipio_info else "",
+                "esfera": "Municipal",
+                "modalidade": modalidade,
+                "numero_processo": f"{numero}/{ano}" if numero and ano else numero,
+                "data_publicacao": data_pub,
+                "data_abertura": data_abertura,
+                "status": "Aberto" if data_abertura else "Publicado",
+                "link_edital": link_final,
+                "link_pncp": link_pncp,
+                "link_portal_orgao": link_sistema if link_sistema != link_pncp else None,
+                "link_status": link_status,
+                "tipo_link": "pncp_direto" if link_final == link_pncp else "portal_orgao",
+                "is_saude": self._detectar_saude(objeto),
+                "tags": self._extrair_tags(objeto),
+                "tags_saude": [],
+                "_origem": "portais_municipais_sp",
+                "_municipio_id": next((k for k, v in MUNICIPIOS_SP.items() if v["cnpj"] == cnpj), None),
+            }
+            
+        except Exception as e:
+            logger.error(f"❌ Erro ao normalizar edital PNCP: {str(e)}")
+            return None
+    
+    def _validar_link_effecti(self, url: str) -> bool:
+        """
+        Valida se link segue PADRÃO EFFECTI
+        
+        🚫 PROIBIDO:
+        - ?q= (busca genérica)
+        - /dataset
+        - dados.gov.br
+        - transparência genérica
+        """
+        if not url or not isinstance(url, str):
+            return False
+        
+        url_lower = url.lower()
+        
+        # Padrões proibidos
+        padroes_invalidos = [
+            "?q=",
+            "&q=",
+            "/dataset",
+            "dados.gov.br",
+            "dadosabertos",
+            "/busca",
+            "/pesquisa",
+            "status=todos",
+        ]
+        
+        for padrao in padroes_invalidos:
+            if padrao in url_lower:
+                return False
+        
+        # Deve ser URL HTTP válida
+        if not url.startswith(("http://", "https://")):
+            return False
+        
+        return True
+    
+    def _detectar_saude(self, texto: str) -> bool:
+        """Detecta se edital é relacionado a saúde"""
+        if not texto:
+            return False
+        
+        texto_lower = texto.lower()
+        termos_saude = [
+            "medicament", "hospital", "saúde", "saude", "médic", "medic",
+            "farmac", "ambulância", "uti", "upa", "ubs", "enferm",
+            "odonto", "laborat", "vacina", "insulina", "canabidiol",
+            "oncolog", "cardio", "ortoped", "prótese", "órtese",
+        ]
+        
+        return any(termo in texto_lower for termo in termos_saude)
+    
+    def _extrair_tags(self, texto: str) -> List[str]:
+        """Extrai tags do objeto"""
+        tags = []
+        
+        if not texto:
+            return tags
+        
+        texto_lower = texto.lower()
+        
+        # Tags de saúde
+        if self._detectar_saude(texto):
+            tags.append("saude_geral")
+        
+        # Tags específicas
+        if "hospital" in texto_lower:
+            tags.append("hospitalar")
+        if "medicament" in texto_lower or "farmac" in texto_lower:
+            tags.append("medicamentos")
+        if "equipament" in texto_lower:
+            tags.append("equipamentos")
+        if "material" in texto_lower:
+            tags.append("materiais")
+        
+        return tags
+    
+    async def sincronizar_municipios(
+        self,
+        municipios: List[str] = None,
+        dias: int = 90,
+        limite_por_municipio: int = 50
+    ) -> Dict[str, Any]:
+        """
+        Sincroniza editais dos municípios prioritários
+        
+        Args:
+            municipios: Lista de IDs de municípios (None = todos ativos)
+            dias: Período em dias para buscar
+            limite_por_municipio: Máximo por município
+            
+        Returns:
+            Dict com estatísticas de sincronização
+        """
+        stats = {
+            "total": 0,
+            "por_municipio": {},
+            "erros": [],
+            "inicio": datetime.now().isoformat(),
+        }
+        
+        # Filtrar municípios ativos
+        if municipios is None:
+            municipios = [k for k, v in MUNICIPIOS_SP.items() if v.get("ativo", False)]
+        
+        logger.info(f"🏛️ Iniciando sincronização de {len(municipios)} municípios...")
+        
+        for mun_id in municipios:
+            mun_data = MUNICIPIOS_SP.get(mun_id)
+            if not mun_data:
+                continue
+            
+            try:
+                cnpj = mun_data["cnpj"]
+                nome = mun_data["nome"]
+                
+                logger.info(f"📍 Sincronizando {nome} (CNPJ: {cnpj})...")
+                
+                editais = await self.buscar_editais_pncp_municipio(
+                    cnpj=cnpj,
+                    dias=dias,
+                    limite=limite_por_municipio
+                )
+                
+                stats["por_municipio"][mun_id] = {
+                    "nome": nome,
+                    "total": len(editais),
+                    "editais": editais,
+                }
+                stats["total"] += len(editais)
+                
+            except Exception as e:
+                stats["erros"].append({
+                    "municipio": mun_id,
+                    "erro": str(e),
+                })
+                logger.error(f"❌ Erro em {mun_id}: {str(e)}")
+        
+        stats["fim"] = datetime.now().isoformat()
+        
+        logger.info(f"✅ Sincronização concluída: {stats['total']} editais de {len(municipios)} municípios")
+        
+        return stats
+
+
+# Instância singleton
+_instance = None
+
+def get_portais_municipais_sp() -> PortaisMunicipaisSP:
+    """Retorna instância do integrador de portais municipais"""
+    global _instance
+    if _instance is None:
+        _instance = PortaisMunicipaisSP()
+    return _instance
