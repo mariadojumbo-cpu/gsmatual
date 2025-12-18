@@ -100,6 +100,19 @@ test_sequence: 7
 
 ## Backend Testing Results
 
+### Task: PADRÃO EFFECTI - CLASSIFICAÇÃO DE OPORTUNIDADES (P0 - CRÍTICO)
+- **implemented**: true
+- **working**: true
+- **file**: "/app/backend/services/busca_service_v2.py"
+- **stuck_count**: 0
+- **priority**: "high"
+- **needs_retesting**: false
+
+#### Status History:
+- **working**: true
+- **agent**: "testing"
+- **comment**: "🎉 PADRÃO EFFECTI - TOTALMENTE APROVADO! Sistema completo de classificação de oportunidades implementado e funcionando perfeitamente. Todos os 6 testes obrigatórios passaram com sucesso: (1) ✅ Classificação Padrão - retorna SOMENTE oportunidades ATIVAS por default (7 resultados ATIVAS em 43.7ms), (2) ✅ Filtro FUTURAS - 3 resultados com status FUTURA e dias > 90 (20.3ms), (3) ✅ Filtro ENCERRADAS - 10 resultados com status ENCERRADA e dias < 0 (24.2ms), (4) ✅ Filtro COMBINADO - 30 resultados com mix de status (29 ATIVAS + 1 ENCERRADA em 18.8ms), (5) ✅ Campos Obrigatórios - 100% dos resultados com numero_processo, modalidade, status_oportunidade, badge_status completo, data_abertura e data_publicacao (14.8ms), (6) ✅ Performance - 10 resultados classificados corretamente em 18.2ms (< 200ms). Sistema de classificação 🟢 ATIVA / 🟡 FUTURA / 🔴 ENCERRADA funcionando conforme especificação Effecti. Performance excepcional com tempo médio de 23.3ms."
+
 ### Task: Local-First Search Architecture (P0 - Crítico)
 - **implemented**: true
 - **working**: true
