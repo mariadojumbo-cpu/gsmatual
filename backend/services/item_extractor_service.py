@@ -264,6 +264,9 @@ class ItemExtractorService:
         """
         Faz matching entre itens do edital e termos buscados.
         
+        🔄 FALLBACK: Se não há itens estruturados, usa o objeto como item único
+        e verifica se o termo está presente. Isso evita falsos negativos.
+        
         Returns:
             Tuple[itens_correspondentes, tem_match]
             - itens_correspondentes: Lista de itens com match
@@ -280,17 +283,37 @@ class ItemExtractorService:
         # Extrair itens do edital
         itens = self.extrair_itens(edital)
         
-        if not itens:
-            self._set_cache(cache_key, {'itens': [], 'tem_match': False})
-            return [], False
-        
         # Expandir termos de busca
         termos_expandidos = []
         for termo in termos_busca:
             termos_expandidos.extend(self.expandir_termo(termo))
         termos_expandidos = list(set(termos_expandidos))
         
-        # Fazer matching
+        # Se não há itens mas o termo está no objeto, criar item virtual
+        if not itens or len(itens) == 0:
+            objeto = (edital.get('objeto', '') or '').lower()
+            medicamento = (edital.get('medicamento', '') or '').lower()
+            texto_busca = f"{objeto} {medicamento}"
+            
+            for termo in termos_expandidos:
+                if termo.lower() in texto_busca:
+                    # Criar item virtual do objeto
+                    item_virtual = {
+                        "numero_item": "1",
+                        "descricao": edital.get('objeto', '')[:500] or edital.get('medicamento', ''),
+                        "quantidade": None,
+                        "unidade": None,
+                        "fonte": "objeto_virtual",
+                        "termo_match": termo,
+                        "score": 70
+                    }
+                    self._set_cache(cache_key, {'itens': [item_virtual], 'tem_match': True})
+                    return [item_virtual], True
+            
+            self._set_cache(cache_key, {'itens': [], 'tem_match': False})
+            return [], False
+        
+        # Fazer matching nos itens extraídos
         itens_correspondentes = []
         for item in itens:
             descricao = (item.get('descricao', '') or '').lower()
@@ -303,6 +326,27 @@ class ItemExtractorService:
                     item_match['score'] = self._calcular_score_match(descricao, termo)
                     itens_correspondentes.append(item_match)
                     break  # Um match por item é suficiente
+        
+        # FALLBACK: Se nenhum item estruturado deu match, verificar objeto
+        if not itens_correspondentes:
+            objeto = (edital.get('objeto', '') or '').lower()
+            medicamento = (edital.get('medicamento', '') or '').lower()
+            texto_busca = f"{objeto} {medicamento}"
+            
+            for termo in termos_expandidos:
+                if termo.lower() in texto_busca:
+                    # Usar primeiro item como representante
+                    item_fallback = itens[0].copy() if itens else {
+                        "numero_item": "1",
+                        "descricao": edital.get('objeto', '')[:500],
+                        "quantidade": None,
+                        "unidade": None,
+                        "fonte": "objeto_fallback"
+                    }
+                    item_fallback['termo_match'] = termo
+                    item_fallback['score'] = 60
+                    itens_correspondentes.append(item_fallback)
+                    break
         
         # Ordenar por score
         itens_correspondentes.sort(key=lambda x: x.get('score', 0), reverse=True)
