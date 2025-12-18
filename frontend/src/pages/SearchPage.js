@@ -176,9 +176,14 @@ const SearchPage = React.forwardRef((props, ref) => {
   const handleSearch = async (e, page = 1) => {
     if (e) e.preventDefault();
     
-    // Se busca local está ativa, permitir busca sem termo (mostra todos com filtros)
-    if (!usarBuscaLocal && !medicamento.trim() && tagsFiltro.length === 0 && !listaSelecionada) {
-      alert('Digite um medicamento OU selecione um filtro OU use uma lista');
+    // Validação: precisa ter ao menos um critério de busca
+    const temTermoDigitado = medicamento.trim().length > 0;
+    const temListaSelecionadaParaBusca = listaSelecionada && modoBusca === 'termo_mais_lista';
+    const temListasAtivas = usarBuscaHibrida && listasAtivas.length > 0;
+    const temFiltros = estadoFiltro || modalidadeFiltro.length > 0 || esferaFiltro || apenasSaude;
+    
+    if (!usarBuscaLocal && !temTermoDigitado && !temListaSelecionadaParaBusca && !temFiltros) {
+      alert('Digite um termo de busca OU selecione uma lista OU use filtros');
       return;
     }
 
@@ -188,16 +193,27 @@ const SearchPage = React.forwardRef((props, ref) => {
     
     try {
       let response;
+      const params = new URLSearchParams();
       
-      // 🚀 LOCAL-FIRST + BUSCA HÍBRIDA: Usar endpoint de busca local (ultra-rápido)
-      if (usarBuscaLocal && !listaSelecionada) {
-        const params = new URLSearchParams();
-        if (medicamento.trim()) params.append('q', medicamento.trim());
+      // Sempre usar busca local (otimizada)
+      if (usarBuscaLocal) {
+        // 🔍 TERMO DIGITADO: sempre incluir se houver
+        if (temTermoDigitado) {
+          params.append('q', medicamento.trim());
+        }
         
-        // 🔀 BUSCA HÍBRIDA: Adicionar keywords das listas ativas
-        if (usarBuscaHibrida && listasAtivas.length > 0) {
-          // Coletar todas as palavras-chave das listas ativas
-          const keywordsColetadas = [];
+        // 🎯 KEYWORDS DAS LISTAS: coletar baseado no modo de busca
+        const keywordsColetadas = [];
+        
+        // Modo 1: Lista selecionada + modoBusca = 'termo_mais_lista'
+        if (listaSelecionada && modoBusca === 'termo_mais_lista') {
+          if (listaSelecionada.medicamentos && listaSelecionada.medicamentos.length > 0) {
+            keywordsColetadas.push(...listaSelecionada.medicamentos);
+          }
+        }
+        
+        // Modo 2: Busca híbrida com listas ativas (quando não tem lista selecionada específica)
+        if (!listaSelecionada && usarBuscaHibrida && listasAtivas.length > 0) {
           listasUsuario
             .filter(lista => listasAtivas.includes(lista.id))
             .forEach(lista => {
@@ -205,12 +221,16 @@ const SearchPage = React.forwardRef((props, ref) => {
                 keywordsColetadas.push(...lista.medicamentos);
               }
             });
-          
-          if (keywordsColetadas.length > 0) {
-            params.append('keywords', keywordsColetadas.join(','));
-          }
         }
         
+        // Adicionar keywords se houver
+        if (keywordsColetadas.length > 0) {
+          // Remover duplicatas
+          const keywordsUnicas = [...new Set(keywordsColetadas)];
+          params.append('keywords', keywordsUnicas.join(','));
+        }
+        
+        // Filtros adicionais
         if (estadoFiltro) params.append('estados', estadoFiltro);
         if (modalidadeFiltro.length > 0) params.append('modalidade', modalidadeFiltro[0]);
         if (esferaFiltro) params.append('esfera', esferaFiltro);
@@ -222,20 +242,29 @@ const SearchPage = React.forwardRef((props, ref) => {
         
         // Guardar info de performance e busca híbrida
         setPerformanceInfo(response.data.performance);
-        setBuscaHibridaInfo(response.data.busca_hibrida);
+        
+        // Montar info de busca para exibição
+        const buscaInfo = {
+          ativa: temTermoDigitado || keywordsColetadas.length > 0,
+          termo_digitado: temTermoDigitado ? medicamento.trim() : null,
+          keywords_lista: keywordsColetadas.length > 0 ? [...new Set(keywordsColetadas)] : [],
+          modo: listaSelecionada ? modoBusca : 'hibrido'
+        };
+        setBuscaHibridaInfo(buscaInfo);
         
         setResultados(response.data.resultados || []);
         setTotalResultados(response.data.total || 0);
         setPaginationInfo(response.data.pagination);
         setCurrentPage(page);
       } else {
-        // Busca tradicional via scrapers (mais lenta, mas mais completa)
+        // Fallback: Busca tradicional via scrapers (mais lenta)
         const payload = {
           medicamento: medicamento.trim() || null,
           tags: tagsFiltro.length > 0 ? tagsFiltro : null,
           apenas_reais: apenasReais,
           apenas_futuras: apenasFuturas,
-          lista_id: listaSelecionada?.id || null,
+          // Só passa lista_id se modo for 'termo_mais_lista'
+          lista_id: (listaSelecionada && modoBusca === 'termo_mais_lista') ? listaSelecionada.id : null,
           status_filtro: statusFiltro !== 'Todas' ? statusFiltro : null,
           modalidade_filtro: modalidadeFiltro.length > 0 ? modalidadeFiltro : null,
           esfera_filtro: esferaFiltro || null,
