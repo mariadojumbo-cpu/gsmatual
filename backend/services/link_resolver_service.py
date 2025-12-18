@@ -98,26 +98,28 @@ class LinkResolverService:
     
     def resolver_link(self, edital: Dict) -> Dict[str, Optional[str]]:
         """
-        Resolve o melhor link disponível para um edital.
+        🔗 Resolve o melhor link disponível para um edital (Padrão Effecti)
         
-        Segue a prioridade obrigatória:
-        1. Link direto do processo no PNCP
-        2. Página oficial do processo no portal do órgão
+        REGRA CRÍTICA:
+        - Links de BUSCA (?q=) NÃO são válidos
+        - Apenas links DIRETOS para o edital/processo são aceitos
+        - Se não há link válido, marcar como INVALIDO
+        
+        Prioridade obrigatória:
+        1. Link DIRETO do processo no PNCP (/pncp-publicacao/{cnpj}/{ano}/{seq})
+        2. Link do sistema de origem (linkSistemaOrigem - portal do órgão)
         3. PDF do edital ou aviso
-        4. Fallback documentado
+        4. NENHUM link (status INVALIDO) - NÃO usar busca como fallback
         
         Args:
             edital: Dict com dados do edital
             
         Returns:
             Dict com:
-                - link_principal: URL principal (melhor disponível)
-                - link_pncp: URL do PNCP (se disponível)
-                - link_portal: URL do portal do órgão
-                - link_pdf: URL do PDF (se disponível)
-                - link_fallback: URL de fallback
-                - tipo_link: Tipo do link principal ('pncp', 'portal', 'pdf', 'fallback')
-                - aviso: Mensagem de aviso se link não ideal
+                - link_principal: URL principal (ou None se inválido)
+                - link_status: 'VALIDO' ou 'INVALIDO'
+                - tipo_link: 'pncp_direto', 'portal_orgao', 'pdf', None
+                - aviso: Mensagem explicativa
         """
         resultado = {
             'link_principal': None,
@@ -126,51 +128,92 @@ class LinkResolverService:
             'link_pdf': None,
             'link_fallback': None,
             'tipo_link': None,
+            'link_status': 'INVALIDO',  # Default: inválido até provar contrário
             'aviso': None,
         }
         
         # Extrair dados do edital
-        link_origem = edital.get('link_origem') or edital.get('link_edital')
-        link_documento = edital.get('link_documento')
+        link_documento = edital.get('link_documento') or edital.get('linkSistemaOrigem')
         
-        # 1. Tentar PNCP primeiro (PRIORIDADE MÁXIMA)
+        # 1. Tentar link DIRETO do PNCP (PRIORIDADE MÁXIMA)
         link_pncp = self._resolver_pncp(edital)
-        if link_pncp:
+        if link_pncp and self._validar_url_estrita(link_pncp):
             resultado['link_pncp'] = link_pncp
             resultado['link_principal'] = link_pncp
-            resultado['tipo_link'] = 'pncp'
+            resultado['tipo_link'] = 'pncp_direto'
+            resultado['link_status'] = 'VALIDO'
+            return resultado
         
-        # 2. Tentar portal do órgão
+        # 2. Tentar link do sistema de origem (portal do órgão)
         link_portal = self._resolver_portal(edital)
-        if link_portal and self._validar_url(link_portal):
+        if link_portal and self._validar_url_estrita(link_portal):
             resultado['link_portal'] = link_portal
-            if not resultado['link_principal']:
-                resultado['link_principal'] = link_portal
-                resultado['tipo_link'] = 'portal'
+            resultado['link_principal'] = link_portal
+            resultado['tipo_link'] = 'portal_orgao'
+            resultado['link_status'] = 'VALIDO'
+            return resultado
         
         # 3. Verificar link de documento/PDF
-        if link_documento and self._validar_url(link_documento):
+        if link_documento and self._validar_url_estrita(link_documento):
             resultado['link_pdf'] = link_documento
-            if not resultado['link_principal']:
-                resultado['link_principal'] = link_documento
-                resultado['tipo_link'] = 'pdf'
+            resultado['link_principal'] = link_documento
+            resultado['tipo_link'] = 'pdf'
+            resultado['link_status'] = 'VALIDO'
+            return resultado
         
-        # 4. Usar link de origem se válido
-        if link_origem and self._validar_url(link_origem):
-            if not resultado['link_portal']:
-                resultado['link_portal'] = link_origem
-            if not resultado['link_principal']:
-                resultado['link_principal'] = link_origem
-                resultado['tipo_link'] = 'portal'
-        
-        # 5. Fallback: construir busca no PNCP
-        if not resultado['link_principal']:
-            resultado['link_fallback'] = self._construir_fallback(edital)
-            resultado['link_principal'] = resultado['link_fallback']
-            resultado['tipo_link'] = 'fallback'
-            resultado['aviso'] = 'Link direto indisponível. Busca no PNCP.'
+        # 4. NÃO há link válido - marcar como INVALIDO
+        # NÃO usar busca (?q=) como fallback - isso engana o usuário
+        resultado['link_status'] = 'INVALIDO'
+        resultado['aviso'] = 'Link direto para edital não disponível. Buscar manualmente pelo número do processo.'
         
         return resultado
+    
+    def _validar_url_estrita(self, url: str) -> bool:
+        """
+        Validação ESTRITA de URL (Padrão Effecti)
+        
+        REJEITA:
+        - URLs de busca (?q=, ?search=, etc)
+        - Datasets e portais de dados abertos
+        - Páginas genéricas
+        
+        ACEITA:
+        - URLs diretas para editais
+        - URLs do sistema de origem
+        - PDFs
+        """
+        if not url or not isinstance(url, str):
+            return False
+        
+        url = url.strip()
+        
+        # Deve ser URL HTTP válida
+        if not url.startswith(('http://', 'https://')):
+            return False
+        
+        # REJEITAR padrões de busca
+        busca_patterns = [
+            r'\?q=',           # Busca genérica
+            r'\?search=',      # Busca
+            r'status=todos',   # Lista genérica
+            r'&q=',            # Parâmetro de busca
+        ]
+        for pattern in busca_patterns:
+            if re.search(pattern, url, re.IGNORECASE):
+                logger.debug(f"URL rejeitada (padrão de busca): {url}")
+                return False
+        
+        # REJEITAR padrões inválidos existentes
+        for pattern in self.INVALID_URL_PATTERNS:
+            if re.search(pattern, url, re.IGNORECASE):
+                logger.debug(f"URL rejeitada (padrão inválido): {url}")
+                return False
+        
+        # URL não está incompleta
+        if url.endswith('=') or url.endswith('chave='):
+            return False
+        
+        return True
     
     def _resolver_pncp(self, edital: Dict) -> Optional[str]:
         """
