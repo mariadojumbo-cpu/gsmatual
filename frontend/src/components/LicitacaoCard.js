@@ -332,19 +332,37 @@ export default function LicitacaoCard({ licitacao }) {
               </div>
             )}
 
-            {/* 📥 BOTÃO VER EDITAL - SEMPRE VISÍVEL (Padrão Effecti) */}
-            <a
-              href={getLinkEdital(licitacao)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                e.stopPropagation();
-              }}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all font-semibold shadow-md text-sm whitespace-nowrap"
-            >
-              <FileText size={16} />
-              Ver Edital
-            </a>
+            {/* 📥 BOTÃO VER EDITAL (Padrão Effecti) - Só exibe se link é VÁLIDO */}
+            {licitacao.link_status === 'VALIDO' && licitacao.link_edital ? (
+              <a
+                href={licitacao.link_edital}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all font-semibold shadow-md text-sm whitespace-nowrap"
+              >
+                <FileText size={16} />
+                Ver Edital
+              </a>
+            ) : licitacao.link_edital && !licitacao.link_edital.includes('?q=') ? (
+              // Fallback: link existe mas não foi marcado como válido - tentar usar
+              <a
+                href={licitacao.link_edital}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all font-semibold shadow-md text-sm whitespace-nowrap"
+              >
+                <FileText size={16} />
+                Ver Edital
+              </a>
+            ) : (
+              // Link inválido - mostrar número do processo
+              <div className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm whitespace-nowrap border border-gray-300">
+                <FileText size={16} />
+                <span>Buscar: {licitacao.numero_processo || 'N/A'}</span>
+              </div>
+            )}
 
             {/* Botão expandir/recolher */}
             <button
