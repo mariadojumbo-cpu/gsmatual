@@ -963,7 +963,7 @@ async def search_local(
             "termo": q or "",
             "total": total,
             "resultados": resultado.get('resultados', []),
-            "origem": "Banco Local (PNCP Sincronizado)",
+            "origem": resultado.get('origem', 'BuscaService V2'),
             "filtros_ativos": filtros_ativos,
             "busca_hibrida": {
                 "ativa": busca_hibrida or bool(lista_keywords),
@@ -971,6 +971,11 @@ async def search_local(
                 "keywords_lista": lista_keywords,
                 "lista_nome": lista_nome,
                 "termos_combinados": resultado.get('termos_combinados', [])
+            },
+            "expansao_termos": {
+                "termos_originais": resultado.get('termos_originais', []),
+                "termos_expandidos": resultado.get('termos_expandidos', []),
+                "fontes_consultadas": resultado.get('fontes_consultadas', [])
             },
             "pagination": {
                 "page": page,
@@ -983,7 +988,7 @@ async def search_local(
             "performance": {
                 "tempo_ms": round(tempo_total_ms, 2),
                 "tempo_query_ms": round(resultado.get('tempo_ms', 0), 2),
-                "fonte": "MongoDB Local"
+                "fonte": "MongoDB Local (Multi-Collection)"
             }
         }
         
