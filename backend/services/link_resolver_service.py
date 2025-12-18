@@ -286,8 +286,8 @@ class LinkResolverService:
                     sequencial = numero_str[4:]
             
             if ano and sequencial:
-                # URL direta do PNCP
-                return f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}"
+                # URL direta do PNCP (formato correto: /app/editais/{cnpj}/{ano}/{seq})
+                return f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}"
         
         # 5. Sem link válido disponível
         return None
