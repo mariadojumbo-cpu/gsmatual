@@ -287,9 +287,36 @@ class BuscaServiceV2:
         
         logger.info(f"🎯 [BUSCA-V2] Classificação: {contagem_status}")
         
-        # Ordenar por relevância
+        # =====================================================================
+        # 🎯 EXTRAÇÃO DE ITENS CORRESPONDENTES (PADRÃO EFFECTI)
+        # =====================================================================
+        tempo_itens_inicio = time.time()
+        
+        item_extractor = get_item_extractor()
+        
+        # Enriquecer com itens E filtrar sem match (Regra Anti-Erro)
+        if termos_originais:
+            resultados_com_itens = item_extractor.enriquecer_editais_com_itens(
+                resultados_filtrados,
+                termos_originais,
+                filtrar_sem_match=True  # 🔴 Regra anti-erro: remove sem match
+            )
+        else:
+            # Sem termos específicos, apenas enriquecer
+            resultados_com_itens = item_extractor.enriquecer_editais_com_itens(
+                resultados_filtrados,
+                [],
+                filtrar_sem_match=False
+            )
+        
+        tempo_itens_ms = (time.time() - tempo_itens_inicio) * 1000
+        logger.info(f"📦 [BUSCA-V2] Extração de itens: {len(resultados_com_itens)} com match em {tempo_itens_ms:.1f}ms")
+        
+        # =====================================================================
+        
+        # Ordenar por relevância (considera itens_match)
         resultados_ordenados = self._ordenar_por_relevancia(
-            resultados_filtrados, 
+            resultados_com_itens, 
             termos_originais
         )
         
@@ -299,15 +326,16 @@ class BuscaServiceV2:
         
         tempo_ms = (datetime.now() - inicio).total_seconds() * 1000
         
-        logger.info(f"✅ [BUSCA-V2] {total} resultados filtrados em {tempo_ms:.1f}ms")
+        logger.info(f"✅ [BUSCA-V2] {total} resultados com itens em {tempo_ms:.1f}ms")
         
         return {
             "resultados": resultados_paginados,
             "total": total,
             "tempo_ms": tempo_ms,
+            "tempo_itens_ms": round(tempo_itens_ms, 2),
             "termos_originais": termos_originais,
             "termos_expandidos": list(termos_expandidos)[:20],
-            "origem": "BuscaService V2 (Multi-Collection + Classificação)",
+            "origem": "BuscaService V2 (Multi-Collection + Classificação + Itens)",
             "fontes_consultadas": ["editais_normalizados", "licitacoes"],
             # 🎯 ESTATÍSTICAS DE CLASSIFICAÇÃO V3
             "contagem_status": contagem_status,
