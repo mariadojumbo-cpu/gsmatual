@@ -865,22 +865,24 @@ async def search_local(
     page: int = Query(1, ge=1, description="Número da página")
 ):
     """
-    🚀 BUSCA LOCAL-FIRST COM CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI)
+    🚀 BUSCA LOCAL-FIRST COM CLASSIFICAÇÃO V3 (PADRÃO EFFECTI)
     
-    🎯 CLASSIFICAÇÃO V2 - CONSIDERA TIPO DE MODALIDADE:
+    🎯 CLASSIFICAÇÃO V3 - ATIVA = OPORTUNIDADE ACIONÁVEL AGORA:
     
-    MODALIDADES COMPETITIVAS (Pregão, Concorrência, etc.):
-    - 🟢 ATIVA: Abertura em até 60 dias E intervalo pub-abertura <= 60 dias
-    - 🟡 FUTURA: Abertura > 60 dias
-    - 🔴 ENCERRADA: Prazo já passou
+    - 🟢 ATIVA: Oportunidade que permite participação/adesão AGORA
+      - Inclui competitivas (abertura <= 90 dias)
+      - Inclui credenciamentos vigentes (principal fonte no mercado de saúde!)
+    - 🟡 FUTURA: Publicada mas ainda não permite participação
+    - 🔴 ENCERRADA: Prazo passou ou cancelada
     
-    MODALIDADES ADMINISTRATIVAS (Credenciamento, Chamamento, etc.):
-    - 🔵 REGISTRO_CONTINUO: NUNCA aparece por default
-    - Só visível com incluir_registros_continuos=true
+    🔵 CREDENCIAMENTOS:
+    - Vigentes = ATIVA (com badge diferenciado)
+    - Incluídos no default (como Effecti!)
+    - Checkbox opcional para excluir se desejado
     
-    🔒 COMPORTAMENTO DEFAULT:
-    - Retorna APENAS oportunidades COMPETITIVAS e ATIVAS
-    - Credenciamentos antigos NÃO aparecem por padrão
+    🔒 COMPORTAMENTO DEFAULT (PADRÃO EFFECTI):
+    - Retorna TODAS oportunidades ATIVAS (competitivas + credenciamentos!)
+    - Nunca retorna vazio para termos comuns de saúde
     
     Args:
         q: Termo digitado
@@ -891,16 +893,16 @@ async def search_local(
         esfera: Federal, Estadual ou Municipal
         incluir_historico: Incluir processos antigos
         periodo_dias: Período temporal em dias
-        incluir_ativas: Incluir ATIVAS competitivas (DEFAULT: True)
+        incluir_ativas: Incluir ATIVAS (DEFAULT: True)
         incluir_futuras: Incluir FUTURAS (DEFAULT: False)
         incluir_encerradas: Incluir ENCERRADAS (DEFAULT: False)
-        incluir_registros_continuos: Incluir Credenciamentos/Chamamentos (DEFAULT: False)
+        excluir_credenciamentos: Excluir credenciamentos (DEFAULT: False = inclui!)
         apenas_saude: Filtrar apenas saúde
         limit: Máximo de resultados
         page: Página
         
     Returns:
-        Lista de editais classificados com status_oportunidade e tipo_modalidade
+        Lista de editais classificados com status_oportunidade
     """
     import time
     inicio = time.time()
