@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag, Clock, Hash } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag, Clock, Hash, Package, List } from 'lucide-react';
 
 /**
  * 🎯 PADRÃO EFFECTI - CARD DE LICITAÇÃO
@@ -8,10 +8,12 @@ import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, Ma
  * - Badge de STATUS_OPORTUNIDADE proeminente (🟢 ATIVA | 🟡 FUTURA | 🔴 ENCERRADA)
  * - Número do Edital destacado
  * - Modalidade visível
+ * - 📦 ITENS CORRESPONDENTES À BUSCA (NOVO!)
  * - Link direto para edital (quando válido)
  */
 export default function LicitacaoCard({ licitacao }) {
   const [expandido, setExpandido] = useState(false);
+  const [mostrarTodosItens, setMostrarTodosItens] = useState(false);
 
   // 🎯 BADGE DE STATUS DE OPORTUNIDADE V3 (PADRÃO EFFECTI)
   const getStatusOportunidadeBadge = () => {
