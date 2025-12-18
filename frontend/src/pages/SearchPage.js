@@ -308,21 +308,69 @@ const SearchPage = React.forwardRef((props, ref) => {
   return (
     <main className="max-w-7xl mx-auto px-4 py-6 md:py-8">
       {listaSelecionada && (
-        <div className="bg-green-50 border-2 border-green-300 rounded-lg p-4 mb-6 flex items-center justify-between">
-          <div>
-            <p className="text-sm text-green-700 font-medium">📋 Buscando por lista:</p>
-            <p className="text-lg font-bold text-green-900">{listaSelecionada.nome}</p>
-            <p className="text-sm text-green-600 mt-1">
-              {listaSelecionada.medicamentos.length} medicamento(s): {listaSelecionada.medicamentos.slice(0, 3).join(', ')}
-              {listaSelecionada.medicamentos.length > 3 && '...'}
-            </p>
+        <div className="bg-green-50 border-2 border-green-300 rounded-lg p-4 mb-6">
+          <div className="flex items-start justify-between mb-3">
+            <div>
+              <p className="text-sm text-green-700 font-medium">📋 Lista selecionada:</p>
+              <p className="text-lg font-bold text-green-900">{listaSelecionada.nome}</p>
+              <p className="text-sm text-green-600 mt-1">
+                {listaSelecionada.medicamentos.length} palavra(s): {listaSelecionada.medicamentos.slice(0, 3).join(', ')}
+                {listaSelecionada.medicamentos.length > 3 && '...'}
+              </p>
+            </div>
+            <button
+              onClick={limparListaSelecionada}
+              className="px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 transition-colors font-medium text-sm"
+            >
+              ✕ Limpar
+            </button>
           </div>
-          <button
-            onClick={limparListaSelecionada}
-            className="px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-800 transition-colors font-medium text-sm md:text-base"
-          >
-            Limpar Lista
-          </button>
+          
+          {/* 🎯 TOGGLE MODO DE BUSCA - DIFERENCIAL COMPETITIVO */}
+          <div className="flex items-center gap-4 pt-3 border-t border-green-200">
+            <span className="text-sm font-medium text-green-800">Modo de busca:</span>
+            <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
+              modoBusca === 'apenas_termo' 
+                ? 'bg-blue-600 text-white shadow-md' 
+                : 'bg-white text-gray-700 border border-gray-300 hover:border-blue-400'
+            }`}>
+              <input
+                type="radio"
+                name="modoBusca"
+                value="apenas_termo"
+                checked={modoBusca === 'apenas_termo'}
+                onChange={() => setModoBusca('apenas_termo')}
+                className="hidden"
+              />
+              <span className="text-sm font-medium">🔍 Apenas termo digitado</span>
+            </label>
+            <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
+              modoBusca === 'termo_mais_lista' 
+                ? 'bg-purple-600 text-white shadow-md' 
+                : 'bg-white text-gray-700 border border-gray-300 hover:border-purple-400'
+            }`}>
+              <input
+                type="radio"
+                name="modoBusca"
+                value="termo_mais_lista"
+                checked={modoBusca === 'termo_mais_lista'}
+                onChange={() => setModoBusca('termo_mais_lista')}
+                className="hidden"
+              />
+              <span className="text-sm font-medium">🔀 Termo + Lista combinados</span>
+            </label>
+          </div>
+          
+          {modoBusca === 'termo_mais_lista' && (
+            <p className="text-xs text-green-600 mt-2 italic">
+              💡 A busca incluirá o termo digitado E todas as palavras-chave da lista "{listaSelecionada.nome}"
+            </p>
+          )}
+          {modoBusca === 'apenas_termo' && (
+            <p className="text-xs text-blue-600 mt-2 italic">
+              💡 A busca usará apenas o termo digitado, ignorando a lista
+            </p>
+          )}
         </div>
       )}
 
