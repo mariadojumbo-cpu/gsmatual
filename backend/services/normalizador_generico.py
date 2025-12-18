@@ -286,6 +286,24 @@ class NormalizadorGenerico:
             tags = raw_doc.get('tags', [])
             is_saude = raw_doc.get('is_saude', False)
             
+            # 🔗 RESOLUÇÃO DE LINKS (Padrão Effecti - OBRIGATÓRIO)
+            from services.link_resolver_service import get_link_resolver
+            link_resolver = get_link_resolver()
+            
+            # Preparar dados para resolução de link
+            edital_temp = {
+                'fonte': raw_doc.get('fonte'),
+                'link_origem': raw_doc.get('link_origem'),
+                'link_documento': raw_doc.get('link_documento'),
+                'numero_processo': raw_doc.get('numero_processo') or raw_doc.get('numero_pregao'),
+                'cnpj_orgao': cnpj_orgao,
+                'uasg': raw_doc.get('uasg'),
+                'id_externo': raw_doc.get('id_externo') or raw_doc.get('fonte_id'),
+                'orgao': orgao,
+            }
+            
+            links_resolvidos = link_resolver.resolver_link(edital_temp)
+            
             # Criar edital normalizado usando factory function
             edital = criar_edital_normalizado(
                 id_externo=raw_doc.get('id_externo') or raw_doc.get('fonte_id') or raw_doc.get('numero_processo') or '',
@@ -302,7 +320,8 @@ class NormalizadorGenerico:
                 numero_processo=raw_doc.get('numero_processo') or raw_doc.get('numero_pregao'),
                 data_abertura=data_abertura,
                 data_publicacao=data_publicacao,
-                link_edital=raw_doc.get('link_origem') or raw_doc.get('link_documento'),
+                # 🔗 Link resolvido pelo LinkResolverService (Prioridade: PNCP > Portal > PDF > Fallback)
+                link_edital=links_resolvidos['link_principal'],
                 link_anexos=[],
                 tags=tags if tags else None,
                 is_saude=is_saude,
