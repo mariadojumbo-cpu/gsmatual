@@ -1935,6 +1935,469 @@ class GSMNewFeaturesTester:
         
         self.log("=" * 80)
 
+    def test_23_recall_canabidiol(self) -> Dict:
+        """🎯 TESTE 23: RECALL CANABIDIOL - Busca deve retornar > 30 resultados com expansão de termos"""
+        self.log("🧪 TESTE 23: 🎯 RECALL CANABIDIOL")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar busca por canabidiol com expansão de termos
+            self.log("   Testando GET /api/search/local?q=canabidiol&limit=50...")
+            params = {
+                "q": "canabidiol",
+                "limit": 50
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=60)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "total_maior_30": False,
+                "tem_resultados_licitacoes": False,
+                "tem_expansao_termos": False,
+                "expansao_contem_cbd": False,
+                "expansao_contem_cannabis": False,
+                "tempo_aceitavel": response_time < 60.0
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    expansao_termos = data.get('expansao_termos', {})
+                    
+                    # Validar critérios específicos
+                    validacoes["total_maior_30"] = total > 30
+                    
+                    # Verificar se há resultados de licitacoes (campo _origem)
+                    origens = [r.get('_origem', '') for r in resultados]
+                    validacoes["tem_resultados_licitacoes"] = 'licitacoes' in origens
+                    
+                    # Verificar expansão de termos
+                    if expansao_termos:
+                        validacoes["tem_expansao_termos"] = True
+                        termos_expandidos = expansao_termos.get('termos_expandidos', [])
+                        termos_expandidos_str = ' '.join(termos_expandidos).lower()
+                        
+                        validacoes["expansao_contem_cbd"] = 'cbd' in termos_expandidos_str
+                        validacoes["expansao_contem_cannabis"] = 'cannabis' in termos_expandidos_str
+                    
+                    self.log(f"   ✅ Busca por canabidiol executada")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Resultados retornados: {len(resultados)}")
+                    
+                    if total > 30:
+                        self.log(f"   ✅ Total > 30: {total}")
+                    else:
+                        self.log(f"   ❌ Total <= 30: {total}")
+                    
+                    # Log das origens
+                    origens_count = {}
+                    for origem in origens:
+                        origens_count[origem] = origens_count.get(origem, 0) + 1
+                    self.log(f"   Origens dos resultados: {origens_count}")
+                    
+                    # Log da expansão de termos
+                    if expansao_termos:
+                        self.log(f"   Expansão de termos:")
+                        self.log(f"     Termos originais: {expansao_termos.get('termos_originais', [])}")
+                        self.log(f"     Termos expandidos: {expansao_termos.get('termos_expandidos', [])[:10]}...")
+                        self.log(f"     Fontes consultadas: {expansao_termos.get('fontes_consultadas', [])}")
+                    
+                    # Log de alguns resultados
+                    if resultados:
+                        self.log("   Primeiros 3 resultados:")
+                        for i, r in enumerate(resultados[:3]):
+                            self.log(f"     {i+1}. {r.get('objeto', 'N/A')[:60]}...")
+                            self.log(f"        Origem: {r.get('_origem', 'N/A')}")
+                            self.log(f"        Match: {r.get('_match_type', 'N/A')}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "resultados_count": len(resultados) if 'resultados' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_24_recall_insulina(self) -> Dict:
+        """🎯 TESTE 24: RECALL INSULINA - Busca deve retornar > 30 resultados com expansão de termos"""
+        self.log("🧪 TESTE 24: 🎯 RECALL INSULINA")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar busca por insulina com expansão de termos
+            self.log("   Testando GET /api/search/local?q=insulina&limit=50...")
+            params = {
+                "q": "insulina",
+                "limit": 50
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=60)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "total_maior_30": False,
+                "tem_resultados_licitacoes": False,
+                "tem_expansao_termos": False,
+                "expansao_contem_diabetes": False,
+                "expansao_contem_lantus": False,
+                "tempo_aceitavel": response_time < 60.0
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    expansao_termos = data.get('expansao_termos', {})
+                    
+                    # Validar critérios específicos
+                    validacoes["total_maior_30"] = total > 30
+                    
+                    # Verificar se há resultados de licitacoes (campo _origem)
+                    origens = [r.get('_origem', '') for r in resultados]
+                    validacoes["tem_resultados_licitacoes"] = 'licitacoes' in origens
+                    
+                    # Verificar expansão de termos
+                    if expansao_termos:
+                        validacoes["tem_expansao_termos"] = True
+                        termos_expandidos = expansao_termos.get('termos_expandidos', [])
+                        termos_expandidos_str = ' '.join(termos_expandidos).lower()
+                        
+                        validacoes["expansao_contem_diabetes"] = 'diabetes' in termos_expandidos_str
+                        validacoes["expansao_contem_lantus"] = 'lantus' in termos_expandidos_str
+                    
+                    self.log(f"   ✅ Busca por insulina executada")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Resultados retornados: {len(resultados)}")
+                    
+                    if total > 30:
+                        self.log(f"   ✅ Total > 30: {total}")
+                    else:
+                        self.log(f"   ❌ Total <= 30: {total}")
+                    
+                    # Log das origens
+                    origens_count = {}
+                    for origem in origens:
+                        origens_count[origem] = origens_count.get(origem, 0) + 1
+                    self.log(f"   Origens dos resultados: {origens_count}")
+                    
+                    # Log da expansão de termos
+                    if expansao_termos:
+                        self.log(f"   Expansão de termos:")
+                        self.log(f"     Termos originais: {expansao_termos.get('termos_originais', [])}")
+                        self.log(f"     Termos expandidos: {expansao_termos.get('termos_expandidos', [])[:10]}...")
+                        self.log(f"     Fontes consultadas: {expansao_termos.get('fontes_consultadas', [])}")
+                    
+                    # Log de alguns resultados
+                    if resultados:
+                        self.log("   Primeiros 3 resultados:")
+                        for i, r in enumerate(resultados[:3]):
+                            self.log(f"     {i+1}. {r.get('objeto', 'N/A')[:60]}...")
+                            self.log(f"        Origem: {r.get('_origem', 'N/A')}")
+                            self.log(f"        Match: {r.get('_match_type', 'N/A')}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "resultados_count": len(resultados) if 'resultados' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_25_recall_medicamento_hospitalar(self) -> Dict:
+        """🎯 TESTE 25: RECALL MEDICAMENTO HOSPITALAR - Busca deve retornar > 50 resultados"""
+        self.log("🧪 TESTE 25: 🎯 RECALL MEDICAMENTO HOSPITALAR")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar busca por medicamento hospitalar
+            self.log("   Testando GET /api/search/local?q=medicamento%20hospitalar&limit=50...")
+            params = {
+                "q": "medicamento hospitalar",
+                "limit": 50
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=60)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "total_maior_50": False,
+                "tem_resultados_ambas_collections": False,
+                "tem_expansao_ativa": False,
+                "tempo_aceitavel": response_time < 60.0
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    expansao_termos = data.get('expansao_termos', {})
+                    
+                    # Validar critérios específicos
+                    validacoes["total_maior_50"] = total > 50
+                    
+                    # Verificar se há resultados de ambas as collections
+                    origens = [r.get('_origem', '') for r in resultados]
+                    origens_unicas = set(origens)
+                    validacoes["tem_resultados_ambas_collections"] = len(origens_unicas) >= 2
+                    
+                    # Verificar se expansão está ativa
+                    if expansao_termos:
+                        termos_expandidos = expansao_termos.get('termos_expandidos', [])
+                        validacoes["tem_expansao_ativa"] = len(termos_expandidos) > 2
+                    
+                    self.log(f"   ✅ Busca por medicamento hospitalar executada")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Resultados retornados: {len(resultados)}")
+                    
+                    if total > 50:
+                        self.log(f"   ✅ Total > 50: {total}")
+                    else:
+                        self.log(f"   ❌ Total <= 50: {total}")
+                    
+                    # Log das origens
+                    origens_count = {}
+                    for origem in origens:
+                        origens_count[origem] = origens_count.get(origem, 0) + 1
+                    self.log(f"   Origens dos resultados: {origens_count}")
+                    
+                    if len(origens_unicas) >= 2:
+                        self.log(f"   ✅ Resultados de múltiplas collections: {list(origens_unicas)}")
+                    else:
+                        self.log(f"   ❌ Resultados de apenas uma collection: {list(origens_unicas)}")
+                    
+                    # Log da expansão de termos
+                    if expansao_termos:
+                        self.log(f"   Expansão de termos:")
+                        self.log(f"     Termos originais: {expansao_termos.get('termos_originais', [])}")
+                        self.log(f"     Termos expandidos: {expansao_termos.get('termos_expandidos', [])[:10]}...")
+                        self.log(f"     Fontes consultadas: {expansao_termos.get('fontes_consultadas', [])}")
+                    
+                    # Log de alguns resultados
+                    if resultados:
+                        self.log("   Primeiros 3 resultados:")
+                        for i, r in enumerate(resultados[:3]):
+                            self.log(f"     {i+1}. {r.get('objeto', 'N/A')[:60]}...")
+                            self.log(f"        Origem: {r.get('_origem', 'N/A')}")
+                            self.log(f"        Match: {r.get('_match_type', 'N/A')}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "resultados_count": len(resultados) if 'resultados' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_26_estrutura_resposta_busca_v2(self) -> Dict:
+        """🎯 TESTE 26: ESTRUTURA RESPOSTA BUSCA V2 - Verificar campos novos da resposta"""
+        self.log("🧪 TESTE 26: 🎯 ESTRUTURA RESPOSTA BUSCA V2")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar estrutura da resposta com termo de saúde
+            self.log("   Testando GET /api/search/local?q=medicamento&limit=10...")
+            params = {
+                "q": "medicamento",
+                "limit": 10
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "tem_expansao_termos": False,
+                "tem_termos_originais": False,
+                "tem_termos_expandidos": False,
+                "tem_fontes_consultadas": False,
+                "tem_campo_origem": False,
+                "tem_campo_match_type": False,
+                "fontes_incluem_editais_normalizados": False,
+                "fontes_incluem_licitacoes": False,
+                "campo_medicamento_populado": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    # Verificar campos de expansão de termos
+                    expansao_termos = data.get('expansao_termos', {})
+                    if expansao_termos:
+                        validacoes["tem_expansao_termos"] = True
+                        
+                        termos_originais = expansao_termos.get('termos_originais', [])
+                        termos_expandidos = expansao_termos.get('termos_expandidos', [])
+                        fontes_consultadas = expansao_termos.get('fontes_consultadas', [])
+                        
+                        validacoes["tem_termos_originais"] = isinstance(termos_originais, list)
+                        validacoes["tem_termos_expandidos"] = isinstance(termos_expandidos, list)
+                        validacoes["tem_fontes_consultadas"] = isinstance(fontes_consultadas, list)
+                        
+                        # Verificar se fontes incluem as collections esperadas
+                        fontes_str = ' '.join(fontes_consultadas).lower()
+                        validacoes["fontes_incluem_editais_normalizados"] = 'editais_normalizados' in fontes_str
+                        validacoes["fontes_incluem_licitacoes"] = 'licitacoes' in fontes_str
+                    
+                    # Verificar campos nos resultados
+                    resultados = data.get('resultados', [])
+                    if resultados:
+                        primeiro_resultado = resultados[0]
+                        
+                        # Verificar campo _origem
+                        validacoes["tem_campo_origem"] = '_origem' in primeiro_resultado
+                        
+                        # Verificar campo _match_type
+                        validacoes["tem_campo_match_type"] = '_match_type' in primeiro_resultado
+                        
+                        # Verificar se resultados de licitacoes têm campo medicamento populado
+                        for r in resultados:
+                            if r.get('_origem') == 'licitacoes' and r.get('medicamento'):
+                                validacoes["campo_medicamento_populado"] = True
+                                break
+                    
+                    self.log(f"   ✅ Estrutura da resposta verificada")
+                    self.log(f"   Total de resultados: {data.get('total', 0)}")
+                    self.log(f"   Resultados retornados: {len(resultados)}")
+                    
+                    # Log da estrutura de expansão
+                    if expansao_termos:
+                        self.log(f"   ✅ Expansão de termos presente:")
+                        self.log(f"     Termos originais: {expansao_termos.get('termos_originais', [])}")
+                        self.log(f"     Termos expandidos: {len(expansao_termos.get('termos_expandidos', []))} termos")
+                        self.log(f"     Fontes consultadas: {expansao_termos.get('fontes_consultadas', [])}")
+                    else:
+                        self.log(f"   ❌ Expansão de termos não encontrada")
+                    
+                    # Log dos campos nos resultados
+                    if resultados:
+                        primeiro = resultados[0]
+                        self.log(f"   Campos do primeiro resultado:")
+                        self.log(f"     _origem: {primeiro.get('_origem', 'N/A')}")
+                        self.log(f"     _match_type: {primeiro.get('_match_type', 'N/A')}")
+                        if primeiro.get('medicamento'):
+                            self.log(f"     medicamento: {primeiro.get('medicamento', 'N/A')[:50]}...")
+                        
+                        # Contar origens
+                        origens_count = {}
+                        for r in resultados:
+                            origem = r.get('_origem', 'N/A')
+                            origens_count[origem] = origens_count.get(origem, 0) + 1
+                        self.log(f"   Distribuição por origem: {origens_count}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
 
 def main():
     """Função principal"""
