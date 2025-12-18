@@ -149,24 +149,32 @@ class PortaisMunicipaisSP:
             data_final = datetime.now()
             data_inicial = data_final - timedelta(days=dias)
             
-            # API do PNCP - busca geral com filtro de data
+            # API do PNCP - busca em múltiplas páginas
             url = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta"
-            params = {
-                "dataInicial": data_inicial.strftime("%Y%m%d"),
-                "dataFinal": "20260101",
-                "pagina": 1,
-                "tamanhoPagina": 200,
-            }
+            nome_lower = nome_municipio.lower().replace(" ", "")
             
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
-                async with session.get(url, params=params, headers=self.headers) as response:
-                    if response.status == 200:
+                # Buscar em até 10 páginas
+                for pagina in range(1, 11):
+                    params = {
+                        "dataInicial": data_inicial.strftime("%Y%m%d"),
+                        "dataFinal": "20260101",
+                        "pagina": pagina,
+                        "tamanhoPagina": 50,  # Máximo permitido pela API
+                    }
+                    
+                    async with session.get(url, params=params, headers=self.headers) as response:
+                        if response.status != 200:
+                            logger.warning(f"⚠️ PNCP página {pagina}: Status {response.status}")
+                            break
+                        
                         data = await response.json()
                         items = data.get("data", [])
                         
-                        # Filtrar por nome do município no órgão
-                        nome_lower = nome_municipio.lower().replace(" ", "")
+                        if not items:
+                            break  # Não há mais dados
                         
+                        # Filtrar por nome do município no órgão
                         for item in items:
                             orgao = item.get("orgaoEntidade", {})
                             razao_social = orgao.get("razaoSocial", "").lower().replace(" ", "")
@@ -188,13 +196,12 @@ class PortaisMunicipaisSP:
                                         None
                                     )
                                     editais.append(edital)
-                                    
-                                    if len(editais) >= limite:
-                                        break
                         
-                        logger.info(f"✅ PNCP/{nome_municipio}: {len(editais)} editais encontrados")
-                    else:
-                        logger.warning(f"⚠️ PNCP/{nome_municipio}: Status {response.status}")
+                        # Parar se já tem suficiente
+                        if len(editais) >= limite:
+                            break
+                
+                logger.info(f"✅ PNCP/{nome_municipio}: {len(editais)} editais encontrados")
                         
         except Exception as e:
             logger.error(f"❌ Erro ao buscar PNCP/{nome_municipio}: {str(e)}")
