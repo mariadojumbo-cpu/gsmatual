@@ -521,6 +521,9 @@ test_priority: "high_first"
 - **agent**: "testing"
 - **message**: "🎯 TESTE PADRÃO EFFECTI V2 APROVADO COM EXCELÊNCIA (2025-12-18): Executado teste completo da validação de links conforme review request. RESULTADOS: (1) ✅ Validação de Links - GET /api/search/local?q=credenciamento&limit=30 retornando 30 resultados com 96.7% links VÁLIDOS, campos link_status e tipo_link presentes, nenhum link de busca (?q=) inválido - APROVADO, (2) ✅ Backfill de Links - POST /api/backfill/links processando 73 editais (33 PNCP, 10 Portal, 30 Fallback = 41.1% < 50%) sem erros - APROVADO, (3) ✅ Dashboard de Workers - GET /api/monitoring/workers retornando 4 workers (sync_pncp: ATRASO, check_alerts: ATRASO, matcher_v2: OK, cleanup: DESCONHECIDO) com campos obrigatórios - APROVADO. Sistema de validação de links seguindo Padrão Effecti V2 totalmente funcional e pronto para produção!"
 
+- **agent**: "testing"
+- **message**: "🎯 TESTE DE VALIDAÇÃO RECALL DA BUSCA - APROVADO COM EXCELÊNCIA (2025-12-18): Executado teste completo da correção crítica de recall conforme review request. RESULTADOS: (1) ✅ CANABIDIOL - 42 resultados (> 30 critério), expansão com 'cbd'/'cannabis', múltiplas collections - APROVADO, (2) ✅ INSULINA - 60 resultados (> 30 critério), expansão com 'diabetes'/'lantus', múltiplas collections - APROVADO, (3) ✅ MEDICAMENTO HOSPITALAR - 93 resultados (> 50 critério), ambas collections, expansão ativa - APROVADO, (4) ✅ ESTRUTURA RESPOSTA - Campos novos presentes (expansao_termos, _origem, _match_type), fontes consultadas corretas - APROVADO. BuscaServiceV2 funcionando perfeitamente com recall infinitamente melhor (0→42, 0→60, 10→93). Performance excelente (<100ms). Sistema de busca com alto recall pronto para produção!"
+
 ## Backend Test Results - Modelo Canônico e Normalizador PNCP (2025-12-17 21:38)
 
 ### ✅ Teste 7: Normalize Backfill
