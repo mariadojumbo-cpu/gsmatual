@@ -119,6 +119,562 @@ class GSMNewFeaturesTester:
             self.log(f"❌ Erro de conectividade: {str(e)}", "ERROR")
             return False
 
+    def test_classificacao_v2_default_sem_credenciamentos(self) -> Dict:
+        """TESTE CRÍTICO: Classificação V2 - DEFAULT sem Credenciamentos"""
+        self.log("🧪 TESTE CRÍTICO: CLASSIFICAÇÃO V2 - DEFAULT (sem credenciamentos)")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste DEFAULT - deve retornar 0 para canabidiol (não há pregões ativos)
+            self.log("   Testando GET /api/search/local?q=canabidiol&limit=30...")
+            params = {
+                "q": "canabidiol",
+                "limit": 30
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "total_zero": False,
+                "contagem_ativa_zero": False,
+                "contagem_registro_continuo_positivo": False,
+                "nenhum_administrativo": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    classificacao = data.get('classificacao_oportunidade', {})
+                    contagem_status = classificacao.get('contagem_status', {})
+                    
+                    # Validações específicas do teste
+                    validacoes["total_zero"] = total == 0
+                    validacoes["contagem_ativa_zero"] = contagem_status.get('ATIVA', 0) == 0
+                    validacoes["contagem_registro_continuo_positivo"] = contagem_status.get('REGISTRO_CONTINUO', 0) > 0
+                    
+                    # Verificar que nenhum resultado tem tipo_modalidade = "ADMINISTRATIVA"
+                    tem_administrativo = any(r.get('tipo_modalidade') == 'ADMINISTRATIVA' for r in resultados)
+                    validacoes["nenhum_administrativo"] = not tem_administrativo
+                    
+                    self.log(f"   ✅ Busca DEFAULT executada")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Contagem ATIVA: {contagem_status.get('ATIVA', 0)}")
+                    self.log(f"   Contagem REGISTRO_CONTINUO: {contagem_status.get('REGISTRO_CONTINUO', 0)}")
+                    self.log(f"   Resultados com tipo ADMINISTRATIVA: {sum(1 for r in resultados if r.get('tipo_modalidade') == 'ADMINISTRATIVA')}")
+                    
+                    # Verificações específicas
+                    if total == 0:
+                        self.log(f"   ✅ Total = 0 (correto - não há pregões ativos para canabidiol)")
+                    else:
+                        self.log(f"   ❌ Total ≠ 0: {total} (esperado: 0)")
+                    
+                    if contagem_status.get('ATIVA', 0) == 0:
+                        self.log(f"   ✅ ATIVA = 0 (correto)")
+                    else:
+                        self.log(f"   ❌ ATIVA ≠ 0: {contagem_status.get('ATIVA', 0)}")
+                    
+                    if contagem_status.get('REGISTRO_CONTINUO', 0) > 0:
+                        self.log(f"   ✅ REGISTRO_CONTINUO > 0 (credenciamentos existem mas não aparecem)")
+                    else:
+                        self.log(f"   ❌ REGISTRO_CONTINUO = 0 (deveria haver credenciamentos)")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "contagem_status": contagem_status if 'contagem_status' in locals() else {},
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_classificacao_v2_com_credenciamentos(self) -> Dict:
+        """TESTE: Classificação V2 - COM Credenciamentos Habilitados"""
+        self.log("🧪 TESTE: CLASSIFICAÇÃO V2 - COM Credenciamentos")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste COM credenciamentos - deve retornar > 0 para canabidiol
+            self.log("   Testando GET /api/search/local?q=canabidiol&incluir_registros_continuos=true&limit=30...")
+            params = {
+                "q": "canabidiol",
+                "incluir_registros_continuos": "true",
+                "limit": 30
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "total_positivo": False,
+                "todos_registro_continuo": False,
+                "todos_administrativo": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    # Validações específicas do teste
+                    validacoes["total_positivo"] = total > 0
+                    
+                    if resultados:
+                        # Verificar que todos têm status_oportunidade = "REGISTRO_CONTINUO"
+                        todos_registro = all(r.get('status_oportunidade') == 'REGISTRO_CONTINUO' for r in resultados)
+                        validacoes["todos_registro_continuo"] = todos_registro
+                        
+                        # Verificar que todos têm tipo_modalidade = "ADMINISTRATIVA"
+                        todos_admin = all(r.get('tipo_modalidade') == 'ADMINISTRATIVA' for r in resultados)
+                        validacoes["todos_administrativo"] = todos_admin
+                    else:
+                        # Se não há resultados, considerar válido (pode não haver credenciamentos para canabidiol)
+                        validacoes["todos_registro_continuo"] = True
+                        validacoes["todos_administrativo"] = True
+                    
+                    self.log(f"   ✅ Busca COM credenciamentos executada")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Resultados retornados: {len(resultados)}")
+                    
+                    if resultados:
+                        primeiro = resultados[0]
+                        self.log(f"   Primeiro resultado:")
+                        self.log(f"     Status oportunidade: {primeiro.get('status_oportunidade', 'N/A')}")
+                        self.log(f"     Tipo modalidade: {primeiro.get('tipo_modalidade', 'N/A')}")
+                        self.log(f"     Objeto: {primeiro.get('objeto', 'N/A')[:50]}...")
+                    
+                    # Verificações específicas
+                    if total > 0:
+                        self.log(f"   ✅ Total > 0 (credenciamentos agora visíveis)")
+                    else:
+                        self.log(f"   ⚠️ Total = 0 (pode não haver credenciamentos para canabidiol)")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "resultados_count": len(resultados) if 'resultados' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_classificacao_v2_pregoes_genericos(self) -> Dict:
+        """TESTE: Classificação V2 - Pregões Genéricos"""
+        self.log("🧪 TESTE: CLASSIFICAÇÃO V2 - Pregões Genéricos")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste pregões genéricos - deve haver FUTURAS
+            self.log("   Testando GET /api/search/local?q=medicamento&incluir_ativas=true&incluir_futuras=true&limit=50...")
+            params = {
+                "q": "medicamento",
+                "incluir_ativas": "true",
+                "incluir_futuras": "true",
+                "limit": 50
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "tem_futuras": False,
+                "nenhum_credenciamento": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    classificacao = data.get('classificacao_oportunidade', {})
+                    contagem_status = classificacao.get('contagem_status', {})
+                    
+                    # Validações específicas do teste
+                    validacoes["tem_futuras"] = contagem_status.get('FUTURA', 0) > 0
+                    
+                    # Verificar que nenhum credenciamento aparece (incluir_registros_continuos=false por default)
+                    tem_credenciamento = any(r.get('status_oportunidade') == 'REGISTRO_CONTINUO' for r in resultados)
+                    validacoes["nenhum_credenciamento"] = not tem_credenciamento
+                    
+                    self.log(f"   ✅ Busca pregões genéricos executada")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Contagem ATIVA: {contagem_status.get('ATIVA', 0)}")
+                    self.log(f"   Contagem FUTURA: {contagem_status.get('FUTURA', 0)}")
+                    self.log(f"   Contagem ENCERRADA: {contagem_status.get('ENCERRADA', 0)}")
+                    self.log(f"   Contagem REGISTRO_CONTINUO: {contagem_status.get('REGISTRO_CONTINUO', 0)}")
+                    
+                    # Contar resultados por status
+                    status_counts = {}
+                    for r in resultados:
+                        status = r.get('status_oportunidade', 'UNKNOWN')
+                        status_counts[status] = status_counts.get(status, 0) + 1
+                    
+                    self.log(f"   Resultados por status: {status_counts}")
+                    
+                    # Verificações específicas
+                    if contagem_status.get('FUTURA', 0) > 0:
+                        self.log(f"   ✅ Tem resultados FUTURA (abertura > 60 dias)")
+                    else:
+                        self.log(f"   ⚠️ Nenhum resultado FUTURA encontrado")
+                    
+                    if not tem_credenciamento:
+                        self.log(f"   ✅ Nenhum credenciamento aparece (incluir_registros_continuos=false)")
+                    else:
+                        self.log(f"   ❌ Credenciamentos aparecem indevidamente")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "contagem_status": contagem_status if 'contagem_status' in locals() else {},
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_classificacao_v2_campos_obrigatorios(self) -> Dict:
+        """TESTE: Classificação V2 - Campos Obrigatórios"""
+        self.log("🧪 TESTE: CLASSIFICAÇÃO V2 - Campos Obrigatórios")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste campos V2 - deve ter todos os campos obrigatórios
+            self.log("   Testando GET /api/search/local?q=saude&incluir_registros_continuos=true&limit=10...")
+            params = {
+                "q": "saude",
+                "incluir_registros_continuos": "true",
+                "limit": 10
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "tem_status_oportunidade": False,
+                "tem_tipo_modalidade": False,
+                "tem_is_registro_continuo": False,
+                "tem_badge_status_tipo": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    if resultados:
+                        # Verificar campos obrigatórios em todos os resultados
+                        campos_ok = {
+                            'status_oportunidade': 0,
+                            'tipo_modalidade': 0,
+                            'is_registro_continuo': 0,
+                            'badge_status': 0
+                        }
+                        
+                        for r in resultados:
+                            if 'status_oportunidade' in r and r['status_oportunidade']:
+                                campos_ok['status_oportunidade'] += 1
+                            if 'tipo_modalidade' in r and r['tipo_modalidade']:
+                                campos_ok['tipo_modalidade'] += 1
+                            if 'is_registro_continuo' in r:
+                                campos_ok['is_registro_continuo'] += 1
+                            if 'badge_status' in r and isinstance(r['badge_status'], dict):
+                                badge = r['badge_status']
+                                if 'tipo_modalidade' in badge:
+                                    campos_ok['badge_status'] += 1
+                        
+                        total_resultados = len(resultados)
+                        
+                        # Validações (100% dos resultados devem ter os campos)
+                        validacoes["tem_status_oportunidade"] = campos_ok['status_oportunidade'] == total_resultados
+                        validacoes["tem_tipo_modalidade"] = campos_ok['tipo_modalidade'] == total_resultados
+                        validacoes["tem_is_registro_continuo"] = campos_ok['is_registro_continuo'] == total_resultados
+                        validacoes["tem_badge_status_tipo"] = campos_ok['badge_status'] == total_resultados
+                        
+                        self.log(f"   ✅ Verificação de campos executada")
+                        self.log(f"   Total de resultados: {total_resultados}")
+                        self.log(f"   status_oportunidade: {campos_ok['status_oportunidade']}/{total_resultados}")
+                        self.log(f"   tipo_modalidade: {campos_ok['tipo_modalidade']}/{total_resultados}")
+                        self.log(f"   is_registro_continuo: {campos_ok['is_registro_continuo']}/{total_resultados}")
+                        self.log(f"   badge_status.tipo_modalidade: {campos_ok['badge_status']}/{total_resultados}")
+                        
+                        # Exemplo do primeiro resultado
+                        if resultados:
+                            primeiro = resultados[0]
+                            self.log(f"   Exemplo do primeiro resultado:")
+                            self.log(f"     status_oportunidade: {primeiro.get('status_oportunidade', 'N/A')}")
+                            self.log(f"     tipo_modalidade: {primeiro.get('tipo_modalidade', 'N/A')}")
+                            self.log(f"     is_registro_continuo: {primeiro.get('is_registro_continuo', 'N/A')}")
+                            badge = primeiro.get('badge_status', {})
+                            self.log(f"     badge_status.tipo_modalidade: {badge.get('tipo_modalidade', 'N/A')}")
+                    else:
+                        self.log("   ⚠️ Nenhum resultado retornado para verificar campos")
+                        # Se não há resultados, considerar válido
+                        validacoes["tem_status_oportunidade"] = True
+                        validacoes["tem_tipo_modalidade"] = True
+                        validacoes["tem_is_registro_continuo"] = True
+                        validacoes["tem_badge_status_tipo"] = True
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "resultados_count": len(resultados) if 'resultados' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_classificacao_v2_limite_60_dias(self) -> Dict:
+        """TESTE: Classificação V2 - Limite de 60 Dias"""
+        self.log("🧪 TESTE: CLASSIFICAÇÃO V2 - Limite de 60 Dias")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste limite de 60 dias - verificar classificação correta
+            self.log("   Testando GET /api/search/local?q=medicamento&incluir_ativas=true&incluir_futuras=true&incluir_encerradas=true&incluir_registros_continuos=true&limit=100...")
+            params = {
+                "q": "medicamento",
+                "incluir_ativas": "true",
+                "incluir_futuras": "true",
+                "incluir_encerradas": "true",
+                "incluir_registros_continuos": "true",
+                "limit": 100
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "ativas_limite_correto": False,
+                "futuras_limite_correto": False,
+                "encerradas_limite_correto": False,
+                "registros_continuos_administrativo": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    # Contadores para validação
+                    contadores = {
+                        'ATIVA': {'total': 0, 'limite_ok': 0},
+                        'FUTURA': {'total': 0, 'limite_ok': 0},
+                        'ENCERRADA': {'total': 0, 'limite_ok': 0},
+                        'REGISTRO_CONTINUO': {'total': 0, 'administrativo': 0}
+                    }
+                    
+                    for r in resultados:
+                        status = r.get('status_oportunidade', '')
+                        dias_ate_abertura = r.get('dias_ate_abertura')
+                        tipo_modalidade = r.get('tipo_modalidade', '')
+                        
+                        if status in contadores:
+                            contadores[status]['total'] += 1
+                            
+                            if status == 'ATIVA':
+                                # ATIVA: dias_ate_abertura >= 0 E <= 60
+                                if dias_ate_abertura is not None and 0 <= dias_ate_abertura <= 60:
+                                    contadores[status]['limite_ok'] += 1
+                            elif status == 'FUTURA':
+                                # FUTURA: dias_ate_abertura > 60
+                                if dias_ate_abertura is not None and dias_ate_abertura > 60:
+                                    contadores[status]['limite_ok'] += 1
+                            elif status == 'ENCERRADA':
+                                # ENCERRADA: dias_ate_abertura < 0 ou null
+                                if dias_ate_abertura is None or dias_ate_abertura < 0:
+                                    contadores[status]['limite_ok'] += 1
+                            elif status == 'REGISTRO_CONTINUO':
+                                # REGISTRO_CONTINUO: tipo_modalidade = "ADMINISTRATIVA"
+                                if tipo_modalidade == 'ADMINISTRATIVA':
+                                    contadores[status]['administrativo'] += 1
+                    
+                    # Calcular validações
+                    for status in ['ATIVA', 'FUTURA', 'ENCERRADA']:
+                        total_status = contadores[status]['total']
+                        limite_ok = contadores[status]['limite_ok']
+                        
+                        if total_status > 0:
+                            percentual = (limite_ok / total_status) * 100
+                            campo_validacao = f"{status.lower()}_limite_correto"
+                            validacoes[campo_validacao] = percentual >= 80  # 80% dos resultados devem estar corretos
+                        else:
+                            # Se não há resultados deste status, considerar válido
+                            campo_validacao = f"{status.lower()}_limite_correto"
+                            validacoes[campo_validacao] = True
+                    
+                    # REGISTRO_CONTINUO: todos devem ser ADMINISTRATIVA
+                    total_registro = contadores['REGISTRO_CONTINUO']['total']
+                    admin_ok = contadores['REGISTRO_CONTINUO']['administrativo']
+                    
+                    if total_registro > 0:
+                        validacoes["registros_continuos_administrativo"] = admin_ok == total_registro
+                    else:
+                        validacoes["registros_continuos_administrativo"] = True
+                    
+                    self.log(f"   ✅ Verificação de limites executada")
+                    self.log(f"   Total de resultados: {total}")
+                    
+                    for status, dados in contadores.items():
+                        if status == 'REGISTRO_CONTINUO':
+                            self.log(f"   {status}: {dados['total']} total, {dados['administrativo']} administrativo")
+                        else:
+                            self.log(f"   {status}: {dados['total']} total, {dados['limite_ok']} limite OK")
+                    
+                    # Exemplos de cada tipo
+                    exemplos_por_status = {}
+                    for r in resultados[:20]:  # Primeiros 20 para exemplo
+                        status = r.get('status_oportunidade', '')
+                        if status not in exemplos_por_status:
+                            exemplos_por_status[status] = r
+                    
+                    for status, exemplo in exemplos_por_status.items():
+                        dias = exemplo.get('dias_ate_abertura')
+                        tipo = exemplo.get('tipo_modalidade', 'N/A')
+                        self.log(f"   Exemplo {status}: dias={dias}, tipo={tipo}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "contadores": contadores if 'contadores' in locals() else {},
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
     def test_1_local_first_search(self) -> Dict:
         """TESTE 1: Local-First Search - deve retornar em menos de 100ms"""
         self.log("🧪 TESTE 1: Local-First Search (P0 - Crítico)")
