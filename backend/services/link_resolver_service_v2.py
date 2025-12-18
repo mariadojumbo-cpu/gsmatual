@@ -65,6 +65,8 @@ class LinkResolverServiceV2:
         r'/licitacoes-andamento$',   # Lista genérica de licitações GO
         r'/consultas$',              # Página de consultas
         r'eprotocolo\.pr\.gov\.br',  # Portal de protocolo PR (não é edital)
+        r'/pncp-publicacao/',        # URLs PNCP antigas que retornam 404
+        r'transparencia\.tce\.sp\.gov\.br',  # TCE-SP transparência (datasets)
     ]
     
     # Domínios confiáveis para links diretos
