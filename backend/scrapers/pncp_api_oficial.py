@@ -396,8 +396,11 @@ class PNCPApiOficial:
                 'data_final': data_encerramento,
                 'data_limite': data_encerramento,
                 'data_publicacao': data_publicacao,
-                'link_origem': f"https://pncp.gov.br/app/editais?q={cnpj}&status=todos",
+                # 🔗 Link DIRETO para o edital (Padrão Effecti)
+                # Prioridade: linkSistemaOrigem > URL PNCP construída
+                'link_origem': contratacao.get('linkSistemaOrigem') or f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}",
                 'link_documento': contratacao.get('linkSistemaOrigem'),
+                'link_pncp_direto': f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}",
                 'fonte_nome': 'PNCP - API Oficial',
                 'fonte_id': f"pncp-{cnpj}-{ano}-{sequencial}",
                 'numero_pregao': contratacao.get('numeroCompra'),
