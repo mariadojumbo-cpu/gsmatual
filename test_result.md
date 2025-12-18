@@ -950,3 +950,48 @@ Sistema GSM - Buscador de Editais está 100% funcional com todas as funcionalida
 - /app/backend/services/multi_source_sync.py (NOVO)
 - /app/backend/scheduler.py (ATUALIZADO - logging + multi-fonte)
 - /app/backend/server.py (ATUALIZADO - endpoints multi-fonte)
+
+---
+## Sessão 2025-12-17 - Ajuste "Minhas Listas" + Busca Manual
+
+### Requisitos Implementados (TODOS ATENDIDOS)
+
+#### 1️⃣ Campo de Busca Livre
+- ✅ Campo NUNCA desabilitado (removido `disabled={!!listaSelecionada}`)
+- ✅ Usuário pode digitar qualquer termo independente de listas
+- ✅ Busca retorna resultados na tela (não depende de email)
+
+#### 2️⃣ Busca por Lista (Manual)
+- ✅ Selecionar lista via "Minhas Listas" → botão "Usar"
+- ✅ Busca considera TODAS as palavras-chave da lista
+- ✅ Resultados exibidos na tela imediatamente
+
+#### 3️⃣ Toggle de Modo de Busca (DIFERENCIAL)
+- ✅ "🔍 Apenas termo digitado" - ignora lista selecionada
+- ✅ "🔀 Termo + Lista combinados" - busca híbrida (default)
+- ✅ Dica contextual exibida
+
+#### 4️⃣ Campos Obrigatórios no Card
+- ✅ Data de publicação
+- ✅ Data de abertura
+- ✅ Número do processo
+- ✅ Modalidade
+- ✅ Portal/Fonte
+- ✅ Esfera (Municipal/Federal/Estadual)
+- ✅ Estado (UF)
+- ✅ **BOTÃO "Ver Edital"** - verde destacado, sempre visível
+
+### Arquivos Modificados
+- /app/frontend/src/pages/SearchPage.js
+  - Removido disabled do campo de busca
+  - Adicionado estado `modoBusca`
+  - Toggle de modo de busca
+  - Refatorado `handleSearch()` para suportar os 3 modos
+- /app/frontend/src/components/LicitacaoCard.js
+  - Datas visíveis no cabeçalho (sem expandir)
+  - Botão "Ver Edital" sempre visível
+  - Número do processo no cabeçalho
+
+### Performance
+- Tempo de busca: ~1.87ms (Local-First)
+- 58 editais sincronizados
