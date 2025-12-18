@@ -183,26 +183,30 @@ class TemporalFilterTester:
                                 pass
                         
                         # Verificar se atende aos critérios temporais
-                        atende_criterio = False
+                        atende_criterio_pub = False
+                        atende_criterio_ab = False
                         
                         # Critério 1: data_publicacao >= (hoje - 90 dias)
                         if data_pub_dt and data_pub_dt >= data_limite_90_dias:
-                            atende_criterio = True
+                            atende_criterio_pub = True
                             processos_recentes += 1
                         
                         # Critério 2: data_abertura >= hoje (futuro)
-                        elif data_ab_dt and data_ab_dt >= hoje:
-                            atende_criterio = True
+                        if data_ab_dt and data_ab_dt >= hoje:
+                            atende_criterio_ab = True
                             processos_futuros += 1
                         
-                        # Se não atende nenhum critério
-                        elif data_pub_dt or data_ab_dt:
-                            processos_antigos += 1
-                        else:
-                            processos_sem_data += 1
+                        # Se não atende nenhum critério, é processo antigo
+                        if not atende_criterio_pub and not atende_criterio_ab:
+                            if data_pub_dt or data_ab_dt:
+                                processos_antigos += 1
+                            else:
+                                processos_sem_data += 1
                     
-                    # Validar critérios
-                    validacoes["todos_resultados_recentes"] = (processos_recentes + processos_futuros) == len(resultados)
+                    # Validar critérios - CORRIGIDO: processo pode atender ambos os critérios
+                    total_validos = len([r for r in resultados 
+                                       if self._processo_atende_filtro_temporal(r, data_limite_90_dias, hoje)])
+                    validacoes["todos_resultados_recentes"] = total_validos == len(resultados)
                     validacoes["nenhum_processo_antigo"] = processos_antigos == 0
                     
                     self.log(f"   Análise temporal dos resultados:")
