@@ -1819,6 +1819,11 @@ class GSMNewFeaturesTester:
         
         # Executar todos os testes
         tests = [
+            ("🎯 CLASSIFICAÇÃO V2 - DEFAULT (sem credenciamentos)", self.test_classificacao_v2_default_sem_credenciamentos),
+            ("🎯 CLASSIFICAÇÃO V2 - COM Credenciamentos", self.test_classificacao_v2_com_credenciamentos),
+            ("🎯 CLASSIFICAÇÃO V2 - Pregões Genéricos", self.test_classificacao_v2_pregoes_genericos),
+            ("🎯 CLASSIFICAÇÃO V2 - Campos Obrigatórios", self.test_classificacao_v2_campos_obrigatorios),
+            ("🎯 CLASSIFICAÇÃO V2 - Limite 60 Dias", self.test_classificacao_v2_limite_60_dias),
             ("TESTE 1: Local-First Search (P0)", self.test_1_local_first_search),
             ("TESTE 2: Sync Stats", self.test_2_sync_stats),
             ("TESTE 3: Sync Trigger", self.test_3_sync_trigger),
