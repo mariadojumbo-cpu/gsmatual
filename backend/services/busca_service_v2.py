@@ -142,15 +142,21 @@ class BuscaServiceV2:
         apenas_saude: bool = False,
         limit: int = 50,
         skip: int = 0,
-        expandir_termos: bool = True
+        expandir_termos: bool = True,
+        incluir_historico: bool = False,
+        periodo_dias: int = 90
     ) -> Dict[str, Any]:
         """
-        Busca editais com alto recall
+        Busca editais com alto recall e filtro temporal
+        
+        🔒 FILTRO TEMPORAL (OBRIGATÓRIO POR DEFAULT):
+        - Retorna APENAS processos recentes (últimos 90 dias) ou com abertura futura
+        - Processos antigos só aparecem com incluir_historico=True
         
         Estratégia:
-        1. Busca em editais_normalizados (PNCP)
-        2. Busca em licitacoes (dados mockados/históricos)
-        3. Busca por tags como fallback
+        1. Busca em editais_normalizados (PNCP) - FONTE PRINCIPAL
+        2. Busca em licitacoes SOMENTE se tiver datas válidas
+        3. Aplica filtro temporal rigoroso
         4. Merge e deduplica resultados
         
         Args:
@@ -163,6 +169,8 @@ class BuscaServiceV2:
             limit: Máximo de resultados
             skip: Offset para paginação
             expandir_termos: Se True, expande termos com sinônimos
+            incluir_historico: Se True, inclui processos antigos (DEFAULT: False)
+            periodo_dias: Período em dias para considerar "recente" (DEFAULT: 90)
             
         Returns:
             Dict com resultados, total, metadados
