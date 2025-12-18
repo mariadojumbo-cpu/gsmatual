@@ -242,14 +242,36 @@ export default function LicitacaoCard({ licitacao }) {
               )}
             </div>
 
-            {/* Linha 4: Modalidade + Número */}
+            {/* Linha 4: Modalidade + Número + Processo */}
             <div className="flex items-center gap-3 text-sm text-gray-600 flex-wrap">
-              <span>{licitacao.modalidade}</span>
+              <span className="font-medium">{licitacao.modalidade}</span>
               {licitacao.numero_pregao && (
                 <span>• Nº {licitacao.numero_pregao}</span>
               )}
+              {licitacao.numero_processo && (
+                <span>• Proc: {licitacao.numero_processo}</span>
+              )}
               {licitacao.uasg && (
                 <span>• UASG: {licitacao.uasg}</span>
+              )}
+            </div>
+            
+            {/* Linha 5: Datas (OBRIGATÓRIO - sempre visível) */}
+            <div className="flex items-center gap-4 text-xs text-gray-500 mt-2 flex-wrap">
+              {licitacao.data_publicacao && (
+                <span className="flex items-center gap-1">
+                  📅 Publicação: <span className="font-medium text-gray-700">{formatarData(licitacao.data_publicacao)}</span>
+                </span>
+              )}
+              {licitacao.data_abertura && (
+                <span className="flex items-center gap-1">
+                  ⏳ Abertura: <span className="font-medium text-gray-700">{formatarData(licitacao.data_abertura)}</span>
+                </span>
+              )}
+              {!licitacao.data_publicacao && !licitacao.data_abertura && licitacao.data_inicial && (
+                <span className="flex items-center gap-1">
+                  📅 Data: <span className="font-medium text-gray-700">{formatarData(licitacao.data_inicial)}</span>
+                </span>
               )}
             </div>
           </div>
