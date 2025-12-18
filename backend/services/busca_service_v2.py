@@ -272,6 +272,8 @@ class BuscaServiceV2:
                 ).sort([("score", {"$meta": "textScore"})]).limit(limit)
                 
                 async for doc in cursor:
+                    # 🛡️ GARANTIR CONTRATO: tags sempre array
+                    doc = self._garantir_arrays(doc)
                     doc['_origem'] = 'editais_normalizados'
                     doc['_match_type'] = 'full_text'
                     resultados.append(doc)
@@ -291,6 +293,8 @@ class BuscaServiceV2:
                 ).limit(limit // 2)
                 
                 async for doc in cursor:
+                    # 🛡️ GARANTIR CONTRATO: tags sempre array
+                    doc = self._garantir_arrays(doc)
                     doc['_origem'] = 'editais_normalizados'
                     doc['_match_type'] = 'regex_objeto'
                     resultados.append(doc)
@@ -303,12 +307,42 @@ class BuscaServiceV2:
                 ).limit(limit // 2)
                 
                 async for doc in cursor:
+                    # 🛡️ GARANTIR CONTRATO: tags sempre array
+                    doc = self._garantir_arrays(doc)
                     doc['_origem'] = 'editais_normalizados'
                     doc['_match_type'] = 'regex_tags'
                     resultados.append(doc)
         
         except Exception as e:
             logger.error(f"❌ [BUSCA-V2] Erro em _buscar_normalizados: {e}")
+    
+    def _garantir_arrays(self, doc: Dict) -> Dict:
+        """
+        🛡️ CONTRATO DE DADOS: Garante que campos de array são SEMPRE arrays
+        
+        Campos garantidos:
+        - tags: sempre array
+        - tags_saude: sempre array
+        """
+        # Garantir tags
+        raw_tags = doc.get('tags')
+        if isinstance(raw_tags, list):
+            doc['tags'] = raw_tags
+        elif isinstance(raw_tags, str):
+            doc['tags'] = [raw_tags] if raw_tags else []
+        else:
+            doc['tags'] = []
+        
+        # Garantir tags_saude
+        raw_tags_saude = doc.get('tags_saude')
+        if isinstance(raw_tags_saude, list):
+            doc['tags_saude'] = raw_tags_saude
+        elif isinstance(raw_tags_saude, str):
+            doc['tags_saude'] = [raw_tags_saude] if raw_tags_saude else []
+        else:
+            doc['tags_saude'] = []
+        
+        return doc
         
         return resultados
     
