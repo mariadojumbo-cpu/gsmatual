@@ -327,16 +327,15 @@ const SearchPage = React.forwardRef((props, ref) => {
           <div className="flex gap-2 md:gap-4">
             <div className="flex-1">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nome do Medicamento 
-                <span className="text-gray-400 font-normal ml-1">(opcional se usar filtros ou lista)</span>
+                Buscar Medicamento ou Palavra-chave
+                <span className="text-gray-400 font-normal ml-1">(digite qualquer termo)</span>
               </label>
               <input
                 type="text"
                 value={medicamento}
                 onChange={(e) => setMedicamento(e.target.value)}
-                placeholder="Ex: Canabidiol, Insulina, Adalimumabe"
-                disabled={!!listaSelecionada}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-500 text-sm md:text-base"
+                placeholder="Ex: Canabidiol, Insulina, Adalimumabe, Seringa, Luva..."
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm md:text-base"
               />
             </div>
             <button
