@@ -177,6 +177,13 @@ class BuscaServiceV2:
         """
         inicio = datetime.now()
         
+        # 🔒 CALCULAR LIMITES TEMPORAIS
+        from datetime import timezone, timedelta
+        agora = datetime.now(timezone.utc)
+        limite_publicacao = agora - timedelta(days=periodo_dias)
+        
+        logger.info(f"🔍 [BUSCA-V2] Filtro temporal: {'DESATIVADO (histórico)' if incluir_historico else f'últimos {periodo_dias} dias'}")
+        
         # Preparar termos de busca
         termos_originais = []
         if termo_busca and termo_busca.strip():
@@ -198,7 +205,7 @@ class BuscaServiceV2:
         # Executar buscas em paralelo
         resultados_total = []
         
-        # 1. Busca em editais_normalizados
+        # 1. Busca em editais_normalizados (FONTE PRINCIPAL - PNCP)
         r1 = await self._buscar_normalizados(
             termos=list(termos_expandidos),
             estados=estados,
@@ -209,14 +216,16 @@ class BuscaServiceV2:
         )
         resultados_total.extend(r1)
         
-        # 2. Busca em licitacoes (dados históricos/mockados)
-        r2 = await self._buscar_licitacoes(
-            termos=list(termos_expandidos),
-            estados=estados,
-            apenas_saude=apenas_saude,
-            limit=limit * 2
-        )
-        resultados_total.extend(r2)
+        # 2. Busca em licitacoes SOMENTE SE incluir_historico=True
+        # (dados mockados não têm datas confiáveis)
+        if incluir_historico:
+            r2 = await self._buscar_licitacoes(
+                termos=list(termos_expandidos),
+                estados=estados,
+                apenas_saude=apenas_saude,
+                limit=limit * 2
+            )
+            resultados_total.extend(r2)
         
         # 3. Fallback: busca por tags se poucos resultados
         if len(resultados_total) < limit and termos_originais:
@@ -225,6 +234,14 @@ class BuscaServiceV2:
                 limite=limit
             )
             resultados_total.extend(r3)
+        
+        # 🔒 APLICAR FILTRO TEMPORAL (se não incluir histórico)
+        if not incluir_historico:
+            resultados_total = self._filtrar_por_data(
+                resultados_total,
+                limite_publicacao,
+                agora
+            )
         
         # Deduplicar resultados
         resultados_unicos = self._deduplicar_resultados(resultados_total)
