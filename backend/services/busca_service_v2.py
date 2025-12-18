@@ -315,6 +315,8 @@ class BuscaServiceV2:
         
         except Exception as e:
             logger.error(f"❌ [BUSCA-V2] Erro em _buscar_normalizados: {e}")
+        
+        return resultados
     
     def _garantir_arrays(self, doc: Dict) -> Dict:
         """
