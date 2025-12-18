@@ -13,10 +13,11 @@ import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, Ma
 export default function LicitacaoCard({ licitacao }) {
   const [expandido, setExpandido] = useState(false);
 
-  // 🎯 BADGE DE STATUS DE OPORTUNIDADE (PADRÃO EFFECTI)
+  // 🎯 BADGE DE STATUS DE OPORTUNIDADE V2 (PADRÃO EFFECTI)
   const getStatusOportunidadeBadge = () => {
     const status = licitacao.status_oportunidade || 'ENCERRADA';
     const badgeData = licitacao.badge_status || {};
+    const tipoModalidade = licitacao.tipo_modalidade || 'COMPETITIVA';
     
     const configs = {
       'ATIVA': {
@@ -44,6 +45,15 @@ export default function LicitacaoCard({ licitacao }) {
         icon: '🔴',
         label: 'ENCERRADA',
         subtexto: badgeData.subtexto || '',
+        pulse: false
+      },
+      'REGISTRO_CONTINUO': {
+        bg: 'bg-blue-400',
+        text: 'text-white',
+        border: 'border-blue-500',
+        icon: '🔵',
+        label: 'REGISTRO CONTÍNUO',
+        subtexto: tipoModalidade === 'ADMINISTRATIVA' ? 'Credenciamento/Chamamento' : (badgeData.subtexto || ''),
         pulse: false
       }
     };
