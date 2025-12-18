@@ -305,12 +305,13 @@ class BuscaServiceV2:
             "termos_expandidos": list(termos_expandidos)[:20],
             "origem": "BuscaService V2 (Multi-Collection + Classificação)",
             "fontes_consultadas": ["editais_normalizados", "licitacoes"],
-            # 🎯 NOVOS CAMPOS - ESTATÍSTICAS DE CLASSIFICAÇÃO
+            # 🎯 ESTATÍSTICAS DE CLASSIFICAÇÃO V2
             "contagem_status": contagem_status,
             "filtros_aplicados": {
                 "incluir_ativas": incluir_ativas,
                 "incluir_futuras": incluir_futuras,
-                "incluir_encerradas": incluir_encerradas
+                "incluir_encerradas": incluir_encerradas,
+                "incluir_registros_continuos": incluir_registros_continuos
             }
         }
     
