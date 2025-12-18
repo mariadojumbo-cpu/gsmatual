@@ -607,12 +607,85 @@ const SearchPage = React.forwardRef((props, ref) => {
 
           {mostrarFiltros && (
             <div className="bg-gray-50 p-4 rounded-lg space-y-4 border border-gray-200">
-              {/* 🔒 FILTRO TEMPORAL - PRIMEIRO E MAIS IMPORTANTE */}
+              {/* 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI) - PRIMEIRO E MAIS IMPORTANTE */}
+              <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-lg p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-bold text-green-800 flex items-center gap-2">
+                    🎯 Status da Oportunidade
+                    <span className="text-xs font-normal text-green-600 bg-green-100 px-2 py-0.5 rounded">(Padrão Effecti)</span>
+                  </span>
+                </div>
+                <p className="text-xs text-green-700 mb-3">
+                  Por padrão, mostra apenas oportunidades <strong>ATIVAS</strong> (acionáveis agora). 
+                  Marque os filtros abaixo para ver outros status.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
+                    incluirAtivas 
+                      ? 'bg-green-500 text-white shadow-md' 
+                      : 'bg-white text-gray-700 border border-gray-300 hover:border-green-400'
+                  }`}>
+                    <input
+                      type="checkbox"
+                      checked={incluirAtivas}
+                      onChange={(e) => setIncluirAtivas(e.target.checked)}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm font-medium">🟢 ATIVAS</span>
+                    <span className="text-xs opacity-80">(até 90 dias)</span>
+                  </label>
+                  <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
+                    incluirFuturas 
+                      ? 'bg-yellow-500 text-white shadow-md' 
+                      : 'bg-white text-gray-700 border border-gray-300 hover:border-yellow-400'
+                  }`}>
+                    <input
+                      type="checkbox"
+                      checked={incluirFuturas}
+                      onChange={(e) => setIncluirFuturas(e.target.checked)}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm font-medium">🟡 FUTURAS</span>
+                    <span className="text-xs opacity-80">(> 90 dias)</span>
+                  </label>
+                  <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
+                    incluirEncerradas 
+                      ? 'bg-gray-500 text-white shadow-md' 
+                      : 'bg-white text-gray-700 border border-gray-300 hover:border-gray-400'
+                  }`}>
+                    <input
+                      type="checkbox"
+                      checked={incluirEncerradas}
+                      onChange={(e) => setIncluirEncerradas(e.target.checked)}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm font-medium">🔴 ENCERRADAS</span>
+                    <span className="text-xs opacity-80">(histórico)</span>
+                  </label>
+                </div>
+                
+                {/* Contadores de status (quando disponível) */}
+                {classificacaoInfo && classificacaoInfo.contagem_status && (
+                  <div className="mt-3 pt-3 border-t border-green-200 flex gap-4 text-xs">
+                    <span className="text-green-700">
+                      🟢 {classificacaoInfo.contagem_status.ATIVA || 0} ativas
+                    </span>
+                    <span className="text-yellow-700">
+                      🟡 {classificacaoInfo.contagem_status.FUTURA || 0} futuras
+                    </span>
+                    <span className="text-gray-600">
+                      🔴 {classificacaoInfo.contagem_status.ENCERRADA || 0} encerradas
+                    </span>
+                  </div>
+                )}
+              </div>
+              
+              {/* 📅 FILTRO TEMPORAL */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-semibold text-blue-800 flex items-center gap-2">
                     📅 Filtro Temporal
-                    <span className="text-xs font-normal text-blue-600">(recomendado)</span>
+                    <span className="text-xs font-normal text-blue-600">(complementar)</span>
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -620,23 +693,22 @@ const SearchPage = React.forwardRef((props, ref) => {
                     <label className="flex items-center gap-2 text-sm text-blue-700">
                       <input
                         type="checkbox"
-                        checked={!incluirHistorico}
-                        onChange={(e) => setIncluirHistorico(!e.target.checked)}
+                        checked={incluirHistorico}
+                        onChange={(e) => setIncluirHistorico(e.target.checked)}
                         className="w-4 h-4 text-blue-600"
                       />
-                      🟢 Somente oportunidades ativas
+                      📚 Incluir histórico completo
                     </label>
                     <p className="text-xs text-blue-500 mt-1 ml-6">
-                      Processos recentes ou com abertura futura
+                      Mostrar processos antigos além do período
                     </p>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-blue-700 mb-1">Período</label>
+                    <label className="block text-xs font-medium text-blue-700 mb-1">Período de publicação</label>
                     <select
                       value={periodoDias}
                       onChange={(e) => setPeriodoDias(parseInt(e.target.value))}
                       className="w-full px-2 py-1 border border-blue-300 rounded text-sm bg-white"
-                      disabled={incluirHistorico}
                     >
                       <option value={30}>Últimos 30 dias</option>
                       <option value={90}>Últimos 90 dias (padrão)</option>
