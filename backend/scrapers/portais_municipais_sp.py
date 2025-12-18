@@ -116,6 +116,10 @@ class PortaisMunicipaisSP:
         """
         Busca editais no PNCP filtrados pelo CNPJ do município
         
+        Estratégia:
+        1. Buscar todos os editais municipais de SP
+        2. Filtrar pelo CNPJ específico do município
+        
         Args:
             cnpj: CNPJ do órgão municipal (apenas números)
             dias: Período em dias para buscar (default: 90)
@@ -131,14 +135,15 @@ class PortaisMunicipaisSP:
             data_final = datetime.now()
             data_inicial = data_final - timedelta(days=dias)
             
-            # API do PNCP - busca por propostas abertas
+            # API do PNCP - busca por UF + esfera municipal
             url = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta"
             params = {
                 "dataInicial": data_inicial.strftime("%Y%m%d"),
                 "dataFinal": "20260101",  # Data futura para pegar abertos
-                "cnpjOrgao": cnpj,
+                "uf": "SP",
+                "esfera": "3",  # 3 = Municipal
                 "pagina": 1,
-                "tamanhoPagina": limite,
+                "tamanhoPagina": 500,  # Buscar mais para filtrar
             }
             
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
@@ -147,12 +152,20 @@ class PortaisMunicipaisSP:
                         data = await response.json()
                         items = data.get("data", [])
                         
+                        # Filtrar pelo CNPJ específico
                         for item in items:
-                            edital = self._normalizar_edital_pncp(item, cnpj)
-                            if edital:
-                                editais.append(edital)
+                            orgao = item.get("orgaoEntidade", {})
+                            cnpj_orgao = orgao.get("cnpj", "")
+                            
+                            # Verificar se é o município que queremos
+                            if cnpj_orgao == cnpj:
+                                edital = self._normalizar_edital_pncp(item, cnpj)
+                                if edital:
+                                    editais.append(edital)
+                                    if len(editais) >= limite:
+                                        break
                         
-                        logger.info(f"✅ PNCP/{cnpj}: {len(editais)} editais encontrados")
+                        logger.info(f"✅ PNCP/{cnpj}: {len(editais)} editais encontrados (de {len(items)} SP)")
                     else:
                         logger.warning(f"⚠️ PNCP/{cnpj}: Status {response.status}")
                         
