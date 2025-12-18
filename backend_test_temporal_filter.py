@@ -266,10 +266,12 @@ class TemporalFilterTester:
                     self.log(f"     Processos antigos (INVÁLIDOS): {processos_antigos}")
                     self.log(f"     Processos sem data: {processos_sem_data}")
                     
-                    if processos_antigos == 0:
-                        self.log(f"   ✅ NENHUM processo antigo encontrado")
+                    if total_validos == len(resultados):
+                        self.log(f"   ✅ TODOS os {len(resultados)} processos atendem ao filtro temporal")
+                        self.log(f"   ✅ Filtro temporal funcionando corretamente")
                     else:
-                        self.log(f"   ❌ {processos_antigos} processos antigos encontrados (FALHA)")
+                        invalidos = len(resultados) - total_validos
+                        self.log(f"   ❌ {invalidos} processos NÃO atendem ao filtro temporal (FALHA)")
                     
                     # Log de alguns exemplos
                     if resultados:
