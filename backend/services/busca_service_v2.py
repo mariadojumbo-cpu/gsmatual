@@ -27,6 +27,9 @@ from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional, Set
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
+# Importar o classificador de oportunidades (Padrão Effecti)
+from services.classificador_oportunidade import get_classificador, StatusOportunidade
+
 logger = logging.getLogger(__name__)
 
 
