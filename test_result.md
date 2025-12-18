@@ -1295,3 +1295,39 @@ mesmo existindo 107 documentos de insulina e 81 de canabidiol na collection `lic
 - **Medicamento Hospitalar**: ~10 → 93 resultados (melhoria de 9x)
 
 ### STATUS: ✅ IMPLEMENTADO E TESTADO
+
+---
+## Sessão 2025-12-18 - BUG BLOQUEANTE CORRIGIDO
+
+### 🚨 BUG IDENTIFICADO
+**TypeError: licitacao.tags.map is not a function**
+- Quebra de contrato entre backend e frontend
+- LicitacaoCard assumia que `tags` era sempre array
+- Dados da collection `licitacoes` tinham `tags: null`
+
+### ✅ CORREÇÕES APLICADAS
+
+#### 1. Backend - BuscaServiceV2
+- Método `_garantir_arrays()` criado
+- Garante que `tags` e `tags_saude` são SEMPRE arrays
+- Aplicado em todos os documentos retornados
+
+#### 2. Frontend - LicitacaoCard.js
+- Proteção defensiva adicionada:
+  ```javascript
+  const tags = Array.isArray(licitacao.tags) ? licitacao.tags : [];
+  const tagsSaude = Array.isArray(licitacao.tags_saude) ? licitacao.tags_saude : [];
+  ```
+
+### 📊 EVIDÊNCIA DE CORREÇÃO (Screenshots)
+
+| Termo | Resultados | Cards Renderizados | Status |
+|-------|------------|-------------------|--------|
+| canabidiol | 33 | 24 | ✅ SEM ERROS |
+| insulina | 60 | 24 | ✅ SEM ERROS |
+
+### Arquivos Modificados:
+- `/app/backend/services/busca_service_v2.py` (método `_garantir_arrays`)
+- `/app/frontend/src/components/LicitacaoCard.js` (proteção defensiva)
+
+### STATUS: ✅ BUG BLOQUEANTE CORRIGIDO
