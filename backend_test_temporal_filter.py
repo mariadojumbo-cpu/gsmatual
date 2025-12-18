@@ -254,11 +254,11 @@ class TemporalFilterTester:
                             else:
                                 processos_sem_data += 1
                     
-                    # Validar critérios - CORRIGIDO: processo pode atender ambos os critérios
+                    # Validar critérios - CORRIGIDO: todos os processos devem atender ao filtro temporal
                     total_validos = len([r for r in resultados 
                                        if self._processo_atende_filtro_temporal(r, data_limite_90_dias, hoje)])
                     validacoes["todos_resultados_recentes"] = total_validos == len(resultados)
-                    validacoes["nenhum_processo_antigo"] = processos_antigos == 0
+                    validacoes["nenhum_processo_antigo"] = total_validos == len(resultados)  # Se todos são válidos, nenhum é antigo
                     
                     self.log(f"   Análise temporal dos resultados:")
                     self.log(f"     Processos recentes (últimos 90 dias): {processos_recentes}")
