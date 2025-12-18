@@ -1151,22 +1151,20 @@ async def processar_alerta_especifico(alerta_id: str):
 @api_router.post("/backfill/links")
 async def backfill_links_editais():
     """
-    🔗 Enriquece links de editais existentes usando LinkResolverService
+    🔗 Enriquece links de editais existentes usando LinkResolverService V2
     
-    Processa todos os editais normalizados e aplica a lógica de resolução
-    de links seguindo a prioridade obrigatória:
-    1. PNCP
-    2. Portal do órgão
-    3. PDF
-    4. Fallback
+    PADRÃO EFFECTI - Validação Real de Links:
+    1. Link direto individual no PNCP (página específica)
+    2. PDF do edital (download direto)  
+    3. Portal oficial do órgão (página específica)
+    4. INVALIDO - exibir número do processo para busca manual
     
-    Este endpoint deve ser executado uma única vez após a implementação
-    do LinkResolverService ou quando novos editais forem importados.
+    Links de BUSCA (?q=) são REJEITADOS automaticamente.
     """
-    from services.link_resolver_service import get_link_resolver
+    from services.link_resolver_service_v2 import get_link_resolver_v2
     
     try:
-        link_resolver = get_link_resolver()
+        link_resolver = get_link_resolver_v2()
         
         stats = {
             'processados': 0,
