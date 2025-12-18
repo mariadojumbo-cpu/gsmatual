@@ -609,19 +609,21 @@ const SearchPage = React.forwardRef((props, ref) => {
 
           {mostrarFiltros && (
             <div className="bg-gray-50 p-4 rounded-lg space-y-4 border border-gray-200">
-              {/* 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI) - PRIMEIRO E MAIS IMPORTANTE */}
+              {/* 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI) */}
               <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-bold text-green-800 flex items-center gap-2">
                     🎯 Status da Oportunidade
-                    <span className="text-xs font-normal text-green-600 bg-green-100 px-2 py-0.5 rounded">(Padrão Effecti)</span>
+                    <span className="text-xs font-normal text-green-600 bg-green-100 px-2 py-0.5 rounded">Padrão Effecti V2</span>
                   </span>
                 </div>
                 <p className="text-xs text-green-700 mb-3">
-                  Por padrão, mostra apenas oportunidades <strong>ATIVAS</strong> (acionáveis agora). 
-                  Marque os filtros abaixo para ver outros status.
+                  Por padrão, mostra apenas <strong>oportunidades COMPETITIVAS e ATIVAS</strong> (até 60 dias). 
+                  Credenciamentos/chamamentos são excluídos por default.
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                
+                {/* Linha 1: Status de oportunidade */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
                   <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
                     incluirAtivas 
                       ? 'bg-green-500 text-white shadow-md' 
@@ -634,7 +636,7 @@ const SearchPage = React.forwardRef((props, ref) => {
                       className="w-4 h-4"
                     />
                     <span className="text-sm font-medium">🟢 ATIVAS</span>
-                    <span className="text-xs opacity-80">(até 90 dias)</span>
+                    <span className="text-xs opacity-80">(até 60 dias)</span>
                   </label>
                   <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
                     incluirFuturas 
@@ -648,7 +650,7 @@ const SearchPage = React.forwardRef((props, ref) => {
                       className="w-4 h-4"
                     />
                     <span className="text-sm font-medium">🟡 FUTURAS</span>
-                    <span className="text-xs opacity-80">(> 90 dias)</span>
+                    <span className="text-xs opacity-80">(> 60 dias)</span>
                   </label>
                   <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
                     incluirEncerradas 
@@ -666,17 +668,38 @@ const SearchPage = React.forwardRef((props, ref) => {
                   </label>
                 </div>
                 
+                {/* Linha 2: Credenciamentos/Registros Contínuos */}
+                <div className="border-t border-green-200 pt-3">
+                  <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all w-full ${
+                    incluirRegistrosContinuos 
+                      ? 'bg-blue-500 text-white shadow-md' 
+                      : 'bg-white text-gray-700 border border-gray-300 hover:border-blue-400'
+                  }`}>
+                    <input
+                      type="checkbox"
+                      checked={incluirRegistrosContinuos}
+                      onChange={(e) => setIncluirRegistrosContinuos(e.target.checked)}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm font-medium">🔵 Incluir Credenciamentos / Registros Contínuos</span>
+                    <span className="text-xs opacity-80">(chamamentos, cadastros - não competitivos)</span>
+                  </label>
+                </div>
+                
                 {/* Contadores de status (quando disponível) */}
                 {classificacaoInfo && classificacaoInfo.contagem_status && (
-                  <div className="mt-3 pt-3 border-t border-green-200 flex gap-4 text-xs">
-                    <span className="text-green-700">
+                  <div className="mt-3 pt-3 border-t border-green-200 flex flex-wrap gap-3 text-xs">
+                    <span className="text-green-700 bg-green-100 px-2 py-1 rounded">
                       🟢 {classificacaoInfo.contagem_status.ATIVA || 0} ativas
                     </span>
-                    <span className="text-yellow-700">
+                    <span className="text-yellow-700 bg-yellow-100 px-2 py-1 rounded">
                       🟡 {classificacaoInfo.contagem_status.FUTURA || 0} futuras
                     </span>
-                    <span className="text-gray-600">
+                    <span className="text-gray-600 bg-gray-100 px-2 py-1 rounded">
                       🔴 {classificacaoInfo.contagem_status.ENCERRADA || 0} encerradas
+                    </span>
+                    <span className="text-blue-600 bg-blue-100 px-2 py-1 rounded">
+                      🔵 {classificacaoInfo.contagem_status.REGISTRO_CONTINUO || 0} credenciamentos
                     </span>
                   </div>
                 )}
