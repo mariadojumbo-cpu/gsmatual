@@ -856,11 +856,11 @@ async def search_local(
     apenas_saude: bool = Query(False, description="Filtrar apenas editais de saúde"),
     incluir_historico: bool = Query(False, description="Incluir processos antigos (histórico)"),
     periodo_dias: int = Query(90, ge=7, le=365, description="Período em dias para filtro temporal"),
-    # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI)
-    incluir_ativas: bool = Query(True, description="Incluir oportunidades ATIVAS competitivas (DEFAULT: True)"),
+    # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI)
+    incluir_ativas: bool = Query(True, description="Incluir oportunidades ATIVAS (DEFAULT: True)"),
     incluir_futuras: bool = Query(False, description="Incluir oportunidades FUTURAS (DEFAULT: False)"),
     incluir_encerradas: bool = Query(False, description="Incluir oportunidades ENCERRADAS (DEFAULT: False)"),
-    incluir_registros_continuos: bool = Query(False, description="Incluir Credenciamentos/Chamamentos (DEFAULT: False)"),
+    excluir_credenciamentos: bool = Query(False, description="Excluir credenciamentos do resultado (DEFAULT: False = inclui)"),
     limit: int = Query(50, ge=1, le=200, description="Máximo de resultados"),
     page: int = Query(1, ge=1, description="Número da página")
 ):
