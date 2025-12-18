@@ -232,15 +232,23 @@ class TemporalFilterTester:
                         # Critério 1: data_publicacao >= (hoje - 90 dias)
                         if data_pub_dt and data_pub_dt >= data_limite_90_dias:
                             atende_criterio_pub = True
-                            processos_recentes += 1
                         
                         # Critério 2: data_abertura >= hoje (futuro)
                         if data_ab_dt and data_ab_dt >= hoje:
                             atende_criterio_ab = True
-                            processos_futuros += 1
                         
-                        # Se não atende nenhum critério, é processo antigo
-                        if not atende_criterio_pub and not atende_criterio_ab:
+                        # Classificar o processo
+                        if atende_criterio_pub and atende_criterio_ab:
+                            # Processo recente E futuro (conta como recente)
+                            processos_recentes += 1
+                        elif atende_criterio_pub:
+                            # Apenas recente
+                            processos_recentes += 1
+                        elif atende_criterio_ab:
+                            # Apenas futuro
+                            processos_futuros += 1
+                        else:
+                            # Não atende nenhum critério
                             if data_pub_dt or data_ab_dt:
                                 processos_antigos += 1
                             else:
