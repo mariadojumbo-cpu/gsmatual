@@ -394,7 +394,7 @@ const SearchPage = React.forwardRef((props, ref) => {
           
           {modoBusca === 'termo_mais_lista' && (
             <p className="text-xs text-green-600 mt-2 italic">
-              💡 A busca incluirá o termo digitado E todas as palavras-chave da lista "{listaSelecionada.nome}"
+              💡 A busca incluirá o termo digitado E todas as palavras-chave da lista &quot;{listaSelecionada.nome}&quot;
             </p>
           )}
           {modoBusca === 'apenas_termo' && (
