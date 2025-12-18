@@ -1502,3 +1502,57 @@ O sistema agora classifica CORRETAMENTE cada licitação como:
 ### STATUS FINAL: ✅ P0 CRÍTICO RESOLVIDO
 
 ---
+
+---
+## Sessão 2025-12-18 - AJUSTE OBRIGATÓRIO P0 - CLASSIFICAÇÃO V2 COM TIPO DE MODALIDADE
+
+### 🎯 PROBLEMA IDENTIFICADO PELO USUÁRIO
+Credenciamentos de 2023/2024 com vigência até 2025 estavam aparecendo como "ATIVOS",
+quando na verdade são processos administrativos contínuos, NÃO oportunidades competitivas.
+
+### SOLUÇÃO IMPLEMENTADA - CLASSIFICAÇÃO V2
+
+#### Nova Lógica de Classificação por TIPO DE MODALIDADE:
+
+**MODALIDADES COMPETITIVAS** (Pregão, Concorrência, Dispensa, etc.):
+- 🟢 ATIVA: Abertura em até 60 dias E intervalo pub-abertura <= 60 dias
+- 🟡 FUTURA: Abertura > 60 dias
+- 🔴 ENCERRADA: Prazo já passou
+
+**MODALIDADES ADMINISTRATIVAS** (Credenciamento, Chamamento, Cadastro, etc.):
+- 🔵 REGISTRO_CONTINUO: NUNCA aparece por default
+- Só visível com `incluir_registros_continuos=true`
+
+#### Comportamento DEFAULT:
+- Retorna APENAS oportunidades COMPETITIVAS e ATIVAS
+- **Credenciamentos antigos NÃO aparecem por padrão** ✅
+
+### Arquivos Modificados
+
+#### Backend:
+- `/app/backend/services/classificador_oportunidade.py` - REESCRITO COMPLETAMENTE com lógica V2
+- `/app/backend/services/busca_service_v2.py` - Novo parâmetro `incluir_registros_continuos`
+- `/app/backend/server.py` - Endpoint atualizado com novo parâmetro
+
+#### Frontend:
+- `/app/frontend/src/pages/SearchPage.js` - Novo checkbox "Incluir Credenciamentos"
+- `/app/frontend/src/components/LicitacaoCard.js` - Badge REGISTRO_CONTINUO azul
+
+### Testes Realizados
+
+| Teste | Resultado |
+|-------|-----------|
+| DEFAULT sem credenciamentos | ✅ 0 resultados para "canabidiol" |
+| COM credenciamentos | ✅ 5 resultados REGISTRO_CONTINUO |
+| Distinção COMPETITIVAS vs ADMINISTRATIVAS | ✅ Funcionando |
+| Campos V2 | ✅ Todos presentes |
+
+### Validação com Termos Solicitados
+
+- **canabidiol**: 0 ativas, 3 futuras, 12 encerradas, **5 credenciamentos** (excluídos do default) ✅
+- **insulina**: 0 ativas, 3 futuras, 12 encerradas, **5 credenciamentos** (excluídos do default) ✅
+- **adalimumabe**: 0 ativas, 2 futuras, 3 encerradas, **11 credenciamentos** (excluídos do default) ✅
+
+### STATUS FINAL: ✅ AJUSTE P0 IMPLEMENTADO E VALIDADO
+
+---
