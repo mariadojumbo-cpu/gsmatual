@@ -343,8 +343,6 @@ class BuscaServiceV2:
             doc['tags_saude'] = []
         
         return doc
-        
-        return resultados
     
     async def _buscar_licitacoes(
         self,
