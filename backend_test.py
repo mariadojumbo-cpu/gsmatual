@@ -1451,6 +1451,362 @@ class GSMNewFeaturesTester:
             "validacoes": validacoes
         }
 
+    def test_20_validacao_links_credenciamento(self) -> Dict:
+        """TESTE 20: Validação de Links - Busca por credenciamento (Padrão Effecti V2)"""
+        self.log("🧪 TESTE 20: Validação de Links - Busca por credenciamento")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar endpoint de busca local com termo "credenciamento"
+            self.log("   Testando GET /api/search/local?q=credenciamento&limit=30...")
+            params = {
+                "q": "credenciamento",
+                "limit": 30
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "tem_resultados": False,
+                "campo_link_status": False,
+                "campo_tipo_link": False,
+                "nenhum_link_busca": True,  # Nenhum link com ?q=
+                "nenhum_dados_abertos": True,  # Nenhum link dadosabertos.*.gov.br
+                "nenhum_pncp_publicacao": True,  # Nenhum link /pncp-publicacao/
+                "links_validos_https": True,  # Links válidos começam com https://
+                "pelo_menos_50_pct_validos": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    resultados = data.get('resultados', [])
+                    total = data.get('total', 0)
+                    
+                    validacoes["tem_resultados"] = len(resultados) > 0
+                    
+                    self.log(f"   ✅ Busca executada com sucesso")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Resultados retornados: {len(resultados)}")
+                    
+                    if resultados:
+                        # Verificar campos obrigatórios em cada resultado
+                        links_validos = 0
+                        links_invalidos = 0
+                        
+                        for i, resultado in enumerate(resultados):
+                            # Verificar se tem campos obrigatórios
+                            link_status = resultado.get('link_status')
+                            tipo_link = resultado.get('tipo_link')
+                            
+                            if link_status is not None:
+                                validacoes["campo_link_status"] = True
+                            if tipo_link is not None:
+                                validacoes["campo_tipo_link"] = True
+                            
+                            # Contar links válidos/inválidos
+                            if link_status == 'VALIDO':
+                                links_validos += 1
+                            elif link_status == 'INVALIDO':
+                                links_invalidos += 1
+                            
+                            # Verificar padrões inválidos
+                            link_edital = resultado.get('link_edital', '')
+                            link_origem = resultado.get('link_origem', '')
+                            
+                            # Verificar se tem links de busca (?q=)
+                            if '?q=' in link_edital or '?q=' in link_origem:
+                                validacoes["nenhum_link_busca"] = False
+                                self.log(f"   ❌ Link de busca encontrado no resultado {i+1}: {link_edital or link_origem}")
+                            
+                            # Verificar se tem links para dados abertos
+                            if 'dadosabertos.' in link_edital or 'dadosabertos.' in link_origem:
+                                validacoes["nenhum_dados_abertos"] = False
+                                self.log(f"   ❌ Link dados abertos encontrado no resultado {i+1}: {link_edital or link_origem}")
+                            
+                            # Verificar se tem links /pncp-publicacao/
+                            if '/pncp-publicacao/' in link_edital or '/pncp-publicacao/' in link_origem:
+                                validacoes["nenhum_pncp_publicacao"] = False
+                                self.log(f"   ❌ Link pncp-publicacao encontrado no resultado {i+1}: {link_edital or link_origem}")
+                            
+                            # Verificar se links válidos começam com https://
+                            if link_status == 'VALIDO':
+                                if link_edital and not link_edital.startswith('https://'):
+                                    validacoes["links_validos_https"] = False
+                                    self.log(f"   ❌ Link válido não HTTPS no resultado {i+1}: {link_edital}")
+                        
+                        # Verificar se pelo menos 50% dos editais têm link válido
+                        if len(resultados) > 0:
+                            percentual_validos = (links_validos / len(resultados)) * 100
+                            validacoes["pelo_menos_50_pct_validos"] = percentual_validos >= 50.0
+                            
+                            self.log(f"   Links VÁLIDOS: {links_validos}")
+                            self.log(f"   Links INVÁLIDOS: {links_invalidos}")
+                            self.log(f"   Percentual válidos: {percentual_validos:.1f}%")
+                            
+                            if percentual_validos >= 50.0:
+                                self.log(f"   ✅ Pelo menos 50% dos editais com link VÁLIDO")
+                            else:
+                                self.log(f"   ❌ Menos de 50% dos editais com link VÁLIDO")
+                        
+                        # Log do primeiro resultado para análise
+                        if resultados:
+                            primeiro = resultados[0]
+                            self.log(f"   Primeiro resultado:")
+                            self.log(f"     Objeto: {primeiro.get('objeto', 'N/A')[:80]}...")
+                            self.log(f"     Link Status: {primeiro.get('link_status', 'N/A')}")
+                            self.log(f"     Tipo Link: {primeiro.get('tipo_link', 'N/A')}")
+                            self.log(f"     Link Edital: {primeiro.get('link_edital', 'N/A')[:80]}...")
+                    else:
+                        self.log("   ℹ️ Nenhum resultado retornado")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total_resultados": total if 'total' in locals() else 0,
+                "links_validos": links_validos if 'links_validos' in locals() else 0,
+                "links_invalidos": links_invalidos if 'links_invalidos' in locals() else 0,
+                "percentual_validos": (links_validos / len(resultados)) * 100 if 'links_validos' in locals() and 'resultados' in locals() and len(resultados) > 0 else 0,
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_21_backfill_links(self) -> Dict:
+        """TESTE 21: Backfill de Links - Enriquecimento de links (Padrão Effecti V2)"""
+        self.log("🧪 TESTE 21: Backfill de Links")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar endpoint de backfill de links
+            self.log("   Testando POST /api/backfill/links...")
+            
+            response = self.session.post(f"{BACKEND_URL}/backfill/links", timeout=120)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "tem_stats": False,
+                "tem_processados": False,
+                "tem_atualizados": False,
+                "tem_pncp": False,
+                "tem_portal": False,
+                "tem_pdf": False,
+                "tem_fallback": False,
+                "fallback_menor_50pct": False,
+                "nenhum_erro": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    message = data.get('message', '')
+                    stats = data.get('stats', {})
+                    
+                    validacoes["tem_stats"] = isinstance(stats, dict) and len(stats) > 0
+                    
+                    if stats:
+                        processados = stats.get('processados', 0)
+                        atualizados = stats.get('atualizados', 0)
+                        pncp = stats.get('pncp', 0)
+                        portal = stats.get('portal', 0)
+                        pdf = stats.get('pdf', 0)
+                        fallback = stats.get('fallback', 0)
+                        erros = stats.get('erros', 0)
+                        
+                        validacoes["tem_processados"] = processados > 0
+                        validacoes["tem_atualizados"] = atualizados >= 0
+                        validacoes["tem_pncp"] = pncp >= 0
+                        validacoes["tem_portal"] = portal >= 0
+                        validacoes["tem_pdf"] = pdf >= 0
+                        validacoes["tem_fallback"] = fallback >= 0
+                        validacoes["nenhum_erro"] = erros == 0
+                        
+                        # Verificar se fallback é menos de 50% do total
+                        if processados > 0:
+                            percentual_fallback = (fallback / processados) * 100
+                            validacoes["fallback_menor_50pct"] = percentual_fallback < 50.0
+                            
+                            self.log(f"   ✅ Backfill executado com sucesso")
+                            self.log(f"   Mensagem: {message}")
+                            self.log(f"   Processados: {processados}")
+                            self.log(f"   Atualizados: {atualizados}")
+                            self.log(f"   PNCP: {pncp}")
+                            self.log(f"   Portal: {portal}")
+                            self.log(f"   PDF: {pdf}")
+                            self.log(f"   Fallback: {fallback}")
+                            self.log(f"   Erros: {erros}")
+                            self.log(f"   Percentual fallback: {percentual_fallback:.1f}%")
+                            
+                            if percentual_fallback < 50.0:
+                                self.log(f"   ✅ Fallback < 50%: {percentual_fallback:.1f}%")
+                            else:
+                                self.log(f"   ❌ Fallback >= 50%: {percentual_fallback:.1f}%")
+                        else:
+                            self.log("   ⚠️ Nenhum documento processado")
+                    else:
+                        self.log("   ⚠️ Stats não retornadas")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro no backfill: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "stats": stats if 'stats' in locals() else {},
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
+    def test_22_dashboard_workers(self) -> Dict:
+        """TESTE 22: Dashboard de Workers - Status dos workers (Padrão Effecti V2)"""
+        self.log("🧪 TESTE 22: Dashboard de Workers")
+        
+        try:
+            start_time = time.time()
+            
+            # Testar endpoint de workers
+            self.log("   Testando GET /api/monitoring/workers...")
+            
+            response = self.session.get(f"{BACKEND_URL}/monitoring/workers", timeout=30)
+            response_time = time.time() - start_time
+            
+            # Validações
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "estrutura_valida": False,
+                "tem_workers": False,
+                "worker_sync_pncp": False,
+                "worker_check_alerts": False,
+                "worker_matcher_v2": False,
+                "worker_cleanup": False,
+                "tem_resumo": False,
+                "campos_obrigatorios": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time:.2f}s")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = isinstance(data, dict)
+                    
+                    workers = data.get('workers', {})
+                    resumo = data.get('resumo', {})
+                    
+                    validacoes["tem_workers"] = isinstance(workers, dict) and len(workers) > 0
+                    validacoes["tem_resumo"] = isinstance(resumo, dict)
+                    
+                    if workers:
+                        # Verificar workers específicos
+                        workers_esperados = ['sync_pncp', 'check_alerts', 'matcher_v2', 'cleanup']
+                        
+                        for worker_name in workers_esperados:
+                            if worker_name in workers:
+                                worker_data = workers[worker_name]
+                                
+                                # Verificar campos obrigatórios
+                                if all(campo in worker_data for campo in ['status', 'ultima_execucao', 'mensagem']):
+                                    validacoes["campos_obrigatorios"] = True
+                                
+                                # Marcar worker específico como encontrado
+                                if worker_name == 'sync_pncp':
+                                    validacoes["worker_sync_pncp"] = True
+                                elif worker_name == 'check_alerts':
+                                    validacoes["worker_check_alerts"] = True
+                                elif worker_name == 'matcher_v2':
+                                    validacoes["worker_matcher_v2"] = True
+                                elif worker_name == 'cleanup':
+                                    validacoes["worker_cleanup"] = True
+                                
+                                status_worker = worker_data.get('status', 'DESCONHECIDO')
+                                self.log(f"   Worker {worker_name}: {status_worker}")
+                        
+                        self.log(f"   ✅ Workers obtidos com sucesso")
+                        self.log(f"   Total workers: {len(workers)}")
+                        
+                        if resumo:
+                            total = resumo.get('total', 0)
+                            ok = resumo.get('ok', 0)
+                            erro = resumo.get('erro', 0)
+                            atraso = resumo.get('atraso', 0)
+                            
+                            self.log(f"   Resumo - Total: {total}, OK: {ok}, ERRO: {erro}, ATRASO: {atraso}")
+                    else:
+                        self.log("   ⚠️ Nenhum worker encontrado")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro ao obter workers: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "workers": workers if 'workers' in locals() else {},
+                "resumo": resumo if 'resumo' in locals() else {},
+                "validacoes": validacoes,
+                "tempo": response_time
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo": time.time() - start_time
+            }
+
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
         self.log("🚀 INICIANDO TESTE NOVAS FUNCIONALIDADES - GSM BUSCADOR DE EDITAIS")
