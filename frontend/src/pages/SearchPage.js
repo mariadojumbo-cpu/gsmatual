@@ -819,7 +819,7 @@ const SearchPage = React.forwardRef((props, ref) => {
       {mostrarListas && (
         <ListasManager
           onClose={() => setMostrarListas(false)}
-          onSelectLista={(lista) => {
+          onListaSelected={(lista) => {
             setListaSelecionada(lista);
             setMostrarListas(false);
           }}
