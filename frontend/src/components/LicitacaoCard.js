@@ -241,6 +241,57 @@ export default function LicitacaoCard({ licitacao }) {
                 </span>
               )}
             </div>
+            
+            {/* 📦 ITENS CORRESPONDENTES À BUSCA (PADRÃO EFFECTI) */}
+            {licitacao.itens_correspondentes && licitacao.itens_correspondentes.length > 0 && (
+              <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="flex items-center gap-2 mb-2">
+                  <Package size={16} className="text-amber-600" />
+                  <span className="text-sm font-semibold text-amber-800">
+                    📦 Itens relacionados à sua busca ({licitacao.total_itens_match || licitacao.itens_correspondentes.length})
+                  </span>
+                </div>
+                <ul className="space-y-1.5">
+                  {(mostrarTodosItens 
+                    ? licitacao.itens_correspondentes 
+                    : licitacao.itens_correspondentes.slice(0, 3)
+                  ).map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-sm">
+                      <span className="bg-amber-200 text-amber-800 px-1.5 py-0.5 rounded text-xs font-bold flex-shrink-0">
+                        Item {item.numero_item}
+                      </span>
+                      <span className="text-gray-700 flex-1">
+                        {item.descricao?.substring(0, 150)}{item.descricao?.length > 150 ? '...' : ''}
+                        {item.quantidade && (
+                          <span className="ml-2 text-amber-700 font-medium">
+                            – {item.quantidade} {item.unidade || 'un'}
+                          </span>
+                        )}
+                      </span>
+                      {item.termo_match && (
+                        <span className="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs flex-shrink-0">
+                          🔍 {item.termo_match}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {licitacao.itens_correspondentes.length > 3 && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMostrarTodosItens(!mostrarTodosItens);
+                    }}
+                    className="mt-2 text-xs text-amber-700 hover:text-amber-900 font-medium flex items-center gap-1"
+                  >
+                    <List size={12} />
+                    {mostrarTodosItens 
+                      ? 'Mostrar menos' 
+                      : `Ver todos os ${licitacao.itens_correspondentes.length} itens`}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Coluna direita: Botão Ver Edital + Expandir */}
