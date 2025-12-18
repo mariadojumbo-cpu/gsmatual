@@ -332,18 +332,13 @@ export default function LicitacaoCard({ licitacao }) {
               </div>
             )}
 
-            {/* 📥 BOTÃO VER EDITAL - SEMPRE VISÍVEL */}
+            {/* 📥 BOTÃO VER EDITAL - SEMPRE VISÍVEL (Padrão Effecti) */}
             <a
-              href={getLinkOrigem(licitacao)}
+              href={getLinkEdital(licitacao)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => {
                 e.stopPropagation();
-                const url = getLinkOrigem(licitacao);
-                if (!url || url === '#') {
-                  e.preventDefault();
-                  alert('Link não disponível. Tente buscar pelo número do processo no portal oficial.');
-                }
               }}
               className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all font-semibold shadow-md text-sm whitespace-nowrap"
             >
