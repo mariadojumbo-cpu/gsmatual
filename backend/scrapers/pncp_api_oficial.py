@@ -400,7 +400,7 @@ class PNCPApiOficial:
                 # Prioridade: linkSistemaOrigem > URL PNCP construída
                 'link_origem': contratacao.get('linkSistemaOrigem') or f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}",
                 'link_documento': contratacao.get('linkSistemaOrigem'),
-                'link_pncp_direto': f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}",
+                'link_pncp_direto': f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}",
                 'fonte_nome': 'PNCP - API Oficial',
                 'fonte_id': f"pncp-{cnpj}-{ano}-{sequencial}",
                 'numero_pregao': contratacao.get('numeroCompra'),
