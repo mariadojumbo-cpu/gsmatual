@@ -1008,6 +1008,11 @@ async def search_local(
                 "termos_expandidos": resultado.get('termos_expandidos', []),
                 "fontes_consultadas": resultado.get('fontes_consultadas', [])
             },
+            # 🎯 NOVA SEÇÃO - CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
+            "classificacao_oportunidade": {
+                "contagem_status": resultado.get('contagem_status', {}),
+                "filtros_aplicados": resultado.get('filtros_aplicados', {})
+            },
             "pagination": {
                 "page": page,
                 "per_page": limit,
@@ -1019,7 +1024,7 @@ async def search_local(
             "performance": {
                 "tempo_ms": round(tempo_total_ms, 2),
                 "tempo_query_ms": round(resultado.get('tempo_ms', 0), 2),
-                "fonte": "MongoDB Local (Multi-Collection)"
+                "fonte": "MongoDB Local (Multi-Collection + Classificação)"
             }
         }
         
