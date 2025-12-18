@@ -130,13 +130,8 @@ class LinkResolverService:
         }
         
         # Extrair dados do edital
-        fonte = (edital.get('fonte') or '').upper()
         link_origem = edital.get('link_origem') or edital.get('link_edital')
         link_documento = edital.get('link_documento')
-        numero_processo = edital.get('numero_processo') or edital.get('numero_pregao')
-        cnpj = edital.get('cnpj_orgao')
-        uasg = edital.get('uasg')
-        id_externo = edital.get('id_externo') or edital.get('fonte_id')
         
         # 1. Tentar PNCP primeiro (PRIORIDADE MÁXIMA)
         link_pncp = self._resolver_pncp(edital)
