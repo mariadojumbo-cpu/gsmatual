@@ -49,16 +49,22 @@ class LinkResolverServiceV2:
         r'\?search=',                # Busca
         r'status=todos',             # Lista genérica
         r'&q=',                      # Parâmetro de busca
-        r'dados\.gov\.br',           # Datasets
+        r'dados\.gov\.br',           # Datasets federais
+        r'dadosabertos\..*\.gov\.br',  # Datasets estaduais/municipais
+        r'/dataset/',                # Páginas de datasets
+        r'/conjunto-de-dados',       # Dados abertos
         r'transparencia.*conjunto-de-dados',  # Dados abertos
         r'github\.com',              # Repositórios
         r'\.csv$',                   # Arquivos CSV diretos
         r'\.json$',                  # Arquivos JSON diretos
         r'#$',                       # Hash vazio
         r'javascript:',              # JavaScript void
-        r'/pesquisa$',               # Página de pesquisa
+        r'/pesquisa$',               # Página de pesquisa (mas não /pesquisa/123)
         r'/busca$',                  # Página de busca
         r'transparencia\..*\.gov\.br/.*consulta', # Consultas de transparência
+        r'/licitacoes-andamento$',   # Lista genérica de licitações GO
+        r'/consultas$',              # Página de consultas
+        r'eprotocolo\.pr\.gov\.br',  # Portal de protocolo PR (não é edital)
     ]
     
     # Domínios confiáveis para links diretos
