@@ -44,6 +44,10 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [apenasSaude, setApenasSaude] = useState(false);
   const [apenasUrgentes, setApenasUrgentes] = useState(false);
   
+  // 🔒 FILTRO TEMPORAL (OBRIGATÓRIO POR DEFAULT)
+  const [incluirHistorico, setIncluirHistorico] = useState(false);
+  const [periodoDias, setPeriodoDias] = useState(90);
+  
   // Paginação
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage] = useState(20);
