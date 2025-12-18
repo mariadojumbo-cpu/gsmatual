@@ -4,34 +4,51 @@ import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, Ma
 export default function LicitacaoCard({ licitacao }) {
   const [expandido, setExpandido] = useState(false);
 
-  // Construir URL completa para o portal de origem
-  const getLinkOrigem = (lic) => {
+  /**
+   * 🔗 RESOLUÇÃO DE LINK (Padrão Effecti - OBRIGATÓRIO)
+   * 
+   * Prioridade:
+   * 1. link_edital (já resolvido pelo backend)
+   * 2. link_pncp (PNCP direto)
+   * 3. link_origem (portal do órgão)
+   * 4. Fallback: busca no PNCP
+   * 
+   * Regra de Ouro: Link útil ou nada
+   * - Nunca retorna links para datasets ou páginas genéricas
+   */
+  const getLinkEdital = (lic) => {
+    // 1. Link já resolvido pelo backend (preferencial)
+    if (lic.link_edital && lic.link_edital.startsWith('http') && !lic.link_edital.endsWith('=')) {
+      return lic.link_edital;
+    }
+    
+    // 2. Link PNCP direto
+    if (lic.link_pncp && lic.link_pncp.startsWith('http')) {
+      return lic.link_pncp;
+    }
+    
+    // 3. Link de origem (portal do órgão)
     const url = lic.link_origem || '';
-    const id = lic.fonte_id || lic.id || lic.numero_processo || '';
-    
-    // Se já é uma URL completa e válida, retornar
     if (url && url.startsWith('http') && !url.endsWith('chave=') && !url.endsWith('=')) {
-      return url;
-    }
-    
-    // Se a URL termina com parâmetro vazio, tentar adicionar o ID
-    if (url && url.endsWith('=') && id) {
-      return `${url}${id}`;
-    }
-    
-    // Se não tem URL mas tem dados do PNCP, construir URL do PNCP
-    if (!url || url === '#') {
-      const pncpId = lic.fonte_id || '';
-      if (pncpId) {
-        return `https://pncp.gov.br/app/editais?q=${encodeURIComponent(pncpId)}`;
-      }
-      // Fallback: buscar pelo número do processo
-      if (lic.numero_processo) {
-        return `https://pncp.gov.br/app/editais?q=${encodeURIComponent(lic.numero_processo)}`;
+      // Verificar se não é um dataset/portal de dados
+      if (!url.includes('dados.gov.br') && !url.includes('conjunto-de-dados')) {
+        return url;
       }
     }
     
-    return url || '#';
+    // 4. Link de documento PDF
+    if (lic.link_documento && lic.link_documento.startsWith('http')) {
+      return lic.link_documento;
+    }
+    
+    // 5. Fallback: construir busca no PNCP
+    const query = lic.numero_processo || lic.fonte_id || lic.id_externo || '';
+    if (query) {
+      return `https://pncp.gov.br/app/editais?q=${encodeURIComponent(query)}`;
+    }
+    
+    // 6. Último fallback: página inicial do PNCP
+    return 'https://pncp.gov.br/app/editais';
   };
 
   // Formatar data
