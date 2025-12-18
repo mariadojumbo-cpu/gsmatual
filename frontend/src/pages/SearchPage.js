@@ -318,8 +318,10 @@ const SearchPage = React.forwardRef((props, ref) => {
 
   const limparListaSelecionada = () => {
     setListaSelecionada(null);
-    setMedicamento('');
+    setModoBusca('termo_mais_lista'); // Reset para default
+    // NÃO limpa medicamento - usuário pode querer continuar buscando
     setResultados([]);
+    setBuscaHibridaInfo(null);
   };
 
   const toggleTag = (tag) => {
