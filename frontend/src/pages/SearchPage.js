@@ -593,6 +593,46 @@ const SearchPage = React.forwardRef((props, ref) => {
 
           {mostrarFiltros && (
             <div className="bg-gray-50 p-4 rounded-lg space-y-4 border border-gray-200">
+              {/* 🔒 FILTRO TEMPORAL - PRIMEIRO E MAIS IMPORTANTE */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-semibold text-blue-800 flex items-center gap-2">
+                    📅 Filtro Temporal
+                    <span className="text-xs font-normal text-blue-600">(recomendado)</span>
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="flex items-center gap-2 text-sm text-blue-700">
+                      <input
+                        type="checkbox"
+                        checked={!incluirHistorico}
+                        onChange={(e) => setIncluirHistorico(!e.target.checked)}
+                        className="w-4 h-4 text-blue-600"
+                      />
+                      🟢 Somente oportunidades ativas
+                    </label>
+                    <p className="text-xs text-blue-500 mt-1 ml-6">
+                      Processos recentes ou com abertura futura
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-blue-700 mb-1">Período</label>
+                    <select
+                      value={periodoDias}
+                      onChange={(e) => setPeriodoDias(parseInt(e.target.value))}
+                      className="w-full px-2 py-1 border border-blue-300 rounded text-sm bg-white"
+                      disabled={incluirHistorico}
+                    >
+                      <option value={30}>Últimos 30 dias</option>
+                      <option value={90}>Últimos 90 dias (padrão)</option>
+                      <option value={180}>Últimos 180 dias</option>
+                      <option value={365}>Último ano</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="flex items-center gap-2 text-sm">
