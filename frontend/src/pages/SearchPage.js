@@ -239,6 +239,11 @@ const SearchPage = React.forwardRef((props, ref) => {
         if (modalidadeFiltro.length > 0) params.append('modalidade', modalidadeFiltro[0]);
         if (esferaFiltro) params.append('esfera', esferaFiltro);
         if (apenasSaude) params.append('apenas_saude', 'true');
+        
+        // 🔒 FILTRO TEMPORAL
+        params.append('incluir_historico', incluirHistorico ? 'true' : 'false');
+        params.append('periodo_dias', periodoDias.toString());
+        
         params.append('limit', perPage);
         params.append('page', page);
         
