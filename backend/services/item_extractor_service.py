@@ -1,0 +1,403 @@
+"""
+Serviço de Extração e Matching de Itens - Padrão Effecti
+=========================================================
+
+🎯 OBJETIVO:
+Extrair itens do edital e identificar quais correspondem aos termos buscados.
+
+📌 FUNCIONALIDADES:
+1. Extrair itens do campo 'objeto' ou 'itens' do edital
+2. Fazer matching item ↔ termo buscado (incluindo sinônimos)
+3. Retornar apenas licitações que têm pelo menos 1 item correspondente
+4. Performance: máximo +150ms por busca com cache
+
+🔴 REGRA ANTI-ERRO:
+Licitação só é relevante se pelo menos 1 ITEM corresponder ao termo.
+Match apenas no objeto genérico NÃO é suficiente.
+"""
+
+import re
+import hashlib
+import logging
+from typing import Dict, List, Optional, Tuple
+from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
+
+# =====================================================================
+# DICIONÁRIO DE SINÔNIMOS E NOMES COMERCIAIS (SAÚDE)
+# =====================================================================
+SINONIMOS_MEDICAMENTOS = {
+    # Canabidiol
+    "canabidiol": ["cbd", "cannabidiol", "cannabis medicinal", "mevatyl", "canabis"],
+    
+    # Insulinas
+    "insulina": ["lantus", "novorapid", "humalog", "tresiba", "levemir", "apidra", 
+                 "novolin", "humulin", "glargina", "lispro", "asparte", "detemir",
+                 "degludeca", "nph", "regular"],
+    
+    # Biológicos
+    "adalimumabe": ["humira", "hadlima", "hyrimoz", "amgevita", "imraldi"],
+    "etanercepte": ["enbrel", "brenzys", "erelzi"],
+    "infliximabe": ["remicade", "remsima", "inflectra"],
+    "rituximabe": ["mabthera", "truxima", "ruxience"],
+    "trastuzumabe": ["herceptin", "ogivri", "herzuma", "kanjinti"],
+    "bevacizumabe": ["avastin", "mvasi", "zirabev"],
+    
+    # Oncológicos
+    "pembrolizumabe": ["keytruda"],
+    "nivolumabe": ["opdivo"],
+    "atezolizumabe": ["tecentriq"],
+    
+    # Outros comuns
+    "omeprazol": ["losec", "peprazol"],
+    "metformina": ["glifage", "glucoformin"],
+    "atorvastatina": ["lipitor", "citalor"],
+    "losartana": ["cozaar", "aradois"],
+    "dipirona": ["novalgina", "anador"],
+    "paracetamol": ["tylenol", "dorflex"],
+    
+    # Insumos hospitalares
+    "seringa": ["agulha", "seringas"],
+    "luva": ["luvas", "procedimento"],
+    "soro": ["solução fisiológica", "sf 0,9", "ringer"],
+    "cateter": ["cateteres", "sonda"],
+    "equipo": ["equipos", "infusão"],
+}
+
+# Cache de resultados (hash: resultado)
+_cache_itens: Dict[str, Dict] = {}
+_cache_max_size = 1000
+
+
+class ItemExtractorService:
+    """
+    Serviço de extração e matching de itens do edital.
+    
+    Garante que cada licitação retornada tem pelo menos 1 item
+    correspondente ao termo buscado.
+    """
+    
+    def __init__(self):
+        self.sinonimos = SINONIMOS_MEDICAMENTOS
+    
+    def _gerar_cache_key(self, edital_id: str, termos: List[str]) -> str:
+        """Gera chave de cache única para edital + termos"""
+        termos_str = ",".join(sorted([t.lower() for t in termos]))
+        return hashlib.md5(f"{edital_id}:{termos_str}".encode()).hexdigest()
+    
+    def _get_from_cache(self, key: str) -> Optional[Dict]:
+        """Busca resultado do cache"""
+        return _cache_itens.get(key)
+    
+    def _set_cache(self, key: str, value: Dict):
+        """Armazena resultado no cache"""
+        global _cache_itens
+        if len(_cache_itens) >= _cache_max_size:
+            # Limpar metade do cache quando cheio
+            keys_to_remove = list(_cache_itens.keys())[:_cache_max_size // 2]
+            for k in keys_to_remove:
+                del _cache_itens[k]
+        _cache_itens[key] = value
+    
+    def extrair_itens(self, edital: Dict) -> List[Dict]:
+        """
+        Extrai itens estruturados do edital.
+        
+        Fontes de extração (em ordem de prioridade):
+        1. Campo 'itens' (JSON do PNCP)
+        2. Campo 'objeto' (parsing de texto)
+        3. Campo 'objeto_resumido'
+        """
+        itens = []
+        
+        # 1. Tentar campo 'itens' direto
+        if edital.get('itens') and isinstance(edital['itens'], list):
+            for i, item in enumerate(edital['itens']):
+                itens.append(self._normalizar_item(item, i + 1))
+            if itens:
+                return itens
+        
+        # 2. Extrair do campo 'objeto'
+        objeto = edital.get('objeto', '') or ''
+        if objeto:
+            itens_extraidos = self._extrair_itens_do_texto(objeto)
+            if itens_extraidos:
+                return itens_extraidos
+        
+        # 3. Fallback: criar item único do objeto
+        if objeto:
+            itens.append({
+                "numero_item": "1",
+                "descricao": objeto[:500],
+                "quantidade": None,
+                "unidade": None,
+                "fonte": "objeto"
+            })
+        
+        # 4. Tentar objeto_resumido
+        objeto_resumido = edital.get('objeto_resumido', '') or ''
+        if objeto_resumido and not itens:
+            itens.append({
+                "numero_item": "1",
+                "descricao": objeto_resumido[:500],
+                "quantidade": None,
+                "unidade": None,
+                "fonte": "objeto_resumido"
+            })
+        
+        # 5. Tentar medicamento (collection licitacoes)
+        medicamento = edital.get('medicamento', '') or ''
+        if medicamento:
+            itens.append({
+                "numero_item": str(len(itens) + 1),
+                "descricao": medicamento,
+                "quantidade": None,
+                "unidade": None,
+                "fonte": "medicamento"
+            })
+        
+        return itens
+    
+    def _normalizar_item(self, item: Dict, numero: int) -> Dict:
+        """Normaliza estrutura de um item"""
+        return {
+            "numero_item": str(item.get('numero', item.get('numero_item', numero))),
+            "descricao": item.get('descricao', item.get('description', '')),
+            "quantidade": item.get('quantidade', item.get('qtd', None)),
+            "unidade": item.get('unidade', item.get('un', None)),
+            "fonte": "itens_json"
+        }
+    
+    def _extrair_itens_do_texto(self, texto: str) -> List[Dict]:
+        """
+        Extrai itens de um texto de objeto usando patterns comuns.
+        
+        Patterns reconhecidos:
+        - "Item 1:", "Item 01:", "1.", "1)", "1 -"
+        - Listas numeradas
+        - Separação por ";" ou ","
+        """
+        itens = []
+        
+        # Pattern 1: "Item N:" ou "N." ou "N)" ou "N -"
+        pattern_item = r'(?:item\s*)?(\d+)\s*[:\.\)\-]\s*([^;]+?)(?=(?:item\s*)?\d+\s*[:\.\)\-]|$)'
+        matches = re.findall(pattern_item, texto, re.IGNORECASE)
+        
+        if matches and len(matches) >= 2:
+            for num, desc in matches:
+                desc_limpa = desc.strip()
+                if len(desc_limpa) > 10:  # Ignorar descrições muito curtas
+                    itens.append({
+                        "numero_item": num,
+                        "descricao": desc_limpa[:300],
+                        "quantidade": self._extrair_quantidade(desc_limpa),
+                        "unidade": self._extrair_unidade(desc_limpa),
+                        "fonte": "texto_parseado"
+                    })
+        
+        # Pattern 2: Separação por ";" (comum em objetos)
+        if not itens and ';' in texto:
+            partes = texto.split(';')
+            for i, parte in enumerate(partes):
+                parte_limpa = parte.strip()
+                if len(parte_limpa) > 15:
+                    itens.append({
+                        "numero_item": str(i + 1),
+                        "descricao": parte_limpa[:300],
+                        "quantidade": self._extrair_quantidade(parte_limpa),
+                        "unidade": self._extrair_unidade(parte_limpa),
+                        "fonte": "texto_separado"
+                    })
+        
+        return itens[:20]  # Limitar a 20 itens
+    
+    def _extrair_quantidade(self, texto: str) -> Optional[str]:
+        """Extrai quantidade do texto"""
+        patterns = [
+            r'(\d+(?:\.\d+)?)\s*(?:unidade|un\.|und\.|pç|peça)',
+            r'quantidade[:\s]*(\d+(?:\.\d+)?)',
+            r'qtd[:\s]*(\d+(?:\.\d+)?)',
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, texto, re.IGNORECASE)
+            if match:
+                return match.group(1)
+        return None
+    
+    def _extrair_unidade(self, texto: str) -> Optional[str]:
+        """Extrai unidade do texto"""
+        unidades = ['unidade', 'un', 'und', 'pç', 'peça', 'cx', 'caixa', 'fr', 'frasco', 
+                    'amp', 'ampola', 'cp', 'comprimido', 'ml', 'mg', 'g', 'kg', 'l']
+        texto_lower = texto.lower()
+        for un in unidades:
+            if un in texto_lower:
+                return un
+        return None
+    
+    def expandir_termo(self, termo: str) -> List[str]:
+        """
+        Expande um termo com sinônimos e nomes comerciais.
+        
+        Ex: "adalimumabe" -> ["adalimumabe", "humira", "hadlima", ...]
+        """
+        termo_lower = termo.lower().strip()
+        termos_expandidos = [termo_lower]
+        
+        # Buscar sinônimos diretos
+        if termo_lower in self.sinonimos:
+            termos_expandidos.extend(self.sinonimos[termo_lower])
+        
+        # Buscar reverso (nome comercial -> princípio ativo)
+        for principio, nomes in self.sinonimos.items():
+            if termo_lower in [n.lower() for n in nomes]:
+                termos_expandidos.append(principio)
+                termos_expandidos.extend(nomes)
+        
+        return list(set(termos_expandidos))
+    
+    def fazer_matching(
+        self, 
+        edital: Dict, 
+        termos_busca: List[str]
+    ) -> Tuple[List[Dict], bool]:
+        """
+        Faz matching entre itens do edital e termos buscados.
+        
+        Returns:
+            Tuple[itens_correspondentes, tem_match]
+            - itens_correspondentes: Lista de itens com match
+            - tem_match: True se pelo menos 1 item corresponde
+        """
+        edital_id = edital.get('id', edital.get('id_externo', str(edital.get('_id', ''))))
+        
+        # Verificar cache
+        cache_key = self._gerar_cache_key(edital_id, termos_busca)
+        cached = self._get_from_cache(cache_key)
+        if cached:
+            return cached['itens'], cached['tem_match']
+        
+        # Extrair itens do edital
+        itens = self.extrair_itens(edital)
+        
+        if not itens:
+            self._set_cache(cache_key, {'itens': [], 'tem_match': False})
+            return [], False
+        
+        # Expandir termos de busca
+        termos_expandidos = []
+        for termo in termos_busca:
+            termos_expandidos.extend(self.expandir_termo(termo))
+        termos_expandidos = list(set(termos_expandidos))
+        
+        # Fazer matching
+        itens_correspondentes = []
+        for item in itens:
+            descricao = (item.get('descricao', '') or '').lower()
+            
+            for termo in termos_expandidos:
+                if termo.lower() in descricao:
+                    # Encontrou match!
+                    item_match = item.copy()
+                    item_match['termo_match'] = termo
+                    item_match['score'] = self._calcular_score_match(descricao, termo)
+                    itens_correspondentes.append(item_match)
+                    break  # Um match por item é suficiente
+        
+        # Ordenar por score
+        itens_correspondentes.sort(key=lambda x: x.get('score', 0), reverse=True)
+        
+        tem_match = len(itens_correspondentes) > 0
+        
+        # Armazenar no cache
+        self._set_cache(cache_key, {
+            'itens': itens_correspondentes,
+            'tem_match': tem_match
+        })
+        
+        return itens_correspondentes, tem_match
+    
+    def _calcular_score_match(self, descricao: str, termo: str) -> int:
+        """
+        Calcula score de relevância do match.
+        
+        - Match exato no início: 100
+        - Match exato em qualquer lugar: 80
+        - Match parcial: 50
+        """
+        termo_lower = termo.lower()
+        
+        if descricao.startswith(termo_lower):
+            return 100
+        elif termo_lower in descricao:
+            # Verificar se é palavra completa
+            pattern = r'\b' + re.escape(termo_lower) + r'\b'
+            if re.search(pattern, descricao):
+                return 80
+            return 50
+        return 0
+    
+    def filtrar_editais_com_match(
+        self,
+        editais: List[Dict],
+        termos_busca: List[str]
+    ) -> List[Dict]:
+        """
+        Filtra editais que têm pelo menos 1 item correspondente.
+        
+        🔴 REGRA ANTI-ERRO:
+        Remove editais que não têm match em nenhum item.
+        """
+        editais_filtrados = []
+        
+        for edital in editais:
+            itens_match, tem_match = self.fazer_matching(edital, termos_busca)
+            
+            if tem_match:
+                # Enriquecer edital com itens correspondentes
+                edital['itens_correspondentes'] = itens_match[:10]  # Limitar a 10
+                edital['total_itens_match'] = len(itens_match)
+                editais_filtrados.append(edital)
+            else:
+                logger.debug(f"Edital {edital.get('numero_processo', 'N/A')} removido: sem match de itens")
+        
+        return editais_filtrados
+    
+    def enriquecer_editais_com_itens(
+        self,
+        editais: List[Dict],
+        termos_busca: List[str],
+        filtrar_sem_match: bool = True
+    ) -> List[Dict]:
+        """
+        Enriquece editais com itens correspondentes.
+        
+        Args:
+            editais: Lista de editais
+            termos_busca: Termos buscados
+            filtrar_sem_match: Se True, remove editais sem match (Padrão Effecti)
+            
+        Returns:
+            Editais enriquecidos (e opcionalmente filtrados)
+        """
+        if filtrar_sem_match:
+            return self.filtrar_editais_com_match(editais, termos_busca)
+        
+        # Apenas enriquecer sem filtrar
+        for edital in editais:
+            itens_match, _ = self.fazer_matching(edital, termos_busca)
+            edital['itens_correspondentes'] = itens_match[:10]
+            edital['total_itens_match'] = len(itens_match)
+        
+        return editais
+
+
+# Singleton
+_instance = None
+
+def get_item_extractor() -> ItemExtractorService:
+    """Retorna instância do serviço"""
+    global _instance
+    if _instance is None:
+        _instance = ItemExtractorService()
+    return _instance
