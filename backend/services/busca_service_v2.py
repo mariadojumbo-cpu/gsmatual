@@ -536,6 +536,84 @@ class BuscaServiceV2:
             "medicamento": doc.get('medicamento', ''),
         }
     
+    def _filtrar_por_data(
+        self,
+        resultados: List[Dict],
+        limite_publicacao: datetime,
+        data_atual: datetime
+    ) -> List[Dict]:
+        """
+        🔒 FILTRO TEMPORAL OBRIGATÓRIO
+        
+        Retorna APENAS processos que atendam a pelo menos UM critério:
+        - Data de publicação >= limite_publicacao (últimos N dias)
+        - Data de abertura >= data_atual (abertura futura)
+        
+        Processos sem datas válidas são EXCLUÍDOS por default.
+        """
+        filtrados = []
+        
+        for r in resultados:
+            # Extrair datas
+            pub_str = r.get('data_publicacao')
+            ab_str = r.get('data_abertura')
+            
+            is_recente = False
+            
+            # Verificar data de publicação
+            if pub_str:
+                try:
+                    if isinstance(pub_str, datetime):
+                        pub_date = pub_str
+                    elif isinstance(pub_str, str):
+                        pub_date = datetime.fromisoformat(
+                            pub_str.replace('Z', '+00:00').split('T')[0]
+                        )
+                    else:
+                        pub_date = None
+                    
+                    if pub_date:
+                        # Normalizar timezone
+                        if pub_date.tzinfo is None:
+                            from datetime import timezone
+                            pub_date = pub_date.replace(tzinfo=timezone.utc)
+                        
+                        if pub_date >= limite_publicacao:
+                            is_recente = True
+                except Exception:
+                    pass
+            
+            # Verificar data de abertura (oportunidade acionável)
+            if ab_str and not is_recente:
+                try:
+                    if isinstance(ab_str, datetime):
+                        ab_date = ab_str
+                    elif isinstance(ab_str, str):
+                        ab_date = datetime.fromisoformat(
+                            ab_str.replace('Z', '+00:00').split('T')[0]
+                        )
+                    else:
+                        ab_date = None
+                    
+                    if ab_date:
+                        # Normalizar timezone
+                        if ab_date.tzinfo is None:
+                            from datetime import timezone
+                            ab_date = ab_date.replace(tzinfo=timezone.utc)
+                        
+                        if ab_date >= data_atual:
+                            is_recente = True
+                except Exception:
+                    pass
+            
+            # Incluir apenas se atende aos critérios
+            if is_recente:
+                filtrados.append(r)
+        
+        logger.info(f"🔒 [FILTRO-TEMPORAL] {len(resultados)} → {len(filtrados)} (removidos {len(resultados) - len(filtrados)} antigos)")
+        
+        return filtrados
+    
     def _deduplicar_resultados(self, resultados: List[Dict]) -> List[Dict]:
         """Remove duplicatas mantendo o resultado mais relevante"""
         vistos = {}
