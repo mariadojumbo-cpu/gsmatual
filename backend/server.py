@@ -1154,12 +1154,15 @@ async def backfill_links_editais():
     🔗 Enriquece links de editais existentes usando LinkResolverService V2
     
     PADRÃO EFFECTI - Validação Real de Links:
-    1. Link direto individual no PNCP (página específica)
+    1. linkSistemaOrigem (portal do órgão - PRIORIDADE MÁXIMA)
     2. PDF do edital (download direto)  
-    3. Portal oficial do órgão (página específica)
+    3. Link PNCP construído (menos confiável)
     4. INVALIDO - exibir número do processo para busca manual
     
     Links de BUSCA (?q=) são REJEITADOS automaticamente.
+    
+    IMPORTANTE: Este endpoint faz lookup no editais_sync (raw) para 
+    obter o link_origem original que não foi preservado na normalização.
     """
     from services.link_resolver_service_v2 import get_link_resolver_v2
     
@@ -1176,14 +1179,34 @@ async def backfill_links_editais():
             'erros': 0
         }
         
-        logger.info("🔗 [BACKFILL] Iniciando enriquecimento de links...")
+        logger.info("🔗 [BACKFILL] Iniciando enriquecimento de links (com lookup RAW)...")
         
         # Buscar todos os editais normalizados
         cursor = db.editais_normalizados.find({}, {'_id': 0})
         
         async for edital in cursor:
             try:
-                # Resolver links
+                # LOOKUP: Buscar link_origem no editais_sync (RAW)
+                numero_processo = edital.get('numero_processo') or edital.get('id_externo')
+                raw_doc = None
+                
+                if numero_processo:
+                    raw_doc = await db.editais_sync.find_one(
+                        {'$or': [
+                            {'numero_processo': numero_processo},
+                            {'fonte_id': numero_processo},
+                            {'id_externo': numero_processo}
+                        ]},
+                        {'_id': 0, 'link_origem': 1, 'linkSistemaOrigem': 1, 'link_documento': 1}
+                    )
+                
+                # Enriquecer edital com dados do RAW
+                if raw_doc:
+                    edital['linkSistemaOrigem'] = raw_doc.get('linkSistemaOrigem')
+                    edital['link_origem'] = raw_doc.get('link_origem')
+                    edital['link_documento'] = raw_doc.get('link_documento')
+                
+                # Resolver links com dados enriquecidos
                 links = link_resolver.resolver_link(edital)
                 
                 # Atualizar edital com links resolvidos (Padrão Effecti)
