@@ -13,21 +13,23 @@ import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, Ma
 export default function LicitacaoCard({ licitacao }) {
   const [expandido, setExpandido] = useState(false);
 
-  // 🎯 BADGE DE STATUS DE OPORTUNIDADE V2 (PADRÃO EFFECTI)
+  // 🎯 BADGE DE STATUS DE OPORTUNIDADE V3 (PADRÃO EFFECTI)
   const getStatusOportunidadeBadge = () => {
     const status = licitacao.status_oportunidade || 'ENCERRADA';
     const badgeData = licitacao.badge_status || {};
-    const tipoModalidade = licitacao.tipo_modalidade || 'COMPETITIVA';
+    const isCredenciamento = licitacao.is_credenciamento || badgeData.is_credenciamento || false;
     
+    // V3: Credenciamentos ATIVOS têm badge diferenciado mas são ATIVA!
     const configs = {
       'ATIVA': {
-        bg: 'bg-green-500',
+        bg: isCredenciamento ? 'bg-blue-500' : 'bg-green-500',
         text: 'text-white',
-        border: 'border-green-600',
-        icon: '🟢',
-        label: 'ATIVA',
-        subtexto: badgeData.subtexto || (licitacao.dias_ate_abertura !== null ? `Em ${licitacao.dias_ate_abertura} dias` : ''),
-        pulse: licitacao.dias_ate_abertura !== null && licitacao.dias_ate_abertura <= 3
+        border: isCredenciamento ? 'border-blue-600' : 'border-green-600',
+        icon: isCredenciamento ? '🔵' : '🟢',
+        label: isCredenciamento ? 'ATIVA - Credenciamento' : 'ATIVA',
+        subtexto: badgeData.subtexto || (licitacao.dias_ate_abertura !== null ? 
+          (isCredenciamento ? `Vigente (${licitacao.dias_ate_abertura} dias)` : `Em ${licitacao.dias_ate_abertura} dias`) : ''),
+        pulse: !isCredenciamento && licitacao.dias_ate_abertura !== null && licitacao.dias_ate_abertura <= 3
       },
       'FUTURA': {
         bg: 'bg-yellow-500',
@@ -45,15 +47,6 @@ export default function LicitacaoCard({ licitacao }) {
         icon: '🔴',
         label: 'ENCERRADA',
         subtexto: badgeData.subtexto || '',
-        pulse: false
-      },
-      'REGISTRO_CONTINUO': {
-        bg: 'bg-blue-400',
-        text: 'text-white',
-        border: 'border-blue-500',
-        icon: '🔵',
-        label: 'REGISTRO CONTÍNUO',
-        subtexto: tipoModalidade === 'ADMINISTRATIVA' ? 'Credenciamento/Chamamento' : (badgeData.subtexto || ''),
         pulse: false
       }
     };
