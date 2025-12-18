@@ -68,6 +68,10 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [isSaving, setIsSaving] = useState(false);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   
+  // 🎯 MODO DE BUSCA: Toggle entre "apenas termo" e "termo + lista"
+  // Default: quando lista está selecionada, busca combina termo + lista
+  const [modoBusca, setModoBusca] = useState('termo_mais_lista'); // 'apenas_termo' | 'termo_mais_lista'
+  
   // 💾 PERSISTÊNCIA: Carregar preferências do localStorage ao montar
   useEffect(() => {
     try {
