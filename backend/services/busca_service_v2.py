@@ -678,8 +678,13 @@ class BuscaServiceV2:
                 except Exception:
                     pass
             
-            # Incluir apenas se atende aos critérios
-            if is_recente:
+            # Incluir se atende aos critérios OU se não tem datas (dados importantes)
+            # 🔄 FALLBACK: Dados sem data de origem 'licitacoes' são mantidos
+            # porque contêm medicamentos específicos que são valiosos
+            sem_datas = not pub_str and not ab_str
+            e_licitacoes = r.get('_origem') == 'licitacoes'
+            
+            if is_recente or (sem_datas and e_licitacoes):
                 filtrados.append(r)
         
         logger.info(f"🔒 [FILTRO-TEMPORAL] {len(resultados)} → {len(filtrados)} (removidos {len(resultados) - len(filtrados)} antigos)")
