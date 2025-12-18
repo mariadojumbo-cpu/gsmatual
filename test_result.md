@@ -502,6 +502,9 @@ test_priority: "high_first"
 - **agent**: "testing"
 - **message**: "🎛️ TESTE DASHBOARD DE MONITORAMENTO APROVADO COM EXCELÊNCIA! Sistema completo de monitoramento operacional implementado e funcionando perfeitamente: (1) GET /api/monitoring/dashboard retornando dashboard completo em 0.10s com timestamp, saúde geral (score 70.0, status ATENÇÃO 🟡), tempo coleta 18.995ms ✅, (2) GET /api/monitoring/workers retornando 4 workers (sync_pncp, check_alerts, matcher_v2, cleanup) com status DESCONHECIDO ✅, (3) GET /api/monitoring/fontes retornando 17 fontes incluindo PNCP-OFICIAL com métricas completas ✅, (4) GET /api/monitoring/pipeline retornando 43 editais raw → 43 normalizados (100% taxa), 14 matches, 18 editais saúde (41.9%) ✅, (5) GET /api/monitoring/alertas retornando 10 alertas ativos, 14 matches disparados, score médio 53.99 ✅. Taxa de sucesso: 100% (5/5 testes). Sistema de monitoramento completo pronto para produção!"
 
+- **agent**: "testing"
+- **message**: "🔍 TESTE MINHAS LISTAS + BUSCA MANUAL (2025-12-18): Executado teste completo da funcionalidade 'Minhas Listas' conforme review request. RESULTADOS: (1) ✅ Campo de busca SEMPRE habilitado (nunca disabled) - APROVADO, (2) ✅ Modal 'Minhas Listas' abre com 4 listas disponíveis (Importados Premium, Teste API 2, Importados, Canabidiol) com botões 'Usar' - APROVADO, (3) ✅ Busca Híbrida funcionando com pills clicáveis e indicador de busca expandida - APROVADO, (4) ❌ Campos obrigatórios nos cards: apenas 2/6 presentes (Portal/Fonte ✅, Ver Edital ✅, mas faltam datas de publicação/abertura, número processo, modalidade) - NECESSITA CORREÇÃO, (5) ✅ Links 'Ver Edital' funcionais com target='_blank' - APROVADO. Sistema funcional mas precisa melhorar exibição de campos obrigatórios nos cards."
+
 ## Backend Test Results - Modelo Canônico e Normalizador PNCP (2025-12-17 21:38)
 
 ### ✅ Teste 7: Normalize Backfill
