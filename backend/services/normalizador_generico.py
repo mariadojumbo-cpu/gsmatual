@@ -286,9 +286,9 @@ class NormalizadorGenerico:
             tags = raw_doc.get('tags', [])
             is_saude = raw_doc.get('is_saude', False)
             
-            # 🔗 RESOLUÇÃO DE LINKS (Padrão Effecti - OBRIGATÓRIO)
-            from services.link_resolver_service import get_link_resolver
-            link_resolver = get_link_resolver()
+            # 🔗 RESOLUÇÃO DE LINKS V2 (Padrão Effecti - VALIDAÇÃO REAL)
+            from services.link_resolver_service_v2 import get_link_resolver_v2
+            link_resolver = get_link_resolver_v2()
             
             # Preparar dados para resolução de link
             edital_temp = {
