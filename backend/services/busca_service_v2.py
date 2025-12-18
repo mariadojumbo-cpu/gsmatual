@@ -440,7 +440,22 @@ class BuscaServiceV2:
         return resultados
     
     def _normalizar_licitacao(self, doc: Dict) -> Dict:
-        """Normaliza documento da collection licitacoes para formato padrão"""
+        """
+        Normaliza documento da collection licitacoes para formato padrão
+        
+        🛡️ CONTRATO GARANTIDO:
+        - tags: SEMPRE array (nunca None, string ou objeto)
+        - tags_saude: SEMPRE array
+        """
+        # 🛡️ Garantir que tags é SEMPRE array
+        raw_tags = doc.get('tags_display') or doc.get('tags')
+        if isinstance(raw_tags, list):
+            tags = raw_tags
+        elif isinstance(raw_tags, str):
+            tags = [raw_tags] if raw_tags else []
+        else:
+            tags = []
+        
         return {
             "id_externo": doc.get('id', doc.get('fonte_id', '')),
             "objeto": doc.get('medicamento', '') or doc.get('objeto', ''),
@@ -456,8 +471,9 @@ class BuscaServiceV2:
             "link_status": 'VALIDO' if doc.get('link_origem') else 'INVALIDO',
             "numero_processo": doc.get('numero_processo', doc.get('numero_pregao', '')),
             "fonte": doc.get('fonte', 'HISTORICO'),
-            "is_saude": doc.get('is_saude', True),  # Assume saúde para collection licitacoes
-            "tags": doc.get('tags_display', doc.get('tags', [])),
+            "is_saude": doc.get('is_saude', True),
+            "tags": tags,  # 🛡️ GARANTIDO: sempre array
+            "tags_saude": [],  # 🛡️ GARANTIDO: sempre array (será preenchido por matcher)
             "medicamento": doc.get('medicamento', ''),
         }
     
