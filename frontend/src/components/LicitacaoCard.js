@@ -378,39 +378,48 @@ export default function LicitacaoCard({ licitacao }) {
         </div>
 
         {/* Tags de Saúde Enriquecidas (Inteligência de Negócios) */}
-        {licitacao.tags_saude && licitacao.tags_saude.length > 0 && (
-          <div className="flex gap-2 mt-3 flex-wrap">
-            {licitacao.tags_saude.map((tag, idx) => (
-              <span
-                key={idx}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-xs rounded-full border border-emerald-200 font-medium"
-              >
-                {tag}
-              </span>
-            ))}
-            {/* Score de Relevância */}
-            {licitacao.score_relevancia > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-100 text-purple-800 text-xs rounded-full border border-purple-200 font-bold">
-                📊 Score: {licitacao.score_relevancia}
-              </span>
-            )}
-          </div>
-        )}
+        {(() => {
+          // 🛡️ PROTEÇÃO DEFENSIVA: Garantir que tags_saude é sempre array
+          const tagsSaude = Array.isArray(licitacao.tags_saude) ? licitacao.tags_saude : [];
+          return tagsSaude.length > 0 && (
+            <div className="flex gap-2 mt-3 flex-wrap">
+              {tagsSaude.map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-xs rounded-full border border-emerald-200 font-medium"
+                >
+                  {tag}
+                </span>
+              ))}
+              {/* Score de Relevância */}
+              {licitacao.score_relevancia > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-100 text-purple-800 text-xs rounded-full border border-purple-200 font-bold">
+                  📊 Score: {licitacao.score_relevancia}
+                </span>
+              )}
+            </div>
+          );
+        })()}
         
         {/* Tags legadas (fallback) */}
-        {!licitacao.tags_saude && licitacao.tags && licitacao.tags.length > 0 && (
-          <div className="flex gap-2 mt-3 flex-wrap">
-            {licitacao.tags.map((tag, idx) => (
-              <span
-                key={idx}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 text-indigo-700 text-xs rounded-full"
-              >
-                <Tag size={12} />
-                {tag.replace('_', ' ').toUpperCase()}
-              </span>
-            ))}
-          </div>
-        )}
+        {(() => {
+          // 🛡️ PROTEÇÃO DEFENSIVA: Garantir que tags é sempre array
+          const tags = Array.isArray(licitacao.tags) ? licitacao.tags : [];
+          const tagsSaude = Array.isArray(licitacao.tags_saude) ? licitacao.tags_saude : [];
+          return tagsSaude.length === 0 && tags.length > 0 && (
+            <div className="flex gap-2 mt-3 flex-wrap">
+              {tags.map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 text-indigo-700 text-xs rounded-full"
+                >
+                  <Tag size={12} />
+                  {String(tag).replace('_', ' ').toUpperCase()}
+                </span>
+              ))}
+            </div>
+          );
+        })()}
       </div>
 
       {/* DETALHES EXPANDIDOS */}
