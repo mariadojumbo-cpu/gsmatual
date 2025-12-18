@@ -261,10 +261,14 @@ class LinkResolverService:
         numero_processo = edital.get('numero_processo')
         
         if cnpj and numero_processo:
-            # Formato esperado: YYYY/NNNN ou NNNN/YYYY
-            match = re.search(r'(\d{4})[/\-](\d+)', str(numero_processo))
+            numero_str = str(numero_processo)
+            ano = None
+            sequencial = None
+            
+            # Formato 1: YYYY/NNNN ou NNNN/YYYY
+            match = re.search(r'(\d{4})[/\-](\d+)', numero_str)
             if not match:
-                match = re.search(r'(\d+)[/\-](\d{4})', str(numero_processo))
+                match = re.search(r'(\d+)[/\-](\d{4})', numero_str)
             
             if match:
                 part1, part2 = match.groups()
@@ -273,7 +277,15 @@ class LinkResolverService:
                     ano, sequencial = part1, part2
                 else:
                     ano, sequencial = part2, part1
-                
+            
+            # Formato 2: Número contínuo começando com ano (ex: 2024240500834)
+            elif len(numero_str) >= 8 and numero_str[:4].isdigit():
+                ano_candidato = numero_str[:4]
+                if 2000 <= int(ano_candidato) <= 2030:
+                    ano = ano_candidato
+                    sequencial = numero_str[4:]
+            
+            if ano and sequencial:
                 # URL direta do PNCP
                 return f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}"
         
