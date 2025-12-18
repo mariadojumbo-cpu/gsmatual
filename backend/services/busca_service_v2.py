@@ -269,12 +269,13 @@ class BuscaServiceV2:
         # 🎯 CLASSIFICAR CADA RESULTADO (PADRÃO EFFECTI)
         resultados_classificados = classificador.classificar_lote(resultados_unicos)
         
-        # 🎯 FILTRAR POR STATUS DE OPORTUNIDADE
+        # 🎯 FILTRAR POR STATUS DE OPORTUNIDADE V2
         resultados_filtrados = classificador.filtrar_por_status(
             resultados_classificados,
             incluir_ativas=incluir_ativas,
             incluir_futuras=incluir_futuras,
-            incluir_encerradas=incluir_encerradas
+            incluir_encerradas=incluir_encerradas,
+            incluir_registros_continuos=incluir_registros_continuos  # Credenciamentos
         )
         
         # Contar por status (antes do filtro para estatísticas)
