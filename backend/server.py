@@ -1146,6 +1146,97 @@ async def processar_alerta_especifico(alerta_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== BACKFILL DE LINKS (Padrão Effecti) ====================
+
+@api_router.post("/backfill/links")
+async def backfill_links_editais():
+    """
+    🔗 Enriquece links de editais existentes usando LinkResolverService
+    
+    Processa todos os editais normalizados e aplica a lógica de resolução
+    de links seguindo a prioridade obrigatória:
+    1. PNCP
+    2. Portal do órgão
+    3. PDF
+    4. Fallback
+    
+    Este endpoint deve ser executado uma única vez após a implementação
+    do LinkResolverService ou quando novos editais forem importados.
+    """
+    from services.link_resolver_service import get_link_resolver
+    
+    try:
+        link_resolver = get_link_resolver()
+        
+        stats = {
+            'processados': 0,
+            'atualizados': 0,
+            'pncp': 0,
+            'portal': 0,
+            'pdf': 0,
+            'fallback': 0,
+            'erros': 0
+        }
+        
+        logger.info("🔗 [BACKFILL] Iniciando enriquecimento de links...")
+        
+        # Buscar todos os editais normalizados
+        cursor = db.editais_normalizados.find({}, {'_id': 0})
+        
+        async for edital in cursor:
+            try:
+                # Resolver links
+                links = link_resolver.resolver_link(edital)
+                
+                # Atualizar edital com links resolvidos
+                update_data = {
+                    'link_edital': links['link_principal'],
+                    'link_pncp': links['link_pncp'],
+                    'link_portal_orgao': links['link_portal'],
+                    'link_pdf': links['link_pdf'],
+                    'tipo_link': links['tipo_link']
+                }
+                
+                if links['aviso']:
+                    update_data['aviso_link'] = links['aviso']
+                
+                # Atualizar no banco
+                result = await db.editais_normalizados.update_one(
+                    {'hash_dedup': edital.get('hash_dedup')},
+                    {'$set': update_data}
+                )
+                
+                stats['processados'] += 1
+                if result.modified_count > 0:
+                    stats['atualizados'] += 1
+                
+                # Contabilizar tipo de link
+                tipo = links['tipo_link']
+                if tipo == 'pncp':
+                    stats['pncp'] += 1
+                elif tipo == 'portal':
+                    stats['portal'] += 1
+                elif tipo == 'pdf':
+                    stats['pdf'] += 1
+                elif tipo == 'fallback':
+                    stats['fallback'] += 1
+                    
+            except Exception as e:
+                logger.error(f"❌ Erro ao processar edital: {str(e)}")
+                stats['erros'] += 1
+        
+        logger.info(f"✅ [BACKFILL] Concluído: {stats}")
+        
+        return {
+            "message": "Backfill de links concluído",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro no backfill de links: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # ==================== ROTAS DE MONITORAMENTO (DASHBOARD) ====================
 
 @api_router.get("/monitoring/dashboard")
