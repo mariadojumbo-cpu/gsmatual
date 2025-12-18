@@ -856,53 +856,51 @@ async def search_local(
     apenas_saude: bool = Query(False, description="Filtrar apenas editais de saúde"),
     incluir_historico: bool = Query(False, description="Incluir processos antigos (histórico)"),
     periodo_dias: int = Query(90, ge=7, le=365, description="Período em dias para filtro temporal"),
-    # 🎯 NOVOS PARÂMETROS - CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
-    incluir_ativas: bool = Query(True, description="Incluir oportunidades ATIVAS (DEFAULT: True)"),
+    # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI)
+    incluir_ativas: bool = Query(True, description="Incluir oportunidades ATIVAS competitivas (DEFAULT: True)"),
     incluir_futuras: bool = Query(False, description="Incluir oportunidades FUTURAS (DEFAULT: False)"),
     incluir_encerradas: bool = Query(False, description="Incluir oportunidades ENCERRADAS (DEFAULT: False)"),
+    incluir_registros_continuos: bool = Query(False, description="Incluir Credenciamentos/Chamamentos (DEFAULT: False)"),
     limit: int = Query(50, ge=1, le=200, description="Máximo de resultados"),
     page: int = Query(1, ge=1, description="Número da página")
 ):
     """
-    🚀 BUSCA LOCAL-FIRST COM CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
+    🚀 BUSCA LOCAL-FIRST COM CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI)
     
-    🎯 CLASSIFICAÇÃO DE OPORTUNIDADES (OBRIGATÓRIO):
-    - Por DEFAULT retorna APENAS oportunidades ATIVAS (acionáveis agora)
-    - 🟢 ATIVA: Abertura em até 90 dias OU credenciamento vigente
-    - 🟡 FUTURA: Publicada, mas abertura > 90 dias
-    - 🔴 ENCERRADA: Prazo já passou OU status encerrado
+    🎯 CLASSIFICAÇÃO V2 - CONSIDERA TIPO DE MODALIDADE:
     
-    🔒 FILTRO TEMPORAL (OBRIGATÓRIO POR DEFAULT):
-    - Retorna APENAS processos recentes (últimos 90 dias) OU abertura futura
-    - Processos antigos só aparecem com incluir_historico=true
+    MODALIDADES COMPETITIVAS (Pregão, Concorrência, etc.):
+    - 🟢 ATIVA: Abertura em até 60 dias E intervalo pub-abertura <= 60 dias
+    - 🟡 FUTURA: Abertura > 60 dias
+    - 🔴 ENCERRADA: Prazo já passou
     
-    Busca editais no banco MongoDB local combinando:
-    - Termo digitado pelo usuário (parâmetro q)
-    - Palavras-chave das listas salvas (parâmetro keywords ou lista_id)
+    MODALIDADES ADMINISTRATIVAS (Credenciamento, Chamamento, etc.):
+    - 🔵 REGISTRO_CONTINUO: NUNCA aparece por default
+    - Só visível com incluir_registros_continuos=true
     
-    Performance:
-    - Tempo de resposta: < 100ms (vs 45-60s na API externa)
-    - Usa Full-Text Search do MongoDB com operador OR implícito
-    - Dados sincronizados a cada 15 minutos
+    🔒 COMPORTAMENTO DEFAULT:
+    - Retorna APENAS oportunidades COMPETITIVAS e ATIVAS
+    - Credenciamentos antigos NÃO aparecem por padrão
     
     Args:
-        q: Termo digitado no momento (opcional)
-        keywords: Lista de palavras-chave separadas por vírgula
-        lista_id: ID de uma lista de medicamentos para incluir automaticamente
-        estados: Lista de UFs separadas por vírgula (opcional)
-        modalidade: Tipo de modalidade (Pregão, Concorrência, etc)
+        q: Termo digitado
+        keywords: Palavras-chave separadas por vírgula
+        lista_id: ID de lista de medicamentos
+        estados: UFs separadas por vírgula
+        modalidade: Tipo de modalidade
         esfera: Federal, Estadual ou Municipal
-        incluir_historico: Se True, inclui processos antigos (DEFAULT: False)
-        periodo_dias: Período em dias para considerar "recente" (DEFAULT: 90)
-        incluir_ativas: Se True, inclui oportunidades ATIVAS (DEFAULT: True)
-        incluir_futuras: Se True, inclui oportunidades FUTURAS (DEFAULT: False)
-        incluir_encerradas: Se True, inclui oportunidades ENCERRADAS (DEFAULT: False)
-        apenas_saude: Se True, filtra editais da área de saúde
-        limit: Máximo de resultados por página (1-200)
-        page: Número da página para paginação
+        incluir_historico: Incluir processos antigos
+        periodo_dias: Período temporal em dias
+        incluir_ativas: Incluir ATIVAS competitivas (DEFAULT: True)
+        incluir_futuras: Incluir FUTURAS (DEFAULT: False)
+        incluir_encerradas: Incluir ENCERRADAS (DEFAULT: False)
+        incluir_registros_continuos: Incluir Credenciamentos/Chamamentos (DEFAULT: False)
+        apenas_saude: Filtrar apenas saúde
+        limit: Máximo de resultados
+        page: Página
         
     Returns:
-        Lista de editais classificados com status_oportunidade e metadados
+        Lista de editais classificados com status_oportunidade e tipo_modalidade
     """
     import time
     inicio = time.time()
