@@ -174,35 +174,50 @@ class LinkResolverService:
     
     def _resolver_pncp(self, edital: Dict) -> Optional[str]:
         """
-        Constrói URL do PNCP para o edital.
+        🔗 Constrói URL DIRETA do PNCP para o edital (Padrão Effecti)
         
-        Formatos suportados:
-        - CNPJ + Ano + Sequencial: /editais/{cnpj}/{ano}/{sequencial}
-        - ID externo PNCP: /editais?q={id}
-        - Número do processo: /editais?q={numero}
+        REGRA CRÍTICA: 
+        - URLs de BUSCA (?q=) NÃO são válidas
+        - Apenas URLs DIRETAS para o edital são aceitas
+        
+        Formatos válidos:
+        - https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}
+        - Link do sistema de origem (linkSistemaOrigem)
         """
+        # 1. Verificar se já tem link PNCP direto
+        link_pncp_direto = edital.get('link_pncp_direto')
+        if link_pncp_direto and '/pncp-publicacao/' in link_pncp_direto:
+            return link_pncp_direto
+        
+        # 2. Verificar link de origem (linkSistemaOrigem - portal do órgão)
+        link_origem = edital.get('link_origem') or edital.get('link_documento')
+        if link_origem and link_origem.startswith('http'):
+            # REJEITAR links de busca
+            if '?q=' not in link_origem and 'status=todos' not in link_origem:
+                return link_origem
+        
+        # 3. Tentar construir URL DIRETA com CNPJ + processo
         cnpj = edital.get('cnpj_orgao')
-        id_externo = edital.get('id_externo') or edital.get('fonte_id')
         numero_processo = edital.get('numero_processo')
         
-        # Se tem ID externo do PNCP, usar busca direta
-        if id_externo and 'pncp' in str(edital.get('fonte', '')).lower():
-            return f"https://pncp.gov.br/app/editais?q={quote(str(id_externo))}"
+        if cnpj and numero_processo:
+            # Formato esperado: YYYY/NNNN ou NNNN/YYYY
+            match = re.search(r'(\d{4})[/\-](\d+)', str(numero_processo))
+            if not match:
+                match = re.search(r'(\d+)[/\-](\d{4})', str(numero_processo))
+            
+            if match:
+                part1, part2 = match.groups()
+                # Determinar qual é ano e qual é sequencial
+                if len(part1) == 4 and int(part1) >= 2000:
+                    ano, sequencial = part1, part2
+                else:
+                    ano, sequencial = part2, part1
+                
+                # URL direta do PNCP
+                return f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}"
         
-        # Se tem CNPJ, tentar construir URL estruturada
-        if cnpj:
-            # Extrair ano e sequencial do número do processo
-            if numero_processo:
-                match = re.search(r'(\d{4})[/\-]?(\d+)', str(numero_processo))
-                if match:
-                    ano = match.group(1)
-                    sequencial = match.group(2)
-                    return f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}"
-        
-        # Fallback: busca por número
-        if numero_processo:
-            return f"https://pncp.gov.br/app/editais?q={quote(str(numero_processo))}"
-        
+        # 4. Sem link válido disponível
         return None
     
     def _resolver_portal(self, edital: Dict) -> Optional[str]:
