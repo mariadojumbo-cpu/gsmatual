@@ -978,10 +978,11 @@ async def search_local(
         if apenas_saude: filtros_ativos['apenas_saude'] = True
         filtros_ativos['incluir_historico'] = incluir_historico
         filtros_ativos['periodo_dias'] = periodo_dias
-        # 🎯 Filtros de classificação de oportunidade
+        # 🎯 Filtros de classificação V2
         filtros_ativos['incluir_ativas'] = incluir_ativas
         filtros_ativos['incluir_futuras'] = incluir_futuras
         filtros_ativos['incluir_encerradas'] = incluir_encerradas
+        filtros_ativos['incluir_registros_continuos'] = incluir_registros_continuos
         
         # Indicador de busca híbrida
         busca_hibrida = bool(q and lista_keywords)
