@@ -241,15 +241,14 @@ class BuscaServiceV2:
         )
         resultados_total.extend(r1)
         
-        # 2. Busca em licitacoes SOMENTE SE incluir_historico=True OU incluir_encerradas=True
-        if incluir_historico or incluir_encerradas:
-            r2 = await self._buscar_licitacoes(
-                termos=list(termos_expandidos),
-                estados=estados,
-                apenas_saude=apenas_saude,
-                limit=limit * 3
-            )
-            resultados_total.extend(r2)
+        # 2. Busca em licitacoes SEMPRE (contém dados importantes como medicamentos)
+        r2 = await self._buscar_licitacoes(
+            termos=list(termos_expandidos),
+            estados=estados,
+            apenas_saude=apenas_saude,
+            limit=limit * 3
+        )
+        resultados_total.extend(r2)
         
         # 3. Fallback: busca por tags se poucos resultados
         if len(resultados_total) < limit and termos_originais:
