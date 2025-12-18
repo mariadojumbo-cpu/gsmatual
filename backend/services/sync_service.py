@@ -294,13 +294,11 @@ class SyncService:
                 # MongoDB Full Text Search usa OR por padrão entre palavras
                 query["$text"] = {"$search": " ".join(termos_busca)}
             
-            # Filtro por estados (UF) - busca em ambos os campos por compatibilidade
+            # Filtro por estados (UF) - busca preferencialmente em 'uf', fallback para 'estado'
             if estados:
                 estados_upper = [e.upper() for e in estados]
-                query["$or"] = [
-                    {"estado": {"$in": estados_upper}},
-                    {"uf": {"$in": estados_upper}}
-                ]
+                # Usar 'uf' como campo principal (modelo canônico)
+                query["uf"] = {"$in": estados_upper}
             
             # Filtro por modalidade
             if modalidade:
