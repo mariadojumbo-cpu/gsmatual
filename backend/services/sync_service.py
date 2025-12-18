@@ -162,9 +162,9 @@ class SyncService:
                     logger.warning(f"⚠️ [SYNC] Erro ao processar edital: {str(e)}")
                     stats['erros'] += 1
             
-            # Executar bulk write
+            # Executar bulk write (salva em editais_sync - dados raw)
             if operacoes:
-                result = await self.editais_collection.bulk_write(operacoes, ordered=False)
+                result = await self.editais_sync.bulk_write(operacoes, ordered=False)
                 stats['novos'] = result.upserted_count
                 stats['atualizados'] = result.modified_count
                 stats['total_processados'] = len(operacoes)
