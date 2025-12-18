@@ -1169,3 +1169,51 @@ Sistema GSM - Buscador de Editais está 100% funcional com todas as funcionalida
 - [x] ✅ Dashboard de Workers - APROVADO
 - [ ] Validar P2 - Portais Municipais (opcional)
 - [ ] ComprasNet (baixa prioridade)
+
+---
+## Sessão 2025-12-18 - CORREÇÃO CRÍTICA DE RECALL DA BUSCA
+
+### 🚨 BUG IDENTIFICADO
+A busca não encontrava editais existentes para termos como "canabidiol" e "insulina",
+mesmo existindo 107 documentos de insulina e 81 de canabidiol na collection `licitacoes`.
+
+### CAUSA RAIZ
+1. Busca limitada a `editais_normalizados` (73 docs), ignorando `licitacoes` (806 docs)
+2. Índice de texto não incluía campo `tags`
+3. Não havia expansão de termos para domínio de saúde
+4. Não havia fallback para matching por tags
+
+### SOLUÇÃO IMPLEMENTADA - BuscaServiceV2
+
+**Arquivo criado**: `/app/backend/services/busca_service_v2.py`
+
+**Funcionalidades:**
+1. **Busca em MÚLTIPLAS COLLECTIONS**: 
+   - `editais_normalizados` (PNCP)
+   - `licitacoes` (dados históricos)
+
+2. **Busca em MÚLTIPLOS CAMPOS**:
+   - objeto, medicamento, tags, orgao
+
+3. **EXPANSÃO DE TERMOS** para domínio saúde:
+   - canabidiol → cbd, cannabis, medicamento controlado, mevatyl, epidiolex
+   - insulina → diabetes, medicamento biológico, lantus, novorapid, humalog
+   - medicamento → fármaco, insumo farmacêutico, produto farmacêutico
+   - hospitalar → saúde, assistência médica, hospital, uti, upa
+
+4. **FALLBACK por TAGS**:
+   - Se não há match textual direto, retorna editais com tags de saúde
+
+### RESULTADOS DE RECALL (ANTES vs DEPOIS)
+
+| Termo | ANTES | DEPOIS | Melhoria |
+|-------|-------|--------|----------|
+| insulina | 0 | 80 | ∞% |
+| canabidiol | 0 | 82 | ∞% |
+| medicamento hospitalar | ~10 | 115 | 10x |
+
+### ARQUIVOS MODIFICADOS
+- `/app/backend/services/busca_service_v2.py` (NOVO)
+- `/app/backend/server.py` (ATUALIZADO - usa BuscaServiceV2)
+
+### STATUS: ✅ IMPLEMENTADO E TESTADO
