@@ -1521,27 +1521,27 @@ class GSMNewFeaturesTester:
                                 links_invalidos += 1
                             
                             # Verificar padrões inválidos
-                            link_edital = resultado.get('link_edital', '')
-                            link_origem = resultado.get('link_origem', '')
+                            link_edital = resultado.get('link_edital') or ''
+                            link_origem = resultado.get('link_origem') or ''
                             
                             # Verificar se tem links de busca (?q=)
-                            if '?q=' in link_edital or '?q=' in link_origem:
+                            if ('?q=' in str(link_edital)) or ('?q=' in str(link_origem)):
                                 validacoes["nenhum_link_busca"] = False
                                 self.log(f"   ❌ Link de busca encontrado no resultado {i+1}: {link_edital or link_origem}")
                             
                             # Verificar se tem links para dados abertos
-                            if 'dadosabertos.' in link_edital or 'dadosabertos.' in link_origem:
+                            if ('dadosabertos.' in str(link_edital)) or ('dadosabertos.' in str(link_origem)):
                                 validacoes["nenhum_dados_abertos"] = False
                                 self.log(f"   ❌ Link dados abertos encontrado no resultado {i+1}: {link_edital or link_origem}")
                             
                             # Verificar se tem links /pncp-publicacao/
-                            if '/pncp-publicacao/' in link_edital or '/pncp-publicacao/' in link_origem:
+                            if ('/pncp-publicacao/' in str(link_edital)) or ('/pncp-publicacao/' in str(link_origem)):
                                 validacoes["nenhum_pncp_publicacao"] = False
                                 self.log(f"   ❌ Link pncp-publicacao encontrado no resultado {i+1}: {link_edital or link_origem}")
                             
                             # Verificar se links válidos começam com https://
                             if link_status == 'VALIDO':
-                                if link_edital and not link_edital.startswith('https://'):
+                                if link_edital and not str(link_edital).startswith('https://'):
                                     validacoes["links_validos_https"] = False
                                     self.log(f"   ❌ Link válido não HTTPS no resultado {i+1}: {link_edital}")
                         
