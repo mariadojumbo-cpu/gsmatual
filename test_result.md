@@ -84,11 +84,12 @@ test_sequence: 7
   - `/app/backend/services/monitoring_service.py`
 
 ## Testing Focus
-1. ✅ **Busca Híbrida Backend**: Endpoint /api/search/local aceita keywords e lista_id - APROVADO
-2. ✅ **Busca Híbrida Frontend**: UI de seleção de listas e indicador de busca expandida - APROVADO
-3. ✅ **Integração Termo + Keywords**: Busca combina termo digitado com palavras das listas - APROVADO
-4. ✅ **Performance**: Tempo de resposta <100ms mesmo com busca híbrida (1.93ms) - APROVADO
-5. ✅ **Indicador Visual**: Mostra termos combinados na interface - APROVADO
+1. ✅ **PADRÃO EFFECTI - CLASSIFICAÇÃO DE OPORTUNIDADES**: Sistema completo de classificação implementado e testado - APROVADO
+2. ✅ **Busca Híbrida Backend**: Endpoint /api/search/local aceita keywords e lista_id - APROVADO
+3. ✅ **Busca Híbrida Frontend**: UI de seleção de listas e indicador de busca expandida - APROVADO
+4. ✅ **Integração Termo + Keywords**: Busca combina termo digitado com palavras das listas - APROVADO
+5. ✅ **Performance**: Tempo de resposta <100ms mesmo com busca híbrida (1.93ms) - APROVADO
+6. ✅ **Indicador Visual**: Mostra termos combinados na interface - APROVADO
 
 ## Previous Changes (2025-12-16)
 
