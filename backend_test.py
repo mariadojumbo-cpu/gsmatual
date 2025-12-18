@@ -1835,7 +1835,11 @@ class GSMNewFeaturesTester:
             ("TESTE 14: Matcher v2 - Performance", self.test_14_matcher_performance),
             ("TESTE 20: Validação Links Credenciamento", self.test_20_validacao_links_credenciamento),
             ("TESTE 21: Backfill de Links", self.test_21_backfill_links),
-            ("TESTE 22: Dashboard de Workers", self.test_22_dashboard_workers)
+            ("TESTE 22: Dashboard de Workers", self.test_22_dashboard_workers),
+            ("🎯 TESTE 23: RECALL CANABIDIOL", self.test_23_recall_canabidiol),
+            ("🎯 TESTE 24: RECALL INSULINA", self.test_24_recall_insulina),
+            ("🎯 TESTE 25: RECALL MEDICAMENTO HOSPITALAR", self.test_25_recall_medicamento_hospitalar),
+            ("🎯 TESTE 26: ESTRUTURA RESPOSTA BUSCA V2", self.test_26_estrutura_resposta_busca_v2)
         ]
         
         # Executar testes
