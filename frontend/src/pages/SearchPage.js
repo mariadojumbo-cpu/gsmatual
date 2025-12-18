@@ -251,11 +251,11 @@ const SearchPage = React.forwardRef((props, ref) => {
         params.append('incluir_historico', incluirHistorico ? 'true' : 'false');
         params.append('periodo_dias', periodoDias.toString());
         
-        // 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V2 (PADRÃO EFFECTI)
+        // 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI)
         params.append('incluir_ativas', incluirAtivas ? 'true' : 'false');
         params.append('incluir_futuras', incluirFuturas ? 'true' : 'false');
         params.append('incluir_encerradas', incluirEncerradas ? 'true' : 'false');
-        params.append('incluir_registros_continuos', incluirRegistrosContinuos ? 'true' : 'false');
+        params.append('excluir_credenciamentos', excluirCredenciamentos ? 'true' : 'false');
         
         params.append('limit', perPage);
         params.append('page', page);
