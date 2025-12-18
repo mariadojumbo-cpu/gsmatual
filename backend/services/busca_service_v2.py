@@ -319,21 +319,26 @@ class BuscaServiceV2:
         apenas_saude: bool = False,
         limit: int = 100
     ) -> List[Dict]:
-        """Busca em collection licitacoes (dados históricos/mockados)"""
+        """
+        Busca em collection licitacoes (dados históricos/mockados)
+        
+        ESTRATÉGIA OTIMIZADA:
+        1. Primeiro buscar com termo original (maior relevância)
+        2. Depois expandir para termos relacionados
+        """
         resultados = []
         
         try:
-            for termo in termos[:10]:  # Limitar para performance
+            # Separar termos: originais primeiro, expandidos depois
+            termos_prioridade = termos[:3]  # Termos principais
+            termos_expandidos = termos[3:15]  # Termos expandidos
+            
+            # 1. Busca com termos principais (limite maior)
+            for termo in termos_prioridade:
                 regex = {"$regex": termo, "$options": "i"}
                 
-                # Construir query
-                query = {
-                    "$or": [
-                        {"medicamento": regex},
-                        {"objeto": regex},
-                        {"orgao_licitante": regex},
-                    ]
-                }
+                # Busca APENAS no campo medicamento (mais preciso)
+                query = {"medicamento": regex}
                 
                 if estados:
                     query["estado"] = {"$in": [e.upper() for e in estados]}
@@ -341,15 +346,44 @@ class BuscaServiceV2:
                 cursor = self.licitacoes.find(
                     query,
                     {"_id": 0}
-                ).limit(limit // len(termos[:10]) + 1)
+                ).limit(limit)  # Limite maior para termos principais
                 
                 async for doc in cursor:
-                    # Normalizar campos para formato padrão
                     normalizado = self._normalizar_licitacao(doc)
                     normalizado['_origem'] = 'licitacoes'
-                    normalizado['_match_type'] = 'regex'
+                    normalizado['_match_type'] = 'regex_medicamento'
                     normalizado['_termo_match'] = termo
+                    normalizado['_prioridade'] = 'alta'
                     resultados.append(normalizado)
+            
+            # 2. Busca expandida (limite menor, mais campos)
+            if len(resultados) < limit:
+                for termo in termos_expandidos:
+                    regex = {"$regex": termo, "$options": "i"}
+                    
+                    query = {
+                        "$or": [
+                            {"medicamento": regex},
+                            {"objeto": regex},
+                        ]
+                    }
+                    
+                    if estados:
+                        query["estado"] = {"$in": [e.upper() for e in estados]}
+                    
+                    restante = limit - len(resultados)
+                    cursor = self.licitacoes.find(
+                        query,
+                        {"_id": 0}
+                    ).limit(max(10, restante // 5))
+                    
+                    async for doc in cursor:
+                        normalizado = self._normalizar_licitacao(doc)
+                        normalizado['_origem'] = 'licitacoes'
+                        normalizado['_match_type'] = 'regex_expandido'
+                        normalizado['_termo_match'] = termo
+                        normalizado['_prioridade'] = 'media'
+                        resultados.append(normalizado)
         
         except Exception as e:
             logger.error(f"❌ [BUSCA-V2] Erro em _buscar_licitacoes: {e}")
