@@ -940,7 +940,7 @@ async def search_local(
         # Calcular skip para paginação
         skip = (page - 1) * limit
         
-        # BUSCA V2: Alta recall com expansão de termos e FILTRO TEMPORAL
+        # BUSCA V2: Alta recall com expansão de termos, FILTRO TEMPORAL e CLASSIFICAÇÃO
         from services.busca_service_v2 import get_busca_service_v2
         busca_service = get_busca_service_v2(db)
         
@@ -955,7 +955,11 @@ async def search_local(
             skip=skip,
             expandir_termos=True,
             incluir_historico=incluir_historico,  # 🔒 FILTRO TEMPORAL
-            periodo_dias=periodo_dias
+            periodo_dias=periodo_dias,
+            # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
+            incluir_ativas=incluir_ativas,
+            incluir_futuras=incluir_futuras,
+            incluir_encerradas=incluir_encerradas
         )
         
         tempo_total_ms = (time.time() - inicio) * 1000
