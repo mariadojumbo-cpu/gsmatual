@@ -1052,3 +1052,59 @@ Sistema GSM - Buscador de Editais está 100% funcional com todas as funcionalida
 - `/app/backend/services/link_resolver_service.py` (NOVO)
 - `/app/backend/services/normalizador_generico.py` (ATUALIZADO)
 - `/app/frontend/src/components/LicitacaoCard.js` (ATUALIZADO)
+
+---
+## Sessão 2025-12-18 - Implementação Padrão Effecti V2 (VALIDAÇÃO REAL)
+
+### P0 - Correção de Links (Padrão Effecti REAL) ✅
+
+#### Implementações Realizadas:
+1. **LinkResolverServiceV2** (`/app/backend/services/link_resolver_service_v2.py`)
+   - Validação estrita de URLs
+   - Rejeição automática de URLs de busca (?q=), datasets, páginas genéricas
+   - Prioridade: linkSistemaOrigem > PDF > PNCP construído
+   - Normalização de URLs (adiciona protocolo https://)
+
+2. **Padrões INVÁLIDOS adicionados:**
+   - `/pncp-publicacao/` (retorna 404)
+   - `dadosabertos.*.gov.br` (datasets estaduais)
+   - `transparencia.tce.sp.gov.br` (TCE-SP dados abertos)
+   - `eprotocolo.pr.gov.br` (protocolo, não edital)
+   - `/licitacoes-andamento$` (lista genérica GO)
+
+3. **Backfill corrigido:**
+   - Agora faz lookup no `editais_sync` (RAW) para obter `link_origem` original
+   - Resultado: 38 links de portal (confiáveis), 5 PNCP, 30 inválidos
+
+4. **Frontend já configurado:**
+   - Botão verde "Ver Edital" quando `link_status === 'VALIDO'`
+   - Caixa cinza "Buscar: [processo]" quando inválido
+
+### P1 - Dashboard de Workers ✅
+
+#### Correções Realizadas:
+1. **MonitoringService** atualizado para usar `worker_logs` (antes usava `sync_logs`)
+2. **Campos corrigidos:** `worker` e `status` (antes `tipo` e `sucesso`)
+3. **Método `_avaliar_worker_v2`** para formato correto dos logs
+
+#### Resultado:
+- sync_pncp: ATRASO (109 min)
+- check_alerts: ATRASO (109 min)
+- matcher_v2: OK (11 min)
+- cleanup: DESCONHECIDO
+
+### Estatísticas Atuais:
+- Total editais: 73
+- Links VÁLIDOS: ~60% (portal: 38, PNCP: 5)
+- Links INVÁLIDOS: ~40% (30 - sem link direto)
+
+### Arquivos Criados/Modificados:
+- `/app/backend/services/link_resolver_service_v2.py` (NOVO)
+- `/app/backend/services/normalizador_generico.py` (ATUALIZADO - usa V2)
+- `/app/backend/server.py` (ATUALIZADO - backfill com lookup RAW)
+- `/app/backend/services/monitoring_service.py` (ATUALIZADO - worker_logs)
+
+### Próximos Passos:
+- [ ] Testar clicando nos links em navegador real
+- [ ] Validar P2 - Portais Municipais
+- [ ] ComprasNet (baixa prioridade)
