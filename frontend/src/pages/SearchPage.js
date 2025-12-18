@@ -250,10 +250,18 @@ const SearchPage = React.forwardRef((props, ref) => {
         params.append('incluir_historico', incluirHistorico ? 'true' : 'false');
         params.append('periodo_dias', periodoDias.toString());
         
+        // 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
+        params.append('incluir_ativas', incluirAtivas ? 'true' : 'false');
+        params.append('incluir_futuras', incluirFuturas ? 'true' : 'false');
+        params.append('incluir_encerradas', incluirEncerradas ? 'true' : 'false');
+        
         params.append('limit', perPage);
         params.append('page', page);
         
         response = await axios.get(`${API}/search/local?${params.toString()}`);
+        
+        // Guardar info de classificação
+        setClassificacaoInfo(response.data.classificacao_oportunidade || null);
         
         // Guardar info de performance e busca híbrida
         setPerformanceInfo(response.data.performance);
