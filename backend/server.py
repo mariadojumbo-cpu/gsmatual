@@ -1211,16 +1211,19 @@ async def backfill_links_editais():
                 if result.modified_count > 0:
                     stats['atualizados'] += 1
                 
-                # Contabilizar tipo de link
-                tipo = links['tipo_link']
-                if tipo == 'pncp':
-                    stats['pncp'] += 1
-                elif tipo == 'portal':
-                    stats['portal'] += 1
-                elif tipo == 'pdf':
-                    stats['pdf'] += 1
-                elif tipo == 'fallback':
-                    stats['fallback'] += 1
+                # Contabilizar tipo de link (Padrão Effecti)
+                tipo = links.get('tipo_link')
+                status = links.get('link_status', 'INVALIDO')
+                
+                if status == 'VALIDO':
+                    if tipo == 'pncp_direto':
+                        stats['pncp'] += 1
+                    elif tipo == 'portal_orgao':
+                        stats['portal'] += 1
+                    elif tipo == 'pdf':
+                        stats['pdf'] += 1
+                else:
+                    stats['fallback'] += 1  # Contabiliza como inválido
                     
             except Exception as e:
                 logger.error(f"❌ Erro ao processar edital: {str(e)}")
