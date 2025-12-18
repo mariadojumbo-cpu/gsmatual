@@ -48,6 +48,12 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [incluirHistorico, setIncluirHistorico] = useState(false);
   const [periodoDias, setPeriodoDias] = useState(90);
   
+  // 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
+  const [incluirAtivas, setIncluirAtivas] = useState(true);
+  const [incluirFuturas, setIncluirFuturas] = useState(false);
+  const [incluirEncerradas, setIncluirEncerradas] = useState(false);
+  const [classificacaoInfo, setClassificacaoInfo] = useState(null);
+  
   // Paginação
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage] = useState(20);
