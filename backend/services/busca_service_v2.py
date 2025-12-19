@@ -479,7 +479,7 @@ class BuscaServiceV2:
         resultados = []
         
         try:
-            # Estratégia 1: Full Text Search
+            # Estratégia 1: Full Text Search (se houver termos)
             if termos:
                 query_text = {"$text": {"$search": " ".join(termos)}}
                 if estados:
@@ -501,7 +501,31 @@ class BuscaServiceV2:
                     doc['_match_type'] = 'full_text'
                     resultados.append(doc)
             
-            # Estratégia 2: Regex em múltiplos campos (para termos não indexados)
+            # Estratégia 2: Busca por filtros (esfera, estados) SEM termos de texto
+            # 🔒 P4: Permitir buscar por esfera=Municipal mesmo sem termo de busca
+            if not termos and (esfera or estados):
+                query_filtros = {}
+                if estados:
+                    query_filtros["uf"] = {"$in": [e.upper() for e in estados]}
+                if esfera:
+                    query_filtros["esfera"] = esfera
+                if apenas_saude:
+                    query_filtros["is_saude"] = True
+                
+                cursor = self.editais_normalizados.find(
+                    query_filtros,
+                    {"_id": 0}
+                ).sort([("data_abertura", -1)]).limit(limit)
+                
+                async for doc in cursor:
+                    doc = self._garantir_arrays(doc)
+                    doc['_origem'] = 'editais_normalizados'
+                    doc['_match_type'] = 'filtros_apenas'
+                    resultados.append(doc)
+                
+                logger.info(f"📋 [BUSCA-V2] Busca por filtros (sem termo): {len(resultados)} resultados")
+            
+            # Estratégia 3: Regex em múltiplos campos (para termos não indexados)
             for termo in termos[:5]:  # Limitar para performance
                 regex = {"$regex": termo, "$options": "i"}
                 
