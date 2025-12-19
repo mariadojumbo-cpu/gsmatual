@@ -210,7 +210,7 @@ class BuscaServiceV2:
         inicio = datetime.now()
         
         # 🔒 CALCULAR LIMITES TEMPORAIS
-        from datetime import timezone, timedelta
+        from datetime import timedelta
         agora = datetime.now(timezone.utc)
         limite_publicacao = agora - timedelta(days=periodo_dias)
         
