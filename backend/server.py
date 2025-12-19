@@ -993,6 +993,10 @@ async def search_local(
         filtros_ativos['incluir_futuras'] = incluir_futuras
         filtros_ativos['incluir_encerradas'] = incluir_encerradas
         filtros_ativos['excluir_credenciamentos'] = excluir_credenciamentos
+        # 🔒 Filtros P3 - Confiabilidade
+        filtros_ativos['incluir_suspeitos'] = incluir_suspeitos
+        filtros_ativos['incluir_planejamento'] = incluir_planejamento
+        filtros_ativos['limite_quality_score'] = limite_quality_score
         
         # Indicador de busca híbrida
         busca_hibrida = bool(q and lista_keywords)
@@ -1023,6 +1027,12 @@ async def search_local(
                 "contagem_status": resultado.get('contagem_status', {}),
                 "filtros_aplicados": resultado.get('filtros_aplicados', {})
             },
+            # 🔒 P3: CONFIABILIDADE DE DADOS
+            "confiabilidade_dados": {
+                "auditoria": resultado.get('auditoria', {}),
+                "qualidade": resultado.get('qualidade', {}),
+                "limite_quality_score": limite_quality_score
+            },
             "pagination": {
                 "page": page,
                 "per_page": limit,
@@ -1034,7 +1044,8 @@ async def search_local(
             "performance": {
                 "tempo_ms": round(tempo_total_ms, 2),
                 "tempo_query_ms": round(resultado.get('tempo_ms', 0), 2),
-                "fonte": "MongoDB Local (Multi-Collection + Classificação)"
+                "tempo_p3_ms": round(resultado.get('tempo_p3_ms', 0), 2),
+                "fonte": "MongoDB Local (P0 + P1 + P2 + P3)"
             }
         }
         
