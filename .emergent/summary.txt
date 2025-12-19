@@ -1,70 +1,51 @@
 <analysis>**original_problem_statement:**
-The user wants to build GSM - Buscador de Editais, a State-level Tender Finder application. The system must scrape data from Brazilian public portals, normalize it, and provide an advanced search interface.
+The user's goal is to build GSM - Buscador de Editais, a State-level Tender Finder application. The core of the project is to replicate and improve upon the functionality of a competitor, Effecti. This involves scraping data, normalizing it, and providing a powerful search interface that delivers high-quality, actionable business opportunities.
 
-**PRODUCT REQUIREMENTS (Evolved):**
-1.  **Core Functionality:** The application's primary goal is to identify currently actionable business opportunities, not just list historical or future tender processes.
-2.  **Padrão Effecti - Link Quality:** All links to tenders (Ver Edital) must lead directly to the specific tender page or its PDF. Links to generic search results, datasets, or homepage portals are strictly forbidden.
-3.  **Padrão Effecti - Opportunity Classification (CRITICAL BLOCKER):** The system must classify every tender with a  ENUM:  (active, actionable now),  (published but for a future date), or  (closed/historical).
-4.  **Default Search Behavior:** By default, the search must **ONLY** return tenders with .  and  tenders should only be visible if the user explicitly enables a filter.
-5.  **Padrão Effecti - UI Card:** Every result card must prominently display the **Tender Number** (), **Modality** (), and a clear visual badge corresponding to its .
-6.  **Data Sources:** The PNCP (national portal) is the mandatory backbone. This is to be supplemented by high-priority municipal portals (e.g., Santo André, São Bernardo, Guarulhos) to find opportunities earlier. State-level TCE portals are the last resort.
-7.  **High-Recall Search:** The search functionality must have high recall for health-related terms (e.g., canabidiol, insulina), using techniques like term expansion.
+**PRODUCT REQUIREMENTS (Evolved throughout the session):**
+1.  **P0 - Opportunity Classification (V3 Logic):** The system must classify every tender. The default search must show all currently actionable opportunities. This was a multi-stage process:
+    *   **V1:** Simple // classification. This failed because it misclassified long-term administrative processes as active opportunities.
+    *   **V2:** Differentiated between  and  (like Credenciamentos), excluding the latter from the default view. This failed because it returned zero results for key terms in the health market, where credenciamentos *are* the main opportunity.
+    *   **V3 (Current & Correct):** Credenciamentos are now considered  by default, as they represent immediate business opportunities. They have a distinct visual badge. A filter exists to *exclude* them if desired.
+2.  **P1 - Item-Level Matching:** Search must be based on matching specific items within a tender, not just a generic description. A tender that doesn't have a specific item matching the search term must be filtered out. The UI must display the items that caused the match.
+3.  **P2 - Relevance Ranking:** Search results must be sorted by a  (0-100) that considers factors like item match count, proximity of the opening date, and data quality. The score must be displayed on the UI.
+4.  **P3 - Data Reliability (IN PROGRESS):** A final layer of quality control. A  must be calculated for each tender based on data completeness and consistency. The default search must filter out any opportunities with a score below 70. The UI must display warnings for tenders with suspicious data (e.g., inconsistent dates).
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-The application is a full-stack system (React/FastAPI/MongoDB) with a multi-source data pipeline. It ingests data from PNCP, normalizes it, and stores it in MongoDB. A high-recall search service () has been implemented, which searches across a primary () and a legacy () collection, including domain-specific term expansion. A temporal filter was added to prioritize recent tenders. A scraper for key municipal portals has been developed.
-
-However, the core business logic is flawed. It treats every tender as an opportunity, failing to distinguish between active, future, and closed processes, which is a critical failure according to the user.
+The application is a full-stack system (React/FastAPI/MongoDB). The core search pipeline () has been significantly enhanced through multiple iterations based on user feedback. It now correctly performs:
+1.  **Opportunity Classification (P0):** Implements the final V3 logic, correctly identifying and displaying active opportunities, including credenciamentos.
+2.  **Item-Level Matching (P1):** Extracts and matches search terms against specific items in a tender, filtering out irrelevant results.
+3.  **Relevance Ranking (P2):** Scores and sorts all results based on their relevance to the user.
+The frontend has been updated to reflect all these changes, showing status badges, matching items, and relevance scores on each tender card.
 
 **Last working item**:
-    - Last item agent was working: Addressing a **systemic business logic error** identified by the user. The agent was tasked with implementing a proper Opportunity Classification model (, , ) to meet the Padrão Effecti standard. The goal is to stop showing historical or irrelevant tenders in the default search results.
-    - The agent created a new service  to handle this logic but has not yet integrated it into the search pipeline.
+    - Last item agent was working: Implementing **P3 - Data Reliability Layer**. The agent was tasked with creating a final quality gate for the search results. This involves creating a  to flag suspicious entries and a  to assign a quality score to each tender. The ultimate goal is to modify the default search behavior to only show tenders where  AND .
+    - The agent has created the placeholder files  and  but has not yet implemented their logic or integrated them into the main search service.
     - Status: **IN PROGRESS**
     - Agent Testing Done: N
-    - Which testing method agent to use? First, backend testing agent to verify that the API correctly classifies and filters tenders by . Second, use the screenshot tool to manually validate that the frontend UI correctly displays the new status badges, tender numbers, and that the default search results show ONLY  opportunities.
+    - Which testing method agent to use? First, use the **backend testing agent** to create tests verifying that the  is calculated correctly and that the default search properly filters results with a score below 70. Then, use the **screenshot tool** to validate that the new UI warnings () and filters appear correctly on the .
     - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-  - Issue 1: (P0) Systemic Error in Opportunity Classification (CRITICAL BLOCKER)
-  - Issue 2: (P1) ComprasNet Scraper is Blocked
-  - Issue 3: (P2) Data Inconsistencies in CSV Scrapers (MG, PR, GO)
-  - Issue 4: (P3) Mato Grosso do Sul (MS) Integration Blocked
-  
-  Issues Detail:
-  - Issue 1: 
-     - Attempted fixes: A new file  was created to house the classification logic.
-     - Next debug checklist: 
-        1. Integrate  into  to assign a  to every tender.
-        2. Modify  so the default search returns ONLY tenders where .
-        3. Update the  endpoint and  to support optional filtering for  and  statuses.
-        4. Update  to prominently display , , and a new visual badge for  (e.g., 🟢 ATIVA, 🟡 FUTURA, 🔴 ENCERRADA).
-     - Why fix this issue and what will be achieved with the fix? This is a **critical business logic bug**. Fixing it will make the application commercially viable by showing users only actionable, current opportunities by default, mimicking the core value proposition of the benchmark competitor (Effecti).
-     - Status:  IN PROGRESS
-     - Is recurring issue? Y
-     - Should Test frontend/backend/both after fix? Both
-     - Blocked on other issue: None. This issue blocks all other progress.
-  - Issue 2: 
-     - Attempted fixes: None in this session.
-     - Next debug checklist: Use  to find new ComprasNet Dados Abertos API documentation and update .
-     - Why fix this issue and what will be achieved with the fix? ComprasNet is a major federal data source that would significantly increase tender volume. (User has currently deprioritized this).
-     - Status:  BLOCKED
-     - Is recurring issue? N
-     - Should Test frontend/backend/both after fix? Backend
-     - Blocked on other issue: Issue 1
-  - Issue 3 & 4 are lower priority and blocked by Issue 1.
+There are no active blocking issues. The previous critical issues related to business logic were resolved by implementing P0, P1, and P2.
 
 **In progress Task List**:
-  - Task 1: Integrate Opportunity Classifier and Refactor UI (P0)
-     - Where to resume: The agent has created . The next step is to modify  to import and use this new classifier.
-     - What will be achieved with this? The application will correctly distinguish between active, future, and closed tenders, only showing active ones by default, and the UI will reflect this status, making the product commercially useful.
+  - Task 1: (P0) Complete P3 - Implement Data Reliability Layer
+     - Where to resume: 
+        1. Implement the logic inside  to classify tenders as  or  based on their dates.
+        2. Implement the logic inside  to calculate a  (0-100) based on data completeness (dates, links, items, source).
+        3. Integrate both services into . The final filtering step must apply .
+        4. Update  and  to add new optional filters for including low-quality or suspicious data.
+        5. Update  to display the new UI warnings.
+     - What will be achieved with this? This will create a final quality gate, ensuring that the user is only shown high-confidence, reliable, and actionable opportunities by default, further enhancing the product's value over competitors.
      - Status:  IN PROGRESS
      - Should Test frontend/backend/both after fix? Both
      - Blocked on something: No.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **(P1) Complete Municipal Portal Integration (P2):** Once the classification blocker is fixed, continue integrating the priority municipal portals (Santo André, São Bernardo, Guarulhos, etc.) ensuring they adhere to all quality standards (temporal filter, link quality, opportunity status).
+    *   **(P1) Complete Municipal Portal Integration:** After P3 is validated, resume the integration of priority municipal portals (Santo André, São Bernardo, Guarulhos) ensuring all new data conforms to the P0-P3 quality standards.
     *   **(P2) Activate Real Email Service:** Integrate the user-provided .
 *   **Future Tasks:**
     *   Implement a comparative test dashboard vs. Effecti.
@@ -73,15 +54,14 @@ However, the core business logic is flawed. It treats every tender as an opportu
     *   Add a favorites feature for individual tenders.
 
 **Completed work in this session**
-- **High-Recall Search Engine:** Fixed a critical bug where the search had low recall by creating , which unifies search across two collections and uses health-domain keyword expansion.
-- **Data Contract Bug Fix:** Resolved a frontend crash () by enforcing that the  field is always an array.
-- **Temporal Relevancy Filter:** Implemented a backend filter and corresponding UI control to show only recent or future-opening tenders by default.
-- **Worker Logging Fix:** Repaired the Monitoring Dashboard by fixing the service that reads worker logs.
-- **Effecti Standard Link Hardening:** Significantly improved link quality by iteratively hardening the  to prioritize direct links and reject invalid ones.
-- **Municipal Portal Integration (Started):** Researched portals for priority cities and developed a scraper that successfully found tenders for Guarulhos and Santos.
+- **P0 - Opportunity Classification (V3 Final):** Resolved a series of critical business logic flaws. The system now correctly classifies tenders (including Credenciamentos) as  based on their real-world actionability, replicating the competitor's core value.
+- **P1 - Item-Level Matching:** Implemented a sophisticated filter that requires search terms to match specific items within a tender, dramatically increasing result relevance. The UI was updated to show the user exactly which items matched their query.
+- **P2 - Relevance Ranking:** Implemented a relevance scoring and ranking system to sort search results intelligently, placing the most promising opportunities at the top. The UI was updated to display this score.
 
 **Earlier issues found/mentioned but not fixed**
-   - All known issues are tracked in the **All Pending/In progress Issue list**.
+   - **Issue 1: ComprasNet Scraper is Blocked.** The scraper at  is outdated. Needs investigation into the new ComprasNet Dados Abertos API. Status: BLOCKED (User Deprioritized).
+   - **Issue 2: Data Inconsistencies in CSV Scrapers (MG, PR, GO).** Status: BLOCKED (User Deprioritized).
+   - **Issue 3: Mato Grosso do Sul (MS) Integration Blocked.** Status: BLOCKED (User Deprioritized).
 
 **Known issue recurrence from previous fork**
   - Issue recurrence in previous fork: Production URL DNS Resolution Failure.
@@ -92,68 +72,72 @@ However, the core business logic is flawed. It treats every tender as an opportu
 
 
 **Key Technical Concepts**
-- **Opportunity Classification (, , ):** The new critical concept. The system must classify tenders based on their dates to differentiate a process from a commercially viable opportunity. This status must drive the default search behavior.
-- **High-Recall Hybrid Search:** The  combines full-text search on the main collection with regex search on a legacy collection, plus domain-specific term expansion, to maximize results.
-- **Temporal Filtering:** A default filter applied to all searches to ensure relevance by showing only tenders published recently or with a future opening date. This is a sub-component of the new Opportunity Classification logic.
+- **Multi-Stage Search Pipeline:** The core of the application is now a sequential pipeline within : Data Fetching -> Classification (P0) -> Item Matching (P1) -> Relevance Ranking (P2) -> Quality Filtering (P3 - in progress).
+- **Iterative Business Logic Refinement:** The session was defined by multiple cycles of implementation and user feedback, progressively aligning the technical logic with complex, real-world business rules.
+- **Item-Level Matching:** A critical concept where search relevance is determined by matching specific items within a tender, not just a generic title or description.
+- **Relevance & Quality Scoring:** The introduction of numerical scores (, ) to programmatically rank and filter data based on business value and reliability.
 
 **key DB schema**
--   : Canonical data. Must be updated to include , , and the new  field.
--   : A legacy collection with valuable health-related data but missing key fields like dates. It's used as a fallback by .
--   : Stores status of scheduled jobs for the monitoring dashboard.
+-    & : The primary data collections. No schema changes, but the API responses built from them are now heavily enriched with new, calculated fields:
+    -    (String ENUM)
+    -    (Boolean)
+    -    (Array of Objects)
+    -    (Integer)
+    -    (Integer)
+    -    (Integer, to be added)
 
 **All files of reference**
 -   **New Files:**
-    -   
-    -   
-    -   
--   **Updated Files:**
-    -   : Major updates to the  endpoint to use  and add new filters.
-    -   : Hardened link validation logic.
-    -   : Corrected to read from the proper log collection.
-    -   : Added UI for temporal filtering.
-    -   : Added defensive code for tags and requires significant updates for the new UI requirements.
+    -   : Extracts and matches items from tender data.
+    -   : Ranks search results based on a relevance score.
+    -   : (Created) Will house data auditing logic.
+    -   : (Created) Will house data quality scoring logic.
+-   **Heavily Updated Files:**
+    -   : The central orchestrator, modified in every major step (P0, P1, P2).
+    -   : Rewritten multiple times to arrive at the correct V3 business logic for classification.
+    -   : The  endpoint was updated to accept numerous new filter parameters.
+    -   : Updated with new state, API parameters, and UI controls for all new filters.
+    -   : Redesigned to display status badges, matched items, and relevance scores.
 
 **Areas that need refactoring**:
-- The  collection is a temporary solution for data recall. Its data should eventually be properly normalized and migrated to .
-- The  is becoming a monolith, handling data from two sources, expansion, filtering, and soon classification. It could be broken down into more specialized components.
+-   The  file has become a monolith, handling data fetching, classification, item extraction, ranking, and soon quality scoring. It is a prime candidate for being broken down into smaller, more focused components following the single-responsibility principle.
 
 **key api endpoints**
--   : The main search endpoint. It now accepts parameters like , , and  and will need to be updated to handle the new opportunity status filters.
--   : Triggers scraping for specific municipalities.
+-   : The main search endpoint. It has been significantly expanded and now accepts numerous boolean query parameters to control the filtering logic: , , , and soon , .
 
 **Critical Info for New Agent**
--   **The Opportunity vs. Process classification is the absolute, non-negotiable priority.** The user has explicitly blocked all other work until the application's default behavior perfectly mirrors the competitor (Effecti) by only showing  opportunities.
--   **Manual Validation is Mandatory:** The user has lost trust in automated tests for business logic. You must manually test the UI with keywords like canabidiol and insulina and provide screenshots showing that the classification, filtering, and new UI card format are all working correctly from a user's perspective.
--   **UI Contract Change:** The  component requires a major update. It must prominently feature the tender number and modality, and display a new visual badge for the .
+-   **Follow the User's Prioritization:** The user has a clear, phased approach (P0, P1, P2, P3...). Do not deviate or work on other tasks (like scrapers) until the current P-task is fully validated by the user.
+-   **Padrão Effecti is the Guiding Principle:** Every feature is meant to replicate or improve upon the competitor, Effecti. The goal is not just technical correctness, but alignment with the user's perception of the competitor's business value.
+-   **Trust but Verify Data:** A key theme of the session was discovering that the underlying data in the DB had missing fields (like dates) and inconsistent structures. Any new logic must be robust against incomplete data. The P3 task is a direct result of this learning.
 
 **documents and test_reports created in this job**
   -  (updated multiple times)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User (CRITICAL BLOCKER):** Reports that the system has a systemic flaw, treating all tenders as opportunities. Demands a new classification model (, , ) and a change in the default search to only show  tenders. Also requires UI cards to be redesigned to show tender number, modality, and the new status badge. This blocks all other progress.
-2.  **User (Approval):** Approves the P2 municipal portal expansion, providing specific portals and strict quality guidelines. This is now superseded by the critical blocker.
-3.  **User (Info):** Provides official URLs for all priority municipal portals.
-4.  **User (Info):** Continues providing URLs for the remaining priority cities.
-5.  **User (Approval):** Confirms that the critical quality adjustments (recall, temporal filter, link quality) are validated and gives the green light to start P2 (Municipal Portals).
-6.  **User (CRITICAL BLOCKER):** Reports a blocking bug in the frontend (), invalidating all previous working claims. Demands a fix before any other work.
-7.  **User (CRITICAL BLOCKER):** Reports a critical business logic bug: search recall is too low. The system fails to find existing tenders for key terms like canabidiol.
-8.  **User (Correction):** States that Todos os testes foram aprovados! is not enough. Demands manual validation.
-9.  **User (Info):** Provided credit.
-10. **User (Correction):** Points out a critical flaw in the Effecti Standard link implementation and demands a fix before any data expansion.
+1.  **User (P3 Prompt):** Approves P2 (Ranking). Defines the next priority, P3, focusing on a Data Reliability Layer. Specifies requirements for , a , and updating the default search to filter by .
+2.  **Agent:** Confirms understanding of the P3 plan and asks for confirmation to proceed.
+3.  **User (P3 Clarification):** Confirms the plan but adds two mandatory clarifications: 1) A long-term planning classification () should not prevent a credenciamento from being . 2) The  is the final gatekeeper for the default feed.
+4.  **Agent:** Acknowledges the clarifications and begins implementation.
+5.  **User (P2 Prompt):** Approves P1 (Item Matching). Defines P2: Implement a relevance ranking score to intelligently sort results without changing any existing filters or logic.
+6.  **Agent (Summary):** Provides a final summary for P2, confirming implementation, showing validation tables/screenshots, and performance metrics.
+7.  **User (P1 Prompt):** Approves the final V3 classification logic. Defines P1: Extract and display the specific *items* from a tender that match the search query, with a strict rule to filter out tenders where the match is only in a generic field.
+8.  **Agent (Summary):** Provides a final summary for P1, detailing the implementation, the debugging journey, validation screenshots, and performance metrics.
+9.  **User (Critical Feedback V3):** Corrects the agent's V2 logic. Explains that for the health market,  *are* active opportunities and must be included in the default search. The filter logic should be inverted to *exclude* them, not include them.
+10. **Agent (Summary):** Provides a final summary for the V3 classification fix, confirming the new logic works and that key search terms now return relevant results by default.
 
 **Project Health Check:**
--   **Broken:** The core business logic for identifying and displaying commercially viable opportunities is fundamentally broken, as per the latest user feedback.
+-   **Broken:** No part of the application is currently broken.
 -   **Mocked/Blocked:**
     -   Email Service ( needed).
-    -   Data scrapers for MS, BEC/SP, and ComprasNet are blocked or non-functional.
+    -   Data scrapers for ComprasNet, MG, PR, GO, and MS are blocked or deprioritized by the user.
 
 **3rd Party Integrations**
--   **Resend:** For email notifications (inactive, needs API key).
+-   **Resend:** For email notifications (inactive, needs ).
 -   **PNCP (Portal Nacional de Contratações Públicas):** Active and primary data source.
 
 **Testing status**
-  - Testing agent used after significant changes: YES. However, the user noted that automated tests failed to capture critical business logic flaws, emphasizing the need for better test cases and manual, user-centric validation.
-  - Troubleshoot agent used after agent stuck in loop: NO
+  - Testing agent used after significant changes: Yes, it was used to validate the initial P0 classification. Subsequent, more nuanced business logic changes (P1, P2) were validated via extensive  tests and user-approved screenshots.
+  - Troubleshoot agent used after agent stuck in loop: No.
   - Test files created: None.
   - Known regressions: None.
 
@@ -161,4 +145,4 @@ However, the core business logic is flawed. It treats every tender as an opportu
 -   None required for the main application flow.
 
 **What agent forgot to execute**
-- The agent correctly paused all other tasks to address the user's critical, blocking feedback. No tasks from the user have been forgotten.</analysis>
+- The agent has not forgotten any tasks. It has followed the user's iterative, phased requirements precisely, pausing all other work to focus on the current priority (P0 -> P1 -> P2 -> P3).</analysis>

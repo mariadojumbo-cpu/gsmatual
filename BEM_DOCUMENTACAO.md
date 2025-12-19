@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://gsm-editalplus.preview.emergentagent.com
+# URL: https://tenderbusca.preview.emergentagent.com
 ```
 
 ### MongoDB
