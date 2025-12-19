@@ -1025,6 +1025,7 @@ async def search_local(
             # 🎯 NOVA SEÇÃO - CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
             "classificacao_oportunidade": {
                 "contagem_status": resultado.get('contagem_status', {}),
+                "contagem_pre_filtro": resultado.get('contagem_pre_filtro', {}),
                 "filtros_aplicados": resultado.get('filtros_aplicados', {})
             },
             # 🔒 P3: CONFIABILIDADE DE DADOS
