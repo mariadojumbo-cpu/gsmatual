@@ -366,6 +366,97 @@ class PortaisMunicipaisSP:
         
         return tags
     
+    async def buscar_todos_municipais_sp(
+        self,
+        dias: int = 60,
+        limite: int = 200
+    ) -> List[Dict]:
+        """
+        🔒 P4: Busca TODOS os editais municipais de SP de forma eficiente
+        
+        Estratégia:
+        1. Buscar via endpoint /publicacao com UF=SP
+        2. Filtrar por esfera Municipal no resultado
+        3. Validar links no padrão Effecti
+        
+        Returns:
+            Lista de editais municipais de SP
+        """
+        editais = []
+        
+        try:
+            data_final = datetime.now()
+            data_inicial = data_final - timedelta(days=dias)
+            
+            url = "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
+            
+            async with aiohttp.ClientSession(timeout=self.timeout) as session:
+                # Buscar em múltiplas modalidades
+                for modalidade in [6, 8, 12]:  # 6=Pregão, 8=Dispensa, 12=Credenciamento
+                    for pagina in range(1, 4):  # 3 páginas por modalidade
+                        if len(editais) >= limite:
+                            break
+                        
+                        params = {
+                            "dataInicial": data_inicial.strftime("%Y%m%d"),
+                            "dataFinal": data_final.strftime("%Y%m%d"),
+                            "codigoModalidadeContratacao": modalidade,
+                            "uf": "SP",
+                            "pagina": pagina,
+                            "tamanhoPagina": 50,
+                        }
+                        
+                        try:
+                            async with session.get(url, params=params, headers=self.headers) as response:
+                                if response.status != 200:
+                                    break
+                                
+                                data = await response.json()
+                                items = data.get("data", [])
+                                
+                                if not items:
+                                    break
+                                
+                                # Filtrar por Municipal
+                                for item in items:
+                                    orgao = item.get("orgaoEntidade", {})
+                                    razao = orgao.get("razaoSocial", "").lower()
+                                    cnpj_orgao = orgao.get("cnpj", "")
+                                    esfera_id = orgao.get("esferaId", "")
+                                    
+                                    # Detectar Municipal
+                                    is_municipal = (
+                                        esfera_id == "M" or
+                                        "prefeitura" in razao or
+                                        "municipal" in razao or
+                                        "municipio" in razao or
+                                        "fundo municipal" in razao or
+                                        "camara municipal" in razao
+                                    )
+                                    
+                                    if is_municipal:
+                                        edital = self._normalizar_edital_pncp(item, cnpj_orgao)
+                                        if edital:
+                                            # Detectar município pelo nome
+                                            for mun_id, mun_data in MUNICIPIOS_SP.items():
+                                                nome_mun = mun_data["nome"].lower()
+                                                if nome_mun in razao or cnpj_orgao == mun_data["cnpj"]:
+                                                    edital["municipio"] = mun_data["nome"]
+                                                    edital["_municipio_id"] = mun_id
+                                                    break
+                                            
+                                            editais.append(edital)
+                        except Exception as e:
+                            logger.debug(f"⚠️ Erro página {pagina} modalidade {modalidade}: {e}")
+                            continue
+                
+            logger.info(f"✅ PNCP/SP Municipais: {len(editais)} editais encontrados")
+                        
+        except Exception as e:
+            logger.error(f"❌ Erro ao buscar municipais SP: {str(e)}")
+        
+        return editais
+    
     async def sincronizar_municipios(
         self,
         municipios: List[str] = None,
