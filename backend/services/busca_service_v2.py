@@ -342,14 +342,69 @@ class BuscaServiceV2:
         logger.info(f"📊 [BUSCA-V2] Ranking: {estatisticas_relevancia['alta']} alta, {estatisticas_relevancia['media']} média, {estatisticas_relevancia['baixa']} baixa em {tempo_ranking_ms:.1f}ms")
         
         # =====================================================================
+        # 🔒 P3: CAMADA DE CONFIABILIDADE DE DADOS
+        # =====================================================================
+        tempo_p3_inicio = time.time()
+        
+        data_audit = get_data_audit_service()
+        quality_scorer = get_quality_scorer()
+        
+        # Etapa 1: Auditoria temporal (classifica, NÃO elimina)
+        resultados_auditados = data_audit.auditar_lote(resultados_ordenados)
+        
+        # Etapa 2: Calcular quality_score
+        resultados_com_quality = quality_scorer.calcular_lote(resultados_auditados)
+        
+        # Estatísticas de auditoria (ANTES do filtro)
+        estatisticas_auditoria = data_audit.get_estatisticas(resultados_com_quality)
+        estatisticas_qualidade = quality_scorer.get_estatisticas(resultados_com_quality)
+        
+        # Etapa 3: Filtrar por quality_score (REGRA DE OURO)
+        # ⚠️ CRÍTICO: quality_score é o gatekeeper final, não a auditoria de datas
+        resultados_filtrados_p3 = []
+        
+        for r in resultados_com_quality:
+            quality_score = r.get('quality_score', 0)
+            audit_status = r.get('audit_status', 'DADOS_VALIDOS')
+            is_credenciamento = r.get('is_credenciamento', False)
+            
+            # REGRA 1: Credenciamentos vigentes NUNCA são excluídos por auditoria
+            if is_credenciamento and r.get('status_oportunidade') == 'ATIVA':
+                # Credenciamento ativo = sempre incluir se quality_score >= limite
+                if quality_score >= limite_quality_score:
+                    resultados_filtrados_p3.append(r)
+                continue
+            
+            # REGRA 2: quality_score é o gatekeeper final
+            if quality_score < limite_quality_score:
+                continue  # Excluir do default
+            
+            # REGRA 3: DATA_SUSPEITA só aparece com filtro explícito
+            if audit_status == 'DATA_SUSPEITA' and not incluir_suspeitos:
+                continue
+            
+            # REGRA 4: PLANEJAMENTO_LONGO só aparece com filtro explícito
+            if audit_status == 'PLANEJAMENTO_LONGO' and not incluir_planejamento:
+                continue
+            
+            # REGRA 5: DATA_INCONSISTENTE nunca aparece no default
+            if audit_status == 'DATA_INCONSISTENTE':
+                continue
+            
+            resultados_filtrados_p3.append(r)
+        
+        tempo_p3_ms = (time.time() - tempo_p3_inicio) * 1000
+        logger.info(f"🔒 [P3] Qualidade: {len(resultados_com_quality)} → {len(resultados_filtrados_p3)} (score >= {limite_quality_score}) em {tempo_p3_ms:.1f}ms")
+        
+        # =====================================================================
         
         # Aplicar paginação
-        total = len(resultados_ordenados)
-        resultados_paginados = resultados_ordenados[skip:skip + limit]
+        total = len(resultados_filtrados_p3)
+        resultados_paginados = resultados_filtrados_p3[skip:skip + limit]
         
         tempo_ms = (datetime.now() - inicio).total_seconds() * 1000
         
-        logger.info(f"✅ [BUSCA-V2] {total} resultados rankeados em {tempo_ms:.1f}ms")
+        logger.info(f"✅ [BUSCA-V2] {total} resultados com qualidade em {tempo_ms:.1f}ms")
         
         return {
             "resultados": resultados_paginados,
@@ -357,19 +412,26 @@ class BuscaServiceV2:
             "tempo_ms": tempo_ms,
             "tempo_itens_ms": round(tempo_itens_ms, 2),
             "tempo_ranking_ms": round(tempo_ranking_ms, 2),
+            "tempo_p3_ms": round(tempo_p3_ms, 2),
             "termos_originais": termos_originais,
             "termos_expandidos": list(termos_expandidos)[:20],
-            "origem": "BuscaService V2 (Classificação + Itens + Ranking)",
+            "origem": "BuscaService V2 (P0 + P1 + P2 + P3)",
             "fontes_consultadas": ["editais_normalizados", "licitacoes"],
             # 🎯 ESTATÍSTICAS DE CLASSIFICAÇÃO V3
             "contagem_status": contagem_status,
             # 📊 ESTATÍSTICAS DE RELEVÂNCIA P2
             "relevancia": estatisticas_relevancia,
+            # 🔒 ESTATÍSTICAS P3 - CONFIABILIDADE
+            "auditoria": estatisticas_auditoria,
+            "qualidade": estatisticas_qualidade,
             "filtros_aplicados": {
                 "incluir_ativas": incluir_ativas,
                 "incluir_futuras": incluir_futuras,
                 "incluir_encerradas": incluir_encerradas,
-                "excluir_credenciamentos": excluir_credenciamentos
+                "excluir_credenciamentos": excluir_credenciamentos,
+                "incluir_suspeitos": incluir_suspeitos,
+                "incluir_planejamento": incluir_planejamento,
+                "limite_quality_score": limite_quality_score
             }
         }
     
