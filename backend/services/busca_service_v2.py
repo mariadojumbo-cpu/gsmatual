@@ -600,7 +600,14 @@ class BuscaServiceV2:
                 }
                 
                 if estados:
-                    query["estado"] = {"$in": [e.upper() for e in estados]}
+                    # Buscar em ambos os campos (estado OU uf) para compatibilidade
+                    query["$and"] = query.get("$and", [])
+                    query["$and"].append({
+                        "$or": [
+                            {"estado": {"$in": [e.upper() for e in estados]}},
+                            {"uf": {"$in": [e.upper() for e in estados]}}
+                        ]
+                    })
                 
                 cursor = self.licitacoes.find(
                     query,
