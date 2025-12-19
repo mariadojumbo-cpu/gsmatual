@@ -34,6 +34,9 @@ from services.classificador_oportunidade import get_classificador, StatusOportun
 # Importar o serviço de extração de itens (Padrão Effecti)
 from services.item_extractor_service import get_item_extractor
 
+# Importar o scorer de relevância (P2)
+from services.relevance_scorer import get_relevance_scorer
+
 logger = logging.getLogger(__name__)
 
 
