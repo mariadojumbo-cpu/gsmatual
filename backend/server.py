@@ -1358,6 +1358,95 @@ async def listar_municipios_disponiveis():
     }
 
 
+@api_router.post("/municipios/sync-sp")
+async def sincronizar_municipais_sp(
+    dias: int = Query(60, ge=7, le=180, description="Período em dias"),
+    limite: int = Query(100, ge=10, le=500, description="Limite de editais"),
+    salvar: bool = Query(True, description="Salvar no banco de dados"),
+):
+    """
+    🏛️ P4: Sincroniza TODOS os editais municipais de SP via PNCP
+    
+    Estratégia eficiente:
+    1. Busca única no PNCP com UF=SP
+    2. Filtra por esfera Municipal
+    3. Valida links no padrão Effecti
+    4. Salva na collection editais_normalizados
+    """
+    from scrapers.portais_municipais_sp import get_portais_municipais_sp
+    import hashlib
+    
+    try:
+        integrador = get_portais_municipais_sp()
+        
+        # Buscar todos os municipais de SP
+        editais = await integrador.buscar_todos_municipais_sp(
+            dias=dias,
+            limite=limite
+        )
+        
+        # Estatísticas
+        stats = {
+            "total_encontrados": len(editais),
+            "total_salvos": 0,
+            "total_atualizados": 0,
+            "total_invalidos": 0,
+            "por_municipio": {},
+            "links_validos": 0,
+            "links_invalidos": 0,
+        }
+        
+        # Salvar no banco se solicitado
+        if salvar:
+            for edital in editais:
+                try:
+                    # Validar link
+                    link = edital.get("link_edital")
+                    link_status = edital.get("link_status", "INVALIDO")
+                    
+                    if link_status == "VALIDO":
+                        stats["links_validos"] += 1
+                    else:
+                        stats["links_invalidos"] += 1
+                    
+                    # Criar hash de deduplicação
+                    hash_content = f"{edital.get('cnpj_orgao')}-{edital.get('numero_processo')}-{edital.get('data_abertura')}"
+                    edital["hash_dedup"] = hashlib.md5(hash_content.encode()).hexdigest()
+                    edital["created_at"] = datetime.now(timezone.utc)
+                    edital["uf"] = "SP"
+                    edital["esfera"] = "Municipal"
+                    
+                    # Verificar se já existe
+                    existe = await db.editais_normalizados.find_one(
+                        {"id_externo": edital.get("id_externo")},
+                        {"_id": 0, "id_externo": 1}
+                    )
+                    
+                    if not existe:
+                        await db.editais_normalizados.insert_one(edital)
+                        stats["total_salvos"] += 1
+                    else:
+                        await db.editais_normalizados.update_one(
+                            {"id_externo": edital.get("id_externo")},
+                            {"$set": edital}
+                        )
+                        stats["total_atualizados"] += 1
+                    
+                    # Contar por município
+                    mun = edital.get("municipio", "Outros")
+                    if mun not in stats["por_municipio"]:
+                        stats["por_municipio"][mun] = 0
+                    stats["por_municipio"][mun] += 1
+                    
+                except Exception as e:
+                    stats["total_invalidos"] += 1
+                    logger.debug(f"Erro ao salvar edital: {e}")
+        
+        return stats
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao sincronizar municipais SP: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 @api_router.post("/municipios/sync")
 async def sincronizar_municipios(
     municipios: str = Query(None, description="IDs dos municípios separados por vírgula (ex: santo_andre,guarulhos)"),
