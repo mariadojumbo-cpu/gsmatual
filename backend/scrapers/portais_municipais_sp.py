@@ -107,6 +107,149 @@ class PortaisMunicipaisSP:
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
         }
         
+    async def buscar_compras_por_cnpj(
+        self,
+        cnpj: str,
+        ano: int = None,
+        limite: int = 100
+    ) -> List[Dict]:
+        """
+        🔒 P4.3: Busca compras de um órgão específico no PNCP usando endpoint correto.
+        
+        Endpoint: https://pncp.gov.br/api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{seq}
+        
+        Estratégia: Buscar sequenciais em ordem decrescente até encontrar X resultados
+        ou atingir limite de requisições.
+        """
+        editais = []
+        ano_atual = ano or datetime.now().year
+        
+        # Encontrar info do município
+        municipio_info = None
+        for mun_id, mun_data in MUNICIPIOS_SP.items():
+            if mun_data["cnpj"] == cnpj:
+                municipio_info = mun_data
+                break
+        
+        nome_municipio = municipio_info["nome"] if municipio_info else "Desconhecido"
+        
+        try:
+            async with aiohttp.ClientSession(timeout=self.timeout) as session:
+                # Primeiro, descobrir o último sequencial (começar do 600 e descer)
+                ultimo_seq = 0
+                for seq_teste in [700, 600, 500, 400, 300, 200, 100]:
+                    url = f"https://pncp.gov.br/api/consulta/v1/orgaos/{cnpj}/compras/{ano_atual}/{seq_teste}"
+                    try:
+                        async with session.get(url, headers=self.headers) as response:
+                            if response.status == 200:
+                                ultimo_seq = max(ultimo_seq, seq_teste)
+                                break
+                    except:
+                        continue
+                
+                if ultimo_seq == 0:
+                    logger.info(f"⚠️ PNCP/{nome_municipio}: Nenhuma compra encontrada em {ano_atual}")
+                    return editais
+                
+                # Buscar sequenciais em ordem decrescente
+                seq_atual = ultimo_seq + 50  # Começar um pouco acima
+                consecutivos_vazios = 0
+                max_vazios = 10
+                
+                while len(editais) < limite and consecutivos_vazios < max_vazios:
+                    url = f"https://pncp.gov.br/api/consulta/v1/orgaos/{cnpj}/compras/{ano_atual}/{seq_atual}"
+                    
+                    try:
+                        async with session.get(url, headers=self.headers) as response:
+                            if response.status == 200:
+                                data = await response.json()
+                                
+                                if "objetoCompra" in data:
+                                    edital = self._normalizar_edital_pncp_v2(data, cnpj)
+                                    if edital:
+                                        edital["municipio"] = nome_municipio
+                                        edital["_municipio_id"] = next(
+                                            (k for k, v in MUNICIPIOS_SP.items() if v["cnpj"] == cnpj), 
+                                            None
+                                        )
+                                        editais.append(edital)
+                                        consecutivos_vazios = 0
+                                    else:
+                                        consecutivos_vazios += 1
+                                else:
+                                    consecutivos_vazios += 1
+                            else:
+                                consecutivos_vazios += 1
+                    except Exception as e:
+                        logger.debug(f"Erro seq {seq_atual}: {e}")
+                        consecutivos_vazios += 1
+                    
+                    seq_atual -= 1
+                    
+                    # Evitar loop infinito
+                    if seq_atual <= 0:
+                        break
+                
+                logger.info(f"✅ PNCP/{nome_municipio}: {len(editais)} compras encontradas")
+                
+        except Exception as e:
+            logger.error(f"❌ Erro ao buscar PNCP/{nome_municipio}: {e}")
+        
+        return editais
+    
+    def _normalizar_edital_pncp_v2(self, data: Dict, cnpj: str) -> Optional[Dict]:
+        """
+        🔒 P4.3: Normaliza edital do novo endpoint PNCP.
+        
+        Endpoint retorna dados mais completos que o antigo.
+        """
+        try:
+            orgao = data.get("orgaoEntidade", {})
+            
+            # Extrair datas
+            data_pub = data.get("dataPublicacaoPncp")
+            data_abertura = data.get("dataAberturaProposta")
+            
+            # Construir link do edital (PNCP direto)
+            numero = data.get("numeroCompra", "")
+            ano = data.get("anoCompra", "")
+            link_pncp = f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{numero}"
+            
+            # Link do sistema de origem (ComprasNet, etc)
+            link_sistema = data.get("linkSistemaOrigem", "")
+            
+            # Preferir link PNCP (mais confiável)
+            link_final = link_pncp
+            link_status = "VALIDO"
+            
+            edital = {
+                "id_externo": f"PNCP-{cnpj}-{ano}-{numero}",
+                "orgao": orgao.get("razaoSocial", ""),
+                "cnpj_orgao": cnpj,
+                "uf": orgao.get("ufSigla", "SP"),
+                "esfera": "Municipal",
+                "objeto": data.get("objetoCompra", ""),
+                "modalidade": data.get("modalidadeNome", ""),
+                "numero_processo": f"{numero}/{ano}",
+                "data_publicacao": data_pub,
+                "data_abertura": data_abertura,
+                "valor_estimado": data.get("valorTotalEstimado"),
+                "situacao": data.get("situacaoCompraNome", ""),
+                "link_edital": link_final,
+                "link_sistema_origem": link_sistema,
+                "link_status": link_status,
+                "fonte": "PNCP_API_V2",
+                "is_saude": self._detectar_area_saude(data.get("objetoCompra", "")),
+                "itens": [],
+                "tags": self._extrair_tags(data.get("objetoCompra", "")),
+            }
+            
+            return edital
+            
+        except Exception as e:
+            logger.error(f"❌ Erro ao normalizar edital PNCP V2: {e}")
+            return None
+    
     async def buscar_editais_pncp_municipio(
         self,
         cnpj: str,
