@@ -160,7 +160,21 @@ export default function LicitacaoCard({ licitacao }) {
         {getStatusOportunidadeBadge()}
         
         {/* Info adicional */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          {/* 📊 SCORE DE RELEVÂNCIA (P2) */}
+          {licitacao.relevance_score !== undefined && (
+            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-sm ${
+              licitacao.relevance_level === 'ALTA' 
+                ? 'bg-orange-500 text-white' 
+                : licitacao.relevance_level === 'MEDIA'
+                ? 'bg-yellow-400 text-yellow-900'
+                : 'bg-gray-300 text-gray-700'
+            }`}>
+              <span>{licitacao.relevance_emoji || '📊'}</span>
+              <span>{licitacao.relevance_score}/100</span>
+            </div>
+          )}
+          
           {/* Dias até abertura/vigência */}
           {licitacao.dias_ate_abertura !== null && licitacao.status_oportunidade !== 'ENCERRADA' && (
             <div className="flex items-center gap-1 text-sm text-gray-600">
