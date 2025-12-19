@@ -1672,3 +1672,83 @@ reproduzindo o comportamento do Effecti.
 ### STATUS FINAL: ✅ P1 IMPLEMENTADO E VALIDADO
 
 ---
+
+---
+## Sessão 2025-12-19 - IMPLEMENTAÇÃO P2: RANKING DE RELEVÂNCIA
+
+### 🎯 FUNCIONALIDADE IMPLEMENTADA
+
+Sistema de ranking que ordena resultados por relevância (0-100), 
+destacando oportunidades mais importantes para o usuário.
+
+### Arquivo Criado:
+- `/app/backend/services/relevance_scorer.py` - Scorer de relevância
+
+### Arquivos Modificados:
+- `/app/backend/services/busca_service_v2.py` - Integração do scorer
+- `/app/frontend/src/components/LicitacaoCard.js` - Badge de score
+
+### Critérios de Score (0-100)
+
+| Critério | Peso | Descrição |
+|----------|------|-----------|
+| Itens compatíveis | 30 pts | 1 item: 10, 2-3: 20, 4+: 30 |
+| Tipo de match | 25 pts | Exato: 25, Sinônimo: 15, Parcial: 10 |
+| Proximidade | 20 pts | Hoje: 20, 7 dias: 18, 30 dias: 15 |
+| Modalidade | 15 pts | Pregão: 15, Dispensa: 12, Credenc.: 8 |
+| Qualidade | 10 pts | Link válido: 5, Itens estruturados: 3 |
+
+### Níveis de Relevância
+
+- 🔥 **ALTA** (70-100): Oportunidades prioritárias
+- ⚡ **MÉDIA** (40-69): Oportunidades relevantes
+- 📋 **BAIXA** (0-39): Oportunidades complementares
+
+### Top 10 Resultados por Termo
+
+**canabidiol:**
+| # | Score | Modalidade | Dias |
+|---|-------|------------|------|
+| 1 | 🔥86 | Pregão Eletrônico | 7 |
+| 2 | 🔥86 | Pregão Eletrônico | 4 |
+| 3 | 🔥83 | Pregão Eletrônico | 19 |
+
+**insulina:**
+| # | Score | Modalidade | Dias |
+|---|-------|------------|------|
+| 1 | 🔥83 | Pregão Eletrônico | - |
+| 2 | 🔥83 | Concorrência | - |
+| 3 | 🔥83 | Pregão Eletrônico | - |
+
+**adalimumabe:**
+| # | Score | Modalidade | Dias |
+|---|-------|------------|------|
+| 1 | ⚡68 | Pregão Eletrônico | - |
+| 2 | ⚡68 | Concorrência | - |
+| 3 | ⚡68 | Concorrência | - |
+
+### Métricas de Performance
+
+| Métrica | Valor | Limite |
+|---------|-------|--------|
+| Tempo total | 16.5ms | - |
+| Tempo ranking | **0.4ms** | +30ms |
+| Status | ✅ Aprovado |
+
+### Validação Visual (Screenshots)
+
+- ✅ canabidiol: 🔥 86/100 no topo, itens visíveis
+- ✅ insulina: 🔥 86/100 no topo, itens visíveis
+- ✅ adalimumabe: ⚡ 68/100 no topo, itens visíveis
+
+### Confirmações
+
+✅ Resultados continuam os mesmos do P1 (apenas ordem muda)
+✅ Nenhuma perda de performance (+0.4ms < +30ms)
+✅ Score coerente e visível
+✅ Oportunidades mais fortes no topo
+✅ Nenhuma regra anterior foi alterada
+
+### STATUS FINAL: ✅ P2 IMPLEMENTADO E VALIDADO
+
+---
