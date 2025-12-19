@@ -964,7 +964,11 @@ async def search_local(
             incluir_ativas=incluir_ativas,
             incluir_futuras=incluir_futuras,
             incluir_encerradas=incluir_encerradas,
-            excluir_credenciamentos=excluir_credenciamentos  # V3: Excluir se solicitado
+            excluir_credenciamentos=excluir_credenciamentos,  # V3: Excluir se solicitado
+            # 🔒 P3: CAMADA DE CONFIABILIDADE DE DADOS
+            incluir_suspeitos=incluir_suspeitos,
+            incluir_planejamento=incluir_planejamento,
+            limite_quality_score=limite_quality_score
         )
         
         tempo_total_ms = (time.time() - inicio) * 1000
