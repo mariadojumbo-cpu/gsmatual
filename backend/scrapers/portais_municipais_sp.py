@@ -114,15 +114,15 @@ class PortaisMunicipaisSP:
         limite: int = 50
     ) -> List[Dict]:
         """
-        Busca editais no PNCP por nome do município
+        Busca editais no PNCP por CNPJ do município
         
-        Estratégia:
-        1. Identificar nome do município pelo CNPJ
-        2. Buscar editais no PNCP por nome
-        3. Filtrar resultados relevantes
+        🔒 P4 - Estratégia corrigida:
+        1. Buscar via endpoint /publicacao com filtro UF=SP
+        2. Filtrar por CNPJ ou nome do município
+        3. Garantir links válidos no padrão Effecti
         
         Args:
-            cnpj: CNPJ do órgão municipal (para identificar nome)
+            cnpj: CNPJ do órgão municipal
             dias: Período em dias para buscar (default: 90)
             limite: Máximo de resultados
             
@@ -143,63 +143,64 @@ class PortaisMunicipaisSP:
             return editais
         
         nome_municipio = municipio_info["nome"]
+        nome_lower = nome_municipio.lower().replace(" ", "")
         
         try:
             # Calcular datas
             data_final = datetime.now()
             data_inicial = data_final - timedelta(days=dias)
             
-            # API do PNCP - busca em múltiplas páginas
-            url = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta"
-            nome_lower = nome_municipio.lower().replace(" ", "")
+            # 🔒 P4: Usar endpoint /publicacao com filtro UF=SP
+            url = "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
             
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
-                # Buscar em até 10 páginas
-                for pagina in range(1, 11):
-                    params = {
-                        "dataInicial": data_inicial.strftime("%Y%m%d"),
-                        "dataFinal": "20260101",
-                        "pagina": pagina,
-                        "tamanhoPagina": 50,  # Máximo permitido pela API
-                    }
-                    
-                    async with session.get(url, params=params, headers=self.headers) as response:
-                        if response.status != 200:
-                            logger.warning(f"⚠️ PNCP página {pagina}: Status {response.status}")
-                            break
-                        
-                        data = await response.json()
-                        items = data.get("data", [])
-                        
-                        if not items:
-                            break  # Não há mais dados
-                        
-                        # Filtrar por nome do município no órgão
-                        for item in items:
-                            orgao = item.get("orgaoEntidade", {})
-                            razao_social = orgao.get("razaoSocial", "").lower().replace(" ", "")
-                            cnpj_orgao = orgao.get("cnpj", "")
-                            
-                            # Match por nome ou CNPJ
-                            is_match = (
-                                nome_lower in razao_social or
-                                cnpj_orgao == cnpj
-                            )
-                            
-                            if is_match:
-                                edital = self._normalizar_edital_pncp(item, cnpj_orgao)
-                                if edital:
-                                    # Atualizar info do município
-                                    edital["municipio"] = nome_municipio
-                                    edital["_municipio_id"] = next(
-                                        (k for k, v in MUNICIPIOS_SP.items() if v["cnpj"] == cnpj), 
-                                        None
-                                    )
-                                    editais.append(edital)
-                        
-                        # Parar se já tem suficiente
+                # Buscar em múltiplas modalidades e páginas
+                for modalidade in [6, 8, 12]:  # 6=Pregão, 8=Dispensa, 12=Credenciamento
+                    for pagina in range(1, 6):  # Até 5 páginas por modalidade
                         if len(editais) >= limite:
                             break
+                        
+                        params = {
+                            "dataInicial": data_inicial.strftime("%Y%m%d"),
+                            "dataFinal": data_final.strftime("%Y%m%d"),
+                            "codigoModalidadeContratacao": modalidade,
+                            "uf": "SP",
+                            "pagina": pagina,
+                            "tamanhoPagina": 50,
+                        }
+                        
+                        async with session.get(url, params=params, headers=self.headers) as response:
+                            if response.status != 200:
+                                logger.debug(f"⚠️ PNCP modalidade {modalidade} página {pagina}: Status {response.status}")
+                                break
+                            
+                            data = await response.json()
+                            items = data.get("data", [])
+                            
+                            if not items:
+                                break
+                            
+                            # Filtrar por CNPJ ou nome do município
+                            for item in items:
+                                orgao = item.get("orgaoEntidade", {})
+                                razao_social = orgao.get("razaoSocial", "").lower().replace(" ", "")
+                                cnpj_orgao = orgao.get("cnpj", "")
+                                
+                                # Match por CNPJ exato OU nome do município
+                                is_match = (
+                                    cnpj_orgao == cnpj or
+                                    nome_lower in razao_social
+                                )
+                                
+                                if is_match:
+                                    edital = self._normalizar_edital_pncp(item, cnpj_orgao)
+                                    if edital:
+                                        edital["municipio"] = nome_municipio
+                                        edital["_municipio_id"] = next(
+                                            (k for k, v in MUNICIPIOS_SP.items() if v["cnpj"] == cnpj), 
+                                            None
+                                        )
+                                        editais.append(edital)
                 
                 logger.info(f"✅ PNCP/{nome_municipio}: {len(editais)} editais encontrados")
                         
