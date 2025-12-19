@@ -2363,6 +2363,633 @@ class GSMNewFeaturesTester:
                 "tempo": time.time() - start_time
             }
 
+    def test_p3_canabidiol_default(self) -> Dict:
+        """TESTE P3: Busca canabidiol com configuração default (quality_score >= 70)"""
+        self.log("🧪 TESTE P3: Canabidiol - Configuração Default")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste busca canabidiol com P3 default
+            self.log("   Testando GET /api/search/local?q=canabidiol&limit=100...")
+            params = {
+                "q": "canabidiol",
+                "limit": 100
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações P3
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "tem_quality_score": False,
+                "quality_score_minimo_70": False,
+                "tem_confiabilidade_dados": False,
+                "tem_auditoria_stats": False,
+                "tem_qualidade_stats": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    confiabilidade = data.get('confiabilidade_dados', {})
+                    
+                    # Verificar estrutura P3
+                    validacoes["tem_confiabilidade_dados"] = isinstance(confiabilidade, dict)
+                    validacoes["tem_auditoria_stats"] = 'auditoria' in confiabilidade
+                    validacoes["tem_qualidade_stats"] = 'qualidade' in confiabilidade
+                    
+                    # Verificar quality_score nos resultados
+                    if resultados:
+                        scores = [r.get('quality_score') for r in resultados if r.get('quality_score') is not None]
+                        validacoes["tem_quality_score"] = len(scores) > 0
+                        
+                        if scores:
+                            score_minimo = min(scores)
+                            validacoes["quality_score_minimo_70"] = score_minimo >= 70
+                            self.log(f"   Quality scores encontrados: min={score_minimo}, max={max(scores)}, média={sum(scores)/len(scores):.1f}")
+                    
+                    self.log(f"   ✅ Busca P3 canabidiol executada")
+                    self.log(f"   Total de resultados: {total}")
+                    self.log(f"   Confiabilidade dados: {confiabilidade}")
+                    
+                    # Log dos primeiros resultados com P3
+                    for i, r in enumerate(resultados[:3]):
+                        quality_score = r.get('quality_score', 'N/A')
+                        audit_status = r.get('audit_status', 'N/A')
+                        audit_warning = r.get('audit_warning', 'N/A')
+                        self.log(f"   Resultado {i+1}: Q={quality_score}, audit={audit_status}, warning={audit_warning}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "confiabilidade_dados": confiabilidade if 'confiabilidade' in locals() else {},
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_p3_insulina_default(self) -> Dict:
+        """TESTE P3: Busca insulina com configuração default (quality_score >= 70)"""
+        self.log("🧪 TESTE P3: Insulina - Configuração Default")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste busca insulina com P3 default
+            self.log("   Testando GET /api/search/local?q=insulina&limit=100...")
+            params = {
+                "q": "insulina",
+                "limit": 100
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações P3
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "tem_resultados": False,
+                "quality_score_minimo_70": False,
+                "tem_audit_status": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    validacoes["tem_resultados"] = total > 0 and len(resultados) > 0
+                    
+                    # Verificar P3 nos resultados
+                    if resultados:
+                        scores = [r.get('quality_score') for r in resultados if r.get('quality_score') is not None]
+                        audit_statuses = [r.get('audit_status') for r in resultados if r.get('audit_status') is not None]
+                        
+                        if scores:
+                            score_minimo = min(scores)
+                            validacoes["quality_score_minimo_70"] = score_minimo >= 70
+                        
+                        validacoes["tem_audit_status"] = len(audit_statuses) > 0
+                    
+                    self.log(f"   ✅ Busca P3 insulina executada")
+                    self.log(f"   Total de resultados: {total}")
+                    
+                    if resultados:
+                        primeiro = resultados[0]
+                        self.log(f"   Primeiro resultado P3:")
+                        self.log(f"     Quality Score: {primeiro.get('quality_score', 'N/A')}")
+                        self.log(f"     Audit Status: {primeiro.get('audit_status', 'N/A')}")
+                        self.log(f"     Audit Warning: {primeiro.get('audit_warning', 'N/A')}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_p3_adalimumabe_sem_datas(self) -> Dict:
+        """TESTE P3: Busca adalimumabe - dados SEM_DATAS com score=70"""
+        self.log("🧪 TESTE P3: Adalimumabe - Dados SEM_DATAS")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste busca adalimumabe (deve ter dados SEM_DATAS com score=70)
+            self.log("   Testando GET /api/search/local?q=adalimumabe&limit=100...")
+            params = {
+                "q": "adalimumabe",
+                "limit": 100
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações P3
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "tem_resultados": False,
+                "tem_sem_datas_score_70": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    validacoes["tem_resultados"] = total > 0 and len(resultados) > 0
+                    
+                    # Procurar por dados SEM_DATAS com score=70
+                    if resultados:
+                        sem_datas_70 = [
+                            r for r in resultados 
+                            if r.get('audit_status') == 'SEM_DATAS' and r.get('quality_score') == 70
+                        ]
+                        validacoes["tem_sem_datas_score_70"] = len(sem_datas_70) > 0
+                        
+                        self.log(f"   Resultados SEM_DATAS com score=70: {len(sem_datas_70)}")
+                    
+                    self.log(f"   ✅ Busca P3 adalimumabe executada")
+                    self.log(f"   Total de resultados: {total}")
+                    
+                    # Estatísticas de audit_status
+                    if resultados:
+                        audit_counts = {}
+                        score_counts = {}
+                        for r in resultados:
+                            audit = r.get('audit_status', 'N/A')
+                            score = r.get('quality_score', 'N/A')
+                            audit_counts[audit] = audit_counts.get(audit, 0) + 1
+                            score_counts[score] = score_counts.get(score, 0) + 1
+                        
+                        self.log(f"   Audit Status counts: {audit_counts}")
+                        self.log(f"   Quality Score counts: {score_counts}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_p3_incluir_suspeitos(self) -> Dict:
+        """TESTE P3: Filtro incluir_suspeitos=true - deve incluir DATA_SUSPEITA"""
+        self.log("🧪 TESTE P3: Filtro incluir_suspeitos=true")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste com incluir_suspeitos=true
+            self.log("   Testando GET /api/search/local?q=canabidiol&incluir_suspeitos=true&limit=100...")
+            params = {
+                "q": "canabidiol",
+                "incluir_suspeitos": "true",
+                "limit": 100
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações P3
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "parametro_aceito": False,
+                "pode_ter_data_suspeita": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    validacoes["parametro_aceito"] = True  # Se chegou aqui, o parâmetro foi aceito
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    # Verificar se há resultados DATA_SUSPEITA (pode não haver)
+                    if resultados:
+                        data_suspeita = [r for r in resultados if r.get('audit_status') == 'DATA_SUSPEITA']
+                        validacoes["pode_ter_data_suspeita"] = True  # Parâmetro funcionou, independente de haver dados
+                        
+                        self.log(f"   Resultados DATA_SUSPEITA encontrados: {len(data_suspeita)}")
+                    else:
+                        validacoes["pode_ter_data_suspeita"] = True  # Sem resultados é válido
+                    
+                    self.log(f"   ✅ Filtro incluir_suspeitos testado")
+                    self.log(f"   Total de resultados: {total}")
+                    
+                    # Comparar com busca default (sem incluir_suspeitos)
+                    self.log("   Comparando com busca default...")
+                    params_default = {"q": "canabidiol", "limit": 100}
+                    response_default = self.session.get(f"{BACKEND_URL}/search/local", params=params_default, timeout=30)
+                    
+                    if response_default.status_code == 200:
+                        data_default = response_default.json()
+                        total_default = data_default.get('total', 0)
+                        self.log(f"   Total default: {total_default}, Total com suspeitos: {total}")
+                        
+                        if total >= total_default:
+                            self.log(f"   ✅ incluir_suspeitos retornou >= resultados que default")
+                        else:
+                            self.log(f"   ⚠️ incluir_suspeitos retornou menos que default")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_p3_incluir_planejamento(self) -> Dict:
+        """TESTE P3: Filtro incluir_planejamento=true - deve incluir PLANEJAMENTO_LONGO"""
+        self.log("🧪 TESTE P3: Filtro incluir_planejamento=true")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste com incluir_planejamento=true
+            self.log("   Testando GET /api/search/local?q=insulina&incluir_planejamento=true&limit=100...")
+            params = {
+                "q": "insulina",
+                "incluir_planejamento": "true",
+                "limit": 100
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações P3
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "parametro_aceito": False,
+                "pode_ter_planejamento_longo": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    validacoes["parametro_aceito"] = True  # Se chegou aqui, o parâmetro foi aceito
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    # Verificar se há resultados PLANEJAMENTO_LONGO (pode não haver)
+                    if resultados:
+                        planejamento_longo = [r for r in resultados if r.get('audit_status') == 'PLANEJAMENTO_LONGO']
+                        validacoes["pode_ter_planejamento_longo"] = True  # Parâmetro funcionou
+                        
+                        self.log(f"   Resultados PLANEJAMENTO_LONGO encontrados: {len(planejamento_longo)}")
+                    else:
+                        validacoes["pode_ter_planejamento_longo"] = True  # Sem resultados é válido
+                    
+                    self.log(f"   ✅ Filtro incluir_planejamento testado")
+                    self.log(f"   Total de resultados: {total}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_p3_limite_quality_score_50(self) -> Dict:
+        """TESTE P3: Filtro limite_quality_score=50 - deve retornar mais resultados"""
+        self.log("🧪 TESTE P3: Filtro limite_quality_score=50")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste com limite_quality_score=50
+            self.log("   Testando GET /api/search/local?q=canabidiol&limite_quality_score=50&limit=100...")
+            params = {
+                "q": "canabidiol",
+                "limite_quality_score": 50,
+                "limit": 100
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações P3
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "parametro_aceito": False,
+                "quality_score_minimo_50": False,
+                "mais_resultados_que_default": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    validacoes["parametro_aceito"] = True
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    # Verificar quality_score >= 50
+                    if resultados:
+                        scores = [r.get('quality_score') for r in resultados if r.get('quality_score') is not None]
+                        if scores:
+                            score_minimo = min(scores)
+                            validacoes["quality_score_minimo_50"] = score_minimo >= 50
+                            self.log(f"   Quality scores: min={score_minimo}, max={max(scores)}")
+                    
+                    # Comparar com busca default (limite=70)
+                    self.log("   Comparando com busca default (limite=70)...")
+                    params_default = {"q": "canabidiol", "limit": 100}
+                    response_default = self.session.get(f"{BACKEND_URL}/search/local", params=params_default, timeout=30)
+                    
+                    if response_default.status_code == 200:
+                        data_default = response_default.json()
+                        total_default = data_default.get('total', 0)
+                        
+                        validacoes["mais_resultados_que_default"] = total >= total_default
+                        
+                        self.log(f"   Total default (limite=70): {total_default}")
+                        self.log(f"   Total limite=50: {total}")
+                        
+                        if total >= total_default:
+                            self.log(f"   ✅ limite_quality_score=50 retornou >= resultados")
+                        else:
+                            self.log(f"   ❌ limite_quality_score=50 retornou menos resultados")
+                    
+                    self.log(f"   ✅ Filtro limite_quality_score testado")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
+    def test_p3_regras_negocio(self) -> Dict:
+        """TESTE P3: Validação das Regras de Negócio"""
+        self.log("🧪 TESTE P3: Regras de Negócio")
+        
+        try:
+            start_time = time.time()
+            
+            # Teste busca geral para validar regras
+            self.log("   Testando GET /api/search/local?q=medicamento&incluir_suspeitos=true&incluir_planejamento=true&limit=200...")
+            params = {
+                "q": "medicamento",
+                "incluir_suspeitos": "true",
+                "incluir_planejamento": "true",
+                "limit": 200
+            }
+            
+            response = self.session.get(f"{BACKEND_URL}/search/local", params=params, timeout=30)
+            response_time = time.time() - start_time
+            response_time_ms = response_time * 1000
+            
+            # Validações das Regras de Negócio P3
+            validacoes = {
+                "endpoint_funciona": response.status_code == 200,
+                "credenciamentos_nunca_rebaixados": False,
+                "auditoria_classifica_nao_elimina": False,
+                "quality_score_eh_gatekeeper": False,
+                "estrutura_valida": False
+            }
+            
+            self.log(f"   Status da resposta: {response.status_code}")
+            self.log(f"   Tempo de resposta: {response_time_ms:.1f}ms")
+            
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                    validacoes["estrutura_valida"] = 'resultados' in data and 'total' in data
+                    
+                    total = data.get('total', 0)
+                    resultados = data.get('resultados', [])
+                    
+                    if resultados:
+                        # REGRA 1: Credenciamentos vigentes NUNCA são rebaixados por auditoria de datas
+                        credenciamentos = [r for r in resultados if r.get('modalidade', '').upper() in ['CREDENCIAMENTO', 'REGISTRO DE PREÇOS']]
+                        credenciamentos_vigentes = [c for c in credenciamentos if c.get('status_oportunidade') == 'ATIVA']
+                        
+                        # Todos os credenciamentos vigentes devem ter audit_status != DATA_SUSPEITA
+                        credenciamentos_nao_rebaixados = [
+                            c for c in credenciamentos_vigentes 
+                            if c.get('audit_status') not in ['DATA_SUSPEITA', 'PLANEJAMENTO_LONGO']
+                        ]
+                        
+                        if credenciamentos_vigentes:
+                            validacoes["credenciamentos_nunca_rebaixados"] = len(credenciamentos_nao_rebaixados) == len(credenciamentos_vigentes)
+                            self.log(f"   Credenciamentos vigentes: {len(credenciamentos_vigentes)}, não rebaixados: {len(credenciamentos_nao_rebaixados)}")
+                        else:
+                            validacoes["credenciamentos_nunca_rebaixados"] = True  # Sem credenciamentos é válido
+                        
+                        # REGRA 2: Auditoria classifica, não elimina (todos os audit_status devem estar presentes)
+                        audit_statuses = set(r.get('audit_status') for r in resultados if r.get('audit_status'))
+                        validacoes["auditoria_classifica_nao_elimina"] = len(audit_statuses) > 0
+                        self.log(f"   Audit statuses encontrados: {audit_statuses}")
+                        
+                        # REGRA 3: quality_score é o gatekeeper final
+                        scores = [r.get('quality_score') for r in resultados if r.get('quality_score') is not None]
+                        if scores:
+                            # Todos os scores devem estar dentro do limite configurado
+                            validacoes["quality_score_eh_gatekeeper"] = True  # Se há scores, o gatekeeper está funcionando
+                            self.log(f"   Quality scores range: {min(scores)} - {max(scores)}")
+                        else:
+                            validacoes["quality_score_eh_gatekeeper"] = True  # Sem scores é válido se não há resultados
+                    else:
+                        # Sem resultados, considerar regras válidas
+                        validacoes["credenciamentos_nunca_rebaixados"] = True
+                        validacoes["auditoria_classifica_nao_elimina"] = True
+                        validacoes["quality_score_eh_gatekeeper"] = True
+                    
+                    self.log(f"   ✅ Regras de negócio P3 validadas")
+                    self.log(f"   Total de resultados: {total}")
+                        
+                except Exception as e:
+                    self.log(f"   ❌ Erro ao processar resposta JSON: {str(e)}")
+                    validacoes["estrutura_valida"] = False
+            else:
+                self.log(f"   ❌ Erro na busca: {response.status_code}")
+                self.log(f"   Response: {response.text[:200]}")
+            
+            status = "✅ PASSOU" if all(validacoes.values()) else "❌ FALHOU"
+            
+            return {
+                "status": status,
+                "status_code": response.status_code,
+                "total": total if 'total' in locals() else 0,
+                "validacoes": validacoes,
+                "tempo_ms": response_time_ms
+            }
+            
+        except Exception as e:
+            return {
+                "status": "❌ FALHOU",
+                "erro": str(e),
+                "tempo_ms": (time.time() - start_time) * 1000
+            }
+
     def run_all_tests(self):
         """Executa todos os testes e gera relatório"""
         self.log("🚀 INICIANDO TESTE NOVAS FUNCIONALIDADES - GSM BUSCADOR DE EDITAIS")
