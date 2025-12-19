@@ -37,6 +37,10 @@ from services.item_extractor_service import get_item_extractor
 # Importar o scorer de relevância (P2)
 from services.relevance_scorer import get_relevance_scorer
 
+# Importar serviços P3 - Confiabilidade de Dados
+from services.data_audit_service import get_data_audit_service
+from services.quality_scorer import get_quality_scorer
+
 logger = logging.getLogger(__name__)
 
 
