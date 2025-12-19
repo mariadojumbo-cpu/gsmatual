@@ -509,6 +509,8 @@ class BuscaServiceV2:
                 query_regex = {"objeto": regex}
                 if estados:
                     query_regex["uf"] = {"$in": [e.upper() for e in estados]}
+                if esfera:
+                    query_regex["esfera"] = esfera
                 
                 cursor = self.editais_normalizados.find(
                     query_regex,
