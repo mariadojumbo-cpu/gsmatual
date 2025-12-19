@@ -717,6 +717,85 @@ const SearchPage = React.forwardRef((props, ref) => {
                 )}
               </div>
               
+              {/* 🔒 P3: CAMADA DE CONFIABILIDADE DE DADOS */}
+              <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-lg p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-bold text-amber-800 flex items-center gap-2">
+                    🔒 Confiabilidade de Dados
+                    <span className="text-xs font-normal text-amber-600 bg-amber-100 px-2 py-0.5 rounded">P3</span>
+                  </span>
+                </div>
+                <p className="text-xs text-amber-700 mb-3">
+                  Por padrão, mostra apenas oportunidades com <strong>quality_score ≥ 70</strong>.
+                  Dados suspeitos ou de longo prazo são ocultados, mas você pode incluí-los explicitamente.
+                </p>
+                
+                {/* Filtros de inclusão de dados especiais */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
+                    incluirSuspeitos 
+                      ? 'bg-amber-500 text-white shadow-md' 
+                      : 'bg-white text-gray-700 border border-gray-300 hover:border-amber-400'
+                  }`}>
+                    <input
+                      type="checkbox"
+                      checked={incluirSuspeitos}
+                      onChange={(e) => setIncluirSuspeitos(e.target.checked)}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm font-medium">⚠️ Incluir datas atípicas</span>
+                    <span className="text-xs opacity-80">(DATA_SUSPEITA)</span>
+                  </label>
+                  <label className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all ${
+                    incluirPlanejamento 
+                      ? 'bg-blue-500 text-white shadow-md' 
+                      : 'bg-white text-gray-700 border border-gray-300 hover:border-blue-400'
+                  }`}>
+                    <input
+                      type="checkbox"
+                      checked={incluirPlanejamento}
+                      onChange={(e) => setIncluirPlanejamento(e.target.checked)}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm font-medium">🧪 Incluir planejamento longo</span>
+                    <span className="text-xs opacity-80">(&gt; 1 ano)</span>
+                  </label>
+                </div>
+                
+                {/* Estatísticas de confiabilidade (quando disponível) */}
+                {confiabilidadeInfo && confiabilidadeInfo.auditoria && (
+                  <div className="mt-3 pt-3 border-t border-amber-200 flex flex-wrap gap-3 text-xs">
+                    <span className="text-green-700 bg-green-100 px-2 py-1 rounded">
+                      ✅ {confiabilidadeInfo.auditoria.dados_validos || 0} válidos
+                    </span>
+                    <span className="text-amber-700 bg-amber-100 px-2 py-1 rounded">
+                      ⚠️ {confiabilidadeInfo.auditoria.data_suspeita || 0} suspeitos
+                    </span>
+                    <span className="text-blue-600 bg-blue-100 px-2 py-1 rounded">
+                      🧪 {confiabilidadeInfo.auditoria.planejamento_longo || 0} planejamento
+                    </span>
+                    <span className="text-red-600 bg-red-100 px-2 py-1 rounded">
+                      ❌ {confiabilidadeInfo.auditoria.data_inconsistente || 0} inconsistentes
+                    </span>
+                  </div>
+                )}
+                
+                {/* Estatísticas de qualidade */}
+                {confiabilidadeInfo && confiabilidadeInfo.qualidade && (
+                  <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                    <span className="text-purple-700 bg-purple-100 px-2 py-1 rounded">
+                      📊 Score médio: {confiabilidadeInfo.qualidade.score_medio || 0}
+                    </span>
+                    <span className="text-green-600 bg-green-100 px-2 py-1 rounded">
+                      ✅ {confiabilidadeInfo.qualidade.qualificam_default || 0} no feed
+                    </span>
+                    <span className="text-gray-600 bg-gray-100 px-2 py-1 rounded">
+                      🚫 {confiabilidadeInfo.qualidade.excluidos_default || 0} filtrados
+                    </span>
+                  </div>
+                )}
+              </div>
+              
               {/* 📅 FILTRO TEMPORAL */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                 <div className="flex items-center justify-between mb-2">
