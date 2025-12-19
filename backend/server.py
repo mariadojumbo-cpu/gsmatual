@@ -861,6 +861,10 @@ async def search_local(
     incluir_futuras: bool = Query(False, description="Incluir oportunidades FUTURAS (DEFAULT: False)"),
     incluir_encerradas: bool = Query(False, description="Incluir oportunidades ENCERRADAS (DEFAULT: False)"),
     excluir_credenciamentos: bool = Query(False, description="Excluir credenciamentos do resultado (DEFAULT: False = inclui)"),
+    # 🔒 P3: CAMADA DE CONFIABILIDADE DE DADOS
+    incluir_suspeitos: bool = Query(False, description="Incluir DATA_SUSPEITA no resultado (DEFAULT: False)"),
+    incluir_planejamento: bool = Query(False, description="Incluir PLANEJAMENTO_LONGO no resultado (DEFAULT: False)"),
+    limite_quality_score: int = Query(70, ge=0, le=100, description="Score mínimo de qualidade (DEFAULT: 70)"),
     limit: int = Query(50, ge=1, le=200, description="Máximo de resultados"),
     page: int = Query(1, ge=1, description="Número da página")
 ):
