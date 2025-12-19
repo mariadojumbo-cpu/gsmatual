@@ -783,7 +783,6 @@ class BuscaServiceV2:
     def _deduplicar_resultados(self, resultados: List[Dict]) -> List[Dict]:
         """Remove duplicatas mantendo o resultado mais relevante"""
         vistos = {}
-        unicos = []
         
         for r in resultados:
             # Chave de deduplicação
