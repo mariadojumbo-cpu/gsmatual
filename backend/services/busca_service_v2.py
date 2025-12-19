@@ -397,6 +397,9 @@ class BuscaServiceV2:
         logger.info(f"🔒 [P3] Qualidade: {len(resultados_com_quality)} → {len(resultados_filtrados_p3)} (score >= {limite_quality_score}) em {tempo_p3_ms:.1f}ms")
         
         # =====================================================================
+        # 📊 CONTAGEM FINAL CONSISTENTE (APÓS TODOS OS FILTROS)
+        # =====================================================================
+        contagem_status_final = self._contar_por_status(resultados_filtrados_p3)
         
         # Aplicar paginação
         total = len(resultados_filtrados_p3)
@@ -404,7 +407,16 @@ class BuscaServiceV2:
         
         tempo_ms = (datetime.now() - inicio).total_seconds() * 1000
         
-        logger.info(f"✅ [BUSCA-V2] {total} resultados com qualidade em {tempo_ms:.1f}ms")
+        # Validação de consistência
+        soma_status = (
+            contagem_status_final.get('ATIVA', 0) + 
+            contagem_status_final.get('FUTURA', 0) + 
+            contagem_status_final.get('ENCERRADA', 0)
+        )
+        if soma_status != total:
+            logger.warning(f"⚠️ [CONSISTÊNCIA] soma_status={soma_status} != total={total}")
+        
+        logger.info(f"✅ [BUSCA-V2] {total} resultados finais (ATIVA:{contagem_status_final.get('ATIVA',0)} | FUTURA:{contagem_status_final.get('FUTURA',0)} | ENCERRADA:{contagem_status_final.get('ENCERRADA',0)}) em {tempo_ms:.1f}ms")
         
         return {
             "resultados": resultados_paginados,
@@ -417,8 +429,10 @@ class BuscaServiceV2:
             "termos_expandidos": list(termos_expandidos)[:20],
             "origem": "BuscaService V2 (P0 + P1 + P2 + P3)",
             "fontes_consultadas": ["editais_normalizados", "licitacoes"],
-            # 🎯 ESTATÍSTICAS DE CLASSIFICAÇÃO V3
-            "contagem_status": contagem_status,
+            # 🎯 ESTATÍSTICAS DE CLASSIFICAÇÃO (PÓS-FILTRO = CONSISTENTE COM TOTAL)
+            "contagem_status": contagem_status_final,
+            # 📊 ESTATÍSTICAS PRÉ-FILTRO (para referência)
+            "contagem_pre_filtro": contagem_pre_filtro,
             # 📊 ESTATÍSTICAS DE RELEVÂNCIA P2
             "relevancia": estatisticas_relevancia,
             # 🔒 ESTATÍSTICAS P3 - CONFIABILIDADE
