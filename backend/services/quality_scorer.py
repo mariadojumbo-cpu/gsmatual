@@ -105,17 +105,20 @@ class QualityScorer:
         """
         Score baseado na presença e coerência das datas.
         
+        🔒 P3 REGRA: Auditoria de datas classifica, mas NÃO elimina!
+        Dados sem datas não podem sozinhos impedir uma oportunidade de aparecer.
+        
         - Ambas datas presentes e coerentes: 30 pts
         - Apenas abertura presente: 20 pts
         - Apenas publicação presente: 15 pts
-        - Datas inconsistentes: 0 pts
-        - Sem datas: 5 pts (para não zerar completamente)
+        - Datas inconsistentes: 5 pts (mínimo, mas não zera)
+        - Sem datas: 15 pts (pontuação razoável para não penalizar demais)
         """
         audit_status = edital.get('audit_status', '')
         
-        # Penalização por inconsistência
+        # Penalização por inconsistência (mas não zera!)
         if audit_status == 'DATA_INCONSISTENTE':
-            return 0
+            return 5  # Mínimo mas não zera
         
         data_abertura = edital.get('data_abertura')
         data_publicacao = edital.get('data_publicacao')
@@ -135,8 +138,9 @@ class QualityScorer:
         if data_publicacao:
             return int(self.PESO_DATAS * 0.5)  # 15
         
-        # Sem datas - pontuação mínima para não zerar
-        return 5
+        # Sem datas - pontuação razoável (não penaliza demais)
+        # 🔒 P3: Dados sem datas podem ser oportunidades válidas
+        return 15
     
     def _score_link(self, edital: Dict) -> int:
         """
