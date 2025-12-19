@@ -3000,8 +3000,15 @@ class GSMNewFeaturesTester:
             self.log("❌ Falha na conectividade. Abortando testes.", "ERROR")
             return
         
-        # Executar todos os testes
+        # Executar todos os testes - PRIORIDADE P3
         tests = [
+            ("🔒 P3 - Canabidiol Default (quality_score >= 70)", self.test_p3_canabidiol_default),
+            ("🔒 P3 - Insulina Default (quality_score >= 70)", self.test_p3_insulina_default),
+            ("🔒 P3 - Adalimumabe SEM_DATAS (score=70)", self.test_p3_adalimumabe_sem_datas),
+            ("🔒 P3 - Filtro incluir_suspeitos=true", self.test_p3_incluir_suspeitos),
+            ("🔒 P3 - Filtro incluir_planejamento=true", self.test_p3_incluir_planejamento),
+            ("🔒 P3 - Filtro limite_quality_score=50", self.test_p3_limite_quality_score_50),
+            ("🔒 P3 - Regras de Negócio", self.test_p3_regras_negocio),
             ("🎯 CLASSIFICAÇÃO V2 - DEFAULT (sem credenciamentos)", self.test_classificacao_v2_default_sem_credenciamentos),
             ("🎯 CLASSIFICAÇÃO V2 - COM Credenciamentos", self.test_classificacao_v2_com_credenciamentos),
             ("🎯 CLASSIFICAÇÃO V2 - Pregões Genéricos", self.test_classificacao_v2_pregoes_genericos),
