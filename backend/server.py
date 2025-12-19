@@ -1358,6 +1358,86 @@ async def listar_municipios_disponiveis():
     }
 
 
+@api_router.post("/municipios/sync-cnpj")
+async def sincronizar_por_cnpj(
+    cnpj: str = Query(..., description="CNPJ do órgão (apenas números)"),
+    ano: int = Query(None, description="Ano das compras (default: atual)"),
+    limite: int = Query(50, ge=10, le=200, description="Limite de editais"),
+    salvar: bool = Query(True, description="Salvar no banco de dados"),
+):
+    """
+    🏛️ P4.3: Sincroniza editais de um órgão específico via PNCP.
+    
+    Usa o endpoint correto: /api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{seq}
+    
+    Exemplo: /api/municipios/sync-cnpj?cnpj=46319000000150 (Guarulhos)
+    """
+    from scrapers.portais_municipais_sp import get_portais_municipais_sp
+    import hashlib
+    
+    try:
+        integrador = get_portais_municipais_sp()
+        
+        # Buscar compras do órgão
+        editais = await integrador.buscar_compras_por_cnpj(
+            cnpj=cnpj,
+            ano=ano,
+            limite=limite
+        )
+        
+        stats = {
+            "cnpj": cnpj,
+            "total_encontrados": len(editais),
+            "total_salvos": 0,
+            "total_atualizados": 0,
+            "editais": []
+        }
+        
+        if salvar:
+            for edital in editais:
+                try:
+                    # Hash de deduplicação
+                    hash_content = f"{edital.get('cnpj_orgao')}-{edital.get('numero_processo')}"
+                    edital["hash_dedup"] = hashlib.md5(hash_content.encode()).hexdigest()
+                    edital["created_at"] = datetime.now(timezone.utc)
+                    
+                    # Verificar se já existe
+                    existe = await db.editais_normalizados.find_one(
+                        {"id_externo": edital.get("id_externo")},
+                        {"_id": 0, "id_externo": 1}
+                    )
+                    
+                    if not existe:
+                        await db.editais_normalizados.insert_one(edital)
+                        stats["total_salvos"] += 1
+                    else:
+                        await db.editais_normalizados.update_one(
+                            {"id_externo": edital.get("id_externo")},
+                            {"$set": edital}
+                        )
+                        stats["total_atualizados"] += 1
+                    
+                except Exception as e:
+                    logger.debug(f"Erro ao salvar edital: {e}")
+        
+        # Incluir amostra dos editais
+        stats["editais"] = [
+            {
+                "objeto": e.get("objeto", "")[:60],
+                "numero": e.get("numero_processo"),
+                "data_abertura": e.get("data_abertura"),
+                "link": e.get("link_edital")
+            }
+            for e in editais[:5]
+        ]
+        
+        return stats
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao sincronizar CNPJ {cnpj}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.post("/municipios/sync-sp")
 async def sincronizar_municipais_sp(
     dias: int = Query(60, ge=7, le=180, description="Período em dias"),
