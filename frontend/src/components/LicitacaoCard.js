@@ -160,7 +160,37 @@ export default function LicitacaoCard({ licitacao }) {
         {getStatusOportunidadeBadge()}
         
         {/* Info adicional */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* 🔒 P3: AVISO DE AUDITORIA (Datas Atípicas ou Planejamento Longo) */}
+          {licitacao.audit_warning && (
+            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${
+              licitacao.audit_warning.cor === 'yellow' 
+                ? 'bg-amber-100 text-amber-800 border border-amber-300' 
+                : licitacao.audit_warning.cor === 'blue'
+                ? 'bg-blue-100 text-blue-800 border border-blue-300'
+                : licitacao.audit_warning.cor === 'red'
+                ? 'bg-red-100 text-red-800 border border-red-300'
+                : 'bg-gray-100 text-gray-700 border border-gray-300'
+            }`}>
+              <span>{licitacao.audit_warning.emoji}</span>
+              <span>{licitacao.audit_warning.texto}</span>
+            </div>
+          )}
+          
+          {/* 🔒 P3: QUALITY SCORE */}
+          {licitacao.quality_score !== undefined && (
+            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-xs ${
+              licitacao.quality_level === 'ALTA' 
+                ? 'bg-emerald-500 text-white' 
+                : licitacao.quality_level === 'MEDIA'
+                ? 'bg-amber-400 text-amber-900'
+                : 'bg-red-300 text-red-900'
+            }`}>
+              <span>🔒</span>
+              <span>Q: {licitacao.quality_score}</span>
+            </div>
+          )}
+          
           {/* 📊 SCORE DE RELEVÂNCIA (P2) */}
           {licitacao.relevance_score !== undefined && (
             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-sm ${
