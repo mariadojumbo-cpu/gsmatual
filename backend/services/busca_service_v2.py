@@ -163,7 +163,11 @@ class BuscaServiceV2:
         incluir_ativas: bool = True,
         incluir_futuras: bool = False,
         incluir_encerradas: bool = False,
-        excluir_credenciamentos: bool = False  # V3: INVERTIDO - excluir, não incluir!
+        excluir_credenciamentos: bool = False,  # V3: INVERTIDO - excluir, não incluir!
+        # 🔒 P3: CAMADA DE CONFIABILIDADE DE DADOS
+        incluir_suspeitos: bool = False,  # P3: Incluir DATA_SUSPEITA no resultado
+        incluir_planejamento: bool = False,  # P3: Incluir PLANEJAMENTO_LONGO no resultado
+        limite_quality_score: int = 70  # P3: Score mínimo para feed default
     ) -> Dict[str, Any]:
         """
         Busca editais com alto recall, filtro temporal e CLASSIFICAÇÃO DE OPORTUNIDADES
