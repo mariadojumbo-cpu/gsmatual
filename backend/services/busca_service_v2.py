@@ -484,6 +484,8 @@ class BuscaServiceV2:
                 query_text = {"$text": {"$search": " ".join(termos)}}
                 if estados:
                     query_text["uf"] = {"$in": [e.upper() for e in estados]}
+                if esfera:
+                    query_text["esfera"] = esfera
                 if apenas_saude:
                     query_text["is_saude"] = True
                 
