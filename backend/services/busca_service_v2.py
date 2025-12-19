@@ -292,10 +292,10 @@ class BuscaServiceV2:
             excluir_credenciamentos=excluir_credenciamentos  # V3: Excluir se solicitado
         )
         
-        # Contar por status (antes do filtro para estatísticas)
-        contagem_status = self._contar_por_status(resultados_classificados)
+        # 📊 ESTATÍSTICAS PRÉ-FILTRO (para informação completa)
+        contagem_pre_filtro = self._contar_por_status(resultados_classificados)
         
-        logger.info(f"🎯 [BUSCA-V2] Classificação: {contagem_status}")
+        logger.info(f"🎯 [BUSCA-V2] Pré-filtro: {contagem_pre_filtro}")
         
         # =====================================================================
         # 🎯 EXTRAÇÃO DE ITENS CORRESPONDENTES (PADRÃO EFFECTI)
