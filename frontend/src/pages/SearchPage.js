@@ -262,6 +262,10 @@ const SearchPage = React.forwardRef((props, ref) => {
         params.append('incluir_encerradas', incluirEncerradas ? 'true' : 'false');
         params.append('excluir_credenciamentos', excluirCredenciamentos ? 'true' : 'false');
         
+        // 🔒 P3: CAMADA DE CONFIABILIDADE DE DADOS
+        params.append('incluir_suspeitos', incluirSuspeitos ? 'true' : 'false');
+        params.append('incluir_planejamento', incluirPlanejamento ? 'true' : 'false');
+        
         params.append('limit', perPage);
         params.append('page', page);
         
@@ -269,6 +273,9 @@ const SearchPage = React.forwardRef((props, ref) => {
         
         // Guardar info de classificação
         setClassificacaoInfo(response.data.classificacao_oportunidade || null);
+        
+        // 🔒 P3: Guardar info de confiabilidade
+        setConfiabilidadeInfo(response.data.confiabilidade_dados || null);
         
         // Guardar info de performance e busca híbrida
         setPerformanceInfo(response.data.performance);
