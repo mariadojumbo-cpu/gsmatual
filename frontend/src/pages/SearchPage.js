@@ -55,6 +55,11 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [excluirCredenciamentos, setExcluirCredenciamentos] = useState(false); // V3: Excluir, não incluir!
   const [classificacaoInfo, setClassificacaoInfo] = useState(null);
   
+  // 🔒 P3: CAMADA DE CONFIABILIDADE DE DADOS
+  const [incluirSuspeitos, setIncluirSuspeitos] = useState(false);
+  const [incluirPlanejamento, setIncluirPlanejamento] = useState(false);
+  const [confiabilidadeInfo, setConfiabilidadeInfo] = useState(null);
+  
   // Paginação
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage] = useState(20);
