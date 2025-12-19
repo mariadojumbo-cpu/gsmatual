@@ -239,7 +239,7 @@ class PortaisMunicipaisSP:
                 "link_sistema_origem": link_sistema,
                 "link_status": link_status,
                 "fonte": "PNCP_API_V2",
-                "is_saude": self._detectar_area_saude(data.get("objetoCompra", "")),
+                "is_saude": self._detectar_saude(data.get("objetoCompra", "")),
                 "itens": [],
                 "tags": self._extrair_tags(data.get("objetoCompra", "")),
             }
