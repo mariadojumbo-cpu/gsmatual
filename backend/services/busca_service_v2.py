@@ -515,7 +515,7 @@ class BuscaServiceV2:
                 cursor = self.editais_normalizados.find(
                     query_filtros,
                     {"_id": 0}
-                ).sort([("data_abertura", -1)]).limit(limit)
+                ).sort([("created_at", -1), ("data_abertura", -1)]).limit(limit)
                 
                 async for doc in cursor:
                     doc = self._garantir_arrays(doc)
