@@ -417,6 +417,52 @@ class BuscaServiceV2:
         logger.info(f"🔗 [LINKS] Resolução: {len(resultados_filtrados_p3)} → {len(resultados_com_links)} funcionais em {tempo_links_ms:.1f}ms")
         
         # =====================================================================
+        # 🌐 FALLBACK: BUSCA DIRETA NA API PNCP (PADRÃO EFFECTI)
+        # =====================================================================
+        # Se poucos resultados locais, buscar diretamente no PNCP
+        fontes = ["editais_normalizados", "licitacoes"]
+        
+        if len(resultados_com_links) < limit and termos_originais:
+            logger.info(f"🌐 [PNCP-FALLBACK] Poucos resultados locais ({len(resultados_com_links)}), buscando no PNCP...")
+            
+            tempo_pncp_inicio = time.time()
+            pncp_search = get_pncp_search()
+            
+            # Buscar para cada termo original
+            for termo in termos_originais[:3]:  # Limitar para evitar muitas requisições
+                editais_pncp = await pncp_search.buscar_e_resolver(
+                    termo=termo,
+                    limite=limit,
+                    apenas_ativas=incluir_ativas and not incluir_encerradas
+                )
+                
+                # Adicionar resultados únicos
+                ids_existentes = {r.get('id_externo') or r.get('numero_controle_pncp') for r in resultados_com_links}
+                
+                for edital in editais_pncp:
+                    edital_id = edital.get('id_externo') or edital.get('numero_controle_pncp')
+                    if edital_id and edital_id not in ids_existentes:
+                        # Classificar o edital
+                        edital_classificado = classificador.classificar(edital)
+                        
+                        # Verificar se deve incluir baseado nos filtros
+                        status = edital_classificado.get('status_oportunidade', '')
+                        
+                        if status == 'ATIVA' and incluir_ativas:
+                            resultados_com_links.append(edital_classificado)
+                            ids_existentes.add(edital_id)
+                        elif status == 'FUTURA' and incluir_futuras:
+                            resultados_com_links.append(edital_classificado)
+                            ids_existentes.add(edital_id)
+                        elif status == 'ENCERRADA' and incluir_encerradas:
+                            resultados_com_links.append(edital_classificado)
+                            ids_existentes.add(edital_id)
+            
+            tempo_pncp_ms = (time.time() - tempo_pncp_inicio) * 1000
+            logger.info(f"🌐 [PNCP-FALLBACK] +{len(resultados_com_links) - len(resultados_filtrados_p3)} do PNCP em {tempo_pncp_ms:.1f}ms")
+            fontes.append("PNCP_API")
+        
+        # =====================================================================
         # 📊 CONTAGEM FINAL CONSISTENTE (APÓS TODOS OS FILTROS)
         # =====================================================================
         contagem_status_final = self._contar_por_status(resultados_com_links)
@@ -447,8 +493,8 @@ class BuscaServiceV2:
             "tempo_p3_ms": round(tempo_p3_ms, 2),
             "termos_originais": termos_originais,
             "termos_expandidos": list(termos_expandidos)[:20],
-            "origem": "BuscaService V2 (P0 + P1 + P2 + P3)",
-            "fontes_consultadas": ["editais_normalizados", "licitacoes"],
+            "origem": "BuscaService V2 (P0 + P1 + P2 + P3 + PNCP)",
+            "fontes_consultadas": fontes,
             # 🎯 ESTATÍSTICAS DE CLASSIFICAÇÃO (PÓS-FILTRO = CONSISTENTE COM TOTAL)
             "contagem_status": contagem_status_final,
             # 📊 ESTATÍSTICAS PRÉ-FILTRO (para referência)
