@@ -60,15 +60,26 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
   - Apenas oportunidades `ATIVA`
   - `quality_score >= 70`
   - Controle de duplicatas por `edital_id`
-  - **🔒 FILTRO RIGOROSO:** Somente editais com `link_sistema_origem` funcional
-    - Aceitos: ComprasNet, Licitações-e, Portal Compras Públicas, BLL, BBMNet, etc.
-    - Excluídos: PNCP SPA, links genéricos, portais que exigem navegação manual
+  - **🔒 FILTRO RIGOROSO GLOBAL (atualizado 2026-01-05):**
+    - **BLOQUEADOS (sem exceções):**
+      - `pncp.gov.br` (todo domínio)
+      - `/app/editais` (PNCP SPA)
+      - `dados.gov.br`
+    - **ACEITOS (links funcionais verificados):**
+      - ComprasNet (`cnetmobile.estaleiro.serpro.gov.br`, `comprasnet-web`)
+      - Licitações-e (`licitacoes-e.com.br`, `licitacoes-e2.bb.com.br`)
+      - Portal de Compras Públicas (`portaldecompraspublicas.com.br`)
+      - BLL (`bll.org.br`)
+      - BBMNet (`bbmnetlicitacoes.com.br`)
+      - Licitanet, Pregão Banrisul, Licitar Digital
+      - PDFs diretos (`.pdf`)
   - **Qualidade > Quantidade** - Decisão final do usuário
 
-- **Arquivos:**
+- **Arquivos atualizados:**
+  - `/app/backend/services/alerta_service.py` ← `_filtrar_links_funcionais_rigoroso()`
+  - `/app/backend/services/busca_service_v2.py` ← `_normalizar_links()` (filtro global)
   - `/app/backend/models/alerta.py`
   - `/app/backend/services/email_service.py`
-  - `/app/backend/services/alerta_service.py` ← Contém `_filtrar_links_funcionais_rigoroso()`
   - `/app/backend/scheduler.py`
   - `/app/backend/server.py`
 
