@@ -2162,6 +2162,226 @@ async def test_email_sending(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== ROTAS DE ALERTAS POR EMAIL (P5) ====================
+
+from models.alerta import AlertaCreate, AlertaUpdate, AlertaResponse
+from services.alerta_service import get_alerta_service
+
+@api_router.get("/alertas-email")
+async def listar_alertas_email(
+    email: str = Query(None, description="Filtrar por email específico")
+):
+    """
+    🔔 P5: Lista todos os alertas de email cadastrados
+    
+    Args:
+        email: Filtro opcional por email
+        
+    Returns:
+        Lista de alertas com estatísticas
+    """
+    try:
+        alerta_service = get_alerta_service(db)
+        alertas = await alerta_service.listar_alertas(email=email)
+        
+        return {
+            "total": len(alertas),
+            "alertas": alertas
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao listar alertas email: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/alertas-email", status_code=201)
+async def criar_alerta_email(alerta: AlertaCreate):
+    """
+    🔔 P5: Cria um novo alerta de email para termo de busca
+    
+    Args:
+        alerta: Dados do alerta (email, termo, frequência, filtros)
+        
+    Returns:
+        Alerta criado com ID
+        
+    Regras de Envio:
+    - Apenas oportunidades ATIVAS
+    - Quality score >= 70
+    - Sem duplicatas (controle por edital_id)
+    """
+    try:
+        alerta_service = get_alerta_service(db)
+        novo_alerta = await alerta_service.criar_alerta(alerta)
+        
+        logger.info(f"✅ [P5] Alerta criado: '{alerta.termo}' para {alerta.email}")
+        
+        return {
+            "message": "Alerta criado com sucesso",
+            "alerta": novo_alerta
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao criar alerta email: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/alertas-email/{alerta_id}")
+async def obter_alerta_email(alerta_id: str):
+    """
+    🔔 P5: Obtém detalhes de um alerta específico
+    """
+    alerta_service = get_alerta_service(db)
+    alerta = await alerta_service.obter_alerta(alerta_id)
+    
+    if not alerta:
+        raise HTTPException(status_code=404, detail="Alerta não encontrado")
+    
+    # Converter para formato seguro (sem _id)
+    return {
+        "id": alerta.get("id"),
+        "email": alerta.get("email"),
+        "termo": alerta.get("termo"),
+        "frequencia": alerta.get("frequencia"),
+        "ativo": alerta.get("ativo"),
+        "filtros": alerta.get("filtros", {}),
+        "ultimo_envio": alerta.get("ultimo_envio").isoformat() if alerta.get("ultimo_envio") else None,
+        "total_enviados": alerta.get("total_enviados", 0),
+        "created_at": alerta.get("created_at").isoformat() if alerta.get("created_at") else None
+    }
+
+
+@api_router.put("/alertas-email/{alerta_id}")
+async def atualizar_alerta_email(alerta_id: str, update: AlertaUpdate):
+    """
+    🔔 P5: Atualiza configurações de um alerta
+    
+    Args:
+        alerta_id: ID do alerta
+        update: Campos a atualizar (ativo, frequência, filtros)
+    """
+    try:
+        alerta_service = get_alerta_service(db)
+        alerta = await alerta_service.atualizar_alerta(alerta_id, update)
+        
+        if not alerta:
+            raise HTTPException(status_code=404, detail="Alerta não encontrado")
+        
+        return {
+            "message": "Alerta atualizado",
+            "alerta": alerta
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao atualizar alerta: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.delete("/alertas-email/{alerta_id}")
+async def deletar_alerta_email(alerta_id: str):
+    """
+    🔔 P5: Remove um alerta de email
+    """
+    alerta_service = get_alerta_service(db)
+    deletado = await alerta_service.deletar_alerta(alerta_id)
+    
+    if not deletado:
+        raise HTTPException(status_code=404, detail="Alerta não encontrado")
+    
+    return {"message": "Alerta deletado com sucesso", "id": alerta_id}
+
+
+@api_router.post("/alertas-email/{alerta_id}/processar")
+async def processar_alerta_email(alerta_id: str):
+    """
+    🔔 P5: Processa um alerta manualmente (força verificação e envio)
+    
+    Útil para testar o sistema ou forçar envio imediato.
+    
+    Pipeline:
+    1. Busca oportunidades ATIVAS com quality >= 70
+    2. Filtra editais já enviados
+    3. Envia email se houver novidades
+    4. Atualiza registro de envios
+    """
+    try:
+        alerta_service = get_alerta_service(db)
+        resultado = await alerta_service.processar_alerta(alerta_id)
+        
+        return resultado
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao processar alerta: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/alertas-email/processar-todos")
+async def processar_todos_alertas_email(
+    frequencia: str = Query(None, description="Filtrar por frequência: diario ou semanal")
+):
+    """
+    🔔 P5: Processa todos os alertas ativos (job manual)
+    
+    Args:
+        frequencia: Filtro opcional por frequência
+        
+    Returns:
+        Estatísticas do processamento
+    """
+    try:
+        alerta_service = get_alerta_service(db)
+        stats = await alerta_service.processar_todos_alertas(frequencia=frequencia)
+        
+        return stats
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao processar alertas: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/alertas-email/teste")
+async def enviar_teste_alerta_email(
+    email: str = Query(..., description="Email para enviar teste"),
+    termo: str = Query("insulina", description="Termo de busca para simular")
+):
+    """
+    🔔 P5: Envia email de teste para verificar configuração do Resend
+    
+    Simula um alerta real buscando oportunidades e enviando o email.
+    
+    Args:
+        email: Email do destinatário
+        termo: Termo de busca para simular
+    """
+    try:
+        email_service = get_email_service()
+        
+        # Verificar status primeiro
+        status = email_service.get_status()
+        if not status.get("configurado"):
+            return {
+                "status": "error",
+                "message": "RESEND_API_KEY não configurada. Adicione a chave no arquivo .env",
+                "config": status
+            }
+        
+        # Enviar email de teste
+        resultado = await email_service.enviar_teste(email)
+        
+        return {
+            "status": resultado.get("status"),
+            "message": resultado.get("message"),
+            "email_id": resultado.get("email_id"),
+            "config": status
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro no teste de email: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/status/scrapers/{fonte}")
 async def get_scraper_status(fonte: str):
     """
