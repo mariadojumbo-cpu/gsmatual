@@ -21,7 +21,8 @@ logger = logging.getLogger(__name__)
 resend.api_key = os.environ.get('RESEND_API_KEY', '')
 
 # Configuração de emails
-SENDER_EMAIL = "licitacoes@gruposmartmedical.com.br"
+# TODO: Alterar para licitacoes@gruposmartmedical.com.br após verificar domínio no Resend
+SENDER_EMAIL = "onboarding@resend.dev"  # Temporário para testes
 REPLY_TO_EMAIL = "claudio@gruposmartmedical.com.br"
 
 
