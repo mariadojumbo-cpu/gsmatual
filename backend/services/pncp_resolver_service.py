@@ -225,13 +225,18 @@ class PNCPResolverService:
     
     async def resolver_edital(self, edital: Dict) -> Dict:
         """
-        Resolve um edital PNCP até seus arquivos.
+        Resolve um edital PNCP até seus arquivos E itens REAIS.
+        
+        🎯 PADRÃO EFFECTI:
+        - Extrai itens REAIS do edital via API PNCP
+        - NÃO inventa ou infere itens
+        - Mantém descrição, quantidade e valores fiéis ao edital
         
         Args:
             edital: Dict com dados do edital
             
         Returns:
-            Edital atualizado com link funcional ou marcado como não-funcional
+            Edital atualizado com link funcional e itens REAIS
         """
         # Extrair dados PNCP
         dados_pncp = self._extrair_dados_pncp(edital)
@@ -250,7 +255,7 @@ class PNCPResolverService:
         
         cnpj, ano, sequencial = dados_pncp
         
-        # Buscar arquivos
+        # Buscar arquivos E itens REAIS
         resultado = await self.resolver_arquivos(cnpj, ano, sequencial)
         
         if resultado and resultado.get('link_edital'):
@@ -267,7 +272,16 @@ class PNCPResolverService:
                     for a in resultado['arquivos']
                 ]
             
-            logger.debug(f"✅ PNCP resolvido: {cnpj}/{ano}/{sequencial} → {resultado['total_arquivos']} arquivos")
+            # ✅ ITENS REAIS DO EDITAL (PADRÃO EFFECTI)
+            # NUNCA inventar ou inferir itens - usar apenas os da API PNCP
+            if resultado.get('itens_reais'):
+                edital['itens_edital'] = resultado['itens_reais']  # Itens REAIS do edital
+                edital['total_itens_edital'] = resultado.get('total_itens', 0)
+                logger.debug(f"✅ PNCP resolvido: {cnpj}/{ano}/{sequencial} → {resultado['total_arquivos']} arquivos, {resultado.get('total_itens', 0)} itens REAIS")
+            else:
+                edital['itens_edital'] = []
+                edital['total_itens_edital'] = 0
+                logger.debug(f"✅ PNCP resolvido: {cnpj}/{ano}/{sequencial} → {resultado['total_arquivos']} arquivos (sem itens estruturados)")
         else:
             # ❌ NÃO FUNCIONAL - sem arquivos
             edital['link_status'] = 'SEM_ARQUIVOS'
