@@ -235,100 +235,67 @@ class AlertaService:
             "email_id": envio.get("email_id")
         }
     
-    def _filtrar_links_funcionais(self, editais: List[Dict]) -> List[Dict]:
+    def _marcar_status_links(self, editais: List[Dict]) -> List[Dict]:
         """
-        🔗 REGRA OBRIGATÓRIA (PADRÃO EFFECTI)
+        🔗 PADRÃO EFFECTI: Marcar status do link (NÃO EXCLUIR)
         
-        Filtra apenas editais com link funcional.
+        Todo edital compatível com o termo DEVE aparecer.
+        O status do link é informativo, não excludente.
         
-        ACEITOS:
-        - link_sistema_origem preenchido (portal do órgão como ComprasNet, BancoBB, etc)
-        - Links diretos para PDF
-        - Links específicos de sistemas de licitação
+        Status possíveis:
+        - FUNCIONAL: link_sistema_origem válido ou link específico de plataforma
+        - AVISO: link genérico ou PNCP SPA (funciona mas pode exigir navegação)
+        - FALLBACK: sem link, mostrar número do processo para busca manual
         
-        REJEITADOS:
-        - Links genéricos de portais estaduais (compras.ma.gov.br, etc)
-        - Links do PNCP no formato /app/editais/ (SPA não-funcional)
-        - Links para datasets ou páginas de consulta genérica
+        REGRA: O usuário decide o que vale - não o filtro.
         """
-        # Links genéricos que NÃO funcionam
-        links_invalidos = [
-            'compras.ma.gov.br',
-            'compras.pr.gov.br',
-            'compras.sp.gov.br',
-            'compras.pb.gov.br',
-            'compras.se.gov.br',
-            'compras.pe.gov.br',
-            'compras.mt.gov.br',
-            'compras.go.gov.br',
-            'compras.rn.gov.br',
-            'compras.ba.gov.br',
-            'dados.gov.br',
-            'dados.pe.gov.br',
-            'dataset',
-            'publicacaolist',  # Páginas de listagem
-            '/app/editais/',   # PNCP SPA (não funciona diretamente)
-        ]
-        
-        # Links válidos que FUNCIONAM
-        links_validos_patterns = [
+        # Links que indicam funcionalidade direta
+        links_funcionais = [
             'comprasnet',
             'licitacoes-e.com.br',
+            'licitacoes-e2.bb.com.br',
             'licitardigital.com.br',
             'pregaobanrisul.com.br',
             'bll.org.br',
             'bbmnetlicitacoes.com.br',
             'licitanet.com.br',
-            'compras.fortaleza.ce.gov.br',
-            'comprasnet-sp.sp.gov.br',
+            'portaldecompraspublicas.com.br',
             'e-compras',
             '.pdf',
             'acompanhamento-compra',
             'landing?destino=',
         ]
         
-        editais_filtrados = []
-        
         for edital in editais:
-            # 1. Verificar link_sistema_origem (PRIORIDADE MÁXIMA)
-            link_sistema = edital.get('link_sistema_origem', '')
-            if link_sistema and link_sistema.strip():
-                # Verificar se não é genérico
-                is_valido = True
-                for inv in links_invalidos:
-                    if inv.lower() in link_sistema.lower():
-                        is_valido = False
-                        break
-                
-                if is_valido:
+            link_sistema = edital.get('link_sistema_origem', '') or ''
+            link_edital = edital.get('link_edital', '') or ''
+            
+            # Priorizar link_sistema_origem
+            link_principal = link_sistema if link_sistema.strip() else link_edital
+            
+            # Verificar se é funcional
+            is_funcional = False
+            for pattern in links_funcionais:
+                if pattern.lower() in link_principal.lower():
+                    is_funcional = True
+                    break
+            
+            if is_funcional:
+                edital['_link_status'] = 'FUNCIONAL'
+                edital['_link_aviso'] = None
+                # Garantir que link_edital tem o melhor link
+                if link_sistema.strip():
                     edital['link_edital'] = link_sistema if link_sistema.startswith('http') else f'https://{link_sistema}'
-                    editais_filtrados.append(edital)
-                    continue
-            
-            # 2. Verificar link_edital com patterns válidos
-            link_edital = edital.get('link_edital', '')
-            
-            # Primeiro, verificar se NÃO é inválido
-            is_invalido = False
-            for inv in links_invalidos:
-                if inv.lower() in link_edital.lower():
-                    is_invalido = True
-                    break
-            
-            if is_invalido:
-                continue
-            
-            # Verificar se é um link válido conhecido
-            is_valido = False
-            for val in links_validos_patterns:
-                if val.lower() in link_edital.lower():
-                    is_valido = True
-                    break
-            
-            if is_valido:
-                editais_filtrados.append(edital)
+            elif link_principal.strip():
+                # Tem link mas não é dos funcionais conhecidos (ex: PNCP SPA)
+                edital['_link_status'] = 'AVISO'
+                edital['_link_aviso'] = 'Link pode exigir navegação adicional'
+            else:
+                # Sem link - fallback com número do processo
+                edital['_link_status'] = 'FALLBACK'
+                edital['_link_aviso'] = 'Buscar no PNCP pelo número do processo'
         
-        return editais_filtrados
+        return editais
     
     async def processar_todos_alertas(self, frequencia: Optional[str] = None) -> Dict:
         """
