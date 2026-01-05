@@ -360,7 +360,7 @@ class BuscaServiceV2:
         
         # DEBUG: Log dos quality_scores
         for r in resultados_com_quality[:5]:
-            logger.debug(f"🔍 [P3-DEBUG] {r.get('orgao', 'N/A')[:30]} | quality_score={r.get('quality_score')} | breakdown={r.get('quality_breakdown')}")
+            logger.info(f"🔍 [P3-DEBUG] {r.get('orgao', 'N/A')[:30]} | quality_score={r.get('quality_score')} | breakdown={r.get('quality_breakdown')}")
         
         # Estatísticas de auditoria (ANTES do filtro)
         estatisticas_auditoria = data_audit.get_estatisticas(resultados_com_quality)
