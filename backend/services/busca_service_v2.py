@@ -400,9 +400,15 @@ class BuscaServiceV2:
         logger.info(f"🔒 [P3] Qualidade: {len(resultados_com_quality)} → {len(resultados_filtrados_p3)} (score >= {limite_quality_score}) em {tempo_p3_ms:.1f}ms")
         
         # =====================================================================
+        # 🔗 NORMALIZAÇÃO DE LINKS (PADRÃO EFFECTI)
+        # =====================================================================
+        # REGRA CRÍTICA: Priorizar link_sistema_origem sobre link_edital genérico
+        resultados_com_links = self._normalizar_links(resultados_filtrados_p3)
+        
+        # =====================================================================
         # 📊 CONTAGEM FINAL CONSISTENTE (APÓS TODOS OS FILTROS)
         # =====================================================================
-        contagem_status_final = self._contar_por_status(resultados_filtrados_p3)
+        contagem_status_final = self._contar_por_status(resultados_com_links)
         
         # Aplicar paginação
         total = len(resultados_filtrados_p3)
