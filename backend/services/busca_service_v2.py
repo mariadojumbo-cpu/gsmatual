@@ -41,6 +41,9 @@ from services.relevance_scorer import get_relevance_scorer
 from services.data_audit_service import get_data_audit_service
 from services.quality_scorer import get_quality_scorer
 
+# Importar resolver de links V2 (Padrão Effecti)
+from services.link_resolver_service_v2 import get_link_resolver_v2
+
 logger = logging.getLogger(__name__)
 
 
