@@ -79,7 +79,7 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
 
 ## Próximas Tarefas
 
-### 🔵 P6 - Dashboard Comparativo (PRÓXIMO)
+### 🟡 P6 - Dashboard Comparativo (PRÓXIMO)
 - Comparar resultados com concorrente Effecti
 - Métricas de cobertura e precisão
 
