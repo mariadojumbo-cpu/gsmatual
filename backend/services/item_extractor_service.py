@@ -5,11 +5,18 @@ Serviço de Extração e Matching de Itens - Padrão Effecti
 🎯 OBJETIVO:
 Extrair itens do edital e identificar quais correspondem aos termos buscados.
 
-📌 FUNCIONALIDADES:
-1. Extrair itens do campo 'objeto' ou 'itens' do edital
-2. Fazer matching item ↔ termo buscado (incluindo sinônimos)
-3. Retornar apenas licitações que têm pelo menos 1 item correspondente
-4. Performance: máximo +150ms por busca com cache
+📌 REGRAS OBRIGATÓRIAS (CRÍTICAS):
+1. Todos os editais DEVEM exibir:
+   - numero_item: Número do item no edital (ou "NA" se não disponível)
+   - descricao: Nome/descrição exata do item
+   - quantidade: Quantidade solicitada (ou "NA")
+   - unidade: Unidade de medida (ou "NA")
+   - valor_unitario: Valor de referência unitário (ou "NA")
+   - valor_total: Valor de referência total (ou "NA")
+   
+2. NUNCA inventar ou aproximar dados
+3. Se não extrair com confiança → marcar como "NA" com aviso visual
+4. Fonte do item deve ser rastreável
 
 🔴 REGRA ANTI-ERRO:
 Licitação só é relevante se pelo menos 1 ITEM corresponder ao termo.
@@ -23,6 +30,18 @@ from typing import Dict, List, Optional, Tuple
 from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
+
+# =====================================================================
+# CAMPOS OBRIGATÓRIOS DE ITEM (PADRÃO EFFECTI)
+# =====================================================================
+CAMPOS_OBRIGATORIOS_ITEM = [
+    "numero_item",
+    "descricao", 
+    "quantidade",
+    "unidade",
+    "valor_unitario",
+    "valor_total"
+]
 
 # =====================================================================
 # DICIONÁRIO DE SINÔNIMOS E NOMES COMERCIAIS (SAÚDE)
@@ -70,12 +89,61 @@ _cache_itens: Dict[str, Dict] = {}
 _cache_max_size = 1000
 
 
+def garantir_campos_obrigatorios(item: Dict) -> Dict:
+    """
+    Garante que todos os campos obrigatórios estejam presentes.
+    Campos ausentes são marcados como "NA" (Não Disponível).
+    
+    🔴 REGRA CRÍTICA: Nunca inventar dados - usar "NA" quando não disponível.
+    """
+    item_completo = dict(item)  # Cópia para não modificar original
+    
+    # Garantir numero_item
+    if not item_completo.get('numero_item'):
+        item_completo['numero_item'] = "NA"
+    else:
+        item_completo['numero_item'] = str(item_completo['numero_item'])
+    
+    # Garantir descricao
+    if not item_completo.get('descricao'):
+        item_completo['descricao'] = "Descrição não disponível"
+        item_completo['_descricao_na'] = True
+    
+    # Garantir quantidade
+    if item_completo.get('quantidade') is None or item_completo.get('quantidade') == '':
+        item_completo['quantidade'] = "NA"
+        item_completo['_quantidade_na'] = True
+    
+    # Garantir unidade
+    if not item_completo.get('unidade'):
+        item_completo['unidade'] = "NA"
+        item_completo['_unidade_na'] = True
+    
+    # Garantir valor_unitario
+    if item_completo.get('valor_unitario') is None or item_completo.get('valor_unitario') == '':
+        item_completo['valor_unitario'] = "NA"
+        item_completo['_valor_unitario_na'] = True
+    
+    # Garantir valor_total
+    if item_completo.get('valor_total') is None or item_completo.get('valor_total') == '':
+        item_completo['valor_total'] = "NA"
+        item_completo['_valor_total_na'] = True
+    
+    # Marcar fonte se não existir
+    if not item_completo.get('fonte'):
+        item_completo['fonte'] = "NAO_IDENTIFICADA"
+    
+    return item_completo
+
+
 class ItemExtractorService:
     """
     Serviço de extração e matching de itens do edital.
     
-    Garante que cada licitação retornada tem pelo menos 1 item
-    correspondente ao termo buscado.
+    🔴 REGRAS OBRIGATÓRIAS:
+    - Todos os itens devem ter campos completos (ou "NA")
+    - Nunca inventar dados
+    - Fonte do item deve ser rastreável
     """
     
     def __init__(self):
