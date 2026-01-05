@@ -755,6 +755,71 @@ class BuscaServiceV2:
             "medicamento": doc.get('medicamento', ''),
         }
     
+    def _normalizar_links(self, resultados: List[Dict]) -> List[Dict]:
+        """
+        🔗 NORMALIZAÇÃO DE LINKS (PADRÃO EFFECTI)
+        
+        REGRA CRÍTICA:
+        - Prioriza link_sistema_origem sobre link_edital genérico
+        - Links do PNCP são construídos dinamicamente e podem não funcionar
+        - O link_sistema_origem aponta para o portal real do órgão (ComprasNet, etc)
+        
+        ORDEM DE PRIORIDADE:
+        1. link_sistema_origem (portal do órgão - MAIS CONFIÁVEL)
+        2. link_portal_orgao
+        3. link_pdf (download direto)
+        4. link_edital (fallback, pode ser PNCP SPA)
+        """
+        link_resolver = get_link_resolver_v2()
+        
+        for r in resultados:
+            # Verificar campos disponíveis para link
+            link_sistema = r.get('link_sistema_origem')
+            link_portal = r.get('link_portal_orgao')
+            link_pdf = r.get('link_pdf')
+            link_edital_atual = r.get('link_edital', '')
+            
+            # PRIORIDADE 1: link_sistema_origem (portal real)
+            if link_sistema and link_sistema.strip():
+                # Normalizar URL se necessário
+                if not link_sistema.startswith(('http://', 'https://')):
+                    link_sistema = f"https://{link_sistema}"
+                r['link_edital'] = link_sistema
+                r['link_status'] = 'VALIDO'
+                r['tipo_link'] = 'portal_orgao'
+                continue
+            
+            # PRIORIDADE 2: link_portal_orgao
+            if link_portal and link_portal.strip():
+                r['link_edital'] = link_portal
+                r['link_status'] = 'VALIDO'
+                r['tipo_link'] = 'portal_orgao'
+                continue
+            
+            # PRIORIDADE 3: link_pdf
+            if link_pdf and link_pdf.strip():
+                r['link_edital'] = link_pdf
+                r['link_status'] = 'VALIDO'
+                r['tipo_link'] = 'pdf'
+                continue
+            
+            # PRIORIDADE 4: Usar link resolver para validar/corrigir link_edital
+            if link_edital_atual:
+                links = link_resolver.resolver_link(r)
+                if links.get('link_status') == 'VALIDO':
+                    r['link_edital'] = links['link_principal']
+                    r['link_status'] = 'VALIDO'
+                    r['tipo_link'] = links.get('tipo_link', 'desconhecido')
+                else:
+                    # Manter link atual mas marcar como potencialmente inválido
+                    r['link_status'] = 'VERIFICAR'
+                    r['tipo_link'] = 'pncp_spa'
+            else:
+                r['link_status'] = 'INVALIDO'
+                r['tipo_link'] = None
+        
+        return resultados
+    
     def _filtrar_por_data(
         self,
         resultados: List[Dict],
