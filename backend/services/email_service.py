@@ -200,32 +200,40 @@ class EmailService:
 </html>
         '''
     
-    def _gerar_card_edital(self, edital: Dict) -> str:
+    def _gerar_card_edital(self, edital: Dict, termo: str = "") -> str:
         """
         Gera HTML de um card de edital.
         
-        🔗 PADRÃO EFFECTI - Informações em Destaque:
-        1. Número do item correspondente ao termo pesquisado
-        2. Data de abertura/sessão do processo
-        3. Link direto para o edital (PDF)
+        🔗 PADRÃO EFFECTI - INFORMAÇÕES OBRIGATÓRIAS EM DESTAQUE:
+        1. ✅ NÚMERO DO PROCESSO/EDITAL - Em destaque no topo
+        2. ✅ DATA DE ABERTURA/SESSÃO - Caixa destacada
+        3. ✅ ITEM Nº CORRESPONDENTE - Cards individuais com número
+        4. ✅ Link direto para o edital (PDF)
         """
-        orgao = edital.get('orgao', 'N/A')[:60]
-        numero = edital.get('numero_processo', edital.get('numero', 'N/A'))
+        orgao = edital.get('orgao', 'Órgão não informado')[:60]
+        
+        # 📋 NÚMERO DO PROCESSO/EDITAL - DESTAQUE OBRIGATÓRIO
+        numero_processo = edital.get('numero_processo') or edital.get('numero_edital') or edital.get('numero_controle_pncp') or edital.get('numero', 'N/A')
+        
         modalidade = edital.get('modalidade', 'N/A')
-        objeto = edital.get('objeto', 'N/A')[:150]
+        objeto = edital.get('objeto', 'N/A')[:200]
         status = edital.get('status_oportunidade', 'ATIVA')
-        relevance = edital.get('relevance_score', 0)
-        quality = edital.get('quality_score', 0)
         uf = edital.get('uf', '')
         municipio = edital.get('municipio', '')
         
-        # 📅 DATA DE ABERTURA/SESSÃO - DESTAQUE (Padrão Effecti)
-        data_abertura = edital.get('data_abertura') or edital.get('data_fim_vigencia') or edital.get('data_sessao')
+        # Localização
+        local = f"{municipio}/{uf}" if municipio and uf else (municipio or uf or '')
+        
+        # =====================================================================
+        # 📅 DATA DE ABERTURA/SESSÃO - DESTAQUE OBRIGATÓRIO
+        # =====================================================================
+        data_abertura = edital.get('data_abertura') or edital.get('data_fim_vigencia') or edital.get('data_sessao') or edital.get('data_publicacao')
         data_html = ""
+        data_formatada = "Não informada"
+        
         if data_abertura:
             try:
                 if isinstance(data_abertura, str):
-                    # Formatar data para exibição
                     if 'T' in data_abertura:
                         data_obj = datetime.fromisoformat(data_abertura.replace('Z', '+00:00'))
                         data_formatada = data_obj.strftime("%d/%m/%Y às %H:%M")
@@ -233,21 +241,85 @@ class EmailService:
                         data_formatada = data_abertura
                 else:
                     data_formatada = str(data_abertura)
-                
-                data_html = f'''
-                <div style="margin: 12px 0; padding: 10px 14px; background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px;">
-                    <span style="color: #92400e; font-size: 14px; font-weight: 600;">
-                        📅 Data de Abertura: {data_formatada}
-                    </span>
-                </div>
-                '''
             except:
-                pass
+                data_formatada = str(data_abertura)
         
-        # 🔗 PADRÃO EFFECTI: Usar status de link marcado pelo alerta_service
-        link_status = edital.get('_link_status', 'AVISO')
+        data_html = f'''
+        <tr>
+            <td style="padding: 12px 16px; background-color: #fef3c7; border-left: 4px solid #f59e0b;">
+                <table width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <td style="width: 30px; vertical-align: top;">
+                            <span style="font-size: 18px;">📅</span>
+                        </td>
+                        <td>
+                            <span style="color: #92400e; font-size: 12px; text-transform: uppercase; font-weight: 600;">Data de Abertura/Sessão</span><br>
+                            <span style="color: #78350f; font-size: 16px; font-weight: 700;">{data_formatada}</span>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        '''
         
-        # Obter melhor link disponível
+        # =====================================================================
+        # 🎯 ITENS CORRESPONDENTES AO TERMO - DESTAQUE OBRIGATÓRIO
+        # =====================================================================
+        itens = edital.get('itens_correspondentes', [])
+        arquivos = edital.get('arquivos_disponiveis', [])
+        
+        itens_html = ""
+        if itens and len(itens) > 0:
+            itens_cards = ""
+            for idx, item in enumerate(itens[:5], 1):
+                desc = item.get('descricao', '')[:80]
+                num_item = item.get('numero_item', idx)
+                qtd = item.get('quantidade', '')
+                unidade = item.get('unidade', '')
+                
+                qtd_html = f" – {qtd} {unidade}" if qtd else ""
+                
+                itens_cards += f'''
+                <tr>
+                    <td style="padding: 8px; background-color: #ffffff; border: 1px solid #dbeafe; border-radius: 4px; margin-bottom: 4px;">
+                        <table width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="width: 60px; vertical-align: top;">
+                                    <span style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">
+                                        Item {num_item}
+                                    </span>
+                                </td>
+                                <td style="padding-left: 8px;">
+                                    <span style="color: #1f2937; font-size: 13px;">{desc}...{qtd_html}</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr><td style="height: 4px;"></td></tr>
+                '''
+            
+            itens_html = f'''
+            <tr>
+                <td style="padding: 12px 16px; background-color: #eff6ff; border-left: 4px solid #3b82f6;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                        <tr>
+                            <td style="padding-bottom: 8px;">
+                                <span style="font-size: 18px;">🎯</span>
+                                <span style="color: #1e40af; font-size: 14px; font-weight: 700; margin-left: 4px;">
+                                    Itens correspondentes ao termo "{termo}" ({len(itens)})
+                                </span>
+                            </td>
+                        </tr>
+                        {itens_cards}
+                    </table>
+                </td>
+            </tr>
+            '''
+        
+        # =====================================================================
+        # 🔗 LINK DO EDITAL
+        # =====================================================================
         link_sistema = edital.get('link_sistema_origem', '')
         link_edital = edital.get('link_edital', '')
         
@@ -256,8 +328,83 @@ class EmailService:
         elif link_edital and link_edital.strip():
             link = link_edital if link_edital.startswith('http') else f'https://{link_edital}'
         else:
-            link = f'https://pncp.gov.br/app/editais?q={numero}'  # Fallback para busca
+            link = f'https://pncp.gov.br/app/editais?q={numero_processo}'
         
+        # Cores baseadas no status
+        status_color = "#22c55e" if status == "ATIVA" else "#f59e0b" if status == "FUTURA" else "#6b7280"
+        status_bg = "#dcfce7" if status == "ATIVA" else "#fef3c7" if status == "FUTURA" else "#f3f4f6"
+        
+        return f'''
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 20px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+            <!-- HEADER: Status + Nº Processo -->
+            <tr>
+                <td style="padding: 16px; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                        <tr>
+                            <td>
+                                <!-- Status -->
+                                <span style="display: inline-block; padding: 4px 10px; background-color: {status_bg}; color: {status_color}; font-size: 11px; font-weight: 600; border-radius: 4px; text-transform: uppercase; margin-right: 8px;">
+                                    {status}
+                                </span>
+                                <!-- Modalidade -->
+                                <span style="display: inline-block; padding: 4px 10px; background-color: #f3f4f6; color: #374151; font-size: 11px; border-radius: 4px;">
+                                    {modalidade}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding-top: 12px;">
+                                <!-- 📋 NÚMERO DO PROCESSO - DESTAQUE OBRIGATÓRIO -->
+                                <div style="background-color: #1e40af; color: #ffffff; padding: 10px 14px; border-radius: 6px; display: inline-block;">
+                                    <span style="font-size: 12px; opacity: 0.9;">Processo/Edital nº</span><br>
+                                    <span style="font-size: 18px; font-weight: 700;">{numero_processo}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+            
+            <!-- ÓRGÃO + LOCAL -->
+            <tr>
+                <td style="padding: 16px; border-bottom: 1px solid #e2e8f0;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                        <tr>
+                            <td>
+                                <span style="font-size: 16px;">🏛️</span>
+                                <span style="color: #1f2937; font-size: 15px; font-weight: 600; margin-left: 4px;">{orgao}</span>
+                            </td>
+                        </tr>
+                        {f'<tr><td style="padding-top: 4px;"><span style="color: #6b7280; font-size: 13px;">📍 {local}</span></td></tr>' if local else ''}
+                    </table>
+                </td>
+            </tr>
+            
+            <!-- 📅 DATA DE ABERTURA - DESTAQUE -->
+            {data_html}
+            
+            <!-- OBJETO -->
+            <tr>
+                <td style="padding: 16px;">
+                    <p style="margin: 0; color: #374151; font-size: 14px; line-height: 1.5;">
+                        {objeto}...
+                    </p>
+                </td>
+            </tr>
+            
+            <!-- 🎯 ITENS CORRESPONDENTES - DESTAQUE -->
+            {itens_html}
+            
+            <!-- BOTÃO VER EDITAL -->
+            <tr>
+                <td style="padding: 16px; background-color: #f8fafc; border-top: 1px solid #e2e8f0;">
+                    <a href="{link}" target="_blank" style="display: inline-block; padding: 12px 24px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
+                        📄 Ver Edital / Baixar PDF →
+                    </a>
+                </td>
+            </tr>
+        </table>
+        '''
         # Determinar se link é funcional ou precisa de aviso
         link_valido = (link_status == 'FUNCIONAL')
         
