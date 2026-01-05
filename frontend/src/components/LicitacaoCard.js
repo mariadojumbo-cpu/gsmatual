@@ -294,53 +294,80 @@ export default function LicitacaoCard({ licitacao }) {
             </div>
             
             {/* 📦 ITENS CORRESPONDENTES À BUSCA (PADRÃO EFFECTI) */}
-            {licitacao.itens_correspondentes && licitacao.itens_correspondentes.length > 0 && (
+            {/* Prioridade: itens_correspondentes > itens_edital */}
+            {((licitacao.itens_correspondentes && licitacao.itens_correspondentes.length > 0) || 
+              (licitacao.itens_edital && licitacao.itens_edital.length > 0)) ? (
               <div className="mt-3 p-3 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg">
                 <div className="flex items-center gap-2 mb-2">
                   <Package size={16} className="text-blue-600" />
                   <span className="text-sm font-bold text-blue-800">
-                    🎯 Itens correspondentes ao termo ({licitacao.total_itens_match || licitacao.itens_correspondentes.length})
+                    🎯 Itens do Edital ({(licitacao.itens_correspondentes || licitacao.itens_edital || []).length})
                   </span>
                 </div>
+                <p className="text-xs text-blue-600 mb-2 italic">* Dados extraídos diretamente do edital oficial</p>
                 <ul className="space-y-2">
                   {(mostrarTodosItens 
-                    ? licitacao.itens_correspondentes 
-                    : licitacao.itens_correspondentes.slice(0, 3)
-                  ).map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm bg-white p-2 rounded border border-blue-100">
-                      <span className="bg-blue-600 text-white px-2 py-1 rounded text-xs font-bold flex-shrink-0">
-                        Item {item.numero_item || idx + 1}
-                      </span>
-                      <span className="text-gray-700 flex-1">
-                        {item.descricao?.substring(0, 150)}{item.descricao?.length > 150 ? '...' : ''}
-                        {item.quantidade && (
-                          <span className="ml-2 text-blue-700 font-medium">
-                            – {item.quantidade} {item.unidade || 'un'}
+                    ? (licitacao.itens_correspondentes || licitacao.itens_edital || [])
+                    : (licitacao.itens_correspondentes || licitacao.itens_edital || []).slice(0, 3)
+                  ).map((item, idx) => {
+                    const numItem = item.numero_item || 'NA';
+                    const qtd = item.quantidade || 'NA';
+                    const unidade = item.unidade || '';
+                    const valorUn = item.valor_unitario;
+                    const valorTotal = item.valor_total;
+                    
+                    return (
+                      <li key={idx} className="flex flex-col gap-1 text-sm bg-white p-3 rounded border border-blue-100">
+                        <div className="flex items-start gap-2">
+                          <span className={`px-2 py-1 rounded text-xs font-bold flex-shrink-0 ${numItem === 'NA' ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'}`}>
+                            Item {numItem}
                           </span>
-                        )}
-                      </span>
-                      {item.termo_match && (
-                        <span className="bg-green-500 text-white px-2 py-0.5 rounded text-xs flex-shrink-0">
-                          ✓ {item.termo_match}
-                        </span>
-                      )}
-                    </li>
-                  ))}
+                          <span className="text-gray-800 font-medium flex-1">
+                            {item.descricao?.substring(0, 150) || 'Descrição não disponível'}
+                            {item.descricao?.length > 150 ? '...' : ''}
+                          </span>
+                          {item.termo_match && (
+                            <span className="bg-green-500 text-white px-2 py-0.5 rounded text-xs flex-shrink-0">
+                              ✓ {item.termo_match}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 text-xs ml-16">
+                          <span className={qtd === 'NA' ? 'text-red-600 font-semibold' : 'text-gray-600'}>
+                            Qtd: {qtd === 'NA' ? <span className="bg-red-100 px-1 rounded">NA</span> : `${qtd} ${unidade}`}
+                          </span>
+                          <span className={!valorUn || valorUn === 'NA' ? 'text-red-600 font-semibold' : 'text-gray-600'}>
+                            Valor unit.: {!valorUn || valorUn === 'NA' ? <span className="bg-red-100 px-1 rounded">NA</span> : `R$ ${parseFloat(valorUn).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`}
+                          </span>
+                          <span className={!valorTotal || valorTotal === 'NA' ? 'text-red-600 font-semibold' : 'text-green-700 font-bold'}>
+                            Total: {!valorTotal || valorTotal === 'NA' ? <span className="bg-red-100 px-1 rounded">NA</span> : `R$ ${parseFloat(valorTotal).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`}
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
-                {licitacao.itens_correspondentes.length > 3 && (
+                {(licitacao.itens_correspondentes || licitacao.itens_edital || []).length > 3 && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setMostrarTodosItens(!mostrarTodosItens);
                     }}
-                    className="mt-2 text-xs text-amber-700 hover:text-amber-900 font-medium flex items-center gap-1"
+                    className="mt-2 text-xs text-blue-700 hover:text-blue-900 font-medium flex items-center gap-1"
                   >
                     <List size={12} />
                     {mostrarTodosItens 
                       ? 'Mostrar menos' 
-                      : `Ver todos os ${licitacao.itens_correspondentes.length} itens`}
+                      : `Ver todos os ${(licitacao.itens_correspondentes || licitacao.itens_edital || []).length} itens`}
                   </button>
                 )}
+              </div>
+            ) : (
+              <div className="mt-3 p-3 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
+                <span className="text-sm text-amber-800">
+                  ⚠️ <strong>Itens não estruturados:</strong> Este edital não possui itens extraídos automaticamente. 
+                  Consulte o PDF do edital para detalhes.
+                </span>
               </div>
             )}
           </div>
