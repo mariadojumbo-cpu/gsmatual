@@ -90,24 +90,30 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
 - **Status:** ✅ VALIDADO E ENCERRADO OFICIALMENTE em 2026-01-05
 - **Último teste de email:** ID `1577bb6a-a835-4da6-934b-d3318b47d696` - 5 editais canabidiol
 
-### ✅ Resolução PNCP (PADRÃO EFFECTI) - Implementado 2026-01-05
+### ✅ Resolução PNCP (PADRÃO EFFECTI) - Atualizado 2026-01-05
 - **Lógica replicada do Effecti:**
   1. Busca no PNCP (fonte de descoberta)
   2. Resolve cada edital até seus arquivos (PDFs)
-  3. Somente editais com arquivos acessíveis são exibidos
-  
+  3. **Extrai itens REAIS do edital via API PNCP** (NOVO)
+  4. Somente editais com arquivos acessíveis são exibidos
+
 - **Novos serviços:**
-  - `pncp_resolver_service.py` - Resolve CNPJ/ano/sequencial até arquivos
-  - `pncp_search_service.py` - Busca direta na API PNCP com resolução
+  - `pncp_resolver_service.py` - Resolve CNPJ/ano/sequencial até arquivos **e itens REAIS**
+  - `pncp_search_service.py` - Busca direta na API PNCP com resolução e matching de itens
 
-- **Resultados de teste:**
-  | Termo | GSM | Effecti |
-  |-------|-----|---------|
-  | canabidiol | 20 | ~14 |
-  | insulina | 20 | - |
-  | medicamento hospitalar | 20 | - |
+- **Extração de Itens (PADRÃO EFFECTI):**
+  - ✅ Itens extraídos da API PNCP `/orgaos/{cnpj}/compras/{ano}/{seq}/itens`
+  - ✅ Descrição fiel ao edital (não inventada)
+  - ✅ Quantidade, valor unitário e valor total preservados
+  - ✅ Nenhum item inferido ou enriquecido com catálogo genérico
+  - ✅ Matching do termo de busca com itens reais
+  - ✅ Fonte marcada como "EDITAL_REAL"
 
-- **Status:** ✅ Funcionando - GSM supera Effecti em cobertura
+- **Caso validado (Vidal Ramos/SC - Dispensa 70/2025):**
+  - Item 1: Canabidiol 100mg c/ 10ml - 3 cx - R$ 1.188,00 ✅
+  - (Antes mostrava itens inventados - CORRIGIDO)
+
+- **Status:** ✅ Funcionando - Itens REAIS extraídos do edital
 
 ---
 
