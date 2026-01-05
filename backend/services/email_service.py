@@ -188,6 +188,11 @@ class EmailService:
     def _gerar_card_edital(self, edital: Dict) -> str:
         """
         Gera HTML de um card de edital.
+        
+        🔗 PADRÃO EFFECTI - Priorização de Links:
+        1. link_sistema_origem (portal do órgão - MAIS CONFIÁVEL)
+        2. link_edital se for PNCP específico (/app/editais/...)
+        3. Texto "Buscar:" + número do processo se link inválido
         """
         orgao = edital.get('orgao', 'N/A')[:60]
         numero = edital.get('numero_processo', edital.get('numero', 'N/A'))
@@ -196,7 +201,40 @@ class EmailService:
         status = edital.get('status_oportunidade', 'ATIVA')
         relevance = edital.get('relevance_score', 0)
         quality = edital.get('quality_score', 0)
-        link = edital.get('link_edital', '#')
+        
+        # 🔗 PRIORIZAÇÃO DE LINKS (PADRÃO EFFECTI)
+        link_sistema = edital.get('link_sistema_origem', '')
+        link_edital = edital.get('link_edital', '')
+        
+        # Verificar se link_edital é genérico (não-funcional)
+        links_genericos = [
+            'compras.ma.gov.br',
+            'compras.pr.gov.br', 
+            'compras.sp.gov.br',
+            'compras.pb.gov.br',
+            'compras.se.gov.br',
+            'compras.pe.gov.br',
+            'compras.mt.gov.br',
+            'dados.gov.br',
+            'dados.pe.gov.br',
+            'dataset',
+        ]
+        
+        link_is_generico = any(g in link_edital.lower() for g in links_genericos)
+        
+        # Escolher melhor link disponível
+        if link_sistema and link_sistema.strip():
+            link = link_sistema if link_sistema.startswith('http') else f'https://{link_sistema}'
+            link_valido = True
+        elif link_edital and '/app/editais/' in link_edital and not link_is_generico:
+            link = link_edital
+            link_valido = True
+        elif link_edital and not link_is_generico:
+            link = link_edital
+            link_valido = True
+        else:
+            link = '#'
+            link_valido = False
         
         # Itens relacionados (P1)
         itens = edital.get('itens_correspondentes', [])
