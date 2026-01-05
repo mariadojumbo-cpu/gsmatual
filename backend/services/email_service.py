@@ -265,37 +265,66 @@ class EmailService:
         # =====================================================================
         # 🎯 ITENS CORRESPONDENTES AO TERMO - DESTAQUE OBRIGATÓRIO
         # =====================================================================
-        itens = edital.get('itens_correspondentes', [])
+        # Prioridade: itens_correspondentes > itens_edital
+        itens = edital.get('itens_correspondentes', []) or edital.get('itens_edital', [])
         arquivos = edital.get('arquivos_disponiveis', [])
         
         itens_html = ""
         if itens and len(itens) > 0:
             itens_cards = ""
             for idx, item in enumerate(itens[:5], 1):
-                desc = item.get('descricao', '')[:80]
-                num_item = item.get('numero_item', idx)
-                qtd = item.get('quantidade', '')
+                desc = item.get('descricao', 'Descrição não disponível')[:100]
+                num_item = item.get('numero_item', 'NA')
+                qtd = item.get('quantidade', 'NA')
                 unidade = item.get('unidade', '')
+                valor_unitario = item.get('valor_unitario', 'NA')
+                valor_total = item.get('valor_total', 'NA')
+                fonte = item.get('fonte', 'N/A')
                 
-                # Formatar valor total
-                valor_total = item.get('valor_total', 0)
-                valor_html = f" | <strong style='color: #059669;'>R$ {valor_total:,.2f}</strong>" if valor_total else ""
-                qtd_html = f" – {qtd} {unidade}" if qtd else ""
+                # Formatar quantidade com indicador NA
+                if qtd == 'NA' or qtd is None or qtd == '':
+                    qtd_display = '<span style="color: #dc2626; font-weight: 600;">NA</span>'
+                else:
+                    qtd_display = f'{qtd} {unidade}'
+                
+                # Formatar valor unitário com indicador NA
+                if valor_unitario == 'NA' or valor_unitario is None or valor_unitario == '':
+                    valor_un_display = '<span style="color: #dc2626; font-size: 11px;">Valor unit.: NA</span>'
+                else:
+                    try:
+                        valor_un_display = f'<span style="color: #059669; font-size: 11px;">Valor unit.: R$ {float(valor_unitario):,.2f}</span>'
+                    except:
+                        valor_un_display = f'<span style="color: #059669; font-size: 11px;">Valor unit.: {valor_unitario}</span>'
+                
+                # Formatar valor total com indicador NA
+                if valor_total == 'NA' or valor_total is None or valor_total == '':
+                    valor_total_display = '<span style="color: #dc2626; font-weight: 600;">Total: NA</span>'
+                else:
+                    try:
+                        valor_total_display = f'<strong style="color: #059669;">Total: R$ {float(valor_total):,.2f}</strong>'
+                    except:
+                        valor_total_display = f'<strong style="color: #059669;">Total: {valor_total}</strong>'
+                
+                # Badge do número do item
+                if num_item == 'NA':
+                    num_badge = '<span style="display: inline-block; background-color: #dc2626; color: #ffffff; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">Item NA</span>'
+                else:
+                    num_badge = f'<span style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">Item {num_item}</span>'
                 
                 itens_cards += f'''
                 <tr>
                     <td style="padding: 10px; background-color: #ffffff; border: 1px solid #dbeafe; border-radius: 4px; margin-bottom: 4px;">
                         <table width="100%" cellpadding="0" cellspacing="0">
                             <tr>
-                                <td style="width: 60px; vertical-align: top;">
-                                    <span style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">
-                                        Item {num_item}
-                                    </span>
+                                <td style="width: 70px; vertical-align: top;">
+                                    {num_badge}
                                 </td>
                                 <td style="padding-left: 10px;">
                                     <span style="color: #1f2937; font-size: 13px; font-weight: 600;">{desc}</span>
                                     <br>
-                                    <span style="color: #6b7280; font-size: 12px;">Qtd: {qtd} {unidade}{valor_html}</span>
+                                    <span style="color: #6b7280; font-size: 12px;">
+                                        Qtd: {qtd_display} | {valor_un_display} | {valor_total_display}
+                                    </span>
                                 </td>
                             </tr>
                         </table>
@@ -303,6 +332,11 @@ class EmailService:
                 </tr>
                 <tr><td style="height: 6px;"></td></tr>
                 '''
+            
+            # Determinar fonte dos dados
+            fonte_texto = "Dados extraídos diretamente do edital oficial"
+            if any(item.get('_item_nao_estruturado') for item in itens):
+                fonte_texto = "⚠️ Alguns itens não puderam ser estruturados automaticamente"
             
             itens_html = f'''
             <tr>
@@ -316,12 +350,24 @@ class EmailService:
                                 </span>
                                 <br>
                                 <span style="color: #3b82f6; font-size: 11px; font-style: italic;">
-                                    * Dados extraídos diretamente do edital oficial
+                                    * {fonte_texto}
                                 </span>
                             </td>
                         </tr>
                         {itens_cards}
                     </table>
+                </td>
+            </tr>
+            '''
+        else:
+            # Aviso quando não há itens estruturados
+            itens_html = f'''
+            <tr>
+                <td style="padding: 12px 16px; background-color: #fef3c7; border-left: 4px solid #f59e0b;">
+                    <span style="color: #92400e; font-size: 13px;">
+                        ⚠️ <strong>Itens não estruturados:</strong> Este edital não possui itens extraídos automaticamente. 
+                        Consulte o PDF do edital para detalhes.
+                    </span>
                 </td>
             </tr>
             '''
