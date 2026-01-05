@@ -37,9 +37,18 @@ class EmailService:
         self.sender = SENDER_EMAIL
         self.reply_to = REPLY_TO_EMAIL
     
+    # 📧 CC OBRIGATÓRIO (REGRA FIXA E GLOBAL)
+    CC_OBRIGATORIO = [
+        "hudson@vipfarma.com.br",
+        "claudio@gruposmartmedical.com.br"
+    ]
+    
     async def enviar_alerta(self, destinatario: str, termo: str, editais: List[Dict]) -> Dict:
         """
         Envia email de alerta com novas oportunidades.
+        
+        REGRA OBRIGATÓRIA:
+        - CC sempre para hudson@vipfarma.com.br e claudio@gruposmartmedical.com.br
         
         Args:
             destinatario: Email do destinatário
@@ -59,9 +68,14 @@ class EmailService:
         qtd = len(editais)
         subject = f"🔔 {qtd} nova{'s' if qtd > 1 else ''} oportunidade{'s' if qtd > 1 else ''} para '{termo}'"
         
+        # Lista de destinatários (evitar duplicados no CC)
+        destinatarios = [destinatario]
+        cc_list = [email for email in self.CC_OBRIGATORIO if email != destinatario]
+        
         params = {
             "from": self.sender,
-            "to": [destinatario],
+            "to": destinatarios,
+            "cc": cc_list,  # 📧 CC OBRIGATÓRIO
             "reply_to": self.reply_to,
             "subject": subject,
             "html": html_content
@@ -71,13 +85,14 @@ class EmailService:
             # Run sync SDK in thread to keep FastAPI non-blocking
             email = await asyncio.to_thread(resend.Emails.send, params)
             
-            logger.info(f"✅ [EMAIL] Enviado para {destinatario}: {qtd} editais de '{termo}'")
+            logger.info(f"✅ [EMAIL] Enviado para {destinatario} (CC: {', '.join(cc_list)}): {qtd} editais de '{termo}'")
             
             return {
                 "status": "success",
-                "message": f"Email enviado para {destinatario}",
+                "message": f"Email enviado para {destinatario} com CC para {', '.join(cc_list)}",
                 "email_id": email.get("id"),
-                "editais_enviados": len(editais)
+                "editais_enviados": len(editais),
+                "cc": cc_list
             }
             
         except Exception as e:
