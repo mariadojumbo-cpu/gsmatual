@@ -202,39 +202,23 @@ class EmailService:
         relevance = edital.get('relevance_score', 0)
         quality = edital.get('quality_score', 0)
         
-        # 🔗 PRIORIZAÇÃO DE LINKS (PADRÃO EFFECTI)
+        # 🔗 PADRÃO EFFECTI: Usar status de link marcado pelo alerta_service
+        link_status = edital.get('_link_status', 'AVISO')
+        link_aviso = edital.get('_link_aviso', '')
+        
+        # Obter melhor link disponível
         link_sistema = edital.get('link_sistema_origem', '')
         link_edital = edital.get('link_edital', '')
         
-        # Verificar se link_edital é genérico (não-funcional)
-        links_genericos = [
-            'compras.ma.gov.br',
-            'compras.pr.gov.br', 
-            'compras.sp.gov.br',
-            'compras.pb.gov.br',
-            'compras.se.gov.br',
-            'compras.pe.gov.br',
-            'compras.mt.gov.br',
-            'dados.gov.br',
-            'dados.pe.gov.br',
-            'dataset',
-        ]
-        
-        link_is_generico = any(g in link_edital.lower() for g in links_genericos)
-        
-        # Escolher melhor link disponível
         if link_sistema and link_sistema.strip():
             link = link_sistema if link_sistema.startswith('http') else f'https://{link_sistema}'
-            link_valido = True
-        elif link_edital and '/app/editais/' in link_edital and not link_is_generico:
-            link = link_edital
-            link_valido = True
-        elif link_edital and not link_is_generico:
-            link = link_edital
-            link_valido = True
+        elif link_edital and link_edital.strip():
+            link = link_edital if link_edital.startswith('http') else f'https://{link_edital}'
         else:
-            link = '#'
-            link_valido = False
+            link = f'https://pncp.gov.br/app/editais?q={numero}'  # Fallback para busca
+        
+        # Determinar se link é funcional ou precisa de aviso
+        link_valido = (link_status == 'FUNCIONAL')
         
         # Itens relacionados (P1)
         itens = edital.get('itens_correspondentes', [])
