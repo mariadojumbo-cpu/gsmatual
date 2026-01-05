@@ -303,40 +303,16 @@ class EmailService:
     
     def _gerar_botao_link(self, link: str, link_valido: bool, numero: str) -> str:
         """
-        🔗 PADRÃO EFFECTI: Sempre mostrar link, com aviso se necessário.
+        🔒 FILTRO RIGOROSO: Apenas botão azul "Ver Edital"
         
-        - Link funcional: Botão azul "Ver Edital"
-        - Link com aviso: Botão azul + texto de aviso
-        - Sem link: Link para busca no PNCP
-        
-        REGRA: O usuário decide o que vale - sempre mostrar o edital.
+        Como o filtro rigoroso garante que só chegam editais com link funcional,
+        sempre mostramos o botão azul de acesso direto.
         """
-        if link and link != '#' and not link.startswith('https://pncp.gov.br/app/editais?q='):
-            # Tem link - mostrar botão (funcional ou com aviso)
-            aviso_html = ''
-            if not link_valido:
-                aviso_html = '''
-                    <p style="margin: 6px 0 0 0; color: #9ca3af; font-size: 11px;">
-                        ⚠️ Link pode exigir navegação adicional
-                    </p>
-                '''
-            
-            return f'''
-                <a href="{link}" target="_blank" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
-                    Ver Edital →
-                </a>
-                {aviso_html}
-            '''
-        else:
-            # Sem link específico - mostrar busca no PNCP
-            return f'''
-                <a href="https://pncp.gov.br/app/editais?q={numero}" target="_blank" style="display: inline-block; padding: 10px 20px; background-color: #6b7280; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
-                    Buscar no PNCP →
-                </a>
-                <p style="margin: 6px 0 0 0; color: #9ca3af; font-size: 11px;">
-                    Processo: {numero}
-                </p>
-            '''
+        return f'''
+            <a href="{link}" target="_blank" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
+                Ver Edital →
+            </a>
+        '''
     
     def _gerar_template_teste(self) -> str:
         """
