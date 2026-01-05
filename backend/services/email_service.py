@@ -189,10 +189,10 @@ class EmailService:
         """
         Gera HTML de um card de edital.
         
-        🔗 PADRÃO EFFECTI - Priorização de Links:
-        1. link_sistema_origem (portal do órgão - MAIS CONFIÁVEL)
-        2. link_edital se for PNCP específico (/app/editais/...)
-        3. Texto "Buscar:" + número do processo se link inválido
+        🔗 PADRÃO EFFECTI - Informações em Destaque:
+        1. Número do item correspondente ao termo pesquisado
+        2. Data de abertura/sessão do processo
+        3. Link direto para o edital (PDF)
         """
         orgao = edital.get('orgao', 'N/A')[:60]
         numero = edital.get('numero_processo', edital.get('numero', 'N/A'))
@@ -201,6 +201,33 @@ class EmailService:
         status = edital.get('status_oportunidade', 'ATIVA')
         relevance = edital.get('relevance_score', 0)
         quality = edital.get('quality_score', 0)
+        uf = edital.get('uf', '')
+        municipio = edital.get('municipio', '')
+        
+        # 📅 DATA DE ABERTURA/SESSÃO - DESTAQUE (Padrão Effecti)
+        data_abertura = edital.get('data_abertura') or edital.get('data_fim_vigencia') or edital.get('data_sessao')
+        data_html = ""
+        if data_abertura:
+            try:
+                if isinstance(data_abertura, str):
+                    # Formatar data para exibição
+                    if 'T' in data_abertura:
+                        data_obj = datetime.fromisoformat(data_abertura.replace('Z', '+00:00'))
+                        data_formatada = data_obj.strftime("%d/%m/%Y às %H:%M")
+                    else:
+                        data_formatada = data_abertura
+                else:
+                    data_formatada = str(data_abertura)
+                
+                data_html = f'''
+                <div style="margin: 12px 0; padding: 10px 14px; background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px;">
+                    <span style="color: #92400e; font-size: 14px; font-weight: 600;">
+                        📅 Data de Abertura: {data_formatada}
+                    </span>
+                </div>
+                '''
+            except:
+                pass
         
         # 🔗 PADRÃO EFFECTI: Usar status de link marcado pelo alerta_service
         link_status = edital.get('_link_status', 'AVISO')
@@ -219,16 +246,36 @@ class EmailService:
         # Determinar se link é funcional ou precisa de aviso
         link_valido = (link_status == 'FUNCIONAL')
         
-        # Itens relacionados (P1)
+        # 🎯 ITENS CORRESPONDENTES - DESTAQUE COM NÚMERO (Padrão Effecti)
         itens = edital.get('itens_correspondentes', [])
         itens_html = ""
         if itens:
-            itens_list = [i.get('descricao', '')[:40] for i in itens[:3]]
+            itens_cards = ""
+            for idx, item in enumerate(itens[:3], 1):
+                desc = item.get('descricao', '')[:60]
+                num_item = item.get('numero_item', idx)
+                itens_cards += f'''
+                <div style="margin: 4px 0; padding: 8px 12px; background-color: #eff6ff; border-left: 3px solid #3b82f6; border-radius: 3px;">
+                    <span style="color: #1e40af; font-size: 13px;">
+                        <strong>Item {num_item}</strong> – {desc}...
+                    </span>
+                </div>
+                '''
+            
             itens_html = f'''
-            <p style="margin: 8px 0 0 0; color: #6b7280; font-size: 12px;">
-                <strong>Itens relacionados:</strong> {', '.join(itens_list)}
-            </p>
+            <div style="margin: 12px 0;">
+                <p style="margin: 0 0 8px 0; color: #374151; font-size: 13px; font-weight: 600;">
+                    🎯 Itens correspondentes ao termo:
+                </p>
+                {itens_cards}
+            </div>
             '''
+        
+        # Localização
+        local_html = ""
+        if uf or municipio:
+            local = f"{municipio}/{uf}" if municipio and uf else (municipio or uf)
+            local_html = f'<span style="color: #6b7280; font-size: 12px; margin-left: 8px;">📍 {local}</span>'
         
         # Cores baseadas no status
         status_color = "#22c55e" if status == "ATIVA" else "#f59e0b"
@@ -252,6 +299,7 @@ class EmailService:
                                 <span style="display: inline-block; padding: 4px 10px; background-color: #f3f4f6; color: #374151; font-size: 11px; border-radius: 4px; margin-left: 8px;">
                                     {modalidade}
                                 </span>
+                                {local_html}
                             </td>
                         </tr>
                     </table>
@@ -266,12 +314,15 @@ class EmailService:
                         📋 Processo: <strong>{numero}</strong>
                     </p>
                     
+                    <!-- 📅 DATA DE ABERTURA - DESTAQUE -->
+                    {data_html}
+                    
                     <!-- Objeto -->
                     <p style="margin: 12px 0 0 0; color: #374151; font-size: 14px; line-height: 1.5;">
                         {objeto}...
                     </p>
                     
-                    <!-- Itens -->
+                    <!-- 🎯 ITENS CORRESPONDENTES - DESTAQUE -->
                     {itens_html}
                     
                     <!-- Scores -->
