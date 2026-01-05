@@ -228,14 +228,23 @@ class ItemExtractorService:
         return itens
     
     def _normalizar_item(self, item: Dict, numero: int) -> Dict:
-        """Normaliza estrutura de um item"""
-        return {
-            "numero_item": str(item.get('numero', item.get('numero_item', numero))),
+        """
+        Normaliza estrutura de um item e garante campos obrigatórios.
+        
+        🔴 REGRA: Todos os campos devem estar presentes (ou "NA")
+        """
+        item_base = {
+            "numero_item": str(item.get('numero', item.get('numero_item', item.get('numeroItem', numero)))),
             "descricao": item.get('descricao', item.get('description', '')),
             "quantidade": item.get('quantidade', item.get('qtd', None)),
-            "unidade": item.get('unidade', item.get('un', None)),
-            "fonte": "itens_json"
+            "unidade": item.get('unidade', item.get('un', item.get('unidadeMedida', None))),
+            "valor_unitario": item.get('valor_unitario', item.get('valorUnitarioEstimado', item.get('valor_un', None))),
+            "valor_total": item.get('valor_total', item.get('valorTotal', item.get('valor', None))),
+            "fonte": item.get('fonte', 'itens_json')
         }
+        
+        # Aplicar garantia de campos obrigatórios
+        return garantir_campos_obrigatorios(item_base)
     
     def _extrair_itens_do_texto(self, texto: str) -> List[Dict]:
         """
