@@ -132,6 +132,7 @@ class LinkResolverServiceV2:
         # Este é o link fornecido pelo órgão para acessar o edital real
         link_origem = (
             edital.get('linkSistemaOrigem') or 
+            edital.get('link_sistema_origem') or  # Campo normalizado
             edital.get('link_origem')
         )
         
