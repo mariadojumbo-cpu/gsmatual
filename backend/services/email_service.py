@@ -304,27 +304,39 @@ class EmailService:
     
     def _gerar_botao_link(self, link: str, link_valido: bool, numero: str) -> str:
         """
-        Gera botão de link ou texto de busca manual.
+        🔗 PADRÃO EFFECTI: Sempre mostrar link, com aviso se necessário.
         
-        Se link válido: Botão azul "Ver Edital"
-        Se link inválido: Texto cinza com número do processo para busca manual
+        - Link funcional: Botão azul "Ver Edital"
+        - Link com aviso: Botão azul + texto de aviso
+        - Sem link: Link para busca no PNCP
+        
+        REGRA: O usuário decide o que vale - sempre mostrar o edital.
         """
-        if link_valido and link != '#':
+        if link and link != '#' and not link.startswith('https://pncp.gov.br/app/editais?q='):
+            # Tem link - mostrar botão (funcional ou com aviso)
+            aviso_html = ''
+            if not link_valido:
+                aviso_html = '''
+                    <p style="margin: 6px 0 0 0; color: #9ca3af; font-size: 11px;">
+                        ⚠️ Link pode exigir navegação adicional
+                    </p>
+                '''
+            
             return f'''
                 <a href="{link}" target="_blank" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
                     Ver Edital →
                 </a>
+                {aviso_html}
             '''
         else:
+            # Sem link específico - mostrar busca no PNCP
             return f'''
-                <div style="padding: 10px 16px; background-color: #f3f4f6; border: 1px dashed #d1d5db; border-radius: 6px;">
-                    <p style="margin: 0; color: #6b7280; font-size: 13px;">
-                        🔍 <strong>Buscar no PNCP:</strong> {numero}
-                    </p>
-                    <p style="margin: 4px 0 0 0; color: #9ca3af; font-size: 11px;">
-                        Acesse <a href="https://pncp.gov.br" style="color: #2563eb;">pncp.gov.br</a> e busque pelo número do processo
-                    </p>
-                </div>
+                <a href="https://pncp.gov.br/app/editais?q={numero}" target="_blank" style="display: inline-block; padding: 10px 20px; background-color: #6b7280; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
+                    Buscar no PNCP →
+                </a>
+                <p style="margin: 6px 0 0 0; color: #9ca3af; font-size: 11px;">
+                    Processo: {numero}
+                </p>
             '''
     
     def _gerar_template_teste(self) -> str:
