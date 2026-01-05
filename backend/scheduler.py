@@ -360,6 +360,81 @@ async def _enviar_emails_pendentes():
         logger.error(f"❌ [SCHEDULER] Erro ao enviar emails: {str(e)}")
 
 
+async def job_processar_alertas_email_diario():
+    """
+    🔔 P5: Job para processar alertas de email DIÁRIOS
+    Executa diariamente às 8h da manhã
+    
+    Pipeline:
+    1. Busca todos alertas ativos com frequência 'diario'
+    2. Para cada alerta, busca novas oportunidades ATIVAS (quality >= 70)
+    3. Filtra editais já enviados (controle de duplicatas)
+    4. Envia email se houver novidades
+    5. Atualiza registro de envios
+    """
+    logger.info("🔔 [SCHEDULER/P5] Iniciando processamento de alertas DIÁRIOS...")
+    
+    try:
+        await _registrar_worker_log('alertas_email_diario', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado para alertas P5")
+            await _registrar_worker_log('alertas_email_diario', 'erro', {'motivo': 'Database não inicializado'})
+            return
+        
+        from services.alerta_service import get_alerta_service
+        
+        alerta_service = get_alerta_service(_db)
+        stats = await alerta_service.processar_todos_alertas(frequencia='diario')
+        
+        logger.info(f"✅ [SCHEDULER/P5] Alertas DIÁRIOS processados:")
+        logger.info(f"   📊 Total: {stats.get('total_alertas', 0)}")
+        logger.info(f"   📧 Enviados: {stats.get('enviados', 0)}")
+        logger.info(f"   📭 Sem novidades: {stats.get('sem_novidades', 0)}")
+        logger.info(f"   ❌ Erros: {stats.get('erros', 0)}")
+        
+        await _registrar_worker_log('alertas_email_diario', 'sucesso', stats)
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER/P5] Erro nos alertas diários: {str(e)}")
+        await _registrar_worker_log('alertas_email_diario', 'erro', {'erro': str(e)})
+
+
+async def job_processar_alertas_email_semanal():
+    """
+    🔔 P5: Job para processar alertas de email SEMANAIS
+    Executa toda segunda-feira às 8h da manhã
+    
+    Mesma lógica do diário, mas apenas para alertas com frequência 'semanal'
+    """
+    logger.info("🔔 [SCHEDULER/P5] Iniciando processamento de alertas SEMANAIS...")
+    
+    try:
+        await _registrar_worker_log('alertas_email_semanal', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado para alertas P5")
+            await _registrar_worker_log('alertas_email_semanal', 'erro', {'motivo': 'Database não inicializado'})
+            return
+        
+        from services.alerta_service import get_alerta_service
+        
+        alerta_service = get_alerta_service(_db)
+        stats = await alerta_service.processar_todos_alertas(frequencia='semanal')
+        
+        logger.info(f"✅ [SCHEDULER/P5] Alertas SEMANAIS processados:")
+        logger.info(f"   📊 Total: {stats.get('total_alertas', 0)}")
+        logger.info(f"   📧 Enviados: {stats.get('enviados', 0)}")
+        logger.info(f"   📭 Sem novidades: {stats.get('sem_novidades', 0)}")
+        logger.info(f"   ❌ Erros: {stats.get('erros', 0)}")
+        
+        await _registrar_worker_log('alertas_email_semanal', 'sucesso', stats)
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER/P5] Erro nos alertas semanais: {str(e)}")
+        await _registrar_worker_log('alertas_email_semanal', 'erro', {'erro': str(e)})
+
+
 def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=None, multi_source_sync=None, normalizador=None):
     """
     Inicializa o scheduler com os serviços necessários
