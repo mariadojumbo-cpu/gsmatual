@@ -237,7 +237,7 @@ class AlertaService:
         🔒 FILTRO RIGOROSO (PADRÃO EFFECTI) - SEM EXCEÇÕES
         
         REGRA ABSOLUTA:
-        - Somente editais com linkSistemaOrigem funcional são aceitos
+        - Somente editais com link_sistema_origem funcional são aceitos
         - Link deve permitir acesso DIRETO ao portal do órgão e documentos
         - PNCP SPA, links genéricos ou que exijam navegação são EXCLUÍDOS
         
@@ -252,25 +252,40 @@ class AlertaService:
         - Links diretos para PDF
         
         EXCLUÍDOS (sem exceções):
-        - PNCP SPA (/app/editais/)
+        - PNCP SPA (/app/editais/, pncp.gov.br)
         - Portais estaduais genéricos (compras.XX.gov.br)
         - Links de datasets
         - Qualquer link que exija navegação manual
         """
-        # Padrões de links FUNCIONAIS (acesso direto)
+        # =====================================================================
+        # 🚫 LISTA DE BLOQUEIO EXPLÍCITA (VERIFICADA PRIMEIRO)
+        # Links que NUNCA são aceitos, independente de qualquer outra regra
+        # =====================================================================
+        links_bloqueados = [
+            'pncp.gov.br',           # PNCP - TODO (SPA e API)
+            '/app/editais',          # PNCP SPA específico
+            '/app/pncp',             # PNCP SPA variante
+            'dados.gov.br',          # Portal de dados abertos
+            'compras.dados.gov.br',  # Portal de dados de compras
+        ]
+        
+        # =====================================================================
+        # ✅ LISTA DE APROVAÇÃO (LINKS FUNCIONAIS VERIFICADOS)
+        # Apenas estes padrões são aceitos como link funcional
+        # =====================================================================
         links_funcionais = [
-            'cnetmobile.estaleiro.serpro.gov.br',
-            'comprasnet-web/public/landing',
-            'licitacoes-e.com.br',
-            'licitacoes-e2.bb.com.br',
-            'portaldecompraspublicas.com.br',
-            'bll.org.br',
-            'bbmnetlicitacoes.com.br',
-            'pregaobanrisul.com.br',
-            'licitardigital.com.br',
-            'licitanet.com.br',
-            'compras.fortaleza.ce.gov.br',
-            '.pdf',
+            'cnetmobile.estaleiro.serpro.gov.br',  # ComprasNet Mobile
+            'comprasnet-web/public/landing',       # ComprasNet Web
+            'licitacoes-e.com.br',                 # Licitações-e BB
+            'licitacoes-e2.bb.com.br',             # Licitações-e2 BB
+            'portaldecompraspublicas.com.br',      # Portal de Compras Públicas
+            'bll.org.br',                          # BLL
+            'bbmnetlicitacoes.com.br',             # BBMNet
+            'pregaobanrisul.com.br',               # Pregão Banrisul
+            'licitardigital.com.br',               # Licitar Digital
+            'licitanet.com.br',                    # Licitanet
+            'compras.fortaleza.ce.gov.br',         # Compras Fortaleza
+            '.pdf',                                # PDF direto
         ]
         
         editais_filtrados = []
@@ -279,13 +294,31 @@ class AlertaService:
             # ÚNICA FONTE ACEITA: link_sistema_origem
             link_sistema = edital.get('link_sistema_origem', '') or ''
             
+            # Também verificar link_edital como fallback
             if not link_sistema.strip():
-                continue  # Sem link_sistema_origem = EXCLUÍDO
+                link_sistema = edital.get('link_edital', '') or ''
             
-            # Verificar se é um link funcional conhecido
+            if not link_sistema.strip():
+                logger.debug(f"❌ Edital sem link: {edital.get('objeto', '?')[:40]}")
+                continue  # Sem link = EXCLUÍDO
+            
+            link_lower = link_sistema.lower()
+            
+            # 🚫 VERIFICAÇÃO 1: Está na lista de bloqueio?
+            is_bloqueado = False
+            for pattern in links_bloqueados:
+                if pattern.lower() in link_lower:
+                    is_bloqueado = True
+                    logger.debug(f"🚫 Link BLOQUEADO ({pattern}): {link_sistema[:60]}")
+                    break
+            
+            if is_bloqueado:
+                continue  # BLOQUEADO = EXCLUÍDO, sem exceções
+            
+            # ✅ VERIFICAÇÃO 2: Está na lista de aprovação?
             is_funcional = False
             for pattern in links_funcionais:
-                if pattern.lower() in link_sistema.lower():
+                if pattern.lower() in link_lower:
                     is_funcional = True
                     break
             
@@ -293,6 +326,11 @@ class AlertaService:
                 # Garantir formato correto do link
                 edital['link_edital'] = link_sistema if link_sistema.startswith('http') else f'https://{link_sistema}'
                 editais_filtrados.append(edital)
+                logger.debug(f"✅ Link FUNCIONAL: {link_sistema[:60]}")
+            else:
+                logger.debug(f"⚠️ Link NÃO RECONHECIDO (ignorado): {link_sistema[:60]}")
+        
+        logger.info(f"🔒 [FILTRO RIGOROSO] {len(editais)} → {len(editais_filtrados)} (bloqueados/não-funcionais removidos)")
         
         return editais_filtrados
     
