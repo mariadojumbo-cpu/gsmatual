@@ -500,7 +500,7 @@ class BuscaServiceV2:
                 
                 cursor = self.editais_normalizados.find(
                     query_text,
-                    {"_id": 0, "score": {"$meta": "textScore"}}
+                    {"_id": 0}
                 ).sort([("score", {"$meta": "textScore"})]).limit(limit)
                 
                 async for doc in cursor:
