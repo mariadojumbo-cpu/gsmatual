@@ -277,11 +277,14 @@ class EmailService:
                 qtd = item.get('quantidade', '')
                 unidade = item.get('unidade', '')
                 
+                # Formatar valor total
+                valor_total = item.get('valor_total', 0)
+                valor_html = f" | <strong style='color: #059669;'>R$ {valor_total:,.2f}</strong>" if valor_total else ""
                 qtd_html = f" – {qtd} {unidade}" if qtd else ""
                 
                 itens_cards += f'''
                 <tr>
-                    <td style="padding: 8px; background-color: #ffffff; border: 1px solid #dbeafe; border-radius: 4px; margin-bottom: 4px;">
+                    <td style="padding: 10px; background-color: #ffffff; border: 1px solid #dbeafe; border-radius: 4px; margin-bottom: 4px;">
                         <table width="100%" cellpadding="0" cellspacing="0">
                             <tr>
                                 <td style="width: 60px; vertical-align: top;">
@@ -289,14 +292,16 @@ class EmailService:
                                         Item {num_item}
                                     </span>
                                 </td>
-                                <td style="padding-left: 8px;">
-                                    <span style="color: #1f2937; font-size: 13px;">{desc}...{qtd_html}</span>
+                                <td style="padding-left: 10px;">
+                                    <span style="color: #1f2937; font-size: 13px; font-weight: 600;">{desc}</span>
+                                    <br>
+                                    <span style="color: #6b7280; font-size: 12px;">Qtd: {qtd} {unidade}{valor_html}</span>
                                 </td>
                             </tr>
                         </table>
                     </td>
                 </tr>
-                <tr><td style="height: 4px;"></td></tr>
+                <tr><td style="height: 6px;"></td></tr>
                 '''
             
             itens_html = f'''
@@ -304,10 +309,14 @@ class EmailService:
                 <td style="padding: 12px 16px; background-color: #eff6ff; border-left: 4px solid #3b82f6;">
                     <table width="100%" cellpadding="0" cellspacing="0">
                         <tr>
-                            <td style="padding-bottom: 8px;">
+                            <td style="padding-bottom: 10px;">
                                 <span style="font-size: 18px;">🎯</span>
                                 <span style="color: #1e40af; font-size: 14px; font-weight: 700; margin-left: 4px;">
                                     Itens correspondentes ao termo "{termo}" ({len(itens)})
+                                </span>
+                                <br>
+                                <span style="color: #3b82f6; font-size: 11px; font-style: italic;">
+                                    * Dados extraídos diretamente do edital oficial
                                 </span>
                             </td>
                         </tr>
