@@ -52,6 +52,9 @@ class QualityScorer:
         """
         Calcula quality score para uma licitação.
         
+        ⚠️ IMPORTANTE: Se o edital já tiver quality_score definido (ex: de sync),
+        respeitar esse valor e não recalcular.
+        
         Adiciona:
         - quality_score: 0-100
         - quality_level: ALTA | MEDIA | BAIXA
@@ -64,6 +67,27 @@ class QualityScorer:
         Returns:
             edital enriquecido com quality score
         """
+        # 🔒 REGRA: Respeitar quality_score já definido (ex: de sync PNCP)
+        existing_score = edital.get('quality_score')
+        if existing_score is not None and isinstance(existing_score, (int, float)) and existing_score > 0:
+            # Score já existe - apenas garantir campos auxiliares
+            total = int(existing_score)
+            
+            if total >= 80:
+                level = "ALTA"
+            elif total >= 60:
+                level = "MEDIA"
+            else:
+                level = "BAIXA"
+            
+            edital['quality_score'] = total
+            edital['quality_level'] = level
+            edital['quality_breakdown'] = {'pre_calculated': total}
+            edital['qualifica_feed_default'] = total >= self.LIMITE_FEED_DEFAULT
+            
+            return edital
+        
+        # Calcular score do zero
         scores = {
             'datas': self._score_datas(edital),
             'link': self._score_link(edital),
