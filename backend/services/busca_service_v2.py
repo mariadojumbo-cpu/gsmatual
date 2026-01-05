@@ -404,10 +404,14 @@ class BuscaServiceV2:
         logger.info(f"🔒 [P3] Qualidade: {len(resultados_com_quality)} → {len(resultados_filtrados_p3)} (score >= {limite_quality_score}) em {tempo_p3_ms:.1f}ms")
         
         # =====================================================================
-        # 🔗 NORMALIZAÇÃO DE LINKS (PADRÃO EFFECTI)
+        # 🔗 RESOLUÇÃO DE LINKS (PADRÃO EFFECTI)
         # =====================================================================
-        # REGRA CRÍTICA: Priorizar link_sistema_origem sobre link_edital genérico
-        resultados_com_links = self._normalizar_links(resultados_filtrados_p3)
+        # REGRA: Resolver PNCP até arquivos, priorizar links funcionais diretos
+        tempo_links_inicio = time.time()
+        resultados_com_links = await self._resolver_links_effecti(resultados_filtrados_p3)
+        tempo_links_ms = (time.time() - tempo_links_inicio) * 1000
+        
+        logger.info(f"🔗 [LINKS] Resolução: {len(resultados_filtrados_p3)} → {len(resultados_com_links)} funcionais em {tempo_links_ms:.1f}ms")
         
         # =====================================================================
         # 📊 CONTAGEM FINAL CONSISTENTE (APÓS TODOS OS FILTROS)
