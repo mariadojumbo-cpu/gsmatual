@@ -1,0 +1,139 @@
+# GSM - Buscador de Editais
+## Product Requirements Document
+
+### Visão Geral
+Sistema de busca e monitoramento de licitações públicas para o setor de saúde, projetado para superar o concorrente Effecti.
+
+### Stack Tecnológico
+- **Frontend:** React
+- **Backend:** FastAPI (Python)
+- **Database:** MongoDB
+- **Email:** Resend API
+
+---
+
+## Funcionalidades Implementadas
+
+### ✅ P0 - Classificação de Oportunidades (CONCLUÍDO)
+- Classificação automática: `ATIVA`, `FUTURA`, `ENCERRADA`
+- Lógica V3: Credenciamentos tratados como `ATIVA` por padrão
+- **Status:** Validado pelo usuário
+
+### ✅ P1 - Busca por Itens (CONCLUÍDO)
+- Matching a nível de item dentro do edital
+- Exibição de `itens_correspondentes` nos resultados
+- **Status:** Validado pelo usuário
+
+### ✅ P2 - Ranking de Relevância (CONCLUÍDO)
+- `relevance_score` calculado por quantidade de matches
+- Ordenação por relevância nos resultados
+- **Status:** Validado pelo usuário
+
+### ✅ P3 - Camada de Confiabilidade (CONCLUÍDO)
+- `quality_score` (0-100) para cada edital
+- Filtro padrão: apenas editais com score >= 70
+- `audit_status`: `OK`, `DATA_SUSPEITA`, `PLANEJAMENTO_LONGO`
+- **Status:** Validado pelo usuário
+
+### ✅ P4 - Integração Municipal SP (CONCLUÍDO)
+- Integração via PNCP API para municípios de SP
+- Guarulhos e São Bernardo do Campo funcionando
+- Endpoints: `/api/municipios/sync-sp`, `/api/municipios/sync-cnpj`
+- **Status:** Validado pelo usuário
+
+### ✅ P5 - Sistema de Alertas por Email (IMPLEMENTADO - 2026-01-05)
+- **Endpoints criados:**
+  - `GET /api/alertas-email` - Listar alertas
+  - `POST /api/alertas-email` - Criar alerta
+  - `GET /api/alertas-email/{id}` - Obter alerta
+  - `PUT /api/alertas-email/{id}` - Atualizar alerta
+  - `DELETE /api/alertas-email/{id}` - Deletar alerta
+  - `POST /api/alertas-email/{id}/processar` - Processar manualmente
+  - `POST /api/alertas-email/processar-todos` - Processar todos
+  - `POST /api/alertas-email/teste` - Email de teste
+  
+- **Jobs APScheduler:**
+  - Diário às 08:00 (Brasília)
+  - Semanal (segunda às 08:00)
+
+- **Regras de Envio:**
+  - Apenas oportunidades `ATIVA`
+  - `quality_score >= 70`
+  - Controle de duplicatas por `edital_id`
+
+- **Arquivos:**
+  - `/app/backend/models/alerta.py`
+  - `/app/backend/services/email_service.py`
+  - `/app/backend/services/alerta_service.py`
+  - `/app/backend/scheduler.py`
+  - `/app/backend/server.py`
+
+- **Status:** Aguardando RESEND_API_KEY para teste real
+
+---
+
+## Próximas Tarefas
+
+### 🟡 P5 - Validação Pendente
+- [ ] Adicionar RESEND_API_KEY ao .env
+- [ ] Executar teste de envio real
+- [ ] Validar template HTML do email
+- [ ] Confirmar recebimento do email
+
+### 🔵 P6 - Dashboard Comparativo (PRÓXIMO)
+- Comparar resultados com concorrente Effecti
+- Métricas de cobertura e precisão
+
+### ⚪ Backlog
+- Detecção de NCM via NLP
+- Cache Redis para performance
+- Sistema de favoritos
+- Autenticação de usuários
+
+---
+
+## Configurações Importantes
+
+### Emails
+- **FROM:** licitacoes@gruposmartmedical.com.br
+- **REPLY-TO:** claudio@gruposmartmedical.com.br
+
+### Variáveis de Ambiente (backend/.env)
+```
+MONGO_URL="mongodb://localhost:27017"
+DB_NAME="test_database"
+RESEND_API_KEY="re_xxxxxxxx..."  # Adicionar
+```
+
+---
+
+## Arquitetura de Dados
+
+### Collections MongoDB
+- `editais_normalizados` - Editais processados com quality_score
+- `alertas` - Alertas de email P5
+- `worker_logs` - Logs dos jobs agendados
+
+### Schema - Alerta P5
+```json
+{
+  "id": "uuid",
+  "email": "string",
+  "termo": "string",
+  "frequencia": "diario|semanal",
+  "ativo": true,
+  "filtros": {
+    "estados": ["SP", "RJ"],
+    "esfera": "Municipal",
+    "apenas_saude": true
+  },
+  "editais_enviados": ["id1", "id2"],
+  "ultimo_envio": "datetime",
+  "total_enviados": 0,
+  "created_at": "datetime"
+}
+```
+
+---
+
+*Última atualização: 2026-01-05*
