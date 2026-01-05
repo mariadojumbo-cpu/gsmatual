@@ -757,68 +757,108 @@ class BuscaServiceV2:
     
     def _normalizar_links(self, resultados: List[Dict]) -> List[Dict]:
         """
-        🔗 NORMALIZAÇÃO DE LINKS (PADRÃO EFFECTI)
+        🔗 NORMALIZAÇÃO E FILTRO RIGOROSO DE LINKS (PADRÃO EFFECTI)
         
-        REGRA CRÍTICA:
-        - Prioriza link_sistema_origem sobre link_edital genérico
-        - Links do PNCP são construídos dinamicamente e podem não funcionar
-        - O link_sistema_origem aponta para o portal real do órgão (ComprasNet, etc)
+        REGRA ABSOLUTA:
+        - Links PNCP (pncp.gov.br) são PROIBIDOS como link de saída
+        - Somente editais com link funcional verificado são retornados
+        - PNCP é fonte de descoberta, NUNCA link de saída
         
-        ORDEM DE PRIORIDADE:
-        1. link_sistema_origem (portal do órgão - MAIS CONFIÁVEL)
-        2. link_portal_orgao
-        3. link_pdf (download direto)
-        4. link_edital (fallback, pode ser PNCP SPA)
+        ACEITOS (link funcional direto):
+        - ComprasNet, Licitações-e, Portal de Compras Públicas, BLL, BBMNet, etc.
+        
+        EXCLUÍDOS:
+        - PNCP SPA (pncp.gov.br/app/editais)
+        - Links genéricos ou que exijam navegação manual
         """
-        link_resolver = get_link_resolver_v2()
+        # =====================================================================
+        # 🚫 LISTA DE BLOQUEIO EXPLÍCITA (VERIFICADA PRIMEIRO)
+        # =====================================================================
+        links_bloqueados = [
+            'pncp.gov.br',           # PNCP - TODO (SPA e API)
+            '/app/editais',          # PNCP SPA específico
+            '/app/pncp',             # PNCP SPA variante
+            'dados.gov.br',          # Portal de dados abertos
+            'compras.dados.gov.br',  # Portal de dados de compras
+        ]
+        
+        # =====================================================================
+        # ✅ LISTA DE APROVAÇÃO (LINKS FUNCIONAIS VERIFICADOS)
+        # =====================================================================
+        links_funcionais = [
+            'cnetmobile.estaleiro.serpro.gov.br',  # ComprasNet Mobile
+            'comprasnet-web/public/landing',       # ComprasNet Web
+            'licitacoes-e.com.br',                 # Licitações-e BB
+            'licitacoes-e2.bb.com.br',             # Licitações-e2 BB
+            'portaldecompraspublicas.com.br',      # Portal de Compras Públicas
+            'bll.org.br',                          # BLL
+            'bbmnetlicitacoes.com.br',             # BBMNet
+            'pregaobanrisul.com.br',               # Pregão Banrisul
+            'licitardigital.com.br',               # Licitar Digital
+            'licitanet.com.br',                    # Licitanet
+            'compras.fortaleza.ce.gov.br',         # Compras Fortaleza
+            '.pdf',                                # PDF direto
+        ]
+        
+        resultados_filtrados = []
         
         for r in resultados:
             # Verificar campos disponíveis para link
-            link_sistema = r.get('link_sistema_origem')
-            link_portal = r.get('link_portal_orgao')
-            link_pdf = r.get('link_pdf')
-            link_edital_atual = r.get('link_edital', '')
+            link_sistema = r.get('link_sistema_origem', '') or ''
+            link_portal = r.get('link_portal_orgao', '') or ''
+            link_pdf = r.get('link_pdf', '') or ''
+            link_edital_atual = r.get('link_edital', '') or ''
             
-            # PRIORIDADE 1: link_sistema_origem (portal real)
-            if link_sistema and link_sistema.strip():
-                # Normalizar URL se necessário
-                if not link_sistema.startswith(('http://', 'https://')):
-                    link_sistema = f"https://{link_sistema}"
-                r['link_edital'] = link_sistema
+            # Determinar melhor link disponível (ordem de prioridade)
+            link_final = None
+            tipo_link = None
+            
+            for link_candidato, tipo in [
+                (link_sistema, 'portal_orgao'),
+                (link_portal, 'portal_orgao'),
+                (link_pdf, 'pdf'),
+                (link_edital_atual, 'fallback')
+            ]:
+                if not link_candidato or not link_candidato.strip():
+                    continue
+                    
+                link_lower = link_candidato.lower()
+                
+                # 🚫 VERIFICAÇÃO 1: Está na lista de bloqueio?
+                is_bloqueado = False
+                for pattern in links_bloqueados:
+                    if pattern.lower() in link_lower:
+                        is_bloqueado = True
+                        break
+                
+                if is_bloqueado:
+                    continue  # Tentar próximo link
+                
+                # ✅ VERIFICAÇÃO 2: Está na lista de aprovação?
+                is_funcional = False
+                for pattern in links_funcionais:
+                    if pattern.lower() in link_lower:
+                        is_funcional = True
+                        break
+                
+                if is_funcional:
+                    link_final = link_candidato if link_candidato.startswith('http') else f'https://{link_candidato}'
+                    tipo_link = tipo
+                    break
+            
+            # Somente incluir se encontrou link funcional
+            if link_final:
+                r['link_edital'] = link_final
                 r['link_status'] = 'VALIDO'
-                r['tipo_link'] = 'portal_orgao'
-                continue
-            
-            # PRIORIDADE 2: link_portal_orgao
-            if link_portal and link_portal.strip():
-                r['link_edital'] = link_portal
-                r['link_status'] = 'VALIDO'
-                r['tipo_link'] = 'portal_orgao'
-                continue
-            
-            # PRIORIDADE 3: link_pdf
-            if link_pdf and link_pdf.strip():
-                r['link_edital'] = link_pdf
-                r['link_status'] = 'VALIDO'
-                r['tipo_link'] = 'pdf'
-                continue
-            
-            # PRIORIDADE 4: Usar link resolver para validar/corrigir link_edital
-            if link_edital_atual:
-                links = link_resolver.resolver_link(r)
-                if links.get('link_status') == 'VALIDO':
-                    r['link_edital'] = links['link_principal']
-                    r['link_status'] = 'VALIDO'
-                    r['tipo_link'] = links.get('tipo_link', 'desconhecido')
-                else:
-                    # Manter link atual mas marcar como potencialmente inválido
-                    r['link_status'] = 'VERIFICAR'
-                    r['tipo_link'] = 'pncp_spa'
+                r['tipo_link'] = tipo_link
+                resultados_filtrados.append(r)
             else:
-                r['link_status'] = 'INVALIDO'
-                r['tipo_link'] = None
+                # Log para debug (edital excluído)
+                logger.debug(f"🚫 [FILTRO] Edital excluído (sem link funcional): {r.get('objeto', '?')[:40]}")
         
-        return resultados
+        logger.info(f"🔒 [NORMALIZAR_LINKS] {len(resultados)} → {len(resultados_filtrados)} (filtro rigoroso aplicado)")
+        
+        return resultados_filtrados
     
     def _filtrar_por_data(
         self,
