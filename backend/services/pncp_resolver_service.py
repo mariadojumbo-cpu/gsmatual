@@ -124,20 +124,62 @@ class PNCPResolverService:
             return self._cache[cache_key]
         
         session = await self._get_session()
-        url = f"{self.PNCP_API_BASE}/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos"
+        
+        # 1. Buscar arquivos
+        url_arquivos = f"{self.PNCP_API_BASE}/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos"
+        
+        # 2. Buscar itens REAIS do edital (CRÍTICO - Padrão Effecti)
+        url_itens = f"{self.PNCP_API_BASE}/orgaos/{cnpj}/compras/{ano}/{sequencial}/itens"
+        
+        arquivos = []
+        itens_reais = []
         
         try:
-            async with session.get(url) as resp:
+            # Buscar arquivos
+            async with session.get(url_arquivos) as resp:
                 if resp.status == 200:
                     arquivos = await resp.json()
+            
+            # Buscar itens REAIS (OBRIGATÓRIO - Padrão Effecti)
+            async with session.get(url_itens) as resp:
+                if resp.status == 200:
+                    itens_api = await resp.json()
                     
-                    if arquivos and len(arquivos) > 0:
-                        # Encontrar o arquivo principal (edital)
-                        arquivo_principal = self._encontrar_arquivo_principal(arquivos)
-                        
-                        resultado = {
-                            "status": "FUNCIONAL",
-                            "total_arquivos": len(arquivos),
+                    # Normalizar itens para formato padrão
+                    for item in itens_api:
+                        itens_reais.append({
+                            "numero_item": item.get("numeroItem", 0),
+                            "descricao": item.get("descricao", ""),
+                            "quantidade": item.get("quantidade", 0),
+                            "unidade": item.get("unidadeMedida", ""),
+                            "valor_unitario": item.get("valorUnitarioEstimado", 0),
+                            "valor_total": item.get("valorTotal", 0),
+                            "fonte": "PNCP_API"  # Indica que é do edital real
+                        })
+                    
+                    logger.debug(f"✅ [PNCP] {len(itens_reais)} itens REAIS extraídos de {cnpj}/{ano}/{sequencial}")
+            
+            if arquivos and len(arquivos) > 0:
+                # Encontrar o arquivo principal (edital)
+                arquivo_principal = self._encontrar_arquivo_principal(arquivos)
+                
+                resultado = {
+                    "status": "FUNCIONAL",
+                    "total_arquivos": len(arquivos),
+                    "arquivos": arquivos,
+                    "arquivo_principal": arquivo_principal,
+                    "link_edital": arquivo_principal.get("url") if arquivo_principal else None,
+                    "itens_reais": itens_reais,  # ✅ ITENS REAIS DO EDITAL
+                    "total_itens": len(itens_reais),
+                    "resolvido_em": datetime.now(timezone.utc).isoformat()
+                }
+                
+                self._cache[cache_key] = resultado
+                return resultado
+            else:
+                # Sem arquivos = não funcional
+                self._cache[cache_key] = None
+                return None
                             "arquivos": arquivos,
                             "arquivo_principal": arquivo_principal,
                             "link_edital": arquivo_principal.get("url") if arquivo_principal else None,
