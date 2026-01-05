@@ -58,12 +58,23 @@ class DataAuditService:
         - audit_flags: Lista de problemas detectados
         - audit_message: Mensagem amigável para o usuário
         
+        ⚠️ EXCEÇÃO PNCP: Se o edital já tem quality_score >= 70 (dados PNCP confiáveis),
+        marca como DADOS_VALIDOS automaticamente sem recalcular.
+        
         Args:
             edital: Dict com dados da licitação
             
         Returns:
             edital enriquecido com informações de auditoria
         """
+        # 🔒 EXCEÇÃO: Dados PNCP com alta qualidade são considerados válidos
+        existing_quality = edital.get('quality_score')
+        if existing_quality is not None and isinstance(existing_quality, (int, float)) and existing_quality >= 70:
+            edital['audit_status'] = AuditStatus.DADOS_VALIDOS.value
+            edital['audit_flags'] = ['PNCP_CONFIAVEL']
+            edital['audit_message'] = 'Dados validados do PNCP'
+            return edital
+        
         agora = datetime.now(timezone.utc)
         
         # Extrair datas
