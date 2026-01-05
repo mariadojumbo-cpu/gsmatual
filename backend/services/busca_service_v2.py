@@ -501,7 +501,7 @@ class BuscaServiceV2:
                 cursor = self.editais_normalizados.find(
                     query_text,
                     {"_id": 0}
-                ).sort([("score", {"$meta": "textScore"})]).limit(limit)
+                ).limit(limit)
                 
                 async for doc in cursor:
                     # 🛡️ GARANTIR CONTRATO: tags sempre array
