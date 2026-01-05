@@ -371,9 +371,6 @@ class BuscaServiceV2:
             audit_status = r.get('audit_status', 'DADOS_VALIDOS')
             is_credenciamento = r.get('is_credenciamento', False)
             
-            # DEBUG
-            logger.info(f"🔍 [P3-FILTER] quality={quality_score} | audit={audit_status} | cred={is_credenciamento} | limite={limite_quality_score}")
-            
             # REGRA 1: Credenciamentos vigentes NUNCA são excluídos por auditoria
             if is_credenciamento and r.get('status_oportunidade') == 'ATIVA':
                 # Credenciamento ativo = sempre incluir se quality_score >= limite
