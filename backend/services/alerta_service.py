@@ -168,17 +168,21 @@ class AlertaService:
         editais = resultado.get("resultados", [])
         
         # =====================================================================
-        # 🔗 REGRA OBRIGATÓRIA (PADRÃO EFFECTI): Filtrar por link funcional
+        # 🔗 PADRÃO EFFECTI: Marcar status do link (NÃO EXCLUIR)
         # =====================================================================
-        # Só enviar editais que tenham link_sistema_origem ou link válido específico
-        # Links genéricos de portais estaduais NÃO são aceitos
-        editais_com_link = self._filtrar_links_funcionais(editais)
+        # Todo edital compatível com o termo DEVE aparecer
+        # O link pode ser: funcional, PNCP SPA, ou fallback com instrução
+        # O usuário decide o que vale - não o filtro
+        editais_marcados = self._marcar_status_links(editais)
         
-        logger.info(f"🔗 [ALERTA] Filtro de links: {len(editais)} → {len(editais_com_link)} com link funcional")
+        links_ok = sum(1 for e in editais_marcados if e.get('_link_status') == 'FUNCIONAL')
+        links_aviso = sum(1 for e in editais_marcados if e.get('_link_status') == 'AVISO')
+        
+        logger.info(f"🔗 [ALERTA] Links: {links_ok} funcionais, {links_aviso} com aviso (total: {len(editais_marcados)})")
         
         # Filtrar duplicados (nunca reenviar)
         editais_novos = []
-        for edital in editais_com_link:
+        for edital in editais_marcados:
             edital_id = edital.get("id_externo") or edital.get("id") or edital.get("numero_processo")
             if edital_id and edital_id not in editais_ja_enviados:
                 editais_novos.append(edital)
