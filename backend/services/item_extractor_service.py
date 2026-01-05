@@ -172,12 +172,24 @@ class ItemExtractorService:
         """
         Extrai itens estruturados do edital.
         
+        🔴 REGRA OBRIGATÓRIA: Todos os itens devem ter campos completos
+        
         Fontes de extração (em ordem de prioridade):
-        1. Campo 'itens' (JSON do PNCP)
-        2. Campo 'objeto' (parsing de texto)
-        3. Campo 'objeto_resumido'
+        1. Campo 'itens_edital' (API PNCP - fonte confiável)
+        2. Campo 'itens' (JSON do PNCP)
+        3. Campo 'objeto' (parsing de texto)
+        4. Campo 'objeto_resumido'
         """
         itens = []
+        
+        # 0. Prioridade máxima: itens_edital (do PNCP resolver)
+        if edital.get('itens_edital') and isinstance(edital['itens_edital'], list):
+            for i, item in enumerate(edital['itens_edital']):
+                item_normalizado = self._normalizar_item(item, i + 1)
+                item_normalizado['fonte'] = 'PNCP_API'
+                itens.append(item_normalizado)
+            if itens:
+                return itens
         
         # 1. Tentar campo 'itens' direto
         if edital.get('itens') and isinstance(edital['itens'], list):
@@ -195,35 +207,47 @@ class ItemExtractorService:
         
         # 3. Fallback: criar item único do objeto
         if objeto:
-            itens.append({
+            item_fallback = garantir_campos_obrigatorios({
                 "numero_item": "1",
                 "descricao": objeto[:500],
                 "quantidade": None,
                 "unidade": None,
-                "fonte": "objeto"
+                "valor_unitario": None,
+                "valor_total": None,
+                "fonte": "OBJETO_TEXTO",
+                "_item_nao_estruturado": True  # Flag para aviso visual
             })
+            itens.append(item_fallback)
         
         # 4. Tentar objeto_resumido
         objeto_resumido = edital.get('objeto_resumido', '') or ''
         if objeto_resumido and not itens:
-            itens.append({
+            item_fallback = garantir_campos_obrigatorios({
                 "numero_item": "1",
                 "descricao": objeto_resumido[:500],
                 "quantidade": None,
                 "unidade": None,
-                "fonte": "objeto_resumido"
+                "valor_unitario": None,
+                "valor_total": None,
+                "fonte": "OBJETO_RESUMIDO",
+                "_item_nao_estruturado": True
             })
+            itens.append(item_fallback)
         
         # 5. Tentar medicamento (collection licitacoes)
         medicamento = edital.get('medicamento', '') or ''
         if medicamento:
-            itens.append({
+            item_med = garantir_campos_obrigatorios({
                 "numero_item": str(len(itens) + 1),
                 "descricao": medicamento,
                 "quantidade": None,
                 "unidade": None,
-                "fonte": "medicamento"
+                "valor_unitario": None,
+                "valor_total": None,
+                "fonte": "MEDICAMENTO_CAMPO",
+                "_item_nao_estruturado": True
             })
+            itens.append(item_med)
         
         return itens
     
