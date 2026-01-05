@@ -332,6 +332,73 @@ class EmailService:
         '''
 
 
+    def get_status(self) -> Dict:
+        """
+        Retorna status da configuração do serviço de email.
+        Compatibilidade com sistema de notificações existente.
+        """
+        api_key = os.environ.get('RESEND_API_KEY', '')
+        configurado = bool(api_key and len(api_key) > 10)
+        
+        return {
+            "configurado": configurado,
+            "provider": "Resend",
+            "sender": self.sender,
+            "reply_to": self.reply_to,
+            "api_key_status": "configurada" if configurado else "não configurada",
+            "api_key_preview": f"{api_key[:8]}..." if configurado else "vazia"
+        }
+    
+    async def enviar_alerta_licitacoes(
+        self, 
+        destinatario: str, 
+        palavra_chave: str, 
+        licitacoes: List[Dict],
+        nome_alerta: str = None
+    ) -> Dict:
+        """
+        Método de compatibilidade com sistema de notificações existente.
+        Converte formato antigo para novo e envia email.
+        
+        Args:
+            destinatario: Email do destinatário
+            palavra_chave: Termo de busca (usado como termo)
+            licitacoes: Lista de licitações no formato antigo
+            nome_alerta: Nome do alerta (opcional)
+            
+        Returns:
+            Dict com status do envio
+        """
+        # Converter licitações do formato antigo para o novo
+        editais_convertidos = []
+        for lic in licitacoes:
+            editais_convertidos.append({
+                "orgao": lic.get("orgao", "N/A"),
+                "numero_processo": lic.get("numero_processo", "N/A"),
+                "modalidade": lic.get("modalidade", "Pregão"),
+                "objeto": lic.get("objeto", lic.get("titulo", "N/A")),
+                "status_oportunidade": "ATIVA",
+                "relevance_score": lic.get("relevance_score", 50),
+                "quality_score": lic.get("quality_score", 70),
+                "link_edital": lic.get("link_origem", lic.get("link_edital", "#")),
+                "itens_correspondentes": lic.get("itens_correspondentes", [])
+            })
+        
+        # Verificar se API está configurada
+        api_key = os.environ.get('RESEND_API_KEY', '')
+        if not api_key or len(api_key) < 10:
+            # Modo mock - apenas log
+            logger.info(f"📧 [MOCK] Email para {destinatario}: {len(editais_convertidos)} editais de '{palavra_chave}'")
+            return {
+                "status": "mocked",
+                "message": f"Email mockado (sem API key) para {destinatario}",
+                "editais_enviados": len(editais_convertidos)
+            }
+        
+        # Enviar usando método principal
+        return await self.enviar_alerta(destinatario, palavra_chave, editais_convertidos)
+
+
 # Singleton
 _email_service = None
 
