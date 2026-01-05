@@ -309,9 +309,7 @@ class EmailService:
                     <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 16px;">
                         <tr>
                             <td>
-                                <a href="{link}" target="_blank" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
-                                    Ver Edital →
-                                </a>
+                                {self._gerar_botao_link(link, link_valido, numero)}
                             </td>
                         </tr>
                     </table>
@@ -319,6 +317,31 @@ class EmailService:
             </tr>
         </table>
         '''
+    
+    def _gerar_botao_link(self, link: str, link_valido: bool, numero: str) -> str:
+        """
+        Gera botão de link ou texto de busca manual.
+        
+        Se link válido: Botão azul "Ver Edital"
+        Se link inválido: Texto cinza com número do processo para busca manual
+        """
+        if link_valido and link != '#':
+            return f'''
+                <a href="{link}" target="_blank" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
+                    Ver Edital →
+                </a>
+            '''
+        else:
+            return f'''
+                <div style="padding: 10px 16px; background-color: #f3f4f6; border: 1px dashed #d1d5db; border-radius: 6px;">
+                    <p style="margin: 0; color: #6b7280; font-size: 13px;">
+                        🔍 <strong>Buscar no PNCP:</strong> {numero}
+                    </p>
+                    <p style="margin: 4px 0 0 0; color: #9ca3af; font-size: 11px;">
+                        Acesse <a href="https://pncp.gov.br" style="color: #2563eb;">pncp.gov.br</a> e busque pelo número do processo
+                    </p>
+                </div>
+            '''
     
     def _gerar_template_teste(self) -> str:
         """
