@@ -387,7 +387,7 @@ async def job_processar_alertas_email_diario():
         alerta_service = get_alerta_service(_db)
         stats = await alerta_service.processar_todos_alertas(frequencia='diario')
         
-        logger.info(f"✅ [SCHEDULER/P5] Alertas DIÁRIOS processados:")
+        logger.info("✅ [SCHEDULER/P5] Alertas DIÁRIOS processados:")
         logger.info(f"   📊 Total: {stats.get('total_alertas', 0)}")
         logger.info(f"   📧 Enviados: {stats.get('enviados', 0)}")
         logger.info(f"   📭 Sem novidades: {stats.get('sem_novidades', 0)}")
@@ -422,7 +422,7 @@ async def job_processar_alertas_email_semanal():
         alerta_service = get_alerta_service(_db)
         stats = await alerta_service.processar_todos_alertas(frequencia='semanal')
         
-        logger.info(f"✅ [SCHEDULER/P5] Alertas SEMANAIS processados:")
+        logger.info("✅ [SCHEDULER/P5] Alertas SEMANAIS processados:")
         logger.info(f"   📊 Total: {stats.get('total_alertas', 0)}")
         logger.info(f"   📧 Enviados: {stats.get('enviados', 0)}")
         logger.info(f"   📭 Sem novidades: {stats.get('sem_novidades', 0)}")
