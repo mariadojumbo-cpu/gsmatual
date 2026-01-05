@@ -204,7 +204,6 @@ class EmailService:
         
         # 🔗 PADRÃO EFFECTI: Usar status de link marcado pelo alerta_service
         link_status = edital.get('_link_status', 'AVISO')
-        link_aviso = edital.get('_link_aviso', '')
         
         # Obter melhor link disponível
         link_sistema = edital.get('link_sistema_origem', '')
