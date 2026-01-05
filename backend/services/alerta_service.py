@@ -167,9 +167,18 @@ class AlertaService:
         
         editais = resultado.get("resultados", [])
         
+        # =====================================================================
+        # 🔗 REGRA OBRIGATÓRIA (PADRÃO EFFECTI): Filtrar por link funcional
+        # =====================================================================
+        # Só enviar editais que tenham link_sistema_origem ou link válido específico
+        # Links genéricos de portais estaduais NÃO são aceitos
+        editais_com_link = self._filtrar_links_funcionais(editais)
+        
+        logger.info(f"🔗 [ALERTA] Filtro de links: {len(editais)} → {len(editais_com_link)} com link funcional")
+        
         # Filtrar duplicados (nunca reenviar)
         editais_novos = []
-        for edital in editais:
+        for edital in editais_com_link:
             edital_id = edital.get("id_externo") or edital.get("id") or edital.get("numero_processo")
             if edital_id and edital_id not in editais_ja_enviados:
                 editais_novos.append(edital)
