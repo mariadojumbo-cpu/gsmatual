@@ -15,6 +15,7 @@ SOLUÇÃO IMPLEMENTADA:
 2. Busca em MÚLTIPLOS CAMPOS (objeto, medicamento, tags, orgao)
 3. EXPANSÃO DE TERMOS para domínio de saúde
 4. FALLBACK por tags quando não há match textual direto
+5. RESOLUÇÃO PNCP até arquivos (Padrão Effecti)
 
 CRITÉRIO DE SUCESSO:
 Buscar "canabidiol", "insulina", "medicamento hospitalar" e encontrar editais reais.
@@ -43,6 +44,9 @@ from services.quality_scorer import get_quality_scorer
 
 # Importar resolver de links V2 (Padrão Effecti)
 from services.link_resolver_service_v2 import get_link_resolver_v2
+
+# Importar resolver PNCP (Padrão Effecti - resolve até arquivos)
+from services.pncp_resolver_service import get_pncp_resolver
 
 logger = logging.getLogger(__name__)
 
