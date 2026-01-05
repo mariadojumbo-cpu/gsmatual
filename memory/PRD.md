@@ -41,7 +41,7 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
 - Endpoints: `/api/municipios/sync-sp`, `/api/municipios/sync-cnpj`
 - **Status:** Validado pelo usuário
 
-### ✅ P5 - Sistema de Alertas por Email (IMPLEMENTADO - 2026-01-05)
+### ✅ P5 - Sistema de Alertas por Email (VALIDADO - 2026-01-05)
 - **Endpoints criados:**
   - `GET /api/alertas-email` - Listar alertas
   - `POST /api/alertas-email` - Criar alerta
@@ -56,29 +56,28 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
   - Diário às 08:00 (Brasília)
   - Semanal (segunda às 08:00)
 
-- **Regras de Envio:**
+- **Regras de Envio (FILTRO RIGOROSO - Padrão Effecti):**
   - Apenas oportunidades `ATIVA`
   - `quality_score >= 70`
   - Controle de duplicatas por `edital_id`
+  - **🔒 FILTRO RIGOROSO:** Somente editais com `link_sistema_origem` funcional
+    - Aceitos: ComprasNet, Licitações-e, Portal Compras Públicas, BLL, BBMNet, etc.
+    - Excluídos: PNCP SPA, links genéricos, portais que exigem navegação manual
+  - **Qualidade > Quantidade** - Decisão final do usuário
 
 - **Arquivos:**
   - `/app/backend/models/alerta.py`
   - `/app/backend/services/email_service.py`
-  - `/app/backend/services/alerta_service.py`
+  - `/app/backend/services/alerta_service.py` ← Contém `_filtrar_links_funcionais_rigoroso()`
   - `/app/backend/scheduler.py`
   - `/app/backend/server.py`
 
-- **Status:** Aguardando RESEND_API_KEY para teste real
+- **Integração:** Resend API (RESEND_API_KEY configurada)
+- **Status:** ✅ VALIDADO pelo usuário em 2026-01-05
 
 ---
 
 ## Próximas Tarefas
-
-### 🟡 P5 - Validação Pendente
-- [ ] Adicionar RESEND_API_KEY ao .env
-- [ ] Executar teste de envio real
-- [ ] Validar template HTML do email
-- [ ] Confirmar recebimento do email
 
 ### 🔵 P6 - Dashboard Comparativo (PRÓXIMO)
 - Comparar resultados com concorrente Effecti
