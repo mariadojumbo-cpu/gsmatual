@@ -1,285 +1,342 @@
 """
-Serviço de Email - GSM Buscador de Editais
-Integração com Resend para envio de notificações
+Email Service - P5
 
-Configuração:
-- RESEND_API_KEY: Chave da API Resend (obrigatório para produção)
-- SENDER_EMAIL: Email de origem (padrão: onboarding@resend.dev)
+Serviço de envio de emails usando Resend.
+Inclui template HTML profissional para alertas de licitações.
 """
 
 import os
 import asyncio
 import logging
+import resend
 from typing import List, Dict, Optional
 from datetime import datetime
+from dotenv import load_dotenv
+
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-# Variável global para status da integração
-_resend_available = False
-_resend_module = None
+# Configuração Resend
+resend.api_key = os.environ.get('RESEND_API_KEY', '')
 
-# Tentar importar resend
-try:
-    import resend
-    _resend_module = resend
-    _resend_available = True
-except ImportError:
-    logger.warning("⚠️ Módulo 'resend' não instalado. Emails serão mockados.")
+# Configuração de emails
+SENDER_EMAIL = "licitacoes@gruposmartmedical.com.br"
+REPLY_TO_EMAIL = "claudio@gruposmartmedical.com.br"
 
 
 class EmailService:
     """
-    Serviço de envio de emails via Resend
+    Serviço de envio de emails para alertas de licitações.
     
-    Features:
-    - Envio assíncrono não-bloqueante
-    - Templates HTML para notificações
-    - Fallback para mock quando não configurado
+    Usa Resend API com template HTML profissional.
     """
     
     def __init__(self):
-        self.api_key = os.environ.get('RESEND_API_KEY', '')
-        self.sender_email = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
-        
-        # Configurar Resend se disponível
-        if _resend_available and self.api_key:
-            _resend_module.api_key = self.api_key
-            self.is_configured = True
-            logger.info("✅ [EMAIL] Serviço Resend configurado com sucesso!")
-        else:
-            self.is_configured = False
-            if not self.api_key:
-                logger.warning("⚠️ [EMAIL] RESEND_API_KEY não configurada. Modo MOCK ativo.")
+        self.sender = SENDER_EMAIL
+        self.reply_to = REPLY_TO_EMAIL
     
-    async def enviar_alerta_licitacoes(
-        self,
-        destinatario: str,
-        palavra_chave: str,
-        licitacoes: List[Dict],
-        nome_alerta: str = None
-    ) -> Dict:
+    async def enviar_alerta(self, destinatario: str, termo: str, editais: List[Dict]) -> Dict:
         """
-        Envia email de alerta com novas licitações encontradas
+        Envia email de alerta com novas oportunidades.
         
         Args:
             destinatario: Email do destinatário
-            palavra_chave: Palavra-chave que gerou o alerta
-            licitacoes: Lista de licitações encontradas
-            nome_alerta: Nome do alerta (opcional)
+            termo: Termo de busca do alerta
+            editais: Lista de editais para enviar
             
         Returns:
             Dict com status do envio
         """
-        if not licitacoes:
-            return {"status": "skipped", "reason": "Nenhuma licitação para enviar"}
+        if not editais:
+            return {"status": "skip", "message": "Nenhum edital para enviar"}
         
         # Gerar HTML do email
-        html_content = self._gerar_html_alerta(
-            palavra_chave=palavra_chave,
-            licitacoes=licitacoes[:10],  # Máximo 10 por email
-            nome_alerta=nome_alerta
-        )
+        html_content = self._gerar_template_alerta(termo, editais)
         
-        assunto = f"🔔 Novas Licitações: {palavra_chave} ({len(licitacoes)} encontradas)"
+        # Assunto do email
+        qtd = len(editais)
+        subject = f"🔔 {qtd} nova{'s' if qtd > 1 else ''} oportunidade{'s' if qtd > 1 else ''} para '{termo}'"
         
-        # Se não configurado, usar mock
-        if not self.is_configured:
-            return await self._enviar_mock(destinatario, assunto, licitacoes)
+        params = {
+            "from": self.sender,
+            "to": [destinatario],
+            "reply_to": self.reply_to,
+            "subject": subject,
+            "html": html_content
+        }
         
-        # Enviar via Resend
-        return await self._enviar_resend(destinatario, assunto, html_content)
-    
-    async def _enviar_resend(
-        self,
-        destinatario: str,
-        assunto: str,
-        html_content: str
-    ) -> Dict:
-        """Envia email via Resend API (non-blocking)"""
         try:
-            params = {
-                "from": self.sender_email,
-                "to": [destinatario],
-                "subject": assunto,
-                "html": html_content
-            }
+            # Run sync SDK in thread to keep FastAPI non-blocking
+            email = await asyncio.to_thread(resend.Emails.send, params)
             
-            # Executar em thread para não bloquear o event loop
-            email = await asyncio.to_thread(_resend_module.Emails.send, params)
-            
-            logger.info(f"📧 [EMAIL] Enviado para {destinatario} | ID: {email.get('id')}")
+            logger.info(f"✅ [EMAIL] Enviado para {destinatario}: {qtd} editais de '{termo}'")
             
             return {
-                "status": "sent",
+                "status": "success",
+                "message": f"Email enviado para {destinatario}",
                 "email_id": email.get("id"),
-                "destinatario": destinatario,
-                "enviado_em": datetime.now().isoformat()
+                "editais_enviados": len(editais)
             }
             
         except Exception as e:
-            logger.error(f"❌ [EMAIL] Erro ao enviar: {str(e)}")
+            logger.error(f"❌ [EMAIL] Erro ao enviar para {destinatario}: {str(e)}")
             return {
                 "status": "error",
-                "error": str(e),
-                "destinatario": destinatario
+                "message": str(e)
             }
     
-    async def _enviar_mock(
-        self,
-        destinatario: str,
-        assunto: str,
-        licitacoes: List[Dict]
-    ) -> Dict:
+    async def enviar_teste(self, destinatario: str) -> Dict:
         """
-        Mock de envio para desenvolvimento/testes
-        Loga os detalhes mas não envia realmente
+        Envia email de teste para verificar configuração.
         """
-        logger.info("=" * 60)
-        logger.info("📧 [EMAIL MOCK] Simulando envio de email")
-        logger.info(f"   Para: {destinatario}")
-        logger.info(f"   Assunto: {assunto}")
-        logger.info(f"   Licitações: {len(licitacoes)}")
+        html_content = self._gerar_template_teste()
         
-        for i, lic in enumerate(licitacoes[:3], 1):
-            logger.info(f"   {i}. {lic.get('objeto', 'N/A')[:50]}...")
-        
-        if len(licitacoes) > 3:
-            logger.info(f"   ... e mais {len(licitacoes) - 3} licitações")
-        
-        logger.info("=" * 60)
-        
-        # Simular delay de envio
-        await asyncio.sleep(0.1)
-        
-        return {
-            "status": "mocked",
-            "destinatario": destinatario,
-            "message": "Email simulado (RESEND_API_KEY não configurada)",
-            "enviado_em": datetime.now().isoformat()
+        params = {
+            "from": self.sender,
+            "to": [destinatario],
+            "reply_to": self.reply_to,
+            "subject": "✅ Teste de Configuração - GSM Alertas",
+            "html": html_content
         }
+        
+        try:
+            email = await asyncio.to_thread(resend.Emails.send, params)
+            
+            logger.info(f"✅ [EMAIL] Teste enviado para {destinatario}")
+            
+            return {
+                "status": "success",
+                "message": f"Email de teste enviado para {destinatario}",
+                "email_id": email.get("id")
+            }
+            
+        except Exception as e:
+            logger.error(f"❌ [EMAIL] Erro no teste para {destinatario}: {str(e)}")
+            return {
+                "status": "error",
+                "message": str(e)
+            }
     
-    def _gerar_html_alerta(
-        self,
-        palavra_chave: str,
-        licitacoes: List[Dict],
-        nome_alerta: str = None
-    ) -> str:
-        """Gera HTML do email de alerta"""
+    def _gerar_template_alerta(self, termo: str, editais: List[Dict]) -> str:
+        """
+        Gera template HTML profissional para o email de alerta.
+        """
+        # Gerar cards dos editais
+        editais_html = ""
+        for edital in editais:
+            editais_html += self._gerar_card_edital(edital)
         
-        # Gerar itens da lista
-        itens_html = ""
-        for lic in licitacoes:
-            orgao = lic.get('orgao', lic.get('orgao_licitante', 'Órgão não informado'))
-            objeto = lic.get('objeto', 'Sem descrição')[:200]
-            link = lic.get('link_origem', lic.get('link', '#'))
-            estado = lic.get('estado', 'BR')
-            data_abertura = lic.get('data_abertura', '')
-            
-            # Formatar data se disponível
-            data_formatada = ""
-            if data_abertura:
-                try:
-                    if isinstance(data_abertura, str):
-                        dt = datetime.fromisoformat(data_abertura.replace('Z', ''))
-                        data_formatada = dt.strftime('%d/%m/%Y %H:%M')
-                    else:
-                        data_formatada = data_abertura.strftime('%d/%m/%Y %H:%M')
-                except:
-                    data_formatada = str(data_abertura)[:16]
-            
-            itens_html += f"""
-            <tr>
-                <td style="padding: 16px; border-bottom: 1px solid #e5e7eb;">
-                    <div style="margin-bottom: 8px;">
-                        <span style="background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
-                            {estado}
-                        </span>
-                        {f'<span style="color: #6b7280; font-size: 12px; margin-left: 8px;">{data_formatada}</span>' if data_formatada else ''}
-                    </div>
-                    <div style="font-weight: 600; color: #111827; margin-bottom: 4px;">
-                        {orgao[:60]}
-                    </div>
-                    <div style="color: #4b5563; font-size: 14px; margin-bottom: 8px;">
-                        {objeto}...
-                    </div>
-                    <a href="{link}" style="color: #2563eb; text-decoration: none; font-weight: 500; font-size: 14px;">
-                        Ver Edital Completo →
-                    </a>
-                </td>
-            </tr>
-            """
-        
-        titulo = nome_alerta or f"Alerta: {palavra_chave}"
-        
-        return f"""
+        return f'''
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
-        <!-- Header -->
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
         <tr>
-            <td style="background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); padding: 24px; text-align: center;">
-                <h1 style="color: #ffffff; margin: 0; font-size: 24px;">
-                    🔔 GSM - Buscador de Editais
-                </h1>
-                <p style="color: #dbeafe; margin: 8px 0 0 0; font-size: 14px;">
-                    Novas oportunidades encontradas
-                </p>
-            </td>
-        </tr>
-        
-        <!-- Content -->
-        <tr>
-            <td style="padding: 24px;">
-                <h2 style="color: #111827; margin: 0 0 8px 0; font-size: 18px;">
-                    {titulo}
-                </h2>
-                <p style="color: #6b7280; margin: 0 0 20px 0; font-size: 14px;">
-                    Encontramos <strong>{len(licitacoes)}</strong> novas licitações para sua busca: <strong>"{palavra_chave}"</strong>
-                </p>
-                
-                <!-- Lista de Licitações -->
-                <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                    {itens_html}
+            <td align="center">
+                <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    <!-- Header -->
+                    <tr>
+                        <td style="background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); padding: 30px; border-radius: 8px 8px 0 0;">
+                            <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 600;">
+                                🔔 Novas Oportunidades
+                            </h1>
+                            <p style="color: #bfdbfe; margin: 10px 0 0 0; font-size: 16px;">
+                                Termo de busca: <strong style="color: #ffffff;">{termo}</strong>
+                            </p>
+                        </td>
+                    </tr>
+                    
+                    <!-- Summary -->
+                    <tr>
+                        <td style="padding: 20px 30px; background-color: #eff6ff; border-bottom: 1px solid #dbeafe;">
+                            <p style="margin: 0; color: #1e40af; font-size: 16px;">
+                                📊 <strong>{len(editais)}</strong> nova{'s' if len(editais) > 1 else ''} oportunidade{'s' if len(editais) > 1 else ''} encontrada{'s' if len(editais) > 1 else ''}
+                            </p>
+                        </td>
+                    </tr>
+                    
+                    <!-- Editais -->
+                    <tr>
+                        <td style="padding: 20px 30px;">
+                            {editais_html}
+                        </td>
+                    </tr>
+                    
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 20px 30px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; border-radius: 0 0 8px 8px;">
+                            <p style="margin: 0; color: #64748b; font-size: 12px; text-align: center;">
+                                Este email foi enviado automaticamente pelo sistema GSM - Buscador de Editais.<br>
+                                Para cancelar este alerta, acesse o painel de configurações.
+                            </p>
+                        </td>
+                    </tr>
                 </table>
-            </td>
-        </tr>
-        
-        <!-- Footer -->
-        <tr>
-            <td style="background-color: #f9fafb; padding: 16px 24px; border-top: 1px solid #e5e7eb;">
-                <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">
-                    Você recebeu este email porque configurou um alerta no GSM Buscador de Editais.
-                    <br>
-                    Para gerenciar seus alertas, acesse o sistema.
-                </p>
             </td>
         </tr>
     </table>
 </body>
 </html>
-        """
+        '''
     
-    def get_status(self) -> Dict:
-        """Retorna status da configuração do serviço de email"""
-        return {
-            "servico": "Resend",
-            "configurado": self.is_configured,
-            "sender": self.sender_email,
-            "api_key_presente": bool(self.api_key),
-            "modulo_disponivel": _resend_available
-        }
+    def _gerar_card_edital(self, edital: Dict) -> str:
+        """
+        Gera HTML de um card de edital.
+        """
+        orgao = edital.get('orgao', 'N/A')[:60]
+        numero = edital.get('numero_processo', edital.get('numero', 'N/A'))
+        modalidade = edital.get('modalidade', 'N/A')
+        objeto = edital.get('objeto', 'N/A')[:150]
+        status = edital.get('status_oportunidade', 'ATIVA')
+        relevance = edital.get('relevance_score', 0)
+        quality = edital.get('quality_score', 0)
+        link = edital.get('link_edital', '#')
+        
+        # Itens relacionados (P1)
+        itens = edital.get('itens_correspondentes', [])
+        itens_html = ""
+        if itens:
+            itens_list = [i.get('descricao', '')[:40] for i in itens[:3]]
+            itens_html = f'''
+            <p style="margin: 8px 0 0 0; color: #6b7280; font-size: 12px;">
+                <strong>Itens relacionados:</strong> {', '.join(itens_list)}
+            </p>
+            '''
+        
+        # Cores baseadas no status
+        status_color = "#22c55e" if status == "ATIVA" else "#f59e0b"
+        status_bg = "#dcfce7" if status == "ATIVA" else "#fef3c7"
+        
+        # Cores baseadas no score
+        relevance_color = "#ea580c" if relevance >= 70 else "#6b7280"
+        quality_color = "#059669" if quality >= 80 else "#6b7280"
+        
+        return f'''
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 20px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+            <tr>
+                <td style="padding: 16px;">
+                    <!-- Header do Card -->
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                        <tr>
+                            <td>
+                                <span style="display: inline-block; padding: 4px 10px; background-color: {status_bg}; color: {status_color}; font-size: 11px; font-weight: 600; border-radius: 4px; text-transform: uppercase;">
+                                    {status}
+                                </span>
+                                <span style="display: inline-block; padding: 4px 10px; background-color: #f3f4f6; color: #374151; font-size: 11px; border-radius: 4px; margin-left: 8px;">
+                                    {modalidade}
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                    
+                    <!-- Órgão -->
+                    <h3 style="margin: 12px 0 4px 0; color: #1f2937; font-size: 16px; font-weight: 600;">
+                        🏛️ {orgao}
+                    </h3>
+                    
+                    <!-- Número -->
+                    <p style="margin: 0; color: #6b7280; font-size: 13px;">
+                        📋 Processo: <strong>{numero}</strong>
+                    </p>
+                    
+                    <!-- Objeto -->
+                    <p style="margin: 12px 0 0 0; color: #374151; font-size: 14px; line-height: 1.5;">
+                        {objeto}...
+                    </p>
+                    
+                    <!-- Itens -->
+                    {itens_html}
+                    
+                    <!-- Scores -->
+                    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 12px;">
+                        <tr>
+                            <td>
+                                <span style="display: inline-block; padding: 4px 8px; background-color: #fff7ed; color: {relevance_color}; font-size: 12px; font-weight: 600; border-radius: 4px;">
+                                    🔥 Relevância: {relevance}/100
+                                </span>
+                                <span style="display: inline-block; padding: 4px 8px; background-color: #ecfdf5; color: {quality_color}; font-size: 12px; font-weight: 600; border-radius: 4px; margin-left: 8px;">
+                                    🔒 Qualidade: {quality}/100
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                    
+                    <!-- Botão -->
+                    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 16px;">
+                        <tr>
+                            <td>
+                                <a href="{link}" target="_blank" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
+                                    Ver Edital →
+                                </a>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+        '''
+    
+    def _gerar_template_teste(self) -> str:
+        """
+        Gera template HTML para email de teste.
+        """
+        return f'''
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
+        <tr>
+            <td align="center">
+                <table width="500" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    <tr>
+                        <td style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); padding: 30px; border-radius: 8px 8px 0 0; text-align: center;">
+                            <h1 style="color: #ffffff; margin: 0; font-size: 24px;">
+                                ✅ Configuração OK!
+                            </h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 30px; text-align: center;">
+                            <p style="margin: 0; color: #374151; font-size: 16px; line-height: 1.6;">
+                                O sistema de alertas está configurado corretamente.<br><br>
+                                Você receberá notificações de novas oportunidades<br>
+                                baseadas nos seus termos de busca salvos.
+                            </p>
+                            <p style="margin: 20px 0 0 0; color: #6b7280; font-size: 14px;">
+                                <strong>Data do teste:</strong> {datetime.now().strftime("%d/%m/%Y %H:%M")}
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 20px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; text-align: center;">
+                            <p style="margin: 0; color: #64748b; font-size: 12px;">
+                                GSM - Buscador de Editais<br>
+                                Grupo Smart Medical
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+        '''
 
 
-# Instância global (singleton)
-email_service = EmailService()
-
+# Singleton
+_email_service = None
 
 def get_email_service() -> EmailService:
-    """Retorna instância do serviço de email"""
-    return email_service
+    global _email_service
+    if _email_service is None:
+        _email_service = EmailService()
+    return _email_service
