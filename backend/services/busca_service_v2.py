@@ -411,8 +411,8 @@ class BuscaServiceV2:
         contagem_status_final = self._contar_por_status(resultados_com_links)
         
         # Aplicar paginação
-        total = len(resultados_filtrados_p3)
-        resultados_paginados = resultados_filtrados_p3[skip:skip + limit]
+        total = len(resultados_com_links)
+        resultados_paginados = resultados_com_links[skip:skip + limit]
         
         tempo_ms = (datetime.now() - inicio).total_seconds() * 1000
         
