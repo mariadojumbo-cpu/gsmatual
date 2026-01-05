@@ -177,8 +177,9 @@ class PNCPSearchService:
         
         Esta é a função principal que replica o comportamento do Effecti:
         1. Busca no PNCP
-        2. Resolve cada edital até seus arquivos
-        3. Descarta editais sem arquivos
+        2. Resolve cada edital até seus arquivos E itens REAIS
+        3. Filtra itens que correspondem ao termo de busca
+        4. Descarta editais sem arquivos
         
         Args:
             termo: Termo de busca
@@ -186,7 +187,7 @@ class PNCPSearchService:
             apenas_ativas: Se True, filtra apenas editais ativos
             
         Returns:
-            Lista de editais com links funcionais (PDF direto)
+            Lista de editais com links funcionais e itens REAIS correspondentes
         """
         # 1. Buscar no PNCP
         editais = await self.buscar(termo, limite * 2, apenas_ativas)  # Buscar mais para ter margem
@@ -194,17 +195,49 @@ class PNCPSearchService:
         if not editais:
             return []
         
-        # 2. Resolver links até arquivos
+        # 2. Resolver links até arquivos E buscar itens REAIS
         pncp_resolver = get_pncp_resolver()
         editais_resolvidos = await pncp_resolver.resolver_lote(editais, max_concurrent=10)
         
-        # 3. Filtrar apenas funcionais
-        editais_funcionais = [
-            e for e in editais_resolvidos
-            if e.get('link_status') == 'VALIDO' and e.get('link_edital')
-        ]
+        # 3. Filtrar apenas funcionais E fazer matching de itens com o termo
+        editais_funcionais = []
+        termo_lower = termo.lower()
+        termos = [t.strip() for t in termo_lower.split() if len(t.strip()) > 2]
         
-        logger.info(f"✅ [PNCP-SEARCH] '{termo}': {len(editais)} encontrados → {len(editais_funcionais)} com arquivos")
+        for edital in editais_resolvidos:
+            if not (edital.get('link_status') == 'VALIDO' and edital.get('link_edital')):
+                continue
+            
+            # ✅ MATCHING DE ITENS REAIS COM O TERMO (PADRÃO EFFECTI)
+            itens_edital = edital.get('itens_edital', [])
+            itens_correspondentes = []
+            
+            for item in itens_edital:
+                descricao = item.get('descricao', '').lower()
+                
+                # Verificar se algum termo da busca está na descrição do item
+                for t in termos:
+                    if t in descricao:
+                        # Item corresponde ao termo
+                        itens_correspondentes.append({
+                            "numero_item": item.get('numero_item', 0),
+                            "descricao": item.get('descricao', ''),
+                            "quantidade": item.get('quantidade', 0),
+                            "unidade": item.get('unidade', ''),
+                            "valor_unitario": item.get('valor_unitario', 0),
+                            "valor_total": item.get('valor_total', 0),
+                            "termo_match": t,
+                            "fonte": "EDITAL_REAL"  # ✅ Indica que é do edital, não inferido
+                        })
+                        break  # Não duplicar se múltiplos termos correspondem
+            
+            # Adicionar itens correspondentes ao edital
+            edital['itens_correspondentes'] = itens_correspondentes
+            edital['total_itens_match'] = len(itens_correspondentes)
+            
+            editais_funcionais.append(edital)
+        
+        logger.info(f"✅ [PNCP-SEARCH] '{termo}': {len(editais)} encontrados → {len(editais_funcionais)} com arquivos e itens")
         
         return editais_funcionais[:limite]
 
