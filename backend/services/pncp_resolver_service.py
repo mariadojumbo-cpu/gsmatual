@@ -180,22 +180,6 @@ class PNCPResolverService:
                 # Sem arquivos = não funcional
                 self._cache[cache_key] = None
                 return None
-                            "arquivos": arquivos,
-                            "arquivo_principal": arquivo_principal,
-                            "link_edital": arquivo_principal.get("url") if arquivo_principal else None,
-                            "resolvido_em": datetime.now(timezone.utc).isoformat()
-                        }
-                        
-                        self._cache[cache_key] = resultado
-                        return resultado
-                    else:
-                        # Sem arquivos = não funcional
-                        self._cache[cache_key] = None
-                        return None
-                else:
-                    logger.debug(f"PNCP arquivos {cache_key}: status {resp.status}")
-                    self._cache[cache_key] = None
-                    return None
                     
         except asyncio.TimeoutError:
             logger.warning(f"Timeout ao buscar arquivos PNCP: {cache_key}")
