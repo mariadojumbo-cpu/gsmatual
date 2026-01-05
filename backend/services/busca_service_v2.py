@@ -763,110 +763,128 @@ class BuscaServiceV2:
             "medicamento": doc.get('medicamento', ''),
         }
     
-    def _normalizar_links(self, resultados: List[Dict]) -> List[Dict]:
+    async def _resolver_links_effecti(self, resultados: List[Dict]) -> List[Dict]:
         """
-        🔗 NORMALIZAÇÃO E FILTRO RIGOROSO DE LINKS (PADRÃO EFFECTI)
+        🔗 RESOLUÇÃO DE LINKS (PADRÃO EFFECTI)
         
-        REGRA ABSOLUTA:
-        - Links PNCP (pncp.gov.br) são PROIBIDOS como link de saída
-        - Somente editais com link funcional verificado são retornados
-        - PNCP é fonte de descoberta, NUNCA link de saída
+        LÓGICA DO EFFECTI:
+        1. Links diretos (ComprasNet, BB, etc.) → usar diretamente
+        2. Links PNCP → resolver até arquivos (PDFs)
+        3. Sem link funcional → DESCARTAR
         
-        ACEITOS (link funcional direto):
-        - ComprasNet, Licitações-e, Portal de Compras Públicas, BLL, BBMNet, etc.
+        ACEITOS:
+        - Links diretos para portais (ComprasNet, Licitações-e, etc.)
+        - Links PNCP RESOLVIDOS (com arquivos acessíveis)
+        - PDFs diretos
         
-        EXCLUÍDOS:
-        - PNCP SPA (pncp.gov.br/app/editais)
-        - Links genéricos ou que exijam navegação manual
+        DESCARTADOS:
+        - PNCP SPA genérico (sem resolver até arquivos)
+        - Links sem arquivos disponíveis
         """
         # =====================================================================
-        # 🚫 LISTA DE BLOQUEIO EXPLÍCITA (VERIFICADA PRIMEIRO)
+        # ✅ LISTA DE LINKS FUNCIONAIS DIRETOS (não precisam resolver)
         # =====================================================================
-        links_bloqueados = [
-            'pncp.gov.br',           # PNCP - TODO (SPA e API)
-            '/app/editais',          # PNCP SPA específico
-            '/app/pncp',             # PNCP SPA variante
-            'dados.gov.br',          # Portal de dados abertos
-            'compras.dados.gov.br',  # Portal de dados de compras
+        links_funcionais_diretos = [
+            'cnetmobile.estaleiro.serpro.gov.br',
+            'comprasnet-web/public/landing',
+            'licitacoes-e.com.br',
+            'licitacoes-e2.bb.com.br',
+            'portaldecompraspublicas.com.br',
+            'bll.org.br',
+            'bllcompras.com',
+            'bbmnetlicitacoes.com.br',
+            'pregaobanrisul.com.br',
+            'licitardigital.com.br',
+            'licitanet.com.br',
+            'compras.fortaleza.ce.gov.br',
         ]
         
         # =====================================================================
-        # ✅ LISTA DE APROVAÇÃO (LINKS FUNCIONAIS VERIFICADOS)
+        # 🔗 ETAPA 1: Separar editais por tipo de link
         # =====================================================================
-        links_funcionais = [
-            'cnetmobile.estaleiro.serpro.gov.br',  # ComprasNet Mobile
-            'comprasnet-web/public/landing',       # ComprasNet Web
-            'licitacoes-e.com.br',                 # Licitações-e BB
-            'licitacoes-e2.bb.com.br',             # Licitações-e2 BB
-            'portaldecompraspublicas.com.br',      # Portal de Compras Públicas
-            'bll.org.br',                          # BLL
-            'bbmnetlicitacoes.com.br',             # BBMNet
-            'pregaobanrisul.com.br',               # Pregão Banrisul
-            'licitardigital.com.br',               # Licitar Digital
-            'licitanet.com.br',                    # Licitanet
-            'compras.fortaleza.ce.gov.br',         # Compras Fortaleza
-            '.pdf',                                # PDF direto
-        ]
-        
-        resultados_filtrados = []
+        editais_com_link_direto = []
+        editais_para_resolver_pncp = []
         
         for r in resultados:
-            # Verificar campos disponíveis para link
             link_sistema = r.get('link_sistema_origem', '') or ''
-            link_portal = r.get('link_portal_orgao', '') or ''
+            link_edital = r.get('link_edital', '') or ''
             link_pdf = r.get('link_pdf', '') or ''
-            link_edital_atual = r.get('link_edital', '') or ''
             
-            # Determinar melhor link disponível (ordem de prioridade)
-            link_final = None
-            tipo_link = None
+            # Verificar se tem link direto funcional
+            link_candidato = link_sistema or link_edital or link_pdf
             
-            for link_candidato, tipo in [
-                (link_sistema, 'portal_orgao'),
-                (link_portal, 'portal_orgao'),
-                (link_pdf, 'pdf'),
-                (link_edital_atual, 'fallback')
-            ]:
-                if not link_candidato or not link_candidato.strip():
-                    continue
-                    
+            if link_candidato:
                 link_lower = link_candidato.lower()
                 
-                # 🚫 VERIFICAÇÃO 1: Está na lista de bloqueio?
-                is_bloqueado = False
-                for pattern in links_bloqueados:
+                # É um link direto funcional?
+                is_direto = False
+                for pattern in links_funcionais_diretos:
                     if pattern.lower() in link_lower:
-                        is_bloqueado = True
+                        is_direto = True
                         break
                 
-                if is_bloqueado:
-                    continue  # Tentar próximo link
+                # É um PDF direto?
+                if '.pdf' in link_lower:
+                    is_direto = True
                 
-                # ✅ VERIFICAÇÃO 2: Está na lista de aprovação?
-                is_funcional = False
-                for pattern in links_funcionais:
-                    if pattern.lower() in link_lower:
-                        is_funcional = True
-                        break
-                
-                if is_funcional:
-                    link_final = link_candidato if link_candidato.startswith('http') else f'https://{link_candidato}'
-                    tipo_link = tipo
-                    break
+                if is_direto:
+                    # Link direto funcional - usar diretamente
+                    r['link_edital'] = link_candidato if link_candidato.startswith('http') else f'https://{link_candidato}'
+                    r['link_status'] = 'VALIDO'
+                    r['tipo_link'] = 'portal_direto'
+                    editais_com_link_direto.append(r)
+                    continue
             
-            # Somente incluir se encontrou link funcional
-            if link_final:
-                r['link_edital'] = link_final
-                r['link_status'] = 'VALIDO'
-                r['tipo_link'] = tipo_link
-                resultados_filtrados.append(r)
+            # Verificar se é PNCP (pode ser resolvido)
+            item_url = r.get('item_url', '')
+            numero_controle = r.get('numero_controle_pncp', '')
+            orgao_cnpj = r.get('orgao_cnpj', '')
+            
+            # Se tem dados PNCP, tentar resolver
+            if item_url or numero_controle or orgao_cnpj or (link_edital and 'pncp.gov.br' in link_edital.lower()):
+                editais_para_resolver_pncp.append(r)
             else:
-                # Log para debug (edital excluído)
-                logger.debug(f"🚫 [FILTRO] Edital excluído (sem link funcional): {r.get('objeto', '?')[:40]}")
+                # Sem link funcional e sem dados PNCP - descartar
+                logger.debug(f"🚫 [LINKS] Descartado (sem link): {r.get('objeto', '?')[:40]}")
         
-        logger.info(f"🔒 [NORMALIZAR_LINKS] {len(resultados)} → {len(resultados_filtrados)} (filtro rigoroso aplicado)")
+        # =====================================================================
+        # 🔗 ETAPA 2: Resolver editais PNCP até arquivos
+        # =====================================================================
+        editais_pncp_resolvidos = []
         
-        return resultados_filtrados
+        if editais_para_resolver_pncp:
+            pncp_resolver = get_pncp_resolver()
+            
+            # Resolver em lote (com limite de concorrência)
+            editais_resolvidos = await pncp_resolver.resolver_lote(
+                editais_para_resolver_pncp,
+                max_concurrent=10
+            )
+            
+            # Filtrar apenas os que foram resolvidos com sucesso
+            for r in editais_resolvidos:
+                if r.get('link_status') == 'VALIDO' and r.get('link_edital'):
+                    editais_pncp_resolvidos.append(r)
+                else:
+                    logger.debug(f"🚫 [PNCP] Descartado (sem arquivos): {r.get('objeto', '?')[:40]}")
+        
+        # =====================================================================
+        # 📊 RESULTADO FINAL
+        # =====================================================================
+        resultados_funcionais = editais_com_link_direto + editais_pncp_resolvidos
+        
+        logger.info(f"🔗 [EFFECTI] {len(resultados)} editais: {len(editais_com_link_direto)} diretos + {len(editais_pncp_resolvidos)} PNCP resolvidos = {len(resultados_funcionais)} funcionais")
+        
+        return resultados_funcionais
+    
+    def _normalizar_links(self, resultados: List[Dict]) -> List[Dict]:
+        """
+        DEPRECATED: Use _resolver_links_effecti
+        Mantido para compatibilidade.
+        """
+        logger.warning("⚠️ _normalizar_links está deprecated. Use _resolver_links_effecti")
+        # Fallback síncrono simples
+        return [r for r in resultados if r.get('link_sistema_origem') or r.get('link_edital')]
     
     def _filtrar_por_data(
         self,
