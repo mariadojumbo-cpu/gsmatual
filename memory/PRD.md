@@ -9,6 +9,7 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
 - **Backend:** FastAPI (Python)
 - **Database:** MongoDB
 - **Email:** Resend API
+- **Fontes de dados:** PNCP API (tempo real), MongoDB (cache local)
 
 ---
 
