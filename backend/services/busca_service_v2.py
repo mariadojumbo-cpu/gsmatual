@@ -48,6 +48,9 @@ from services.link_resolver_service_v2 import get_link_resolver_v2
 # Importar resolver PNCP (Padrão Effecti - resolve até arquivos)
 from services.pncp_resolver_service import get_pncp_resolver
 
+# Importar busca direta PNCP (fallback quando dados locais insuficientes)
+from services.pncp_search_service import get_pncp_search
+
 logger = logging.getLogger(__name__)
 
 
