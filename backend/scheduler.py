@@ -515,6 +515,28 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
             max_instances=1
         )
         
+        # ==================== JOBS P5 - ALERTAS POR EMAIL ====================
+        
+        # Job 5: Alertas de email DIÁRIOS (às 8h da manhã)
+        _scheduler.add_job(
+            job_processar_alertas_email_diario,
+            trigger=CronTrigger(hour=8, minute=0),
+            id="alertas_email_diario",
+            name="P5 - Alertas Email Diários",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # Job 6: Alertas de email SEMANAIS (Segunda-feira às 8h)
+        _scheduler.add_job(
+            job_processar_alertas_email_semanal,
+            trigger=CronTrigger(day_of_week='mon', hour=8, minute=0),
+            id="alertas_email_semanal",
+            name="P5 - Alertas Email Semanais",
+            replace_existing=True,
+            max_instances=1
+        )
+        
         # Iniciar scheduler
         _scheduler.start()
         
@@ -528,6 +550,8 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         if multi_source_sync:
             logger.info("   3. 🌐 Sincronização Multi-Fonte - a cada 1 hora")
         logger.info("   4. 🧹 Limpeza de Notificações - diário às 03:00")
+        logger.info("   5. 📧 P5: Alertas Email Diários - diário às 08:00")
+        logger.info("   6. 📧 P5: Alertas Email Semanais - segunda às 08:00")
         logger.info("=" * 60)
         
         return True
