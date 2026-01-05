@@ -272,49 +272,56 @@ export default function LicitacaoCard({ licitacao }) {
               </p>
             </div>
 
-            {/* 🎯 LINHA 4: DATAS (OBRIGATÓRIO - sempre visível) */}
-            <div className="flex items-center gap-4 text-xs text-gray-500 flex-wrap">
+            {/* 🎯 LINHA 4: DATA DE ABERTURA EM DESTAQUE (PADRÃO EFFECTI) */}
+            {licitacao.data_abertura && (
+              <div className="mb-3 p-3 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
+                <div className="flex items-center gap-2">
+                  <Calendar size={18} className="text-amber-600" />
+                  <span className="text-sm font-bold text-amber-800">
+                    📅 Data de Abertura: {formatarData(licitacao.data_abertura)}
+                  </span>
+                </div>
+              </div>
+            )}
+            
+            {/* Datas secundárias */}
+            <div className="flex items-center gap-4 text-xs text-gray-500 flex-wrap mb-3">
               {licitacao.data_publicacao && (
                 <span className="flex items-center gap-1 bg-gray-100 px-2 py-1 rounded">
-                  📅 Publicação: <span className="font-medium text-gray-700">{formatarData(licitacao.data_publicacao)}</span>
-                </span>
-              )}
-              {licitacao.data_abertura && (
-                <span className="flex items-center gap-1 bg-blue-50 px-2 py-1 rounded border border-blue-100">
-                  ⏳ Abertura: <span className="font-medium text-blue-700">{formatarData(licitacao.data_abertura)}</span>
+                  📋 Publicação: <span className="font-medium text-gray-700">{formatarData(licitacao.data_publicacao)}</span>
                 </span>
               )}
             </div>
             
             {/* 📦 ITENS CORRESPONDENTES À BUSCA (PADRÃO EFFECTI) */}
             {licitacao.itens_correspondentes && licitacao.itens_correspondentes.length > 0 && (
-              <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <div className="mt-3 p-3 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg">
                 <div className="flex items-center gap-2 mb-2">
-                  <Package size={16} className="text-amber-600" />
-                  <span className="text-sm font-semibold text-amber-800">
-                    📦 Itens relacionados à sua busca ({licitacao.total_itens_match || licitacao.itens_correspondentes.length})
+                  <Package size={16} className="text-blue-600" />
+                  <span className="text-sm font-bold text-blue-800">
+                    🎯 Itens correspondentes ao termo ({licitacao.total_itens_match || licitacao.itens_correspondentes.length})
                   </span>
                 </div>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2">
                   {(mostrarTodosItens 
                     ? licitacao.itens_correspondentes 
                     : licitacao.itens_correspondentes.slice(0, 3)
                   ).map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm">
-                      <span className="bg-amber-200 text-amber-800 px-1.5 py-0.5 rounded text-xs font-bold flex-shrink-0">
-                        Item {item.numero_item}
+                    <li key={idx} className="flex items-start gap-2 text-sm bg-white p-2 rounded border border-blue-100">
+                      <span className="bg-blue-600 text-white px-2 py-1 rounded text-xs font-bold flex-shrink-0">
+                        Item {item.numero_item || idx + 1}
                       </span>
                       <span className="text-gray-700 flex-1">
                         {item.descricao?.substring(0, 150)}{item.descricao?.length > 150 ? '...' : ''}
                         {item.quantidade && (
-                          <span className="ml-2 text-amber-700 font-medium">
+                          <span className="ml-2 text-blue-700 font-medium">
                             – {item.quantidade} {item.unidade || 'un'}
                           </span>
                         )}
                       </span>
                       {item.termo_match && (
-                        <span className="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-xs flex-shrink-0">
-                          🔍 {item.termo_match}
+                        <span className="bg-green-500 text-white px-2 py-0.5 rounded text-xs flex-shrink-0">
+                          ✓ {item.termo_match}
                         </span>
                       )}
                     </li>
