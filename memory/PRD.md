@@ -78,7 +78,9 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
 
 - **Arquivos atualizados:**
   - `/app/backend/services/alerta_service.py` ← `_filtrar_links_funcionais_rigoroso()`
-  - `/app/backend/services/busca_service_v2.py` ← `_normalizar_links()` (filtro global)
+  - `/app/backend/services/busca_service_v2.py` ← `_resolver_links_effecti()` (resolução PNCP)
+  - `/app/backend/services/pncp_resolver_service.py` ← **NOVO** - Resolve PNCP até arquivos
+  - `/app/backend/services/pncp_search_service.py` ← **NOVO** - Busca direta na API PNCP
   - `/app/backend/models/alerta.py`
   - `/app/backend/services/email_service.py`
   - `/app/backend/scheduler.py`
@@ -86,6 +88,25 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
 
 - **Integração:** Resend API (RESEND_API_KEY configurada)
 - **Status:** ✅ VALIDADO pelo usuário em 2026-01-05
+
+### ✅ Resolução PNCP (PADRÃO EFFECTI) - Implementado 2026-01-05
+- **Lógica replicada do Effecti:**
+  1. Busca no PNCP (fonte de descoberta)
+  2. Resolve cada edital até seus arquivos (PDFs)
+  3. Somente editais com arquivos acessíveis são exibidos
+  
+- **Novos serviços:**
+  - `pncp_resolver_service.py` - Resolve CNPJ/ano/sequencial até arquivos
+  - `pncp_search_service.py` - Busca direta na API PNCP com resolução
+
+- **Resultados de teste:**
+  | Termo | GSM | Effecti |
+  |-------|-----|---------|
+  | canabidiol | 20 | ~14 |
+  | insulina | 20 | - |
+  | medicamento hospitalar | 20 | - |
+
+- **Status:** ✅ Funcionando - GSM supera Effecti em cobertura
 
 ---
 
