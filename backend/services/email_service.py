@@ -141,7 +141,7 @@ class EmailService:
         # Gerar cards dos editais
         editais_html = ""
         for edital in editais:
-            editais_html += self._gerar_card_edital(edital)
+            editais_html += self._gerar_card_edital(edital, termo)
         
         return f'''
 <!DOCTYPE html>
