@@ -117,6 +117,49 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
 
 ---
 
+## Atualização v3.3 - Especificação Técnica de Finalização (2026-01-12)
+
+### ✅ Mapeamento de Dados (Interface e API) - IMPLEMENTADO
+Campos obrigatórios exibidos no card:
+
+**Identificação:**
+- ✅ Portal de Origem (PNCP, BNC, etc.)
+- ✅ Número da UASG/Código da Unidade
+- ✅ Número da Licitação/Processo
+
+**Localização:**
+- ✅ Cidade e UF (Estado) - destacado em azul
+
+**Cronograma:**
+- ✅ Data de Publicação
+- ✅ Data Inicial (Abertura)
+- ✅ Data Final (Limite de Propostas)
+
+**Tabela de Itens (Padrão Effecti):**
+- ✅ Nº do Item
+- ✅ Descrição Detalhada
+- ✅ Status ME/EPP (coluna presente)
+- ✅ Quantidade
+- ✅ Valor Total Estimado
+
+### ✅ Lógica "Safe Redirect" - IMPLEMENTADO
+Prioridades de download:
+1. Link direto para arquivo (PDF/ZIP) da API de arquivos PNCP
+2. URL da página de detalhes: `https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}`
+3. Fallback: busca por número no PNCP
+
+### ✅ Diretriz Anti-Tela Branca - IMPLEMENTADO
+- Validação de dados antes de renderizar componentes
+- Try-catch com fallback em carregamento de localStorage
+- Verificação de existência de arrays antes de map()
+- Reset de estado em caso de erro na busca
+
+### Arquivos Atualizados (v3.3):
+- `/app/frontend/src/components/LicitacaoCard.js` - Layout de alta densidade Effecti
+- `/app/frontend/src/pages/SearchPage.js` - Proteção anti-tela branca
+
+---
+
 ## Próximas Tarefas
 
 ### 🟡 P6 - Dashboard Comparativo (PRÓXIMO)
