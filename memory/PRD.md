@@ -117,7 +117,7 @@ Sistema de busca e monitoramento de licitações públicas para o setor de saúd
 
 ---
 
-## Atualização v3.3 - Especificação Técnica de Finalização (2026-01-12)
+## Atualização v3.5 PRO - Correção de Download (2026-01-12)
 
 ### ✅ Mapeamento de Dados (Interface e API) - IMPLEMENTADO
 Campos obrigatórios exibidos no card:
@@ -136,17 +136,32 @@ Campos obrigatórios exibidos no card:
 - ✅ Data Final (Limite de Propostas)
 
 **Tabela de Itens (Padrão Effecti):**
-- ✅ Nº do Item
+- ✅ Nº do Item (badges azuis)
 - ✅ Descrição Detalhada
 - ✅ Status ME/EPP (coluna presente)
 - ✅ Quantidade
-- ✅ Valor Total Estimado
+- ✅ Valor Total Estimado (em verde)
 
-### ✅ Lógica "Safe Redirect" - IMPLEMENTADO
-Prioridades de download:
-1. Link direto para arquivo (PDF/ZIP) da API de arquivos PNCP
-2. URL da página de detalhes: `https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}`
-3. Fallback: busca por número no PNCP
+### ✅ Lógica "Safe Redirect" v3.5 - CORRIGIDA
+
+**⚠️ REGRA CRÍTICA**: NÃO usar links de API (`/pncp-api/`) para download no frontend!
+
+**Links BLOQUEADOS (não funcionam no navegador):**
+- `/pncp-api/` - API do PNCP
+- `/api/` - APIs em geral
+- `dados.gov.br` - Portal de dados abertos
+
+**Estratégia de Redirecionamento:**
+1. ✅ Links de portais externos confiáveis (ComprasNet, BLL, etc.)
+2. ✅ PDFs diretos com extensão `.pdf` ou `.zip`
+3. ✅ **FALLBACK OBRIGATÓRIO**: Portal Visual do PNCP
+   - URL: `https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}`
+   - O governo oferece botão de download funcional 100% das vezes
+
+**Botão Principal:**
+- Texto: "BAIXAR EDITAL NO PORTAL"
+- Ação: `window.open(url, '_blank')`
+- Leva para página azul do PNCP com todos os documentos (Edital, TR, Anexos)
 
 ### ✅ Diretriz Anti-Tela Branca - IMPLEMENTADO
 - Validação de dados antes de renderizar componentes
