@@ -337,7 +337,7 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
   const itens = getItens();
   const uasg = getUASG();
   
-  // v3.9: Verificar se há itens com match confirmado
+  // v4.0: Verificar se há itens com match confirmado
   const temItemConfirmado = itens.some(item => item.termo_match || item.match_encontrado);
 
   return (
@@ -354,11 +354,11 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
         
         {/* Info adicional */}
         <div className="flex items-center gap-3 flex-wrap">
-          {/* 🛡️ v3.9 ELITE: Badge "Precisão Garantida" quando tem item confirmado */}
+          {/* 🛡️ v4.0 ELITE: Badge "RESULTADO CONFIRMADO" quando tem item confirmado */}
           {temItemConfirmado && (
-            <div className="flex items-center gap-1 text-emerald-600 text-xs font-black uppercase">
-              <ShieldCheck size={14} />
-              <span>Precisão Garantida</span>
+            <div className="flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 text-xs font-black uppercase">
+              <CheckCircle size={14} />
+              <span>RESULTADO CONFIRMADO</span>
             </div>
           )}
           
