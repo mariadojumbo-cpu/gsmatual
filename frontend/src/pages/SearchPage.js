@@ -261,6 +261,7 @@ const SearchPage = React.forwardRef((props, ref) => {
         
         // Filtros adicionais
         if (estadoFiltro) params.append('estados', estadoFiltro);
+        if (municipioFiltro) params.append('municipio', municipioFiltro); // 🏙️ NOVO v3.6
         if (modalidadeFiltro.length > 0) params.append('modalidade', modalidadeFiltro[0]);
         if (esferaFiltro) params.append('esfera', esferaFiltro);
         if (apenasSaude) params.append('apenas_saude', 'true');
