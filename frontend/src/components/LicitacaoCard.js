@@ -566,37 +566,21 @@ export default function LicitacaoCard({ licitacao }) {
 
           {/* Coluna direita: Botão Download + Expandir */}
           <div className="flex flex-col items-end gap-2">
-            {/* 📥 BOTÃO DOWNLOAD (Safe Redirect - v3.3 CORRIGIDO) */}
-            {/* 
-              REGRA: Nunca usar links de API (/pncp-api/) 
-              - Se for PDF direto: "Baixar Edital" com atributo download
-              - Se for portal: "Ver no Portal" (usuário baixa de lá)
+            {/* 📥 BOTÃO DOWNLOAD (Safe Redirect - v3.5 PRO)
+                REGRA CRÍTICA: Nunca usar links de API (/pncp-api/)
+                - Se for PDF direto: "Baixar Edital" com atributo download
+                - Se for portal PNCP: "Baixar Edital no Portal" - usuário baixa na página do governo
             */}
-            <a
-              href={getLinkEdital(licitacao)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              // Atributo download para PDFs diretos
-              {...(isLinkDownloadDireto() ? { download: '' } : {})}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg transition-all font-semibold shadow-md text-sm whitespace-nowrap ${
-                isLinkDownloadDireto()
-                  ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700'
-                  : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700'
-              }`}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(getLinkEdital(licitacao), '_blank');
+              }}
+              className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-xl hover:from-emerald-700 hover:to-green-700 transition-all font-bold shadow-lg text-sm whitespace-nowrap uppercase tracking-wide"
             >
-              {isLinkDownloadDireto() ? (
-                <>
-                  <Download size={16} />
-                  Baixar Edital
-                </>
-              ) : (
-                <>
-                  <ExternalLink size={16} />
-                  Ver no Portal
-                </>
-              )}
-            </a>
+              <Download size={16} />
+              Baixar Edital no Portal
+            </button>
 
             {/* Badges adicionais */}
             <div className="flex gap-1 flex-wrap justify-end">
