@@ -2382,6 +2382,134 @@ async def enviar_teste_alerta_email(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@api_router.post("/alertas-email/teste-completo")
+async def enviar_teste_alerta_completo(
+    email: str = Query(..., description="Email para enviar teste"),
+    termo: str = Query("canabidiol", description="Termo de busca para simular")
+):
+    """
+    🔔 P5: TESTE COMPLETO DE ALERTA COM DADOS REAIS
+    
+    Busca oportunidades REAIS da API PNCP e envia email com template completo.
+    Inclui:
+    - CC obrigatório (hudson@vipfarma.com.br, claudio@gruposmartmedical.com.br)
+    - Itens extraídos do edital
+    - Links diretos para PDFs
+    - Todos campos obrigatórios (Nº Item, Descrição, Qtd, Valor, Nº Processo, Data)
+    
+    Args:
+        email: Email do destinatário
+        termo: Termo de busca para simular
+    """
+    try:
+        email_service = get_email_service()
+        
+        # Verificar status primeiro
+        status = email_service.get_status()
+        if not status.get("configurado"):
+            return {
+                "status": "error",
+                "message": "RESEND_API_KEY não configurada. Adicione a chave no arquivo .env",
+                "config": status
+            }
+        
+        # 1. Buscar oportunidades REAIS usando o serviço de busca
+        from services.busca_service_v2 import BuscaServiceV2
+        busca_service = BuscaServiceV2()
+        
+        logger.info(f"🔍 [TESTE-COMPLETO] Buscando oportunidades para '{termo}'...")
+        
+        resultados = await busca_service.buscar_local(
+            termo_busca=termo,
+            keywords=[termo],
+            lista_id=None,
+            estados=None,
+            modalidade=None,
+            esfera=None,
+            apenas_saude=False,
+            incluir_historico=False,
+            periodo_dias=90,
+            incluir_ativas=True,
+            incluir_futuras=True,
+            incluir_encerradas=False,
+            excluir_credenciamentos=False,
+            incluir_suspeitos=False,
+            incluir_planejamento=False,
+            limite_quality_score=50,
+            limite=10,
+            pagina=1
+        )
+        
+        editais = resultados.get("resultados", [])
+        
+        if not editais:
+            # Se não houver resultados, criar dados de demonstração
+            logger.warning(f"⚠️ [TESTE-COMPLETO] Nenhum resultado para '{termo}', usando dados demo")
+            editais = [
+                {
+                    "orgao": "SECRETARIA DE SAÚDE DO ESTADO - DEMONSTRAÇÃO",
+                    "numero_processo": "PE-2024/001234",
+                    "numero_edital": "123/2024",
+                    "modalidade": "Pregão Eletrônico",
+                    "objeto": f"Aquisição de medicamentos contendo {termo} para atender demanda da rede de saúde",
+                    "status_oportunidade": "ATIVA",
+                    "uf": "SP",
+                    "municipio": "São Paulo",
+                    "data_abertura": "2025-01-15T10:00:00",
+                    "link_sistema_origem": "https://pncp.gov.br/app/editais",
+                    "itens_correspondentes": [
+                        {
+                            "numero_item": "1",
+                            "descricao": f"Medicamento à base de {termo} 200mg - Frasco 30ml",
+                            "quantidade": "500",
+                            "unidade": "UN",
+                            "valor_unitario": "1250.00",
+                            "valor_total": "625000.00",
+                            "fonte": "DEMONSTRAÇÃO"
+                        },
+                        {
+                            "numero_item": "2", 
+                            "descricao": f"Solução oral de {termo} 100mg/ml",
+                            "quantidade": "200",
+                            "unidade": "FR",
+                            "valor_unitario": "850.00",
+                            "valor_total": "170000.00",
+                            "fonte": "DEMONSTRAÇÃO"
+                        }
+                    ]
+                }
+            ]
+        else:
+            logger.info(f"✅ [TESTE-COMPLETO] Encontradas {len(editais)} oportunidades reais")
+        
+        # 2. Enviar email com template completo e CC obrigatório
+        logger.info(f"📧 [TESTE-COMPLETO] Enviando email para {email} com CC obrigatório...")
+        
+        resultado = await email_service.enviar_alerta(
+            destinatario=email,
+            termo=termo,
+            editais=editais[:5]  # Limitar a 5 editais
+        )
+        
+        return {
+            "status": resultado.get("status"),
+            "message": resultado.get("message"),
+            "email_id": resultado.get("email_id"),
+            "editais_enviados": resultado.get("editais_enviados", len(editais[:5])),
+            "cc": resultado.get("cc", email_service.CC_OBRIGATORIO),
+            "termo_busca": termo,
+            "editais_encontrados": len(editais),
+            "config": status,
+            "nota": "⚠️ LIMITAÇÃO RESEND: No ambiente de teste (onboarding@resend.dev), o CC só funciona para emails verificados. Em produção com domínio verificado, todos os CCs funcionarão."
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro no teste completo de email: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/status/scrapers/{fonte}")
 async def get_scraper_status(fonte: str):
     """
