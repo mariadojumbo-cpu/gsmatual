@@ -161,6 +161,7 @@ class BuscaServiceV2:
         termo_busca: str = None,
         keywords: List[str] = None,
         estados: List[str] = None,
+        municipio: str = None,  # 🏙️ NOVO: Filtro por município (v3.6)
         modalidade: str = None,
         esfera: str = None,
         apenas_saude: bool = False,
