@@ -439,37 +439,54 @@ class BuscaServiceV2:
             pncp_search = get_pncp_search()
             
             # Buscar para cada termo original
+            editais_pncp_brutos = []
             for termo in termos_originais[:3]:  # Limitar para evitar muitas requisições
-                editais_pncp = await pncp_search.buscar_e_resolver(
+                editais_termo = await pncp_search.buscar_e_resolver(
                     termo=termo,
                     limite=limit,
                     apenas_ativas=incluir_ativas and not incluir_encerradas
                 )
-                
-                # Adicionar resultados únicos
-                ids_existentes = {r.get('id_externo') or r.get('numero_controle_pncp') for r in resultados_com_links}
-                
-                for edital in editais_pncp:
-                    edital_id = edital.get('id_externo') or edital.get('numero_controle_pncp')
-                    if edital_id and edital_id not in ids_existentes:
-                        # Classificar o edital
-                        edital_classificado = classificador.classificar(edital)
-                        
-                        # Verificar se deve incluir baseado nos filtros
-                        status = edital_classificado.get('status_oportunidade', '')
-                        
-                        if status == 'ATIVA' and incluir_ativas:
-                            resultados_com_links.append(edital_classificado)
-                            ids_existentes.add(edital_id)
-                        elif status == 'FUTURA' and incluir_futuras:
-                            resultados_com_links.append(edital_classificado)
-                            ids_existentes.add(edital_id)
-                        elif status == 'ENCERRADA' and incluir_encerradas:
-                            resultados_com_links.append(edital_classificado)
-                            ids_existentes.add(edital_id)
+                editais_pncp_brutos.extend(editais_termo)
+            
+            # 🔴 v4.0 MATA-LIXO: Aplicar filtro nos resultados PNCP também
+            # Só adicionar se o termo existe no objeto ou nos itens
+            ids_existentes = {r.get('id_externo') or r.get('numero_controle_pncp') for r in resultados_com_links}
+            
+            for edital in editais_pncp_brutos:
+                edital_id = edital.get('id_externo') or edital.get('numero_controle_pncp')
+                if edital_id and edital_id not in ids_existentes:
+                    # 🔴 MATA-LIXO: Verificar se o termo existe no objeto ou itens
+                    objeto = (edital.get('objeto') or '').lower()
+                    itens = edital.get('itens_edital') or edital.get('itens_correspondentes') or []
+                    
+                    tem_match_objeto = any(t.lower() in objeto for t in termos_originais if t)
+                    tem_match_itens = any(
+                        any(t.lower() in (i.get('descricao') or '').lower() for t in termos_originais if t)
+                        for i in itens
+                    )
+                    
+                    if not (tem_match_objeto or tem_match_itens):
+                        logger.debug(f"🔴 [PNCP-MATA-LIXO] Edital {edital_id} REMOVIDO: sem match para {termos_originais}")
+                        continue
+                    
+                    # Classificar o edital
+                    edital_classificado = classificador.classificar(edital)
+                    
+                    # Verificar se deve incluir baseado nos filtros
+                    status = edital_classificado.get('status_oportunidade', '')
+                    
+                    if status == 'ATIVA' and incluir_ativas:
+                        resultados_com_links.append(edital_classificado)
+                        ids_existentes.add(edital_id)
+                    elif status == 'FUTURA' and incluir_futuras:
+                        resultados_com_links.append(edital_classificado)
+                        ids_existentes.add(edital_id)
+                    elif status == 'ENCERRADA' and incluir_encerradas:
+                        resultados_com_links.append(edital_classificado)
+                        ids_existentes.add(edital_id)
             
             tempo_pncp_ms = (time.time() - tempo_pncp_inicio) * 1000
-            logger.info(f"🌐 [PNCP-FALLBACK] +{len(resultados_com_links) - len(resultados_filtrados_p3)} do PNCP em {tempo_pncp_ms:.1f}ms")
+            logger.info(f"🌐 [PNCP-FALLBACK] +{len(resultados_com_links) - len(resultados_filtrados_p3)} do PNCP (após Mata-Lixo) em {tempo_pncp_ms:.1f}ms")
             fontes.append("PNCP_API")
         
         # =====================================================================
