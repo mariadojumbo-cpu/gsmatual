@@ -168,9 +168,9 @@ export default function LicitacaoCard({ licitacao }) {
     
     // PRIORIDADE 2: Construir URL da página de detalhes do PNCP
     // Formato: https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}
-    const cnpj = lic.cnpj_orgao || lic.cnpj;
-    const ano = lic.ano_compra || lic.ano;
-    const sequencial = lic.sequencial_compra || lic.numero_sequencial;
+    const cnpj = lic.orgao_cnpj || lic.cnpj_orgao || lic.cnpj || lic._pncp_cnpj;
+    const ano = lic.ano || lic.ano_compra || lic._pncp_ano;
+    const sequencial = lic.numero_sequencial || lic.sequencial_compra || lic._pncp_sequencial;
     
     if (cnpj && ano && sequencial) {
       // Limpar CNPJ (remover pontuação)
