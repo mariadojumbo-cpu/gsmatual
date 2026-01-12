@@ -851,6 +851,7 @@ async def search_local(
     keywords: str = Query(None, description="Palavras-chave das listas do usuário (separadas por vírgula)"),
     lista_id: str = Query(None, description="ID da lista de medicamentos para busca híbrida"),
     estados: str = Query(None, description="Estados separados por vírgula (ex: SP,RJ,MG)"),
+    municipio: str = Query(None, description="🏙️ Filtro por município/cidade (v3.6)"),
     modalidade: str = Query(None, description="Filtro por modalidade (Pregão, Concorrência, etc)"),
     esfera: str = Query(None, description="Filtro por esfera (Federal, Estadual, Municipal)"),
     apenas_saude: bool = Query(False, description="Filtrar apenas editais de saúde"),
