@@ -281,6 +281,32 @@ const Highlight = ({ text, highlight }) => {
 
 ---
 
+## Atualização v4.0 ELITE - Filtro Cirúrgico (2026-01-12)
+
+### ✅ Badge "RESULTADO CONFIRMADO" - IMPLEMENTADO
+- Substituiu "Precisão Garantida" 
+- Visual: `bg-emerald-50 border-emerald-100` com ícone `CheckCircle`
+- Texto: "RESULTADO CONFIRMADO" em verde
+
+### ✅ Badge "CONFIRMADO NO ITEM" - IMPLEMENTADO
+- Texto mais detalhado: "CONFIRMADO NO ITEM" (era só "CONFIRMADO")
+- Mantém animação `animate-pulse` e borda amarela
+
+### ✅ Opacidade para Itens Sem Match - IMPLEMENTADO
+- Itens que não correspondem à busca ficam com `opacity-60`
+- Destaca visualmente os itens relevantes vs. irrelevantes
+
+### Screenshot Comprovando v4.0:
+- Badge "✓ RESULTADO CONFIRMADO" no header (verde)
+- Item: "AGULHA PARA CANETA DE **INSULINA** 32G 0,23X4MM" [CONFIRMADO NO ITEM]
+- Itens de laboratório (sem match) com opacidade reduzida
+- Qtd: 48000 UN | Valor: R$ 21.120,00
+
+### Arquivos Atualizados (v4.0):
+- `/app/frontend/src/components/LicitacaoCard.js` - CheckCircle + opacidade + texto "CONFIRMADO NO ITEM"
+
+---
+
 ## Próximas Tarefas
 
 ### 🟡 P6 - Dashboard Comparativo (PRÓXIMO)
