@@ -115,60 +115,85 @@ export default function LicitacaoCard({ licitacao }) {
   };
 
   /**
-   * 🔗 LÓGICA "SAFE REDIRECT" (v3.3)
-   * Prioridade 1: Link direto para arquivo (PDF/ZIP)
-   * Prioridade 2: URL da página de detalhes do PNCP
+   * 🔗 LÓGICA "SAFE REDIRECT" (v3.3 CORRIGIDA)
+   * 
+   * ⚠️ REGRA CRÍTICA: NÃO usar links de API (/pncp-api/) para download no frontend!
+   * Links de API são bloqueados pelo navegador ou não têm headers corretos.
+   * 
+   * ESTRATÉGIA CORRETA:
+   * 1. Links de portais externos que funcionam (ComprasNet, BLL, etc.)
+   * 2. PDFs diretos com extensão .pdf
+   * 3. FALLBACK: Portal visual do PNCP (/app/editais/) - O governo oferece botão de download funcional
    */
   const getLinkEdital = (lic) => {
-    // PRIORIDADE 1: Links diretos para arquivos (PDF/ZIP)
+    // =====================================================================
+    // 🚫 LINKS BLOQUEADOS (NÃO USAR)
+    // =====================================================================
+    const isLinkBloqueado = (url) => {
+      if (!url) return true;
+      const blockedPatterns = [
+        '/pncp-api/',           // API do PNCP - não funciona no navegador
+        '/api/',                // APIs em geral
+        'dados.gov.br',         // Portal de dados abertos
+        'conjunto-de-dados',    // URLs de datasets
+      ];
+      return blockedPatterns.some(pattern => url.includes(pattern));
+    };
     
-    // Arquivos do PNCP resolver
-    const arquivos = lic.arquivos_disponiveis || [];
-    if (arquivos.length > 0) {
-      const arquivoEdital = arquivos.find(a => 
-        (a.titulo || '').toLowerCase().includes('edital') ||
-        (a.tipo || '').toLowerCase().includes('edital')
-      ) || arquivos[0];
-      
-      if (arquivoEdital && arquivoEdital.url) {
-        return arquivoEdital.url;
-      }
-    }
+    // =====================================================================
+    // ✅ PRIORIDADE 1: Links de portais externos que funcionam
+    // =====================================================================
+    const portaisConfiáveis = [
+      'comprasnet',
+      'licitacoes-e',
+      'portaldecompraspublicas',
+      'bll.org.br',
+      'bbmnetlicitacoes',
+      'licitanet',
+      'pregaobanrisul',
+      'licitardigital'
+    ];
     
-    // Link direto para edital (se for PDF/arquivo)
-    if (lic.link_edital && lic.link_edital.startsWith('http')) {
-      // Verificar se é link de arquivo direto
-      const isArquivo = lic.link_edital.match(/\.(pdf|zip|doc|docx|xls|xlsx)(\?|$)/i);
-      const isLinkValido = !lic.link_edital.endsWith('=') && !lic.link_edital.includes('?q=');
-      
-      if (isArquivo || isLinkValido) {
-        return lic.link_edital;
-      }
-    }
-    
-    // Link PNCP direto
-    if (lic.link_pncp && lic.link_pncp.startsWith('http')) {
-      return lic.link_pncp;
-    }
-    
-    // Link documento
-    if (lic.link_documento && lic.link_documento.startsWith('http')) {
-      return lic.link_documento;
-    }
-    
-    // Link sistema origem (com validação)
+    // Verificar link_sistema_origem primeiro (geralmente é o link do portal)
     const urlOrigem = lic.link_sistema_origem || lic.link_origem || '';
-    if (urlOrigem && urlOrigem.startsWith('http')) {
-      if (!urlOrigem.includes('dados.gov.br') && 
-          !urlOrigem.includes('conjunto-de-dados') &&
-          !urlOrigem.endsWith('chave=') &&
-          !urlOrigem.endsWith('=')) {
+    if (urlOrigem && urlOrigem.startsWith('http') && !isLinkBloqueado(urlOrigem)) {
+      const isPortalConfiável = portaisConfiáveis.some(p => urlOrigem.toLowerCase().includes(p));
+      if (isPortalConfiável || urlOrigem.match(/\.(pdf|zip)(\?|$)/i)) {
         return urlOrigem;
       }
     }
     
-    // PRIORIDADE 2: Construir URL da página de detalhes do PNCP
+    // Verificar link_pncp (se for do portal visual /app/, não da API)
+    if (lic.link_pncp && lic.link_pncp.startsWith('http')) {
+      // Só aceitar se for portal visual, não API
+      if (lic.link_pncp.includes('/app/') && !isLinkBloqueado(lic.link_pncp)) {
+        return lic.link_pncp;
+      }
+    }
+    
+    // Verificar link_documento (PDFs diretos)
+    if (lic.link_documento && lic.link_documento.startsWith('http')) {
+      if (lic.link_documento.match(/\.(pdf|zip)(\?|$)/i) && !isLinkBloqueado(lic.link_documento)) {
+        return lic.link_documento;
+      }
+    }
+    
+    // Verificar link_edital (PDFs diretos ou portais)
+    if (lic.link_edital && lic.link_edital.startsWith('http')) {
+      // Só aceitar se for PDF direto ou portal confiável
+      const isPdfDireto = lic.link_edital.match(/\.(pdf|zip)(\?|$)/i);
+      const isPortalConfiável = portaisConfiáveis.some(p => lic.link_edital.toLowerCase().includes(p));
+      
+      if ((isPdfDireto || isPortalConfiável) && !isLinkBloqueado(lic.link_edital)) {
+        return lic.link_edital;
+      }
+    }
+    
+    // =====================================================================
+    // ✅ PRIORIDADE 2: Portal Visual do PNCP (/app/editais/)
+    // O governo oferece botão de download funcional na página do portal
     // Formato: https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}
+    // =====================================================================
     const cnpj = lic.orgao_cnpj || lic.cnpj_orgao || lic.cnpj || lic._pncp_cnpj;
     const ano = lic.ano || lic.ano_compra || lic._pncp_ano;
     const sequencial = lic.numero_sequencial || lic.sequencial_compra || lic._pncp_sequencial;
@@ -176,16 +201,26 @@ export default function LicitacaoCard({ licitacao }) {
     if (cnpj && ano && sequencial) {
       // Limpar CNPJ (remover pontuação)
       const cnpjLimpo = String(cnpj).replace(/\D/g, '');
+      // ✅ PORTAL VISUAL - tem botão de download funcional
       return `https://pncp.gov.br/app/editais/${cnpjLimpo}/${ano}/${sequencial}`;
     }
     
-    // Fallback: busca no PNCP
-    const query = lic.numero_processo || lic.numero_edital || lic.fonte_id || lic.id_externo || '';
+    // =====================================================================
+    // ✅ FALLBACK: Busca no portal PNCP
+    // =====================================================================
+    const query = lic.numero_controle_pncp || lic.numero_processo || lic.numero_edital || lic.fonte_id || '';
     if (query) {
       return `https://pncp.gov.br/app/editais?q=${encodeURIComponent(query)}`;
     }
     
     return 'https://pncp.gov.br/app/editais';
+  };
+
+  // Verificar se link é direto para download (PDF/ZIP) ou portal externo
+  const isLinkDownloadDireto = () => {
+    const link = getLinkEdital(licitacao);
+    // É download direto se termina em .pdf ou .zip
+    return link.match(/\.(pdf|zip)(\?|$)/i) !== null;
   };
 
   // Formatar data
