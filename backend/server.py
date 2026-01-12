@@ -953,6 +953,7 @@ async def search_local(
             termo_busca=q,
             keywords=lista_keywords if lista_keywords else None,
             estados=lista_estados,
+            municipio=municipio,  # 🏙️ NOVO v3.6
             modalidade=modalidade,
             esfera=esfera,
             apenas_saude=apenas_saude,
