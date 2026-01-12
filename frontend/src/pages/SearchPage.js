@@ -464,28 +464,53 @@ const SearchPage = React.forwardRef((props, ref) => {
 
       <div className="bg-white rounded-lg shadow-lg p-4 md:p-6 mb-6 md:mb-8">
         <form onSubmit={handleSearch} className="space-y-4">
-          <div className="flex gap-2 md:gap-4">
-            <div className="flex-1">
+          {/* 🔍 CAMPOS DE BUSCA PRINCIPAL (v3.6 ELITE) */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            {/* Campo de Medicamento/Termo */}
+            <div className="md:col-span-5">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Buscar Medicamento ou Palavra-chave
-                <span className="text-gray-400 font-normal ml-1">(digite qualquer termo)</span>
+                Buscar Medicamento ou Termo
               </label>
-              <input
-                type="text"
-                value={medicamento}
-                onChange={(e) => setMedicamento(e.target.value)}
-                placeholder="Ex: Canabidiol, Insulina, Adalimumabe, Seringa, Luva..."
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm md:text-base"
-              />
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                <input
+                  type="text"
+                  value={medicamento}
+                  onChange={(e) => setMedicamento(e.target.value)}
+                  placeholder="Ex: Canabidiol, Insulina, Luva..."
+                  className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+                />
+              </div>
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-6 md:px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 transition-colors font-semibold shadow-md flex items-center gap-2 text-sm md:text-base"
-            >
-              <Search className="w-4 h-4 md:w-5 md:h-5" />
-              {loading ? 'Buscando...' : 'Buscar'}
-            </button>
+            
+            {/* 🏙️ NOVO: Campo de Município (v3.6 ELITE) */}
+            <div className="md:col-span-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Município / Cidade
+              </label>
+              <div className="relative">
+                <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                <input
+                  type="text"
+                  value={municipioFiltro}
+                  onChange={(e) => setMunicipioFiltro(e.target.value)}
+                  placeholder="Ex: São Paulo, Florianópolis..."
+                  className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+                />
+              </div>
+            </div>
+            
+            {/* Botão de Busca */}
+            <div className="md:col-span-3 flex items-end">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:bg-blue-300 transition-colors font-bold shadow-lg flex items-center justify-center gap-2 uppercase text-sm"
+              >
+                <Search className="w-4 h-4" />
+                {loading ? 'Buscando...' : 'Pesquisar'}
+              </button>
+            </div>
           </div>
 
           {/* 🚀 Toggle Busca Local + 🔀 Busca Híbrida */}
