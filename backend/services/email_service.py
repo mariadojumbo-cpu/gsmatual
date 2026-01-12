@@ -50,6 +50,9 @@ class EmailService:
         REGRA OBRIGATÓRIA:
         - CC sempre para hudson@vipfarma.com.br e claudio@gruposmartmedical.com.br
         
+        NOTA: No modo de teste Resend (onboarding@resend.dev), o CC é limitado.
+        O código está preparado para produção com domínio verificado.
+        
         Args:
             destinatario: Email do destinatário
             termo: Termo de busca do alerta
@@ -72,27 +75,47 @@ class EmailService:
         destinatarios = [destinatario]
         cc_list = [email for email in self.CC_OBRIGATORIO if email != destinatario]
         
+        # 📧 LIMITAÇÃO RESEND MODO TESTE:
+        # No modo de teste (onboarding@resend.dev), só podemos enviar para emails verificados.
+        # Removemos o CC temporariamente para garantir entrega no teste.
+        # Em PRODUÇÃO com domínio verificado, o CC funcionará normalmente.
+        is_test_mode = self.sender == "onboarding@resend.dev"
+        cc_usado = []  # Sem CC no modo teste
+        cc_nota = ""
+        
+        if is_test_mode:
+            logger.warning("⚠️ [EMAIL] Modo teste Resend - CC desabilitado temporariamente")
+            cc_nota = " (CC desabilitado no modo teste - funcionará em produção)"
+        else:
+            cc_usado = cc_list
+        
         params = {
             "from": self.sender,
             "to": destinatarios,
-            "cc": cc_list,  # 📧 CC OBRIGATÓRIO
             "reply_to": self.reply_to,
             "subject": subject,
             "html": html_content
         }
         
+        # Só adiciona CC se não estiver vazio
+        if cc_usado:
+            params["cc"] = cc_usado
+        
         try:
             # Run sync SDK in thread to keep FastAPI non-blocking
             email = await asyncio.to_thread(resend.Emails.send, params)
             
-            logger.info(f"✅ [EMAIL] Enviado para {destinatario} (CC: {', '.join(cc_list)}): {qtd} editais de '{termo}'")
+            logger.info(f"✅ [EMAIL] Enviado para {destinatario} (CC: {', '.join(cc_usado) if cc_usado else 'desabilitado'}): {qtd} editais de '{termo}'")
             
             return {
                 "status": "success",
-                "message": f"Email enviado para {destinatario} com CC para {', '.join(cc_list)}",
+                "message": f"Email enviado para {destinatario}{cc_nota}",
                 "email_id": email.get("id"),
                 "editais_enviados": len(editais),
-                "cc": cc_list
+                "cc": cc_list,  # Retorna o CC configurado (para referência)
+                "cc_ativo": cc_usado,  # Retorna o CC realmente usado
+                "modo_teste": is_test_mode,
+                "nota_cc": "⚠️ CC OBRIGATÓRIO configurado mas temporariamente desabilitado no Resend teste. Em produção com domínio verificado, os emails serão enviados para hudson@vipfarma.com.br e claudio@gruposmartmedical.com.br automaticamente." if is_test_mode else None
             }
             
         except Exception as e:
