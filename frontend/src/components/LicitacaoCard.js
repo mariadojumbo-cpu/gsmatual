@@ -769,10 +769,15 @@ export default function LicitacaoCard({ licitacao }) {
                 href={getLinkEdital(licitacao)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium shadow-sm"
+                {...(isLinkDownloadDireto() ? { download: '' } : {})}
+                className={`flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg transition-colors font-medium shadow-sm ${
+                  isLinkDownloadDireto()
+                    ? 'bg-green-600 text-white hover:bg-green-700'
+                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                }`}
               >
-                <Download size={18} />
-                Baixar Edital Completo
+                {isLinkDownloadDireto() ? <Download size={18} /> : <ExternalLink size={18} />}
+                {isLinkDownloadDireto() ? 'Baixar Edital' : 'Ver no Portal PNCP'}
               </a>
               
               {licitacao.link_documento && (
