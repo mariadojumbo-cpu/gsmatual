@@ -72,6 +72,7 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [usarBuscaLocal, setUsarBuscaLocal] = useState(true);
   const [filtrosDisponiveis, setFiltrosDisponiveis] = useState({ estados: [], modalidades: [], esferas: [], total_editais: 0 });
   const [estadoFiltro, setEstadoFiltro] = useState('');
+  const [municipioFiltro, setMunicipioFiltro] = useState(''); // 🏙️ NOVO: Filtro por Município (v3.6)
   const [performanceInfo, setPerformanceInfo] = useState(null);
   
   // 🔀 BUSCA HÍBRIDA: Combina termo digitado + palavras-chave das listas
