@@ -291,6 +291,15 @@ class BuscaServiceV2:
         # Deduplicar resultados
         resultados_unicos = self._deduplicar_resultados(resultados_total)
         
+        # 🏙️ FILTRO POR MUNICÍPIO (v3.6)
+        if municipio and municipio.strip():
+            municipio_lower = municipio.strip().lower()
+            resultados_unicos = [
+                r for r in resultados_unicos
+                if municipio_lower in (r.get('municipio', '') or '').lower()
+            ]
+            logger.info(f"🏙️ [BUSCA-V2] Filtro por município '{municipio}': {len(resultados_unicos)} resultados")
+        
         # 🎯 CLASSIFICAR CADA RESULTADO (PADRÃO EFFECTI)
         resultados_classificados = classificador.classificar_lote(resultados_unicos)
         
