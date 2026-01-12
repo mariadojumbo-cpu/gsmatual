@@ -1,19 +1,41 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag, Clock, Hash, Package, List } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag, Clock, Hash, Package, List, Download, AlertTriangle } from 'lucide-react';
 
 /**
- * 🎯 PADRÃO EFFECTI - CARD DE LICITAÇÃO
+ * 🎯 PADRÃO EFFECTI - CARD DE LICITAÇÃO (v3.3)
  * 
- * Este componente exibe informações de uma licitação seguindo o padrão Effecti:
- * - Badge de STATUS_OPORTUNIDADE proeminente (🟢 ATIVA | 🟡 FUTURA | 🔴 ENCERRADA)
- * - Número do Edital destacado
- * - Modalidade visível
- * - 📦 ITENS CORRESPONDENTES À BUSCA (NOVO!)
- * - Link direto para edital (quando válido)
+ * Especificação Técnica de Finalização GSM:
+ * 
+ * CAMPOS OBRIGATÓRIOS:
+ * - Portal de Origem (PNCP, BNC, etc.)
+ * - Número da UASG/Código da Unidade
+ * - Número da Licitação/Processo
+ * - Cidade e UF (Estado)
+ * - Data de Publicação, Data Inicial (Abertura), Data Final
+ * 
+ * TABELA DE ITENS (Crucial - Padrão Effecti):
+ * - Nº do Item
+ * - Descrição Detalhada
+ * - Status ME/EPP
+ * - Quantidade
+ * - Valor Total Estimado
+ * 
+ * LÓGICA "SAFE REDIRECT":
+ * - Prioridade 1: Link direto para arquivo (PDF/ZIP)
+ * - Prioridade 2: URL da página de detalhes do PNCP
  */
 export default function LicitacaoCard({ licitacao }) {
   const [expandido, setExpandido] = useState(false);
   const [mostrarTodosItens, setMostrarTodosItens] = useState(false);
+
+  // 🛡️ PROTEÇÃO ANTI-TELA BRANCA: Validar dados de entrada
+  if (!licitacao || typeof licitacao !== 'object') {
+    return (
+      <div className="bg-amber-50 border border-amber-300 rounded-lg p-4 mb-4">
+        <span className="text-amber-800 text-sm">⚠️ Dados de licitação inválidos</span>
+      </div>
+    );
+  }
 
   // 🎯 BADGE DE STATUS DE OPORTUNIDADE V3 (PADRÃO EFFECTI)
   const getStatusOportunidadeBadge = () => {
@@ -21,7 +43,6 @@ export default function LicitacaoCard({ licitacao }) {
     const badgeData = licitacao.badge_status || {};
     const isCredenciamento = licitacao.is_credenciamento || badgeData.is_credenciamento || false;
     
-    // V3: Credenciamentos ATIVOS têm badge diferenciado mas são ATIVA!
     const configs = {
       'ATIVA': {
         bg: isCredenciamento ? 'bg-blue-500' : 'bg-green-500',
@@ -66,13 +87,23 @@ export default function LicitacaoCard({ licitacao }) {
     );
   };
 
-  // Extrair número do edital
+  // Extrair número do edital/processo
   const getNumeroEdital = () => {
     return licitacao.numero_edital || 
            licitacao.numero_processo || 
            licitacao.numero_pregao || 
+           licitacao.numero_controle_pncp ||
            licitacao.id_externo || 
            'N/A';
+  };
+
+  // Extrair UASG/Código da Unidade (NOVO - v3.3)
+  const getUASG = () => {
+    return licitacao.uasg || 
+           licitacao.codigo_unidade || 
+           licitacao.unidade_orgao ||
+           licitacao.codigo_orgao ||
+           null;
   };
 
   // Extrair modalidade
@@ -83,28 +114,76 @@ export default function LicitacaoCard({ licitacao }) {
   };
 
   /**
-   * 🔗 RESOLUÇÃO DE LINK (Padrão Effecti - OBRIGATÓRIO)
+   * 🔗 LÓGICA "SAFE REDIRECT" (v3.3)
+   * Prioridade 1: Link direto para arquivo (PDF/ZIP)
+   * Prioridade 2: URL da página de detalhes do PNCP
    */
   const getLinkEdital = (lic) => {
-    if (lic.link_edital && lic.link_edital.startsWith('http') && !lic.link_edital.endsWith('=')) {
-      return lic.link_edital;
+    // PRIORIDADE 1: Links diretos para arquivos (PDF/ZIP)
+    
+    // Arquivos do PNCP resolver
+    const arquivos = lic.arquivos_disponiveis || [];
+    if (arquivos.length > 0) {
+      const arquivoEdital = arquivos.find(a => 
+        (a.titulo || '').toLowerCase().includes('edital') ||
+        (a.tipo || '').toLowerCase().includes('edital')
+      ) || arquivos[0];
+      
+      if (arquivoEdital && arquivoEdital.url) {
+        return arquivoEdital.url;
+      }
     }
+    
+    // Link direto para edital (se for PDF/arquivo)
+    if (lic.link_edital && lic.link_edital.startsWith('http')) {
+      // Verificar se é link de arquivo direto
+      const isArquivo = lic.link_edital.match(/\.(pdf|zip|doc|docx|xls|xlsx)(\?|$)/i);
+      const isLinkValido = !lic.link_edital.endsWith('=') && !lic.link_edital.includes('?q=');
+      
+      if (isArquivo || isLinkValido) {
+        return lic.link_edital;
+      }
+    }
+    
+    // Link PNCP direto
     if (lic.link_pncp && lic.link_pncp.startsWith('http')) {
       return lic.link_pncp;
     }
-    const url = lic.link_origem || '';
-    if (url && url.startsWith('http') && !url.endsWith('chave=') && !url.endsWith('=')) {
-      if (!url.includes('dados.gov.br') && !url.includes('conjunto-de-dados')) {
-        return url;
-      }
-    }
+    
+    // Link documento
     if (lic.link_documento && lic.link_documento.startsWith('http')) {
       return lic.link_documento;
     }
-    const query = lic.numero_processo || lic.fonte_id || lic.id_externo || '';
+    
+    // Link sistema origem (com validação)
+    const urlOrigem = lic.link_sistema_origem || lic.link_origem || '';
+    if (urlOrigem && urlOrigem.startsWith('http')) {
+      if (!urlOrigem.includes('dados.gov.br') && 
+          !urlOrigem.includes('conjunto-de-dados') &&
+          !urlOrigem.endsWith('chave=') &&
+          !urlOrigem.endsWith('=')) {
+        return urlOrigem;
+      }
+    }
+    
+    // PRIORIDADE 2: Construir URL da página de detalhes do PNCP
+    // Formato: https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}
+    const cnpj = lic.cnpj_orgao || lic.cnpj;
+    const ano = lic.ano_compra || lic.ano;
+    const sequencial = lic.sequencial_compra || lic.numero_sequencial;
+    
+    if (cnpj && ano && sequencial) {
+      // Limpar CNPJ (remover pontuação)
+      const cnpjLimpo = String(cnpj).replace(/\D/g, '');
+      return `https://pncp.gov.br/app/editais/${cnpjLimpo}/${ano}/${sequencial}`;
+    }
+    
+    // Fallback: busca no PNCP
+    const query = lic.numero_processo || lic.numero_edital || lic.fonte_id || lic.id_externo || '';
     if (query) {
       return `https://pncp.gov.br/app/editais?q=${encodeURIComponent(query)}`;
     }
+    
     return 'https://pncp.gov.br/app/editais';
   };
 
@@ -113,6 +192,7 @@ export default function LicitacaoCard({ licitacao }) {
     if (!data) return 'N/A';
     try {
       const date = new Date(data);
+      if (isNaN(date.getTime())) return 'N/A';
       return date.toLocaleDateString('pt-BR', { 
         day: '2-digit', 
         month: '2-digit', 
@@ -125,7 +205,23 @@ export default function LicitacaoCard({ licitacao }) {
     }
   };
 
-  // Badge de fonte
+  // Formatar data curta (sem hora)
+  const formatarDataCurta = (data) => {
+    if (!data) return 'N/A';
+    try {
+      const date = new Date(data);
+      if (isNaN(date.getTime())) return 'N/A';
+      return date.toLocaleDateString('pt-BR', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: 'numeric'
+      });
+    } catch {
+      return 'N/A';
+    }
+  };
+
+  // Badge de fonte/portal (OBRIGATÓRIO v3.3)
   const getFonteBadge = (fonte) => {
     const f = (fonte || '').toLowerCase();
     let cor = 'bg-gray-500';
@@ -133,6 +229,8 @@ export default function LicitacaoCard({ licitacao }) {
     
     if (f.includes('pncp')) { cor = 'bg-purple-600'; texto = 'PNCP'; }
     else if (f.includes('comprasnet')) { cor = 'bg-blue-600'; texto = 'ComprasNet'; }
+    else if (f.includes('bnc')) { cor = 'bg-orange-600'; texto = 'BNC'; }
+    else if (f.includes('licitanet')) { cor = 'bg-cyan-600'; texto = 'Licitanet'; }
     else if (f.includes('municipal')) { cor = 'bg-teal-600'; texto = 'Municipal'; }
     else if (f.includes('estadual')) { cor = 'bg-emerald-600'; texto = 'Estadual'; }
     
@@ -145,7 +243,18 @@ export default function LicitacaoCard({ licitacao }) {
 
   // Verificar se link é válido
   const isLinkValido = licitacao.link_status === 'VALIDO' || 
+                       Boolean(licitacao.arquivos_disponiveis?.length) ||
                        (licitacao.link_edital && !licitacao.link_edital.includes('?q='));
+
+  // Obter itens (prioridade: itens_correspondentes > itens_edital)
+  const getItens = () => {
+    const itens = licitacao.itens_correspondentes || licitacao.itens_edital || [];
+    // Garantir que é um array
+    return Array.isArray(itens) ? itens : [];
+  };
+
+  const itens = getItens();
+  const uasg = getUASG();
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow mb-4 overflow-hidden">
@@ -161,7 +270,7 @@ export default function LicitacaoCard({ licitacao }) {
         
         {/* Info adicional */}
         <div className="flex items-center gap-3 flex-wrap">
-          {/* 🔒 P3: AVISO DE AUDITORIA (Datas Atípicas ou Planejamento Longo) */}
+          {/* 🔒 P3: AVISO DE AUDITORIA */}
           {licitacao.audit_warning && (
             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${
               licitacao.audit_warning.cor === 'yellow' 
@@ -191,20 +300,6 @@ export default function LicitacaoCard({ licitacao }) {
             </div>
           )}
           
-          {/* 📊 SCORE DE RELEVÂNCIA (P2) */}
-          {licitacao.relevance_score !== undefined && (
-            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-sm ${
-              licitacao.relevance_level === 'ALTA' 
-                ? 'bg-orange-500 text-white' 
-                : licitacao.relevance_level === 'MEDIA'
-                ? 'bg-yellow-400 text-yellow-900'
-                : 'bg-gray-300 text-gray-700'
-            }`}>
-              <span>{licitacao.relevance_emoji || '📊'}</span>
-              <span>{licitacao.relevance_score}/100</span>
-            </div>
-          )}
-          
           {/* Dias até abertura/vigência */}
           {licitacao.dias_ate_abertura !== null && licitacao.status_oportunidade !== 'ENCERRADA' && (
             <div className="flex items-center gap-1 text-sm text-gray-600">
@@ -231,20 +326,31 @@ export default function LicitacaoCard({ licitacao }) {
         <div className="flex items-start justify-between gap-4">
           {/* Coluna esquerda: Info principal */}
           <div className="flex-1 min-w-0">
-            {/* 🎯 LINHA 1: NÚMERO DO EDITAL + MODALIDADE (PROEMINENTE) */}
-            <div className="flex items-center gap-3 mb-3 flex-wrap">
+            {/* 🎯 LINHA 1: IDENTIFICAÇÃO (Portal, UASG, Número) - v3.3 OBRIGATÓRIO */}
+            <div className="flex items-center gap-2 mb-3 flex-wrap">
+              {/* Portal de Origem */}
+              {getFonteBadge(licitacao.fonte)}
+              
+              {/* UASG/Código da Unidade (v3.3) */}
+              {uasg && (
+                <div className="flex items-center gap-1 bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs border border-gray-300">
+                  <span className="font-medium">UASG:</span>
+                  <span className="font-bold">{uasg}</span>
+                </div>
+              )}
+              
+              {/* Número do Edital/Processo */}
               <div className="flex items-center gap-1.5 bg-indigo-100 text-indigo-800 px-3 py-1.5 rounded-lg border border-indigo-200">
-                <Hash size={16} className="text-indigo-600" />
+                <Hash size={14} className="text-indigo-600" />
                 <span className="font-bold text-sm">{getNumeroEdital()}</span>
               </div>
               
-              <div className="flex items-center gap-1.5 bg-blue-100 text-blue-800 px-3 py-1.5 rounded-lg border border-blue-200">
-                <FileText size={14} className="text-blue-600" />
-                <span className="font-semibold text-sm">{getModalidade()}</span>
+              {/* Modalidade */}
+              <div className="flex items-center gap-1.5 bg-blue-100 text-blue-800 px-2 py-1 rounded border border-blue-200">
+                <FileText size={12} className="text-blue-600" />
+                <span className="font-medium text-xs">{getModalidade()}</span>
               </div>
 
-              {getFonteBadge(licitacao.fonte)}
-              
               {licitacao.esfera && (
                 <span className="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded">
                   {licitacao.esfera}
@@ -252,17 +358,19 @@ export default function LicitacaoCard({ licitacao }) {
               )}
             </div>
 
-            {/* Linha 2: Órgão + Estado */}
+            {/* 🎯 LINHA 2: LOCALIZAÇÃO (Cidade + UF) - v3.3 OBRIGATÓRIO */}
             <div className="flex items-center gap-2 mb-2 text-sm">
               <Building2 size={16} className="text-gray-500 flex-shrink-0" />
               <span className="font-semibold text-gray-900 truncate">
                 {licitacao.orgao || licitacao.orgao_licitante || 'Órgão não informado'}
               </span>
-              <MapPin size={14} className="text-gray-400 flex-shrink-0 ml-2" />
-              <span className="text-gray-600">{licitacao.uf || licitacao.estado}</span>
-              {licitacao.municipio && (
-                <span className="text-gray-500 text-xs">• {licitacao.municipio}</span>
-              )}
+              <span className="text-gray-400">|</span>
+              <MapPin size={14} className="text-blue-500 flex-shrink-0" />
+              <span className="font-bold text-blue-700">
+                {licitacao.municipio && licitacao.uf 
+                  ? `${licitacao.municipio}/${licitacao.uf}`
+                  : licitacao.uf || licitacao.estado || 'N/A'}
+              </span>
             </div>
 
             {/* Linha 3: Objeto (truncado) */}
@@ -272,82 +380,116 @@ export default function LicitacaoCard({ licitacao }) {
               </p>
             </div>
 
-            {/* 🎯 LINHA 4: DATA DE ABERTURA EM DESTAQUE (PADRÃO EFFECTI) */}
-            {licitacao.data_abertura && (
-              <div className="mb-3 p-3 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
-                <div className="flex items-center gap-2">
-                  <Calendar size={18} className="text-amber-600" />
-                  <span className="text-sm font-bold text-amber-800">
-                    📅 Data de Abertura: {formatarData(licitacao.data_abertura)}
-                  </span>
+            {/* 🎯 LINHA 4: CRONOGRAMA (Datas) - v3.3 OBRIGATÓRIO */}
+            <div className="mb-3 p-3 bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-amber-500 rounded-r-lg">
+              <div className="flex items-start gap-4 flex-wrap">
+                <Calendar size={18} className="text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="flex flex-wrap gap-4 text-sm">
+                  {/* Data de Publicação */}
+                  <div className="flex flex-col">
+                    <span className="text-xs text-gray-500 uppercase font-medium">Publicação</span>
+                    <span className="font-semibold text-gray-800">{formatarDataCurta(licitacao.data_publicacao)}</span>
+                  </div>
+                  
+                  {/* Data Inicial (Abertura) */}
+                  <div className="flex flex-col">
+                    <span className="text-xs text-amber-600 uppercase font-medium">Abertura</span>
+                    <span className="font-bold text-amber-800">{formatarData(licitacao.data_abertura)}</span>
+                  </div>
+                  
+                  {/* Data Final (Limite de Propostas) */}
+                  {licitacao.data_fim_vigencia && (
+                    <div className="flex flex-col">
+                      <span className="text-xs text-red-500 uppercase font-medium">Limite</span>
+                      <span className="font-semibold text-red-700">{formatarDataCurta(licitacao.data_fim_vigencia)}</span>
+                    </div>
+                  )}
                 </div>
               </div>
-            )}
-            
-            {/* Datas secundárias */}
-            <div className="flex items-center gap-4 text-xs text-gray-500 flex-wrap mb-3">
-              {licitacao.data_publicacao && (
-                <span className="flex items-center gap-1 bg-gray-100 px-2 py-1 rounded">
-                  📋 Publicação: <span className="font-medium text-gray-700">{formatarData(licitacao.data_publicacao)}</span>
-                </span>
-              )}
             </div>
             
-            {/* 📦 ITENS CORRESPONDENTES À BUSCA (PADRÃO EFFECTI) */}
-            {/* Prioridade: itens_correspondentes > itens_edital */}
-            {((licitacao.itens_correspondentes && licitacao.itens_correspondentes.length > 0) || 
-              (licitacao.itens_edital && licitacao.itens_edital.length > 0)) ? (
+            {/* 📦 TABELA DE ITENS (Crucial - Padrão Effecti) v3.3 */}
+            {itens.length > 0 ? (
               <div className="mt-3 p-3 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg">
                 <div className="flex items-center gap-2 mb-2">
                   <Package size={16} className="text-blue-600" />
                   <span className="text-sm font-bold text-blue-800">
-                    🎯 Itens do Edital ({(licitacao.itens_correspondentes || licitacao.itens_edital || []).length})
+                    🎯 Itens que deram match ({itens.length})
                   </span>
                 </div>
                 <p className="text-xs text-blue-600 mb-2 italic">* Dados extraídos diretamente do edital oficial</p>
-                <ul className="space-y-2">
-                  {(mostrarTodosItens 
-                    ? (licitacao.itens_correspondentes || licitacao.itens_edital || [])
-                    : (licitacao.itens_correspondentes || licitacao.itens_edital || []).slice(0, 3)
-                  ).map((item, idx) => {
-                    const numItem = item.numero_item || 'NA';
-                    const qtd = item.quantidade || 'NA';
-                    const unidade = item.unidade || '';
-                    const valorUn = item.valor_unitario;
-                    const valorTotal = item.valor_total;
-                    
-                    return (
-                      <li key={idx} className="flex flex-col gap-1 text-sm bg-white p-3 rounded border border-blue-100">
-                        <div className="flex items-start gap-2">
-                          <span className={`px-2 py-1 rounded text-xs font-bold flex-shrink-0 ${numItem === 'NA' ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'}`}>
-                            Item {numItem}
-                          </span>
-                          <span className="text-gray-800 font-medium flex-1">
-                            {item.descricao?.substring(0, 150) || 'Descrição não disponível'}
-                            {item.descricao?.length > 150 ? '...' : ''}
-                          </span>
-                          {item.termo_match && (
-                            <span className="bg-green-500 text-white px-2 py-0.5 rounded text-xs flex-shrink-0">
-                              ✓ {item.termo_match}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3 text-xs ml-16">
-                          <span className={qtd === 'NA' ? 'text-red-600 font-semibold' : 'text-gray-600'}>
-                            Qtd: {qtd === 'NA' ? <span className="bg-red-100 px-1 rounded">NA</span> : `${qtd} ${unidade}`}
-                          </span>
-                          <span className={!valorUn || valorUn === 'NA' ? 'text-red-600 font-semibold' : 'text-gray-600'}>
-                            Valor unit.: {!valorUn || valorUn === 'NA' ? <span className="bg-red-100 px-1 rounded">NA</span> : `R$ ${parseFloat(valorUn).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`}
-                          </span>
-                          <span className={!valorTotal || valorTotal === 'NA' ? 'text-red-600 font-semibold' : 'text-green-700 font-bold'}>
-                            Total: {!valorTotal || valorTotal === 'NA' ? <span className="bg-red-100 px-1 rounded">NA</span> : `R$ ${parseFloat(valorTotal).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`}
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {(licitacao.itens_correspondentes || licitacao.itens_edital || []).length > 3 && (
+                
+                {/* Tabela de itens */}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="bg-blue-100 text-blue-800">
+                        <th className="px-2 py-1 text-left font-bold">Nº</th>
+                        <th className="px-2 py-1 text-left font-bold">Descrição</th>
+                        <th className="px-2 py-1 text-center font-bold">ME/EPP</th>
+                        <th className="px-2 py-1 text-right font-bold">Qtd</th>
+                        <th className="px-2 py-1 text-right font-bold">Valor Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(mostrarTodosItens ? itens : itens.slice(0, 3)).map((item, idx) => {
+                        const numItem = item.numero_item || 'NA';
+                        const qtd = item.quantidade || 'NA';
+                        const unidade = item.unidade || '';
+                        const valorTotal = item.valor_total;
+                        const statusMeEpp = item.status_me_epp || item.beneficio_me_epp || item.exclusivo_me_epp;
+                        
+                        return (
+                          <tr key={idx} className="border-b border-blue-100 bg-white hover:bg-blue-50">
+                            <td className="px-2 py-2">
+                              <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                                numItem === 'NA' ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'
+                              }`}>
+                                {numItem}
+                              </span>
+                            </td>
+                            <td className="px-2 py-2">
+                              <div className="flex flex-col">
+                                <span className="text-gray-800 font-medium">
+                                  {(item.descricao || 'Descrição não disponível').substring(0, 100)}
+                                  {(item.descricao || '').length > 100 ? '...' : ''}
+                                </span>
+                                {item.termo_match && (
+                                  <span className="bg-green-500 text-white px-1.5 py-0.5 rounded text-xs w-fit mt-1">
+                                    ✓ {item.termo_match}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-2 py-2 text-center">
+                              {statusMeEpp ? (
+                                <span className="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded text-xs font-medium">
+                                  {typeof statusMeEpp === 'string' ? statusMeEpp : 'SIM'}
+                                </span>
+                              ) : (
+                                <span className="text-gray-400">-</span>
+                              )}
+                            </td>
+                            <td className="px-2 py-2 text-right">
+                              <span className={qtd === 'NA' ? 'text-red-600 font-semibold' : 'text-gray-700'}>
+                                {qtd === 'NA' ? 'NA' : `${qtd} ${unidade}`}
+                              </span>
+                            </td>
+                            <td className="px-2 py-2 text-right">
+                              <span className={!valorTotal || valorTotal === 'NA' ? 'text-red-600 font-semibold' : 'text-green-700 font-bold'}>
+                                {!valorTotal || valorTotal === 'NA' 
+                                  ? 'NA' 
+                                  : `R$ ${parseFloat(valorTotal).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                
+                {itens.length > 3 && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -358,23 +500,25 @@ export default function LicitacaoCard({ licitacao }) {
                     <List size={12} />
                     {mostrarTodosItens 
                       ? 'Mostrar menos' 
-                      : `Ver todos os ${(licitacao.itens_correspondentes || licitacao.itens_edital || []).length} itens`}
+                      : `Ver todos os ${itens.length} itens`}
                   </button>
                 )}
               </div>
             ) : (
               <div className="mt-3 p-3 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
-                <span className="text-sm text-amber-800">
-                  ⚠️ <strong>Itens não estruturados:</strong> Este edital não possui itens extraídos automaticamente. 
-                  Consulte o PDF do edital para detalhes.
-                </span>
+                <div className="flex items-center gap-2">
+                  <AlertTriangle size={16} className="text-amber-600" />
+                  <span className="text-sm text-amber-800">
+                    <strong>Itens não estruturados:</strong> Consulte o PDF do edital para detalhes.
+                  </span>
+                </div>
               </div>
             )}
           </div>
 
-          {/* Coluna direita: Botão Ver Edital + Expandir */}
+          {/* Coluna direita: Botão Download + Expandir */}
           <div className="flex flex-col items-end gap-2">
-            {/* 📥 BOTÃO VER EDITAL (Padrão Effecti) */}
+            {/* 📥 BOTÃO DOWNLOAD (Safe Redirect - v3.3) */}
             {isLinkValido ? (
               <a
                 href={getLinkEdital(licitacao)}
@@ -383,14 +527,20 @@ export default function LicitacaoCard({ licitacao }) {
                 onClick={(e) => e.stopPropagation()}
                 className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all font-semibold shadow-md text-sm whitespace-nowrap"
               >
-                <ExternalLink size={16} />
-                Ver Edital
+                <Download size={16} />
+                Baixar Edital
               </a>
             ) : (
-              <div className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm whitespace-nowrap border border-gray-300">
-                <FileText size={16} />
-                <span className="truncate max-w-[120px]">Buscar: {getNumeroEdital()}</span>
-              </div>
+              <a
+                href={getLinkEdital(licitacao)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm whitespace-nowrap border border-gray-300"
+              >
+                <ExternalLink size={16} />
+                <span>Ver no PNCP</span>
+              </a>
             )}
 
             {/* Badges adicionais */}
@@ -450,23 +600,35 @@ export default function LicitacaoCard({ licitacao }) {
             <div className="bg-white rounded-lg p-4 border border-gray-200">
               <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
                 <Building2 size={18} className="text-blue-600" />
-                Informações da Licitação
+                Informações Completas da Licitação
               </h4>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                <div>
-                  <span className="text-gray-600">Número do Edital:</span>
-                  <span className="ml-2 font-bold text-gray-900">{getNumeroEdital()}</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                <div className="bg-gray-50 p-2 rounded">
+                  <span className="text-gray-500 text-xs block">Portal de Origem</span>
+                  <span className="font-semibold text-gray-900">{licitacao.fonte || 'N/A'}</span>
                 </div>
                 
-                <div>
-                  <span className="text-gray-600">Modalidade:</span>
-                  <span className="ml-2 font-semibold text-gray-900">{getModalidade()}</span>
+                {uasg && (
+                  <div className="bg-gray-50 p-2 rounded">
+                    <span className="text-gray-500 text-xs block">UASG/Código Unidade</span>
+                    <span className="font-bold text-gray-900">{uasg}</span>
+                  </div>
+                )}
+                
+                <div className="bg-gray-50 p-2 rounded">
+                  <span className="text-gray-500 text-xs block">Número do Processo</span>
+                  <span className="font-bold text-gray-900">{getNumeroEdital()}</span>
                 </div>
                 
-                <div>
-                  <span className="text-gray-600">Status:</span>
-                  <span className={`ml-2 font-semibold ${
+                <div className="bg-gray-50 p-2 rounded">
+                  <span className="text-gray-500 text-xs block">Modalidade</span>
+                  <span className="font-semibold text-gray-900">{getModalidade()}</span>
+                </div>
+                
+                <div className="bg-gray-50 p-2 rounded">
+                  <span className="text-gray-500 text-xs block">Status</span>
+                  <span className={`font-semibold ${
                     licitacao.status_oportunidade === 'ATIVA' ? 'text-green-600' :
                     licitacao.status_oportunidade === 'FUTURA' ? 'text-yellow-600' :
                     'text-gray-600'
@@ -475,31 +637,40 @@ export default function LicitacaoCard({ licitacao }) {
                   </span>
                 </div>
                 
-                {licitacao.fonte && (
-                  <div>
-                    <span className="text-gray-600">Fonte:</span>
-                    <span className="ml-2 font-medium text-gray-900">{licitacao.fonte}</span>
-                  </div>
-                )}
+                <div className="bg-blue-50 p-2 rounded border border-blue-200">
+                  <span className="text-blue-500 text-xs block">Localização</span>
+                  <span className="font-bold text-blue-900">
+                    {licitacao.municipio && licitacao.uf 
+                      ? `${licitacao.municipio}/${licitacao.uf}`
+                      : licitacao.uf || 'N/A'}
+                  </span>
+                </div>
 
                 {licitacao.data_publicacao && (
-                  <div>
-                    <span className="text-gray-600">Publicação:</span>
-                    <span className="ml-2 font-medium text-gray-900">{formatarData(licitacao.data_publicacao)}</span>
+                  <div className="bg-gray-50 p-2 rounded">
+                    <span className="text-gray-500 text-xs block">Data de Publicação</span>
+                    <span className="font-medium text-gray-900">{formatarData(licitacao.data_publicacao)}</span>
                   </div>
                 )}
 
                 {licitacao.data_abertura && (
-                  <div>
-                    <span className="text-gray-600">Abertura:</span>
-                    <span className="ml-2 font-medium text-gray-900">{formatarData(licitacao.data_abertura)}</span>
+                  <div className="bg-amber-50 p-2 rounded border border-amber-200">
+                    <span className="text-amber-600 text-xs block">Data de Abertura</span>
+                    <span className="font-bold text-amber-900">{formatarData(licitacao.data_abertura)}</span>
+                  </div>
+                )}
+                
+                {licitacao.data_fim_vigencia && (
+                  <div className="bg-red-50 p-2 rounded border border-red-200">
+                    <span className="text-red-500 text-xs block">Data Final/Limite</span>
+                    <span className="font-semibold text-red-900">{formatarData(licitacao.data_fim_vigencia)}</span>
                   </div>
                 )}
                 
                 {licitacao.cnpj_orgao && (
-                  <div>
-                    <span className="text-gray-600">CNPJ Órgão:</span>
-                    <span className="ml-2 font-medium text-gray-900">{licitacao.cnpj_orgao}</span>
+                  <div className="bg-gray-50 p-2 rounded">
+                    <span className="text-gray-500 text-xs block">CNPJ Órgão</span>
+                    <span className="font-medium text-gray-900">{licitacao.cnpj_orgao}</span>
                   </div>
                 )}
               </div>
@@ -515,19 +686,39 @@ export default function LicitacaoCard({ licitacao }) {
               </div>
             )}
 
+            {/* Seção: Arquivos Disponíveis */}
+            {licitacao.arquivos_disponiveis && licitacao.arquivos_disponiveis.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="font-semibold text-gray-900 mb-3">📎 Arquivos Disponíveis ({licitacao.arquivos_disponiveis.length})</h4>
+                <div className="space-y-2">
+                  {licitacao.arquivos_disponiveis.map((arquivo, idx) => (
+                    <a
+                      key={idx}
+                      href={arquivo.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 p-2 bg-gray-50 hover:bg-gray-100 rounded border border-gray-200 transition-colors"
+                    >
+                      <Download size={16} className="text-green-600" />
+                      <span className="text-sm text-gray-800 flex-1">{arquivo.titulo || arquivo.nome || `Arquivo ${idx + 1}`}</span>
+                      <ExternalLink size={14} className="text-gray-400" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Seção: Ações (Botões) */}
             <div className="flex gap-3 flex-wrap">
-              {isLinkValido && (
-                <a
-                  href={getLinkEdital(licitacao)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium shadow-sm"
-                >
-                  <ExternalLink size={18} />
-                  Acessar Edital Completo
-                </a>
-              )}
+              <a
+                href={getLinkEdital(licitacao)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium shadow-sm"
+              >
+                <Download size={18} />
+                Baixar Edital Completo
+              </a>
               
               {licitacao.link_documento && (
                 <a
@@ -537,7 +728,7 @@ export default function LicitacaoCard({ licitacao }) {
                   className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm"
                 >
                   <FileText size={18} />
-                  Baixar Documento (PDF)
+                  Documento PDF
                 </a>
               )}
             </div>
