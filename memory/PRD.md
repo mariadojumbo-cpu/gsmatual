@@ -230,6 +230,30 @@ const Highlight = ({ text, highlight }) => {
 
 ---
 
+## Atualização v3.8 ELITE - Filtro Mata-Lixo (2026-01-12)
+
+### ✅ Filtro Mata-Lixo (Exclusão Estrita) - CONFIRMADO FUNCIONANDO
+- Backend já implementado com `filtrar_sem_match=True` por padrão
+- Só mostra editais onde o termo está presente no objeto OU nos itens
+- Editais sem correspondência são automaticamente descartados
+
+### ✅ Badge "CONFIRMADO" em Amarelo - IMPLEMENTADO
+- Substituiu o badge "ITEM ENCONTRADO" (azul)
+- Novo visual: `bg-yellow-400 text-black` com texto "CONFIRMADO"
+- Linha do item com fundo amarelo claro (`bg-yellow-50`)
+- Borda lateral amarela (`border-l-4 border-yellow-400`)
+
+### ✅ Exemplo Real Funcionando:
+- Busca: "insulina"
+- Resultado: MUNICÍPIO DE MAUÉS - Maués/AM
+- Item: "AGULHA PARA CANETA DE **INSULINA** 32G 0,23X4MM" [CONFIRMADO]
+- Qtd: 48000 UNIDADE | Valor: R$ 21.120,00
+
+### Arquivos Atualizados (v3.8):
+- `/app/frontend/src/components/LicitacaoCard.js` - Badge "CONFIRMADO" + visual amarelo
+
+---
+
 ## Próximas Tarefas
 
 ### 🟡 P6 - Dashboard Comparativo (PRÓXIMO)
