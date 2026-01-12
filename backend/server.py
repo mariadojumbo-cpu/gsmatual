@@ -985,6 +985,7 @@ async def search_local(
         if lista_keywords: filtros_ativos['keywords'] = lista_keywords
         if lista_nome: filtros_ativos['lista_nome'] = lista_nome
         if estados: filtros_ativos['estados'] = lista_estados
+        if municipio: filtros_ativos['municipio'] = municipio  # 🏙️ v3.6
         if modalidade: filtros_ativos['modalidade'] = modalidade
         if esfera: filtros_ativos['esfera'] = esfera
         if apenas_saude: filtros_ativos['apenas_saude'] = True
