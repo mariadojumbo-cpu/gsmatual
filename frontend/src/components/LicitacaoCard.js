@@ -454,10 +454,13 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
               </span>
             </div>
 
-            {/* Linha 3: Objeto (truncado) */}
+            {/* Linha 3: Objeto (truncado) - 🖍️ COM GRIFO VISUAL v3.7 */}
             <div className="mb-3">
-              <p className="text-sm text-gray-700 line-clamp-2">
-                {licitacao.objeto || licitacao.medicamento || 'Objeto não informado'}
+              <p className="text-sm text-gray-700 line-clamp-2 font-medium uppercase">
+                <Highlight 
+                  text={licitacao.objeto || licitacao.medicamento || 'Objeto não informado'} 
+                  highlight={termoBusca} 
+                />
               </p>
             </div>
 
