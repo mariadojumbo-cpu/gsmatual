@@ -197,6 +197,39 @@ Campos obrigatórios exibidos no card:
 
 ---
 
+## Atualização v3.7 ELITE - Grifo Visual (2026-01-12)
+
+### ✅ Componente Highlight - IMPLEMENTADO
+- Componente React que destaca o termo buscado em **amarelo** (`<mark>`)
+- Usa regex case-insensitive para encontrar todas as ocorrências
+- Aplicado em:
+  - **Objeto da licitação** (título/descrição)
+  - **Descrição dos itens** na tabela
+- Escapa caracteres especiais de regex para evitar erros
+
+### ✅ Visual do Item Encontrado - APRIMORADO
+- Linha com **fundo amarelo claro** (`bg-yellow-50`)
+- **Borda lateral amarela** (`border-l-4 border-yellow-400`)
+- Badge "ITEM ENCONTRADO" em azul
+- Texto em destaque (`text-blue-900`)
+
+### Código do Componente Highlight:
+```jsx
+const Highlight = ({ text, highlight }) => {
+  const regex = new RegExp(`(${highlight})`, 'gi');
+  const parts = text.split(regex);
+  return parts.map((part, i) => 
+    regex.test(part) ? <mark key={i}>{part}</mark> : part
+  );
+};
+```
+
+### Arquivos Atualizados (v3.7):
+- `/app/frontend/src/components/LicitacaoCard.js` - Componente Highlight + prop `termoBusca`
+- `/app/frontend/src/pages/SearchPage.js` - Passa `medicamento` como `termoBusca`
+
+---
+
 ## Próximas Tarefas
 
 ### 🟡 P6 - Dashboard Comparativo (PRÓXIMO)
