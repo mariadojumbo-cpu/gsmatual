@@ -2414,8 +2414,8 @@ async def enviar_teste_alerta_completo(
             }
         
         # 1. Buscar oportunidades REAIS usando o serviço de busca
-        from services.busca_service_v2 import BuscaServiceV2
-        busca_service = BuscaServiceV2()
+        from services.busca_service_v2 import get_busca_service_v2
+        busca_service = get_busca_service_v2(db)
         
         logger.info(f"🔍 [TESTE-COMPLETO] Buscando oportunidades para '{termo}'...")
         
