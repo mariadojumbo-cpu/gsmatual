@@ -488,49 +488,54 @@ class ItemExtractorService:
         termos_busca: List[str]
     ) -> List[Dict]:
         """
-        Filtra editais que têm pelo menos 1 item correspondente.
+        🔴 FILTRO MATA-LIXO v4.0: Filtra editais que têm o termo EXATO.
         
-        🔴 REGRA ANTI-ERRO:
-        Remove editais que não têm match em nenhum item.
+        REGRA CIRÚRGICA:
+        - O termo DEVE existir no objeto OU nos itens
+        - Se não existir, o edital é REMOVIDO da tela
+        - NÃO há exceções por quality_score
         
-        ⚠️ EXCEÇÃO (PADRÃO EFFECTI):
-        Editais com quality_score >= 70 (dados confiáveis do PNCP) 
-        são mantidos mesmo sem match de itens estruturados, 
-        pois podem ter match no campo 'objeto'.
+        Returns:
+            Apenas editais com match confirmado
         """
         editais_filtrados = []
         
         for edital in editais:
-            # Verificar se é edital de alta qualidade (dados PNCP)
-            quality_score = edital.get('quality_score', 0)
-            is_alta_qualidade = quality_score and quality_score >= 70
+            itens_match, tem_match_itens = self.fazer_matching(edital, termos_busca)
             
-            itens_match, tem_match = self.fazer_matching(edital, termos_busca)
+            # Verificar se tem match no objeto também
+            objeto = (edital.get('objeto') or '').lower()
+            tem_match_objeto = any(termo.lower() in objeto for termo in termos_busca if termo)
+            
+            # 🔴 MATA-LIXO: Só passa se tiver o termo no objeto OU nos itens
+            tem_match = tem_match_itens or tem_match_objeto
             
             if tem_match:
                 # Enriquecer edital com itens correspondentes
                 edital['itens_correspondentes'] = itens_match[:10]  # Limitar a 10
                 edital['total_itens_match'] = len(itens_match)
-                editais_filtrados.append(edital)
-            elif is_alta_qualidade:
-                # 🔒 EXCEÇÃO: Manter editais de alta qualidade mesmo sem match de itens
-                # Esses editais vieram direto do PNCP e são confiáveis
-                # O match foi feito no objeto durante a busca text
-                edital['itens_correspondentes'] = [{
-                    "numero_item": "1",
-                    "descricao": edital.get('objeto', '')[:500],
-                    "quantidade": None,
-                    "unidade": None,
-                    "fonte": "objeto_alta_qualidade",
-                    "termo_match": termos_busca[0] if termos_busca else "",
-                    "score": 60
-                }]
-                edital['total_itens_match'] = 1
-                logger.debug(f"Edital {edital.get('numero_processo', 'N/A')} mantido: alta qualidade ({quality_score})")
+                
+                # Se match foi no objeto mas não nos itens, criar item sintético
+                if not itens_match and tem_match_objeto:
+                    termo_encontrado = next((t for t in termos_busca if t.lower() in objeto), termos_busca[0] if termos_busca else "")
+                    edital['itens_correspondentes'] = [{
+                        "numero_item": "OBJ",
+                        "descricao": edital.get('objeto', '')[:500],
+                        "quantidade": "Ver edital",
+                        "unidade": None,
+                        "fonte": "match_no_objeto",
+                        "termo_match": termo_encontrado,
+                        "match_encontrado": True,
+                        "score": 80
+                    }]
+                    edital['total_itens_match'] = 1
+                    logger.info(f"✅ Edital mantido: match no objeto para '{termo_encontrado}'")
+                
                 editais_filtrados.append(edital)
             else:
-                logger.debug(f"Edital {edital.get('numero_processo', 'N/A')} removido: sem match de itens")
+                logger.debug(f"❌ Edital REMOVIDO (Mata-Lixo): sem match para {termos_busca}")
         
+        logger.info(f"🔴 [MATA-LIXO] {len(editais)} editais → {len(editais_filtrados)} com match confirmado")
         return editais_filtrados
     
     def enriquecer_editais_com_itens(
