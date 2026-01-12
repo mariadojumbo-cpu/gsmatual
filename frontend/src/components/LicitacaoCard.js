@@ -597,8 +597,6 @@ export default function LicitacaoCard({ licitacao }) {
                 </>
               )}
             </a>
-              </a>
-            )}
 
             {/* Badges adicionais */}
             <div className="flex gap-1 flex-wrap justify-end">
