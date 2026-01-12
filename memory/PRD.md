@@ -169,9 +169,31 @@ Campos obrigatórios exibidos no card:
 - Verificação de existência de arrays antes de map()
 - Reset de estado em caso de erro na busca
 
-### Arquivos Atualizados (v3.3):
-- `/app/frontend/src/components/LicitacaoCard.js` - Layout de alta densidade Effecti
-- `/app/frontend/src/pages/SearchPage.js` - Proteção anti-tela branca
+---
+
+## Atualização v3.6 ELITE - Filtro de Município (2026-01-12)
+
+### ✅ Campo de Filtro por Município/Cidade - IMPLEMENTADO
+- Novo campo no formulário de busca: "Município / Cidade"
+- Filtro aplicado no backend via regex case-insensitive
+- Permite busca refinada por localização específica
+
+### ✅ Highlight "ITEM ENCONTRADO" - IMPLEMENTADO  
+- Itens que correspondem à busca são destacados com:
+  - Fundo azul claro na linha
+  - Badge "ITEM ENCONTRADO" em azul
+  - Texto em destaque
+
+### ✅ Lógica Direct-First - IMPLEMENTADO
+- `handleSmartDownload`: Se `link_direto` (PDF) existe, usa ele
+- Fallback: `link_portal` (portal visual do PNCP)
+- Texto do botão muda dinamicamente
+
+### Arquivos Atualizados (v3.6):
+- `/app/frontend/src/pages/SearchPage.js` - Campo de município + MapPin icon
+- `/app/frontend/src/components/LicitacaoCard.js` - Highlight de item encontrado
+- `/app/backend/server.py` - Parâmetro `municipio` no endpoint
+- `/app/backend/services/busca_service_v2.py` - Filtro por município
 
 ---
 
