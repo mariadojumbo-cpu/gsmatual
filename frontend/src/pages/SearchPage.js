@@ -1081,6 +1081,7 @@ const SearchPage = React.forwardRef((props, ref) => {
           </div>
 
           {/* 🛡️ Renderização segura: verifica cada item antes de renderizar */}
+          {/* 🖍️ v3.7: Passa termo de busca para Grifo Visual (Highlight) */}
           {resultados.map((licitacao, index) => {
             // Proteção contra itens nulos ou inválidos
             if (!licitacao || typeof licitacao !== 'object') {
@@ -1089,7 +1090,8 @@ const SearchPage = React.forwardRef((props, ref) => {
             return (
               <LicitacaoCard 
                 key={licitacao.id || licitacao._id || `licitacao-${index}`} 
-                licitacao={licitacao} 
+                licitacao={licitacao}
+                termoBusca={medicamento}
               />
             );
           })}
