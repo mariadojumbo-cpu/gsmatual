@@ -323,8 +323,15 @@ const SearchPage = React.forwardRef((props, ref) => {
       setLoading(false);
     } catch (error) {
       console.error('Erro na busca:', error);
-      alert('Erro ao buscar. Tente novamente.');
+      // 🛡️ ANTI-TELA BRANCA: Reseta estado em caso de erro
+      setResultados([]);
+      setTotalResultados(0);
+      setPaginationInfo(null);
       setLoading(false);
+      
+      // Mensagem de erro mais amigável
+      const errorMsg = error?.response?.data?.detail || error?.message || 'Erro desconhecido';
+      alert(`Erro ao buscar: ${errorMsg}. Tente novamente.`);
     }
   };
 
