@@ -2419,14 +2419,16 @@ async def enviar_teste_alerta_completo(
         
         logger.info(f"🔍 [TESTE-COMPLETO] Buscando oportunidades para '{termo}'...")
         
-        resultados = await busca_service.buscar_local(
+        resultados = await busca_service.buscar(
             termo_busca=termo,
             keywords=[termo],
-            lista_id=None,
             estados=None,
             modalidade=None,
             esfera=None,
             apenas_saude=False,
+            limit=10,
+            skip=0,
+            expandir_termos=True,
             incluir_historico=False,
             periodo_dias=90,
             incluir_ativas=True,
@@ -2435,9 +2437,7 @@ async def enviar_teste_alerta_completo(
             excluir_credenciamentos=False,
             incluir_suspeitos=False,
             incluir_planejamento=False,
-            limite_quality_score=50,
-            limite=10,
-            pagina=1
+            limite_quality_score=50
         )
         
         editais = resultados.get("resultados", [])
