@@ -307,6 +307,37 @@ const Highlight = ({ text, highlight }) => {
 
 ---
 
+## 🔴 CORREÇÃO CRÍTICA: Filtro Mata-Lixo v4.0 (2026-01-12)
+
+### Problema Identificado:
+- Usuário buscava "prolia" e recebia resultados que NÃO continham "prolia"
+- O sistema estava trazendo editais com palavras parciais (ex: "prol" em "em prol da...")
+- O fallback PNCP não aplicava o filtro Mata-Lixo
+
+### Correções Implementadas:
+
+1. **Word Boundary na Regex** (`\b{termo}\b`):
+   - Busca agora é por **palavra exata**, não substring
+   - "prolia" não casa mais com "em prol da Operação"
+
+2. **Filtro Mata-Lixo no PNCP Fallback**:
+   - Resultados do PNCP agora passam pelo mesmo filtro
+   - Verifica se o termo existe no objeto OU nos itens
+
+3. **Remoção da Exceção por Quality Score**:
+   - Editais de "alta qualidade" NÃO são mais mantidos sem match
+   - TODOS os editais precisam ter o termo confirmado
+
+### Resultado:
+- **Busca "prolia"** → **0 resultados** (correto - não existe na base)
+- **Busca "insulina"** → **2 resultados** com match confirmado nos itens
+
+### Arquivos Corrigidos:
+- `/app/backend/services/busca_service_v2.py` - Word boundary + filtro PNCP
+- `/app/backend/services/item_extractor_service.py` - Remoção da exceção quality_score
+
+---
+
 ## Próximas Tarefas
 
 ### 🟡 P6 - Dashboard Comparativo (PRÓXIMO)
