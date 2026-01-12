@@ -540,9 +540,9 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                           <tr key={idx} className={`border-b border-blue-100 transition-colors ${
                             isItemEncontrado 
                               ? 'bg-yellow-50 hover:bg-yellow-100 border-l-8 border-yellow-400' 
-                              : 'bg-white hover:bg-blue-50'
+                              : 'bg-white hover:bg-blue-50 opacity-60'
                           }`}>
-                            <td className={`px-2 py-2 ${isItemEncontrado ? 'text-blue-800' : ''}`}>
+                            <td className={`px-2 py-2 ${isItemEncontrado ? 'text-blue-800' : 'text-slate-400'}`}>
                               <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                                 numItem === 'NA' ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'
                               }`}>
@@ -551,7 +551,7 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                             </td>
                             <td className="px-2 py-2">
                               <div className="flex items-center gap-2 flex-wrap">
-                                {/* 🖍️ GRIFO VISUAL NA DESCRIÇÃO DO ITEM - v3.9 ELITE */}
+                                {/* 🖍️ GRIFO VISUAL NA DESCRIÇÃO DO ITEM - v4.0 ELITE */}
                                 <span className={`font-medium uppercase ${isItemEncontrado ? 'text-blue-900' : 'text-gray-800'}`}>
                                   <Highlight 
                                     text={(item.descricao || 'Descrição não disponível').substring(0, 120)} 
@@ -559,10 +559,10 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                                   />
                                   {(item.descricao || '').length > 120 ? '...' : ''}
                                 </span>
-                                {/* 🏷️ BADGE "CONFIRMADO" v3.9 - Com animação pulse e borda */}
+                                {/* 🏷️ BADGE "CONFIRMADO NO ITEM" v4.0 - Com animação pulse e borda */}
                                 {isItemEncontrado && (
                                   <span className="bg-yellow-400 text-black px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wide whitespace-nowrap shadow-sm border border-yellow-500 animate-pulse">
-                                    CONFIRMADO
+                                    CONFIRMADO NO ITEM
                                   </span>
                                 )}
                               </div>
