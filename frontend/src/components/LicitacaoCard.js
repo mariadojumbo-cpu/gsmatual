@@ -749,32 +749,23 @@ export default function LicitacaoCard({ licitacao }) {
 
             {/* Seção: Ações (Botões) */}
             <div className="flex gap-3 flex-wrap">
+              <button
+                onClick={() => window.open(getLinkEdital(licitacao), '_blank')}
+                className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-4 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-xl hover:from-emerald-700 hover:to-green-700 transition-colors font-bold shadow-lg uppercase text-sm"
+              >
+                <Download size={18} />
+                Baixar Edital no Portal
+              </button>
+              
               <a
                 href={getLinkEdital(licitacao)}
                 target="_blank"
                 rel="noopener noreferrer"
-                {...(isLinkDownloadDireto() ? { download: '' } : {})}
-                className={`flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg transition-colors font-medium shadow-sm ${
-                  isLinkDownloadDireto()
-                    ? 'bg-green-600 text-white hover:bg-green-700'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
-                }`}
+                className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-4 bg-white text-slate-600 border-2 border-slate-200 rounded-xl hover:bg-slate-50 transition-colors font-bold uppercase text-sm"
               >
-                {isLinkDownloadDireto() ? <Download size={18} /> : <ExternalLink size={18} />}
-                {isLinkDownloadDireto() ? 'Baixar Edital' : 'Ver no Portal PNCP'}
+                <ExternalLink size={18} />
+                Página do Processo
               </a>
-              
-              {licitacao.link_documento && (
-                <a
-                  href={licitacao.link_documento}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm"
-                >
-                  <FileText size={18} />
-                  Documento PDF
-                </a>
-              )}
             </div>
           </div>
         </div>
