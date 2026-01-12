@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag, Clock, Hash, Package, List, Download, AlertTriangle } from 'lucide-react';
 
 /**
- * 🎯 PADRÃO EFFECTI - CARD DE LICITAÇÃO (v3.3)
+ * 🎯 PADRÃO EFFECTI - CARD DE LICITAÇÃO (v3.7 ELITE)
  * 
  * Especificação Técnica de Finalização GSM:
  * 
@@ -23,8 +23,41 @@ import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, Ma
  * LÓGICA "SAFE REDIRECT":
  * - Prioridade 1: Link direto para arquivo (PDF/ZIP)
  * - Prioridade 2: URL da página de detalhes do PNCP
+ * 
+ * GRIFO VISUAL (v3.7):
+ * - Destaca o termo buscado em amarelo no objeto e nos itens
  */
-export default function LicitacaoCard({ licitacao }) {
+
+// 🖍️ COMPONENTE DE GRIFO VISUAL (HIGHLIGHT) - v3.7 ELITE
+const Highlight = ({ text, highlight }) => {
+  if (!text) return <span>-</span>;
+  if (!highlight || !highlight.trim()) return <span>{text}</span>;
+  
+  try {
+    // Escapar caracteres especiais de regex
+    const escapedHighlight = highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escapedHighlight})`, 'gi');
+    const parts = String(text).split(regex);
+    
+    return (
+      <span>
+        {parts.map((part, i) => 
+          regex.test(part) ? (
+            <mark key={i} className="bg-yellow-300 text-black font-black px-0.5 rounded">
+              {part}
+            </mark>
+          ) : (
+            <span key={i}>{part}</span>
+          )
+        )}
+      </span>
+    );
+  } catch {
+    return <span>{text}</span>;
+  }
+};
+
+export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
   const [expandido, setExpandido] = useState(false);
   const [mostrarTodosItens, setMostrarTodosItens] = useState(false);
 
