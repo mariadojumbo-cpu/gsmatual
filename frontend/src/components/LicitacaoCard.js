@@ -486,9 +486,15 @@ export default function LicitacaoCard({ licitacao }) {
                         const unidade = item.unidade || '';
                         const valorTotal = item.valor_total;
                         const statusMeEpp = item.status_me_epp || item.beneficio_me_epp || item.exclusivo_me_epp;
+                        // 🎯 v3.6: Detectar se o item corresponde à busca
+                        const isItemEncontrado = item.termo_match || item.match_encontrado;
                         
                         return (
-                          <tr key={idx} className="border-b border-blue-100 bg-white hover:bg-blue-50">
+                          <tr key={idx} className={`border-b border-blue-100 transition-colors ${
+                            isItemEncontrado 
+                              ? 'bg-blue-50 hover:bg-blue-100' 
+                              : 'bg-white hover:bg-blue-50'
+                          }`}>
                             <td className="px-2 py-2">
                               <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                                 numItem === 'NA' ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'
@@ -498,13 +504,13 @@ export default function LicitacaoCard({ licitacao }) {
                             </td>
                             <td className="px-2 py-2">
                               <div className="flex flex-col">
-                                <span className="text-gray-800 font-medium">
+                                <span className={`font-medium ${isItemEncontrado ? 'text-blue-800' : 'text-gray-800'}`}>
                                   {(item.descricao || 'Descrição não disponível').substring(0, 100)}
                                   {(item.descricao || '').length > 100 ? '...' : ''}
                                 </span>
-                                {item.termo_match && (
-                                  <span className="bg-green-500 text-white px-1.5 py-0.5 rounded text-xs w-fit mt-1">
-                                    ✓ {item.termo_match}
+                                {isItemEncontrado && (
+                                  <span className="bg-blue-600 text-white px-2 py-0.5 rounded text-[8px] font-black w-fit mt-1 uppercase tracking-wide">
+                                    ITEM ENCONTRADO
                                   </span>
                                 )}
                               </div>
