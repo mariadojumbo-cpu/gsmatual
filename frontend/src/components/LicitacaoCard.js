@@ -566,28 +566,37 @@ export default function LicitacaoCard({ licitacao }) {
 
           {/* Coluna direita: Botão Download + Expandir */}
           <div className="flex flex-col items-end gap-2">
-            {/* 📥 BOTÃO DOWNLOAD (Safe Redirect - v3.3) */}
-            {isLinkValido ? (
-              <a
-                href={getLinkEdital(licitacao)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all font-semibold shadow-md text-sm whitespace-nowrap"
-              >
-                <Download size={16} />
-                Baixar Edital
-              </a>
-            ) : (
-              <a
-                href={getLinkEdital(licitacao)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm whitespace-nowrap border border-gray-300"
-              >
-                <ExternalLink size={16} />
-                <span>Ver no PNCP</span>
+            {/* 📥 BOTÃO DOWNLOAD (Safe Redirect - v3.3 CORRIGIDO) */}
+            {/* 
+              REGRA: Nunca usar links de API (/pncp-api/) 
+              - Se for PDF direto: "Baixar Edital" com atributo download
+              - Se for portal: "Ver no Portal" (usuário baixa de lá)
+            */}
+            <a
+              href={getLinkEdital(licitacao)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              // Atributo download para PDFs diretos
+              {...(isLinkDownloadDireto() ? { download: '' } : {})}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg transition-all font-semibold shadow-md text-sm whitespace-nowrap ${
+                isLinkDownloadDireto()
+                  ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700'
+                  : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700'
+              }`}
+            >
+              {isLinkDownloadDireto() ? (
+                <>
+                  <Download size={16} />
+                  Baixar Edital
+                </>
+              ) : (
+                <>
+                  <ExternalLink size={16} />
+                  Ver no Portal
+                </>
+              )}
+            </a>
               </a>
             )}
 
