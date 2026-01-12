@@ -248,10 +248,22 @@ export default function LicitacaoCard({ licitacao }) {
                        (licitacao.link_edital && !licitacao.link_edital.includes('?q='));
 
   // Obter itens (prioridade: itens_correspondentes > itens_edital)
+  // 🛡️ v3.3: Garantir fallback correto quando array está vazio
   const getItens = () => {
-    const itens = licitacao.itens_correspondentes || licitacao.itens_edital || [];
-    // Garantir que é um array
-    return Array.isArray(itens) ? itens : [];
+    const itensCorrespondentes = licitacao.itens_correspondentes;
+    const itensEdital = licitacao.itens_edital;
+    
+    // Se itens_correspondentes existe e tem elementos, usar ele
+    if (Array.isArray(itensCorrespondentes) && itensCorrespondentes.length > 0) {
+      return itensCorrespondentes;
+    }
+    
+    // Fallback para itens_edital
+    if (Array.isArray(itensEdital) && itensEdital.length > 0) {
+      return itensEdital;
+    }
+    
+    return [];
   };
 
   const itens = getItens();
