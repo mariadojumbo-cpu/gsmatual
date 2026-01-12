@@ -602,8 +602,13 @@ class BuscaServiceV2:
                 logger.info(f"📋 [BUSCA-V2] Busca por filtros (sem termo): {len(resultados)} resultados")
             
             # Estratégia 3: Regex em múltiplos campos (para termos não indexados)
+            # 🔴 v4.0 MATA-LIXO: Usar word boundary para busca de palavra exata
             for termo in termos[:5]:  # Limitar para performance
-                regex = {"$regex": termo, "$options": "i"}
+                # Escapar caracteres especiais de regex e adicionar word boundary
+                termo_escaped = re.escape(termo)
+                # Usar \b para word boundary - busca palavra exata, não substring
+                regex_pattern = f"\\b{termo_escaped}\\b"
+                regex = {"$regex": regex_pattern, "$options": "i"}
                 
                 # Busca em objeto
                 query_regex = {"objeto": regex}
@@ -624,8 +629,8 @@ class BuscaServiceV2:
                     doc['_match_type'] = 'regex_objeto'
                     resultados.append(doc)
                 
-                # Busca em tags
-                query_tags = {"tags": regex}
+                # Busca em tags - manter sem word boundary para tags
+                query_tags = {"tags": {"$regex": termo, "$options": "i"}}
                 cursor = self.editais_normalizados.find(
                     query_tags,
                     {"_id": 0}
