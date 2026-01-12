@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag, Clock, Hash, Package, List, Download, AlertTriangle } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag, Clock, Hash, Package, List, Download, AlertTriangle, ShieldCheck } from 'lucide-react';
 
 /**
- * 🎯 PADRÃO EFFECTI - CARD DE LICITAÇÃO (v3.7 ELITE)
+ * 🎯 PADRÃO EFFECTI - CARD DE LICITAÇÃO (v3.9 ELITE)
  * 
  * Especificação Técnica de Finalização GSM:
  * 
