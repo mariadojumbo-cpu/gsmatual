@@ -687,6 +687,7 @@ class BuscaServiceV2:
         Busca em collection licitacoes (dados históricos/mockados)
         
         ESTRATÉGIA: Buscar TODOS os termos nos campos medicamento E objeto
+        🔴 v4.0 MATA-LIXO: Usar word boundary para palavra exata
         """
         resultados = []
         ids_vistos = set()  # Evitar duplicatas
@@ -694,7 +695,10 @@ class BuscaServiceV2:
         try:
             # Buscar com TODOS os termos em múltiplos campos
             for termo in termos[:20]:  # Limitar a 20 termos
-                regex = {"$regex": termo, "$options": "i"}
+                # 🔴 v4.0: Usar word boundary para busca de palavra exata
+                termo_escaped = re.escape(termo)
+                regex_pattern = f"\\b{termo_escaped}\\b"
+                regex = {"$regex": regex_pattern, "$options": "i"}
                 
                 # Buscar em medicamento E objeto
                 query = {
