@@ -531,7 +531,7 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                               ? 'bg-yellow-50 hover:bg-yellow-100 border-l-4 border-yellow-400' 
                               : 'bg-white hover:bg-blue-50'
                           }`}>
-                            <td className="px-2 py-2">
+                            <td className={`px-2 py-2 ${isItemEncontrado ? 'text-blue-800' : ''}`}>
                               <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                                 numItem === 'NA' ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'
                               }`}>
@@ -539,8 +539,8 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                               </span>
                             </td>
                             <td className="px-2 py-2">
-                              <div className="flex flex-col">
-                                {/* 🖍️ GRIFO VISUAL NA DESCRIÇÃO DO ITEM - v3.7 */}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {/* 🖍️ GRIFO VISUAL NA DESCRIÇÃO DO ITEM - v3.8 ELITE */}
                                 <span className={`font-medium uppercase ${isItemEncontrado ? 'text-blue-900' : 'text-gray-800'}`}>
                                   <Highlight 
                                     text={(item.descricao || 'Descrição não disponível').substring(0, 120)} 
@@ -548,9 +548,10 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                                   />
                                   {(item.descricao || '').length > 120 ? '...' : ''}
                                 </span>
+                                {/* 🏷️ BADGE "CONFIRMADO" v3.8 - Em amarelo para confirmar match */}
                                 {isItemEncontrado && (
-                                  <span className="bg-blue-600 text-white px-2 py-0.5 rounded text-[8px] font-black w-fit mt-1 uppercase tracking-wide">
-                                    ITEM ENCONTRADO
+                                  <span className="bg-yellow-400 text-black px-1.5 py-0.5 rounded text-[7px] font-black uppercase tracking-wide whitespace-nowrap">
+                                    CONFIRMADO
                                   </span>
                                 )}
                               </div>
