@@ -103,6 +103,7 @@ export default function LicitacaoCard({ licitacao }) {
            licitacao.codigo_unidade || 
            licitacao.unidade_orgao ||
            licitacao.codigo_orgao ||
+           licitacao.orgao_cnpj ||  // CNPJ do órgão como fallback
            null;
   };
 
