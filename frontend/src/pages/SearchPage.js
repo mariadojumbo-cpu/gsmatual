@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Search, Filter, X, Zap, Database, Save, CheckCircle } from 'lucide-react';
+import { Search, Filter, X, Zap, Database, Save, CheckCircle, MapPin } from 'lucide-react';
 import LicitacaoCard from '../components/LicitacaoCard';
 import ListasManager from '../components/ListasManager';
 
