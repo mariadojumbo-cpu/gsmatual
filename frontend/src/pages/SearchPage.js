@@ -1011,11 +1011,12 @@ const SearchPage = React.forwardRef((props, ref) => {
         </div>
       )}
 
-      {!loading && resultados.length > 0 && (
+      {/* 🛡️ DIRETRIZ ANTI-TELA BRANCA v3.3: Validação segura de resultados */}
+      {!loading && Array.isArray(resultados) && resultados.length > 0 && (
         <div className="space-y-4">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl md:text-2xl font-bold text-gray-800">
-              {totalResultados} resultado(s) encontrado(s)
+              {totalResultados || resultados.length} resultado(s) encontrado(s)
             </h2>
             <div className="flex gap-2">
               <button
@@ -1033,9 +1034,19 @@ const SearchPage = React.forwardRef((props, ref) => {
             </div>
           </div>
 
-          {resultados.map((licitacao, index) => (
-            <LicitacaoCard key={`${licitacao.id}-${index}`} licitacao={licitacao} />
-          ))}
+          {/* 🛡️ Renderização segura: verifica cada item antes de renderizar */}
+          {resultados.map((licitacao, index) => {
+            // Proteção contra itens nulos ou inválidos
+            if (!licitacao || typeof licitacao !== 'object') {
+              return null;
+            }
+            return (
+              <LicitacaoCard 
+                key={licitacao.id || licitacao._id || `licitacao-${index}`} 
+                licitacao={licitacao} 
+              />
+            );
+          })}
 
           {paginationInfo && paginationInfo.total_pages > 1 && (
             <div className="flex justify-center items-center gap-2 mt-8">
@@ -1047,7 +1058,7 @@ const SearchPage = React.forwardRef((props, ref) => {
                 ← Anterior
               </button>
               <span className="px-4 py-2 text-gray-700">
-                Página {paginationInfo.page} de {paginationInfo.total_pages}
+                Página {paginationInfo.page || currentPage} de {paginationInfo.total_pages}
               </span>
               <button
                 onClick={() => handlePageChange(currentPage + 1)}
