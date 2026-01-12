@@ -528,7 +528,7 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                         return (
                           <tr key={idx} className={`border-b border-blue-100 transition-colors ${
                             isItemEncontrado 
-                              ? 'bg-blue-50 hover:bg-blue-100' 
+                              ? 'bg-yellow-50 hover:bg-yellow-100 border-l-4 border-yellow-400' 
                               : 'bg-white hover:bg-blue-50'
                           }`}>
                             <td className="px-2 py-2">
@@ -540,9 +540,13 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                             </td>
                             <td className="px-2 py-2">
                               <div className="flex flex-col">
-                                <span className={`font-medium ${isItemEncontrado ? 'text-blue-800' : 'text-gray-800'}`}>
-                                  {(item.descricao || 'Descrição não disponível').substring(0, 100)}
-                                  {(item.descricao || '').length > 100 ? '...' : ''}
+                                {/* 🖍️ GRIFO VISUAL NA DESCRIÇÃO DO ITEM - v3.7 */}
+                                <span className={`font-medium uppercase ${isItemEncontrado ? 'text-blue-900' : 'text-gray-800'}`}>
+                                  <Highlight 
+                                    text={(item.descricao || 'Descrição não disponível').substring(0, 120)} 
+                                    highlight={termoBusca} 
+                                  />
+                                  {(item.descricao || '').length > 120 ? '...' : ''}
                                 </span>
                                 {isItemEncontrado && (
                                   <span className="bg-blue-600 text-white px-2 py-0.5 rounded text-[8px] font-black w-fit mt-1 uppercase tracking-wide">
