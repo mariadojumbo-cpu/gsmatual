@@ -89,42 +89,54 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [modoBusca, setModoBusca] = useState('termo_mais_lista'); // 'apenas_termo' | 'termo_mais_lista'
   
   // 💾 PERSISTÊNCIA: Carregar preferências do localStorage ao montar
+  // 🛡️ DIRETRIZ ANTI-TELA BRANCA v3.3: Carregar preferências com fallback seguro
   useEffect(() => {
     try {
       // Carregar estado da busca local
       const savedBuscaLocal = localStorage.getItem('gsm_busca_local');
       if (savedBuscaLocal !== null) {
-        setUsarBuscaLocal(JSON.parse(savedBuscaLocal));
+        try {
+          setUsarBuscaLocal(JSON.parse(savedBuscaLocal));
+        } catch { /* Manter valor default */ }
       }
       
       // Carregar estado da busca híbrida
       const savedBuscaHibrida = localStorage.getItem('gsm_busca_hibrida');
       if (savedBuscaHibrida !== null) {
-        setUsarBuscaHibrida(JSON.parse(savedBuscaHibrida));
+        try {
+          setUsarBuscaHibrida(JSON.parse(savedBuscaHibrida));
+        } catch { /* Manter valor default */ }
       }
       
       // Carregar listas ativas
       const savedListasAtivas = localStorage.getItem('gsm_listas_ativas');
       if (savedListasAtivas !== null) {
-        setListasAtivas(JSON.parse(savedListasAtivas));
+        try {
+          const parsed = JSON.parse(savedListasAtivas);
+          // Garantir que é um array
+          if (Array.isArray(parsed)) {
+            setListasAtivas(parsed);
+          }
+        } catch { /* Manter valor default */ }
       }
       
       // Carregar filtro de estado
       const savedEstadoFiltro = localStorage.getItem('gsm_estado_filtro');
-      if (savedEstadoFiltro !== null) {
+      if (savedEstadoFiltro !== null && typeof savedEstadoFiltro === 'string') {
         setEstadoFiltro(savedEstadoFiltro);
       }
       
       // Carregar filtro de esfera
       const savedEsferaFiltro = localStorage.getItem('gsm_esfera_filtro');
-      if (savedEsferaFiltro !== null) {
+      if (savedEsferaFiltro !== null && typeof savedEsferaFiltro === 'string') {
         setEsferaFiltro(savedEsferaFiltro);
       }
       
       setPreferencesLoaded(true);
       console.log('✅ Preferências carregadas do localStorage');
     } catch (error) {
-      console.error('Erro ao carregar preferências:', error);
+      console.error('Erro ao carregar preferências (ignorado):', error);
+      // 🛡️ Garantir que o app continue funcionando mesmo com erro
       setPreferencesLoaded(true);
     }
   }, []);
