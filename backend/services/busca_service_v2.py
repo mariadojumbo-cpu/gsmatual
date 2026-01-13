@@ -448,15 +448,29 @@ class BuscaServiceV2:
             tempo_pncp_inicio = time.time()
             pncp_search = get_pncp_search()
             
-            # Buscar para cada termo original
+            # 🆕 v4.1: Buscar por termos ORIGINAIS + EXPANDIDOS (para prolia → denosumabe)
+            termos_busca_pncp = list(termos_originais)
+            # Adicionar termos expandidos relevantes (nomes técnicos de medicamentos)
+            for termo in termos_originais:
+                termo_lower = termo.lower()
+                if termo_lower in EXPANSAO_TERMOS_SAUDE:
+                    # Adicionar expansões que são nomes de medicamentos (>5 chars, sem espaço)
+                    for exp in EXPANSAO_TERMOS_SAUDE[termo_lower]:
+                        if len(exp) > 5 and ' ' not in exp and exp not in termos_busca_pncp:
+                            termos_busca_pncp.append(exp)
+            
             editais_pncp_brutos = []
-            for termo in termos_originais[:3]:  # Limitar para evitar muitas requisições
-                editais_termo = await pncp_search.buscar_e_resolver(
-                    termo=termo,
-                    limite=limit,
-                    apenas_ativas=incluir_ativas and not incluir_encerradas
-                )
-                editais_pncp_brutos.extend(editais_termo)
+            for termo in termos_busca_pncp[:5]:  # Limitar para evitar muitas requisições
+                try:
+                    editais_termo = await pncp_search.buscar_e_resolver(
+                        termo=termo,
+                        limite=limit,
+                        apenas_ativas=incluir_ativas and not incluir_encerradas
+                    )
+                    editais_pncp_brutos.extend(editais_termo)
+                    logger.info(f"🌐 [PNCP] Termo '{termo}': {len(editais_termo)} editais")
+                except Exception as e:
+                    logger.warning(f"⚠️ [PNCP] Erro ao buscar '{termo}': {e}")
             
             # 🔴 v4.0 MATA-LIXO: Aplicar filtro nos resultados PNCP também
             # Só adicionar se o termo existe no objeto ou nos itens
