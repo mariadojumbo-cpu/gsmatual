@@ -449,18 +449,24 @@ class BuscaServiceV2:
             pncp_search = get_pncp_search()
             
             # 🆕 v4.1: Buscar por termos ORIGINAIS + EXPANDIDOS (para prolia → denosumabe)
-            termos_busca_pncp = list(termos_originais)
-            # Adicionar termos expandidos relevantes (nomes técnicos de medicamentos)
-            for termo in termos_originais:
-                termo_lower = termo.lower()
-                if termo_lower in EXPANSAO_TERMOS_SAUDE:
-                    # Adicionar expansões que são nomes de medicamentos (>5 chars, sem espaço)
-                    for exp in EXPANSAO_TERMOS_SAUDE[termo_lower]:
-                        if len(exp) > 5 and ' ' not in exp and exp not in termos_busca_pncp:
-                            termos_busca_pncp.append(exp)
+            # 🎯 v4.0 ELITE: Usar termos JÁ EXPANDIDOS para buscar no PNCP
+            # Isso permite que "denosu" busque "denosumabe" diretamente
+            termos_busca_pncp = []
+            
+            # Adicionar termos originais
+            termos_busca_pncp.extend(termos_originais)
+            
+            # Adicionar termos expandidos que são nomes de medicamentos (>5 chars, sem espaço)
+            for exp in termos_expandidos:
+                if len(exp) > 5 and ' ' not in exp and exp not in termos_busca_pncp:
+                    termos_busca_pncp.append(exp)
+            
+            # Limitar a 5 termos mais relevantes
+            termos_busca_pncp = termos_busca_pncp[:5]
+            logger.info(f"🌐 [PNCP-BUSCA] Termos para busca: {termos_busca_pncp}")
             
             editais_pncp_brutos = []
-            for termo in termos_busca_pncp[:5]:  # Limitar para evitar muitas requisições
+            for termo in termos_busca_pncp:
                 try:
                     editais_termo = await pncp_search.buscar_e_resolver(
                         termo=termo,
