@@ -378,7 +378,7 @@ class EmailService:
                                     {num_badge}
                                 </td>
                                 <td style="padding-left: 10px;">
-                                    <span style="color: #1f2937; font-size: 13px; font-weight: 600;">{desc}</span>
+                                    <span style="color: #1f2937; font-size: 13px; font-weight: 600;">{desc_highlighted}</span>
                                     <br>
                                     <span style="color: #6b7280; font-size: 12px;">
                                         Qtd: {qtd_display} | {valor_un_display} | {valor_total_display}
