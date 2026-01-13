@@ -204,13 +204,22 @@ class PNCPSearchService:
         termo_lower = termo.lower()
         termos = [t.strip() for t in termo_lower.split() if len(t.strip()) > 2]
         
+        # 🆕 v4.4: Incluir o termo original completo na lista de busca
+        if termo_lower not in termos:
+            termos.insert(0, termo_lower)
+        
         for edital in editais_resolvidos:
             if not (edital.get('link_status') == 'VALIDO' and edital.get('link_edital')):
                 continue
             
+            # 🔴 v4.4 MATA-LIXO RADICAL: Verificar se o termo existe no objeto OU itens
+            objeto = (edital.get('objeto') or '').lower()
+            tem_match_objeto = any(t in objeto for t in termos)
+            
             # ✅ MATCHING DE ITENS REAIS COM O TERMO (PADRÃO EFFECTI)
             itens_edital = edital.get('itens_edital', [])
             itens_correspondentes = []
+            tem_match_itens = False
             
             for item in itens_edital:
                 descricao = item.get('descricao', '').lower()
@@ -218,6 +227,7 @@ class PNCPSearchService:
                 # Verificar se algum termo da busca está na descrição do item
                 for t in termos:
                     if t in descricao:
+                        tem_match_itens = True
                         # Item corresponde ao termo
                         itens_correspondentes.append({
                             "numero_item": item.get('numero_item', 0),
@@ -227,9 +237,15 @@ class PNCPSearchService:
                             "valor_unitario": item.get('valor_unitario', 0),
                             "valor_total": item.get('valor_total', 0),
                             "termo_match": t,
+                            "confirmado_no_item": True,  # 🆕 v4.4: Flag de confirmação
                             "fonte": "EDITAL_REAL"  # ✅ Indica que é do edital, não inferido
                         })
                         break  # Não duplicar se múltiplos termos correspondem
+            
+            # 🔴 v4.4 MATA-LIXO RADICAL: DESCARTAR se não houver match no objeto NEM nos itens
+            if not (tem_match_objeto or tem_match_itens):
+                logger.debug(f"🔴 [PNCP-MATA-LIXO] Descartado: {edital.get('orgao', '?')[:30]} - sem match para '{termo}'")
+                continue
             
             # Adicionar itens correspondentes ao edital
             edital['itens_correspondentes'] = itens_correspondentes
