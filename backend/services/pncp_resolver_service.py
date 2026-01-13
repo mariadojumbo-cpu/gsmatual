@@ -326,12 +326,9 @@ class PNCPResolverService:
             edital['tipo_link'] = 'pncp_resolvido'
             edital['pncp_arquivos'] = resultado.get('total_arquivos', 0)
             
-            # Adicionar link alternativo para todos os arquivos
+            # 🆕 v4.4: Adicionar TODOS os arquivos classificados por tipo
             if resultado.get('arquivos'):
-                edital['arquivos_disponiveis'] = [
-                    {"titulo": a.get("titulo", a.get("nome", "?")), "url": a.get("url")}
-                    for a in resultado['arquivos']
-                ]
+                edital['arquivos_disponiveis'] = resultado['arquivos']  # Já classificados com tipo_documento
             
             # ✅ ITENS REAIS DO EDITAL (PADRÃO EFFECTI)
             # NUNCA inventar ou inferir itens - usar apenas os da API PNCP
