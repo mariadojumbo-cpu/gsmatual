@@ -647,21 +647,53 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
 
           {/* Coluna direita: Botão Download + Expandir */}
           <div className="flex flex-col items-end gap-2">
-            {/* 📥 BOTÃO DOWNLOAD (Safe Redirect - v3.5 PRO)
-                REGRA CRÍTICA: Nunca usar links de API (/pncp-api/)
-                - Se for PDF direto: "Baixar Edital" com atributo download
-                - Se for portal PNCP: "Baixar Edital no Portal" - usuário baixa na página do governo
+            {/* 📥 BOTÃO DOWNLOAD DIRECT-FIRST (v4.0 ELITE)
+                REGRA: 
+                - Se for PDF/ZIP direto: "Baixar Edital" (download imediato)
+                - Se for portal: "Ver no Portal" (usuário baixa na página)
             */}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                window.open(getLinkEdital(licitacao), '_blank');
-              }}
-              className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-xl hover:from-emerald-700 hover:to-green-700 transition-all font-bold shadow-lg text-sm whitespace-nowrap uppercase tracking-wide"
-            >
-              <Download size={16} />
-              Baixar Edital no Portal
-            </button>
+            {(() => {
+              const link = getLinkEdital(licitacao);
+              const isDireto = isDownloadDireto(link);
+              
+              return (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isDireto) {
+                      // Download direto
+                      const a = document.createElement('a');
+                      a.href = link;
+                      a.target = '_blank';
+                      a.rel = 'noopener noreferrer';
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                    } else {
+                      // Abrir portal
+                      window.open(link, '_blank');
+                    }
+                  }}
+                  className={`flex items-center gap-2 px-5 py-3 ${
+                    isDireto 
+                      ? 'bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700' 
+                      : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
+                  } text-white rounded-xl transition-all font-bold shadow-lg text-sm whitespace-nowrap uppercase tracking-wide`}
+                >
+                  {isDireto ? (
+                    <>
+                      <Download size={16} />
+                      Baixar Edital
+                    </>
+                  ) : (
+                    <>
+                      <ExternalLink size={16} />
+                      Ver no Portal
+                    </>
+                  )}
+                </button>
+              );
+            })()}
 
             {/* Badges adicionais */}
             <div className="flex gap-1 flex-wrap justify-end">
