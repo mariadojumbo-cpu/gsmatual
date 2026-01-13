@@ -51,6 +51,11 @@ from services.pncp_resolver_service import get_pncp_resolver
 # Importar busca direta PNCP (fallback quando dados locais insuficientes)
 from services.pncp_search_service import get_pncp_search
 
+# 🆕 v4.1: Importar novas fontes (ComprasNet e BNC)
+from services.comprasnet_search_service import get_comprasnet_search
+from services.bnc_search_service import get_bnc_search
+from services.search_audit_service import get_search_audit
+
 logger = logging.getLogger(__name__)
 
 
