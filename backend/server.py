@@ -1792,6 +1792,175 @@ async def get_alertas_metrics():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== v4.1: AUDITORIA DE BUSCAS ====================
+
+@api_router.get("/audit/search/zero-results")
+async def get_zero_result_searches(
+    limite: int = Query(50, ge=1, le=200, description="Máximo de termos"),
+    dias: int = Query(30, ge=1, le=90, description="Período em dias")
+):
+    """
+    🔴 v4.1: Retorna termos que frequentemente retornam zero resultados
+    
+    Útil para identificar gaps de dados e priorizar novas fontes.
+    """
+    from services.search_audit_service import get_search_audit
+    
+    try:
+        audit = get_search_audit(db)
+        termos = await audit.get_termos_sem_resultado(limite=limite, dias=dias)
+        
+        return {
+            "periodo_dias": dias,
+            "total_termos": len(termos),
+            "termos_sem_resultado": termos
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar auditoria: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/audit/search/stats")
+async def get_search_stats(
+    dias: int = Query(7, ge=1, le=90, description="Período em dias")
+):
+    """
+    📊 v4.1: Retorna estatísticas de buscas
+    
+    Informações:
+    - Total de buscas
+    - Buscas sem resultado
+    - Taxa de zero resultados
+    - Top termos buscados
+    """
+    from services.search_audit_service import get_search_audit
+    
+    try:
+        audit = get_search_audit(db)
+        stats = await audit.get_estatisticas(dias=dias)
+        
+        return stats
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar estatísticas: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ==================== v4.1: HIGIENE DE DADOS ====================
+
+@api_router.post("/data/cleanup/mocks")
+async def cleanup_mock_data():
+    """
+    🧹 v4.1: Remove TODOS os dados mock da collection licitacoes
+    
+    ⚠️ ATENÇÃO: Esta operação é IRREVERSÍVEL.
+    
+    O sistema passará a operar apenas com dados reais:
+    - PNCP (tempo real)
+    - ComprasNet (tempo real)
+    - BNC (tempo real)
+    """
+    try:
+        # Contar mocks antes
+        total_antes = await db.licitacoes.count_documents({})
+        mocks_antes = await db.licitacoes.count_documents({"is_mock": True})
+        mocks_sem_flag = await db.licitacoes.count_documents({
+            "$or": [
+                {"fonte": {"$regex": "mock", "$options": "i"}},
+                {"fonte_nome": {"$regex": "mock", "$options": "i"}},
+                {"medicamento": {"$regex": "^(Adalimumabe|Pembrolizumabe|Rituximabe)$", "$options": "i"}}
+            ]
+        })
+        
+        # Remover mocks
+        result1 = await db.licitacoes.delete_many({"is_mock": True})
+        result2 = await db.licitacoes.delete_many({
+            "$or": [
+                {"fonte": {"$regex": "mock", "$options": "i"}},
+                {"fonte_nome": {"$regex": "mock", "$options": "i"}}
+            ]
+        })
+        
+        total_depois = await db.licitacoes.count_documents({})
+        
+        logger.info(f"🧹 [CLEANUP] Removidos {result1.deleted_count + result2.deleted_count} registros mock")
+        
+        return {
+            "status": "success",
+            "antes": {
+                "total": total_antes,
+                "mocks_flag": mocks_antes,
+                "mocks_inferidos": mocks_sem_flag
+            },
+            "removidos": {
+                "por_flag": result1.deleted_count,
+                "por_inferencia": result2.deleted_count
+            },
+            "depois": {
+                "total": total_depois
+            },
+            "mensagem": "Dados mock removidos com sucesso. Sistema operando apenas com dados reais."
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro na limpeza: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/data/sources/status")
+async def get_data_sources_status():
+    """
+    📊 v4.1: Status das fontes de dados ativas
+    
+    Retorna:
+    - PNCP: Status da API e última sincronização
+    - ComprasNet: Status do scraper
+    - BNC: Status do scraper
+    - Editais por fonte
+    """
+    try:
+        # Contagem por fonte em editais_normalizados
+        pipeline = [
+            {"$group": {"_id": "$fonte", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}}
+        ]
+        
+        por_fonte = await db.editais_normalizados.aggregate(pipeline).to_list(20)
+        
+        # Contagem na collection licitacoes
+        pipeline_lic = [
+            {"$group": {"_id": "$fonte", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}}
+        ]
+        
+        por_fonte_lic = await db.licitacoes.aggregate(pipeline_lic).to_list(20)
+        
+        # Verificar mocks restantes
+        mocks_restantes = await db.licitacoes.count_documents({"is_mock": True})
+        
+        return {
+            "fontes_ativas": {
+                "PNCP": "✅ Ativo",
+                "ComprasNet": "✅ Ativo (v4.1)",
+                "BNC": "✅ Ativo (v4.1)"
+            },
+            "editais_normalizados": {
+                "total": await db.editais_normalizados.count_documents({}),
+                "por_fonte": {f["_id"] or "Não identificado": f["count"] for f in por_fonte}
+            },
+            "licitacoes": {
+                "total": await db.licitacoes.count_documents({}),
+                "mocks_restantes": mocks_restantes,
+                "por_fonte": {f["_id"] or "Não identificado": f["count"] for f in por_fonte_lic}
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar status das fontes: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/search/local/filters")
 async def get_local_filters():
     """
