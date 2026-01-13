@@ -1961,6 +1961,119 @@ async def get_data_sources_status():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== v4.5: DASHBOARD COMPARATIVO (P6 - Preparação) ====================
+
+@api_router.get("/dashboard/metrics")
+async def get_dashboard_metrics():
+    """
+    📊 v4.5 P6: Métricas do Dashboard Comparativo
+    
+    Retorna:
+    - Total Capturado GSM (todas as fontes)
+    - Total Exibido (Pós-Filtro Mata-Lixo)
+    - Alertas ativos e enviados
+    - Taxa de relevância
+    - Top termos buscados
+    """
+    from services.search_audit_service import get_search_audit
+    
+    try:
+        # =====================================================================
+        # MÉTRICAS DE CAPTURA
+        # =====================================================================
+        
+        # Total capturado (todas collections)
+        total_editais_normalizados = await db.editais_normalizados.count_documents({})
+        total_licitacoes = await db.licitacoes.count_documents({})
+        total_capturado = total_editais_normalizados + total_licitacoes
+        
+        # Por fonte
+        pipeline_fonte = [
+            {"$group": {"_id": "$fonte", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}},
+            {"$limit": 10}
+        ]
+        por_fonte = await db.editais_normalizados.aggregate(pipeline_fonte).to_list(10)
+        
+        # =====================================================================
+        # MÉTRICAS DE FILTRO MATA-LIXO
+        # =====================================================================
+        
+        # Estatísticas de busca (usa o SearchAuditService)
+        audit = get_search_audit(db)
+        stats_busca = await audit.get_estatisticas(dias=7)
+        
+        # Taxa de zero resultados
+        taxa_zero = stats_busca.get("taxa_zero_resultados", 0)
+        
+        # Top termos buscados
+        top_termos = stats_busca.get("top_termos", [])
+        
+        # =====================================================================
+        # MÉTRICAS DE ALERTAS (P5)
+        # =====================================================================
+        
+        total_alertas = await db.alertas_email.count_documents({})
+        alertas_ativos = await db.alertas_email.count_documents({"ativo": True})
+        
+        # Total de emails enviados
+        pipeline_emails = [
+            {"$group": {"_id": None, "total": {"$sum": "$total_enviados"}}}
+        ]
+        emails_result = await db.alertas_email.aggregate(pipeline_emails).to_list(1)
+        total_emails_enviados = emails_result[0]["total"] if emails_result else 0
+        
+        # Termos monitorados
+        termos_monitorados = await db.alertas_email.distinct("termo", {"ativo": True})
+        
+        # =====================================================================
+        # MÉTRICAS DE QUALIDADE
+        # =====================================================================
+        
+        # Editais com itens correspondentes (Match confirmado)
+        # Isso indica a eficácia do filtro Mata-Lixo
+        pipeline_match = [
+            {"$match": {"itens_correspondentes": {"$exists": True, "$ne": []}}},
+            {"$count": "total"}
+        ]
+        match_result = await db.editais_normalizados.aggregate(pipeline_match).to_list(1)
+        total_com_match = match_result[0]["total"] if match_result else 0
+        
+        # Taxa de relevância (editais com match / total)
+        taxa_relevancia = round(total_com_match / total_editais_normalizados * 100, 2) if total_editais_normalizados > 0 else 0
+        
+        return {
+            "versao": "v4.5 P6 Dashboard",
+            "captura": {
+                "total_gsm": total_capturado,
+                "editais_normalizados": total_editais_normalizados,
+                "licitacoes": total_licitacoes,
+                "por_fonte": {f["_id"] or "N/A": f["count"] for f in por_fonte}
+            },
+            "filtro_mata_lixo": {
+                "total_buscas_7d": stats_busca.get("total_buscas", 0),
+                "buscas_sem_resultado": stats_busca.get("total_sem_resultado", 0),
+                "taxa_zero_resultados": f"{taxa_zero}%",
+                "termos_unicos": stats_busca.get("termos_unicos", 0),
+                "top_termos": top_termos[:5]
+            },
+            "alertas_p5": {
+                "total_alertas": total_alertas,
+                "ativos": alertas_ativos,
+                "emails_enviados": total_emails_enviados,
+                "termos_monitorados": termos_monitorados[:10]
+            },
+            "qualidade": {
+                "editais_com_match_confirmado": total_com_match,
+                "taxa_relevancia": f"{taxa_relevancia}%"
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar métricas: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/search/local/filters")
 async def get_local_filters():
     """
