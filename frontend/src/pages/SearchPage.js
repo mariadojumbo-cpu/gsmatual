@@ -670,6 +670,47 @@ const SearchPage = React.forwardRef((props, ref) => {
                     </div>
                   </div>
                 )}
+                
+                {/* 🆕 v4.2 HISTÓRICO DE BUSCAS: Mostrar quando campo focado e vazio */}
+                {mostrarSugestoes && sugestoes.length === 0 && historicoBuscas.length > 0 && medicamento.length < 2 && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-xl shadow-2xl max-h-64 overflow-y-auto">
+                    <div className="px-3 py-2 bg-gradient-to-r from-amber-50 to-yellow-50 border-b border-gray-200 flex items-center justify-between">
+                      <span className="text-xs font-medium text-amber-700 flex items-center gap-1">
+                        <span>🕐</span> Buscas Recentes
+                      </span>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          limparHistorico();
+                          setMostrarSugestoes(false);
+                        }}
+                        className="text-xs text-red-500 hover:text-red-700 font-medium"
+                      >
+                        Limpar
+                      </button>
+                    </div>
+                    
+                    {historicoBuscas.map((termo, index) => (
+                      <div
+                        key={index}
+                        onClick={() => handleSelecionarSugestao(termo)}
+                        className="px-4 py-3 cursor-pointer flex items-center justify-between hover:bg-amber-50 border-l-4 border-transparent hover:border-amber-400 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="text-amber-500">🔍</span>
+                          <span className="font-medium text-gray-800 text-sm">{termo}</span>
+                        </div>
+                        <span className="text-xs text-gray-400">clique para buscar</span>
+                      </div>
+                    ))}
+                    
+                    <div className="px-3 py-2 bg-gray-50 border-t border-gray-200">
+                      <span className="text-xs text-gray-500">
+                        💡 Digite para buscar medicamentos ou selecione uma busca recente
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
             
