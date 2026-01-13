@@ -511,6 +511,60 @@ FALLBACK:
 
 ---
 
+## ✅ Atualização v4.1 ELITE - Autocomplete Inteligente (2026-01-13)
+
+### 🎯 Objetivo Principal
+Sugerir termos de busca (medicamentos e princípios ativos) enquanto o usuário digita.
+
+### ✅ Endpoint de Sugestões
+
+**Endpoint:** `GET /api/suggestions?q=<termo>&limit=<n>`
+
+**Fontes de Dados:**
+1. Dicionário `EXPANSAO_TERMOS_SAUDE` (Princípios Ativos)
+2. Dicionário `SINONIMOS_MEDICAMENTOS` (Nomes Comerciais)
+3. Collection `licitacoes` (medicamentos capturados)
+4. Collection `editais_normalizados` (itens de editais)
+
+**Estrutura da Resposta:**
+```json
+{
+  "termo_busca": "can",
+  "total": 5,
+  "sugestoes": [
+    {"termo": "Canabidiol", "tipo": "medicamento", "frequencia": 100, "categoria": "Princípio Ativo"},
+    {"termo": "Cannabis", "tipo": "medicamento", "frequencia": 90, "categoria": "Nome Comercial"}
+  ]
+}
+```
+
+### ✅ Componente de Autocomplete no Frontend
+
+**Comportamento:**
+- Aparece a partir de 2 caracteres digitados
+- Debounce de 300ms para evitar muitas requisições
+- Navegação por teclado (↑↓ Enter Esc)
+- Ao selecionar, dispara busca automaticamente
+- Destaca o termo digitado em amarelo
+
+**Visual:**
+- Header "💊 Sugestões de Medicamentos"
+- Sugestões com nome + categoria
+- Ícones: 💊 (medicamento) | 📋 (capturado) | 📄 (item)
+- Instrução: "Use ↑↓ para navegar e Enter para selecionar"
+
+### Arquivos Criados/Atualizados (v4.1 ELITE):
+- `/app/backend/server.py` - Novo endpoint `/api/suggestions`
+- `/app/frontend/src/pages/SearchPage.js` - Componente autocomplete
+
+### Testes de Autocomplete:
+- `can` → 5 sugestões (Canabidiol, Cannabis, etc.)
+- `ada` → 1 sugestão (Adalimumabe)
+- `pem` → 1 sugestão (Pembrolizumabe)
+- `insul` → 1 sugestão (Insulina) → 22 resultados ao selecionar
+
+---
+
 ## Próximas Tarefas
 
 ### Emails
