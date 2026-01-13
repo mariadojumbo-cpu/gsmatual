@@ -70,6 +70,11 @@ EXPANSAO_TERMOS_SAUDE = {
     'insulina': ['diabetes', 'medicamento biológico', 'medicamento injetável', 'glicemia', 'lantus', 'novorapid', 'humalog'],
     'diabetes': ['insulina', 'glicemia', 'antidiabético'],
     
+    # 🆕 v4.1: Prolia/Denosumabe (medicamento para osteoporose)
+    'prolia': ['denosumabe', 'denosumab', 'xgeva', 'osteoporose', 'dmab'],
+    'denosumabe': ['prolia', 'denosumab', 'xgeva', 'osteoporose', 'imunobiológico'],
+    'denosumab': ['prolia', 'denosumabe', 'xgeva', 'osteoporose'],
+    
     # Medicamentos genéricos
     'medicamento': ['fármaco', 'insumo farmacêutico', 'produto farmacêutico', 'remédio', 'droga'],
     'farmaco': ['medicamento', 'insumo farmacêutico'],
