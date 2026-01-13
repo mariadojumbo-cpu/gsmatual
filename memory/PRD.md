@@ -338,6 +338,84 @@ const Highlight = ({ text, highlight }) => {
 
 ---
 
+## ✅ Atualização v4.1 ELITE - Ativação de Fontes Reais (2026-01-13)
+
+### 🎯 Objetivo Principal
+Resolver a ausência de resultados para "Prolia" e "Canabidiol" integrando as fontes ComprasNet e BNC.
+
+### ✅ Problema Resolvido: "Prolia" Retornando Zero Resultados
+
+**Diagnóstico:**
+- O sistema buscava "prolia" mas não encontrava porque o PNCP retorna resultados genéricos de "medicamentos"
+- O nome técnico do Prolia é **"Denosumabe"**, que não estava sendo buscado
+
+**Solução Implementada:**
+1. **Expansão de termos automática**: Prolia → denosumabe, denosumab, xgeva, osteoporose
+2. **Busca multi-termo no PNCP**: Busca tanto "prolia" quanto "denosumabe"
+3. **Filtro Mata-Lixo v4.1**: Aceita match por termos expandidos (não só originais)
+
+**Resultado:**
+- **Busca "prolia"** → **6 resultados** com Denosumabe confirmado nos itens ✅
+- Exemplo: "DENOSUMABE 60MG" - R$ 12.000,00 (SP Segurança Pública)
+
+### ✅ Novas Fontes de Dados Integradas
+
+1. **ComprasNet (Federal)** - `/app/backend/services/comprasnet_search_service.py`
+   - API de dados abertos: `https://dadosabertos.compras.gov.br`
+   - Portal CnetMobile (SERPRO)
+   - UASGs de saúde prioritários (Ministério da Saúde, Fiocruz, HC-SP)
+
+2. **BNC (Bolsa Nacional de Compras)** - `/app/backend/services/bnc_search_service.py`
+   - Scraping da busca pública: `https://bnccompras.com/Process/ProcessSearchPublic`
+   - Cobertura de prefeituras e órgãos estaduais
+
+### ✅ Higiene de Dados - Limpeza de Mocks
+
+**Endpoint:** `POST /api/data/cleanup/mocks`
+
+**Resultado:**
+- 593 registros mock removidos
+- 0 mocks restantes
+- Sistema operando apenas com dados reais (PNCP, ComprasNet, BNC)
+
+### ✅ Log de Buscas Sem Resultado (Auditoria)
+
+**Serviço:** `/app/backend/services/search_audit_service.py`
+
+**Endpoints:**
+- `GET /api/audit/search/zero-results` - Termos sem resultado
+- `GET /api/audit/search/stats` - Estatísticas de busca
+
+**Funcionalidade:**
+- Registra automaticamente buscas que retornam zero resultados
+- Permite identificar gaps de dados para priorizar novas fontes
+- Dashboard preparatório para comparativo com Effecti
+
+### ✅ Novos Endpoints v4.1
+
+| Endpoint | Método | Descrição |
+|----------|--------|-----------|
+| `/api/data/cleanup/mocks` | POST | Remove dados mock |
+| `/api/data/sources/status` | GET | Status das fontes |
+| `/api/audit/search/zero-results` | GET | Termos sem resultado |
+| `/api/audit/search/stats` | GET | Estatísticas de busca |
+
+### Arquivos Criados/Atualizados (v4.1):
+- `/app/backend/services/comprasnet_search_service.py` - **NOVO**
+- `/app/backend/services/bnc_search_service.py` - **NOVO**
+- `/app/backend/services/search_audit_service.py` - **NOVO**
+- `/app/backend/services/busca_service_v2.py` - Integração multi-fonte + expansão de termos
+- `/app/backend/server.py` - Novos endpoints de auditoria e limpeza
+
+### Expansão de Termos Adicionada (v4.1):
+```python
+'prolia': ['denosumabe', 'denosumab', 'xgeva', 'osteoporose', 'dmab'],
+'denosumabe': ['prolia', 'denosumab', 'xgeva', 'osteoporose', 'imunobiológico'],
+'denosumab': ['prolia', 'denosumabe', 'xgeva', 'osteoporose'],
+```
+
+---
+
 ## Próximas Tarefas
 
 ### 🟡 P6 - Dashboard Comparativo (PRÓXIMO)
