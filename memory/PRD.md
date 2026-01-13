@@ -565,6 +565,50 @@ Sugerir termos de busca (medicamentos e princípios ativos) enquanto o usuário 
 
 ---
 
+## ✅ Atualização v4.2 ELITE - Download Direto & Histórico (2026-01-13)
+
+### 🎯 Objetivo Principal
+Garantir download direto de documentos (comportamento de e-mail) e adicionar histórico de buscas.
+
+### ✅ Download "Direct-First" (Navegação Dupla)
+
+**Problema Resolvido:**
+- Anteriormente, URLs `/pncp-api/v1/.../arquivos/N` eram bloqueadas por parecerem APIs
+- Descoberta: Essas URLs retornam o arquivo binário diretamente (`content-disposition: attachment`)
+
+**Implementação:**
+```javascript
+// v4.2: Reconhecer URLs de arquivos PNCP como download direto
+const isLinkArquivoPNCP = (url) => {
+  return url.match(/\/pncp-api\/v1\/orgaos\/\d+\/compras\/\d+\/\d+\/arquivos\/\d+/);
+};
+```
+
+**Indicação Visual:**
+- **Botão Verde "⬇ BAIXAR EDITAL"** → Download imediato do arquivo
+- **Botão Azul "VER NO PORTAL"** → Abre portal externo
+
+### ✅ Histórico de Buscas Recentes
+
+**Armazenamento:** localStorage (`gsm_historico_buscas`)
+
+**Comportamento:**
+- Aparece ao focar no campo de busca vazio
+- Header amarelo "🕐 Buscas Recentes"
+- Botão "Limpar" para apagar histórico
+- Máximo de 10 buscas recentes
+- Ao clicar em uma busca recente, dispara automaticamente
+
+**Visual:**
+- Ícone 🔍 para cada busca
+- "clique para buscar" como ação
+
+### Arquivos Atualizados (v4.2 ELITE):
+- `/app/frontend/src/components/LicitacaoCard.js` - `isLinkArquivoPNCP()` + botão dinâmico
+- `/app/frontend/src/pages/SearchPage.js` - `historicoBuscas` + `salvarBuscaNoHistorico()` + dropdown
+
+---
+
 ## Próximas Tarefas
 
 ### Emails
