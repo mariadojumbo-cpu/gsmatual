@@ -148,26 +148,42 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
   };
 
   /**
-   * 🔗 LÓGICA "DIRECT-FIRST" (v4.0 ELITE)
+   * 🔗 LÓGICA "DIRECT-FIRST" (v4.2 ELITE)
    * 
    * HIERARQUIA DE DOWNLOAD:
    * 
-   * PRIORIDADE 1 (Direto): Link final do arquivo (.pdf, .zip, .doc)
+   * PRIORIDADE 1 (Direto): Link final do arquivo (.pdf, .zip, .doc) ou API de arquivos PNCP
    *    → Inicia download imediato
    * 
    * PRIORIDADE 2 (Fallback): Portal visual do PNCP/Órgão
    *    → Só se link direto não disponível
    * 
-   * ⚠️ REGRA CRÍTICA: NÃO usar links de API (/pncp-api/)
+   * 🆕 v4.2: URLs /pncp-api/.../arquivos/N são LINKS DIRETOS válidos!
    */
   const getLinkEdital = (lic) => {
+    // =====================================================================
+    // 🆕 v4.2: VERIFICAR SE É LINK DE ARQUIVO PNCP (DOWNLOAD DIRETO)
+    // URLs como /pncp-api/v1/orgaos/{cnpj}/compras/{ano}/{seq}/arquivos/{n}
+    // retornam o arquivo binário diretamente (não é redirect, é download)
+    // =====================================================================
+    const isLinkArquivoPNCP = (url) => {
+      if (!url) return false;
+      return url.match(/\/pncp-api\/v1\/orgaos\/\d+\/compras\/\d+\/\d+\/arquivos\/\d+/);
+    };
+    
     // =====================================================================
     // 🚫 LINKS BLOQUEADOS (NÃO USAR)
     // =====================================================================
     const isLinkBloqueado = (url) => {
       if (!url) return true;
+      
+      // 🆕 v4.2: Permitir links de arquivos PNCP (são downloads diretos!)
+      if (isLinkArquivoPNCP(url)) {
+        return false; // NÃO bloquear - é download direto
+      }
+      
       const blockedPatterns = [
-        '/pncp-api/',           // API do PNCP - não funciona no navegador
+        '/pncp-api/',           // API do PNCP genérica (exceto arquivos)
         '/api/',                // APIs em geral
         'dados.gov.br',         // Portal de dados abertos
         'conjunto-de-dados',    // URLs de datasets
@@ -176,12 +192,23 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
     };
     
     // =====================================================================
-    // ✅ PRIORIDADE 1 (DIRECT-FIRST): Links de arquivo direto (.pdf, .zip, .doc)
+    // ✅ PRIORIDADE 1 (DIRECT-FIRST): Links de arquivo direto
     // =====================================================================
     const isArquivoDireto = (url) => {
       if (!url) return false;
+      // 🆕 v4.2: Incluir links de arquivos PNCP como "arquivo direto"
+      if (isLinkArquivoPNCP(url)) return true;
       return url.match(/\.(pdf|zip|doc|docx|xls|xlsx|rar|7z)(\?|#|$)/i);
     };
+    
+    // 1.0 🆕 v4.2 PRIORIDADE MÁXIMA: Link de arquivo PNCP (navegação dupla)
+    if (lic.link_edital && isLinkArquivoPNCP(lic.link_edital)) {
+      return lic.link_edital;
+    }
+    
+    if (lic.link_documento && isLinkArquivoPNCP(lic.link_documento)) {
+      return lic.link_documento;
+    }
     
     // 1.1 Verificar link_documento (normalmente é o PDF direto)
     if (lic.link_documento && lic.link_documento.startsWith('http')) {
