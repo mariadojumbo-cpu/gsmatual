@@ -342,6 +342,11 @@ const SearchPage = React.forwardRef((props, ref) => {
       alert('Digite um termo de busca OU selecione uma lista OU use filtros');
       return;
     }
+    
+    // 🆕 v4.2 HISTÓRICO: Salvar termo no histórico de buscas
+    if (temTermoDigitado) {
+      salvarBuscaNoHistorico(medicamento.trim());
+    }
 
     setLoading(true);
     setResultados([]);
