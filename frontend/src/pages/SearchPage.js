@@ -203,6 +203,83 @@ const SearchPage = React.forwardRef((props, ref) => {
     carregarListas();
   }, []);
 
+  // 🆕 v4.1 AUTOCOMPLETE: Buscar sugestões quando o termo muda
+  useEffect(() => {
+    const buscarSugestoes = async () => {
+      // Só buscar a partir de 2 caracteres
+      if (medicamento.trim().length < 2) {
+        setSugestoes([]);
+        setMostrarSugestoes(false);
+        return;
+      }
+      
+      setCarregandoSugestoes(true);
+      
+      try {
+        const response = await axios.get(`${API}/suggestions?q=${encodeURIComponent(medicamento.trim())}&limit=8`);
+        
+        if (response.data.sugestoes && response.data.sugestoes.length > 0) {
+          setSugestoes(response.data.sugestoes);
+          setMostrarSugestoes(true);
+        } else {
+          setSugestoes([]);
+          setMostrarSugestoes(false);
+        }
+      } catch (error) {
+        console.log('Sugestões não disponíveis:', error);
+        setSugestoes([]);
+      } finally {
+        setCarregandoSugestoes(false);
+      }
+    };
+    
+    // Debounce: esperar 300ms após o usuário parar de digitar
+    const timeoutId = setTimeout(buscarSugestoes, 300);
+    return () => clearTimeout(timeoutId);
+  }, [medicamento]);
+  
+  // 🆕 v4.1 AUTOCOMPLETE: Selecionar sugestão
+  const handleSelecionarSugestao = (termo) => {
+    setMedicamento(termo);
+    setMostrarSugestoes(false);
+    setSugestaoSelecionada(-1);
+    
+    // Disparar busca automaticamente após selecionar
+    setTimeout(() => {
+      handleSearch(null, 1);
+    }, 100);
+  };
+  
+  // 🆕 v4.1 AUTOCOMPLETE: Navegação por teclado
+  const handleKeyDownAutocomplete = (e) => {
+    if (!mostrarSugestoes || sugestoes.length === 0) return;
+    
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setSugestaoSelecionada(prev => 
+          prev < sugestoes.length - 1 ? prev + 1 : prev
+        );
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setSugestaoSelecionada(prev => prev > 0 ? prev - 1 : -1);
+        break;
+      case 'Enter':
+        if (sugestaoSelecionada >= 0 && sugestaoSelecionada < sugestoes.length) {
+          e.preventDefault();
+          handleSelecionarSugestao(sugestoes[sugestaoSelecionada].termo);
+        }
+        break;
+      case 'Escape':
+        setMostrarSugestoes(false);
+        setSugestaoSelecionada(-1);
+        break;
+      default:
+        break;
+    }
+  };
+
   // Expor função para abrir modal via ref
   React.useImperativeHandle(ref, () => ({
     showListas: () => setMostrarListas(true)
