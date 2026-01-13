@@ -87,6 +87,9 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [listasAtivas, setListasAtivas] = useState([]); // IDs das listas ativas para busca híbrida
   const [buscaHibridaInfo, setBuscaHibridaInfo] = useState(null);
   
+  // 🆕 v4.2 HISTÓRICO DE BUSCAS: Armazenado no localStorage
+  const [historicoBuscas, setHistoricoBuscas] = useState([]);
+  
   // 💾 PERSISTÊNCIA DE ESTADO: Indicadores de sincronização
   const [isSaving, setIsSaving] = useState(false);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
@@ -94,6 +97,47 @@ const SearchPage = React.forwardRef((props, ref) => {
   // 🎯 MODO DE BUSCA: Toggle entre "apenas termo" e "termo + lista"
   // Default: quando lista está selecionada, busca combina termo + lista
   const [modoBusca, setModoBusca] = useState('termo_mais_lista'); // 'apenas_termo' | 'termo_mais_lista'
+  
+  // 🆕 v4.2: Carregar histórico de buscas do localStorage
+  useEffect(() => {
+    try {
+      const historicoSalvo = localStorage.getItem('gsm_historico_buscas');
+      if (historicoSalvo) {
+        const historico = JSON.parse(historicoSalvo);
+        // Limitar a 10 buscas mais recentes
+        setHistoricoBuscas(historico.slice(0, 10));
+      }
+    } catch (e) {
+      console.log('Erro ao carregar histórico de buscas:', e);
+    }
+  }, []);
+  
+  // 🆕 v4.2: Função para salvar busca no histórico
+  const salvarBuscaNoHistorico = (termo) => {
+    if (!termo || termo.trim().length < 2) return;
+    
+    const termoLimpo = termo.trim();
+    
+    // Remover duplicatas e adicionar no topo
+    const novoHistorico = [
+      termoLimpo,
+      ...historicoBuscas.filter(h => h.toLowerCase() !== termoLimpo.toLowerCase())
+    ].slice(0, 10); // Manter apenas 10 itens
+    
+    setHistoricoBuscas(novoHistorico);
+    
+    try {
+      localStorage.setItem('gsm_historico_buscas', JSON.stringify(novoHistorico));
+    } catch (e) {
+      console.log('Erro ao salvar histórico:', e);
+    }
+  };
+  
+  // 🆕 v4.2: Função para limpar histórico
+  const limparHistorico = () => {
+    setHistoricoBuscas([]);
+    localStorage.removeItem('gsm_historico_buscas');
+  };
   
   // 💾 PERSISTÊNCIA: Carregar preferências do localStorage ao montar
   // 🛡️ DIRETRIZ ANTI-TELA BRANCA v3.3: Carregar preferências com fallback seguro
