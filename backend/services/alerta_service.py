@@ -260,13 +260,19 @@ class AlertaService:
         # =====================================================================
         # 🚫 LISTA DE BLOQUEIO EXPLÍCITA (VERIFICADA PRIMEIRO)
         # Links que NUNCA são aceitos, independente de qualquer outra regra
+        # 🆕 v4.5: Exceção para links de arquivos PNCP (/pncp-api/.../arquivos/)
         # =====================================================================
         links_bloqueados = [
-            'pncp.gov.br',           # PNCP - TODO (SPA e API)
             '/app/editais',          # PNCP SPA específico
             '/app/pncp',             # PNCP SPA variante
             'dados.gov.br',          # Portal de dados abertos
             'compras.dados.gov.br',  # Portal de dados de compras
+        ]
+        
+        # 🆕 v4.5: Links de arquivos PNCP são ACEITOS (download direto)
+        links_pncp_funcionais = [
+            '/pncp-api/v1/orgaos/',  # API de arquivos PNCP (download direto)
+            '/arquivos/',             # Padrão de arquivos
         ]
         
         # =====================================================================
@@ -285,7 +291,10 @@ class AlertaService:
             'licitardigital.com.br',               # Licitar Digital
             'licitanet.com.br',                    # Licitanet
             'compras.fortaleza.ce.gov.br',         # Compras Fortaleza
+            'bnccompras.com',                      # BNC
             '.pdf',                                # PDF direto
+            '.zip',                                # ZIP direto
+            '/pncp-api/v1/orgaos/',                # 🆕 v4.5: Arquivos PNCP
         ]
         
         editais_filtrados = []
