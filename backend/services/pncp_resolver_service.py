@@ -223,6 +223,62 @@ class PNCPResolverService:
         # Fallback: primeiro arquivo
         return arquivos[0] if arquivos else None
     
+    def _classificar_arquivos(self, arquivos: List[Dict]) -> List[Dict]:
+        """
+        🆕 v4.4: Classifica todos os arquivos do edital por tipo
+        
+        Tipos detectados:
+        - EDITAL: Documento principal do edital
+        - TR: Termo de Referência
+        - ETP: Estudo Técnico Preliminar
+        - MINUTA: Minuta de Contrato
+        - ANEXO: Anexos em geral
+        - ATA: Ata de Registro de Preços
+        - OUTROS: Outros documentos
+        
+        Returns:
+            Lista de arquivos com campo 'tipo_documento' adicionado
+        """
+        def normalizar(texto: str) -> str:
+            return texto.lower().strip() if texto else ""
+        
+        arquivos_classificados = []
+        
+        for arq in arquivos:
+            titulo = normalizar(arq.get("titulo", "") or arq.get("nome", ""))
+            url = arq.get("url", "")
+            
+            # Classificar tipo
+            tipo = "OUTROS"
+            
+            if "edital" in titulo and "anexo" not in titulo:
+                tipo = "EDITAL"
+            elif "termo de referencia" in titulo or "termo de referência" in titulo or titulo.startswith("tr ") or titulo.endswith(" tr"):
+                tipo = "TR"
+            elif "estudo tecnico" in titulo or "estudo técnico" in titulo or "etp" in titulo:
+                tipo = "ETP"
+            elif "minuta" in titulo:
+                tipo = "MINUTA"
+            elif "anexo" in titulo:
+                tipo = "ANEXO"
+            elif "ata" in titulo and "registro" in titulo:
+                tipo = "ATA"
+            elif "aviso" in titulo:
+                tipo = "AVISO"
+            elif "declaracao" in titulo or "declaração" in titulo:
+                tipo = "DECLARACAO"
+            
+            # Criar cópia com tipo
+            arq_classificado = arq.copy()
+            arq_classificado["tipo_documento"] = tipo
+            arq_classificado["titulo_original"] = arq.get("titulo", "") or arq.get("nome", "Documento")
+            
+            arquivos_classificados.append(arq_classificado)
+        
+        # Ordenar: EDITAL primeiro, depois TR, ETP, etc
+        ordem = {"EDITAL": 0, "TR": 1, "ETP": 2, "MINUTA": 3, "ATA": 4, "ANEXO": 5, "AVISO": 6, "DECLARACAO": 7, "OUTROS": 8}
+        arquivos_classificados.sort(key=lambda x: ordem.get(x.get("tipo_documento", "OUTROS"), 8))
+    
     async def resolver_edital(self, edital: Dict) -> Dict:
         """
         Resolve um edital PNCP até seus arquivos E itens REAIS.
