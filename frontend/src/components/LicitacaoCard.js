@@ -293,9 +293,13 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
     return 'https://pncp.gov.br/app/editais';
   };
   
-  // 🆕 v4.0 ELITE: Detectar se é download direto ou portal
+  // 🆕 v4.2 ELITE: Detectar se é download direto ou portal
   const isDownloadDireto = (url) => {
     if (!url) return false;
+    // Links de arquivos PNCP são downloads diretos
+    if (url.match(/\/pncp-api\/v1\/orgaos\/\d+\/compras\/\d+\/\d+\/arquivos\/\d+/)) {
+      return true;
+    }
     return url.match(/\.(pdf|zip|doc|docx|xls|xlsx|rar|7z)(\?|#|$)/i);
   };
 
