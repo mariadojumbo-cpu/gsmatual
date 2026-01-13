@@ -157,14 +157,46 @@ class EmailService:
                 "message": str(e)
             }
     
+    def _highlight_termo(self, texto: str, termo: str) -> str:
+        """
+        🆕 v4.6: Aplica highlight (fundo amarelo) ao termo no texto.
+        
+        O termo é destacado com:
+        - background-color: #fde047 (amarelo)
+        - font-weight: bold
+        - padding: 2px 4px
+        - border-radius: 2px
+        """
+        import re
+        if not termo or not texto:
+            return texto
+        
+        # Escapar caracteres especiais do termo para regex
+        termo_escaped = re.escape(termo)
+        
+        # Criar padrão para match case-insensitive
+        pattern = re.compile(f'({termo_escaped})', re.IGNORECASE)
+        
+        # Substituir com highlight
+        highlighted = pattern.sub(
+            r'<span style="background-color: #fde047; font-weight: bold; padding: 2px 4px; border-radius: 2px;">\1</span>',
+            texto
+        )
+        
+        return highlighted
+    
     def _gerar_template_alerta(self, termo: str, editais: List[Dict]) -> str:
         """
         Gera template HTML profissional para o email de alerta.
+        🆕 v4.6: Agora com highlighting do termo em amarelo.
         """
         # Gerar cards dos editais
         editais_html = ""
         for edital in editais:
             editais_html += self._gerar_card_edital(edital, termo)
+        
+        # Highlight do termo no header
+        termo_highlighted = f'<span style="background-color: #fde047; color: #1e3a8a; font-weight: bold; padding: 4px 8px; border-radius: 4px;">{termo}</span>'
         
         return f'''
 <!DOCTYPE html>
@@ -185,7 +217,7 @@ class EmailService:
                                 🔔 Novas Oportunidades
                             </h1>
                             <p style="color: #bfdbfe; margin: 10px 0 0 0; font-size: 16px;">
-                                Termo de busca: <strong style="color: #ffffff;">{termo}</strong>
+                                Termo de busca: {termo_highlighted}
                             </p>
                         </td>
                     </tr>
