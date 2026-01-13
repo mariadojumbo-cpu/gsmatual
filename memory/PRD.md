@@ -482,17 +482,22 @@ ANEXO → Anexos em geral
 
 ---
 
-## Status Atual do Sistema (v4.4)
+## Status Atual do Sistema (v4.5)
 
 ### ✅ Fontes de Dados Ativas
-- **PNCP** - API oficial + resolução de itens
-- **ComprasNet** - Federal (em desenvolvimento - APIs instáveis)
+- **PNCP** - API oficial + resolução de itens + links diretos
+- **ComprasNet** - Federal (APIs em desenvolvimento)
 - **BNC** - Municipal/Estadual (scraping)
 
 ### ✅ Dados
 - **4588 editais normalizados** (dados reais)
 - **213 licitações** (dados reais)
 - **0 mocks** (sistema limpo)
+
+### ✅ Alertas P5 Ativos
+- **9 alertas** monitorando: prolia, insulina, canabidiol, cimento portland, etc.
+- **9 emails enviados** para destinatários configurados
+- **Email para claudio@gruposmartmedical.com.br** com editais de Prolia
 
 ### ✅ Cobertura de Medicamentos
 - Prolia/Denosumabe: ✅ Encontrado (6 resultados)
@@ -501,7 +506,79 @@ ANEXO → Anexos em geral
 
 ---
 
-*Última atualização: 2026-01-13 (v4.1)*
+## ✅ Atualização v4.5 ELITE - Sistema de Alertas P5 (2026-01-13)
+
+### 🎯 Objetivo Principal
+Implementar alertas automáticos via email com links diretos de PDF.
+
+### ✅ Sistema de Alertas Automáticos (P5)
+
+**Monitoramento 24/7:**
+- Cruzamento de novas licitações com termos monitorados
+- Filtro Mata-Lixo aplicado antes do envio
+- Apenas editais com match CONFIRMADO são enviados
+
+**Alerta Criado para Prolia:**
+```
+Email: claudio@gruposmartmedical.com.br
+Termo: prolia
+Frequência: diário
+Status: ✅ Email enviado com 6 editais
+```
+
+**Template de Email Atualizado:**
+- Link direto para PDF do edital (prioridade)
+- Fallback para portal visual
+- 🆕 v4.5: Botões de múltiplos arquivos (EDITAL, TR, ETP, MINUTA)
+
+### ✅ Dashboard Comparativo (P6 - Preparação)
+
+**Novo Endpoint:** `GET /api/dashboard/metrics`
+
+**Métricas Disponíveis:**
+```json
+{
+  "captura": {
+    "total_gsm": 4801,
+    "por_fonte": {"PNCP_API_V2_RECENTE": 3880, ...}
+  },
+  "filtro_mata_lixo": {
+    "total_buscas_7d": 41,
+    "taxa_zero_resultados": "9.76%",
+    "top_termos": ["prolia", "denosu", "canabidiol", ...]
+  },
+  "alertas_p5": {
+    "total_alertas": 9,
+    "ativos": 9,
+    "emails_enviados": 9,
+    "termos_monitorados": ["prolia", "insulina", ...]
+  }
+}
+```
+
+### ✅ Correções no Filtro de Links (v4.5)
+
+**Problema Resolvido:**
+- Links `/pncp-api/v1/.../arquivos/` estavam sendo bloqueados incorretamente
+- Agora são reconhecidos como downloads diretos válidos
+
+**Atualização:**
+```python
+# v4.5: Links de arquivos PNCP são ACEITOS (download direto)
+links_pncp_funcionais = [
+    '/pncp-api/v1/orgaos/',  # API de arquivos PNCP
+    '/arquivos/',
+]
+```
+
+### Arquivos Atualizados (v4.5 ELITE):
+- `/app/backend/services/alerta_service.py` - Filtro de links atualizado
+- `/app/backend/services/email_service.py` - Template com múltiplos arquivos
+- `/app/backend/server.py` - Endpoint `/api/dashboard/metrics`
+
+---
+
+*Última atualização: 2026-01-13 (v4.5)*
 
 ---
 
