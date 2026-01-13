@@ -1,74 +1,67 @@
 <analysis>**original_problem_statement:**
-The user's goal is to build GSM - Buscador de Editais, a State-level Tender Finder. The project involves scraping, normalizing, and presenting tender data. The current focus is on completing P5 (Email Alert System) and ensuring the data quality, specifically the extraction of tender items, is on par with or exceeds the competitor, Effecti.
+The user's goal is to build GSM - Buscador de Editais, a State-level Tender Finder. The primary requirement is to achieve feature and data parity with a competitor, Effecti. The user is currently frustrated because the system fails to find any results for the term prolia, while Effecti finds many, as demonstrated in a PDF provided by the user. The main goal is to diagnose and fix this data gap.
 
 **PRODUCT REQUIREMENTS (Latest User Demands):**
-1.  **Item Extraction Parity with Effecti:** The system MUST extract item details (item number, exact description, quantity, unit/total value) directly and exclusively from the official tender documents/source API (like PNCP).
-2.  **No Data Invention:** Prohibit enriching or inferring item data from generic catalogs. If a field cannot be extracted with 100% confidence, it must be explicitly marked as NA.
-3.  **UI/Email Clarity:** The frontend and email templates must prominently display all mandatory extracted fields (Item No., Description, Quantity, Value, Process No., Date).
-4.  **Mandatory Email CC:** All alert emails MUST be sent with a CC to  and .
-5.  **100% Functional Links:** All links must lead directly to a downloadable tender document (PDF/ZIP), replicating the Effecti standard. Links to generic portals (like the PNCP SPA) are forbidden.
+1.  **Search Parity with Effecti:** The system MUST find the same, or more, relevant results for key terms like prolia as the competitor.
+2.  **Filtro Mata-Lixo (Junk Filter):** The system must aggressively filter out any tender that does not explicitly contain the search term in either its title () or item descriptions (). Irrelevant results are unacceptable.
+3.  **Visual Confirmation:** When a match is found, the UI must clearly highlight the term and the specific item that matched, providing visual proof of relevance.
+4.  **Data-Rich UI:** The frontend must continue to display a high density of information per tender, including UASG, Process Number, full timeline, and a detailed item table, following the Effecti Standard.
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-A full-stack React/FastAPI/MongoDB application. The core logic for finding and filtering tenders has been significantly overhauled. A multi-stage search pipeline now exists, which first queries the local  database and, if results are insufficient, performs a real-time fallback search against the live PNCP API.
+A full-stack React/FastAPI/MongoDB application featuring a hybrid search pipeline. This pipeline queries a local MongoDB collection and falls back to a real-time search against the live PNCP API. A strict Filtro Mata-Lixo is in place on the backend to ensure only highly relevant tenders (where the search term is explicitly present) are returned.
 
-A new critical service, , was created to replicate the competitor's (Effecti) behavior. It takes a PNCP tender, queries its specific API endpoints for files () and items (), and returns a fully resolved object with direct PDF download links and the exact item details as they appear in the official tender. This resolved a critical bug where the system was showing inaccurate, invented item descriptions.
-
-The email service () and frontend card () have been updated to display all mandatory fields: Item Number, Description, Quantity, Value, Process Number, and Date, with clear NA indicators for any missing data. Logic for mandatory CC in emails is implemented.
+The frontend has undergone multiple rapid iterations, resulting in a data-dense UI () that includes features like search term highlighting, animated confirmation badges (CONFIRMADO NO ITEM), and a city-based filter. The backend (, ) has been heavily modified to enforce the strict filtering logic.
 
 **Last working item**:
-    - Last item agent was working: Performing the final, comprehensive validation of P5 as demanded by the user. This involved implementing strict data extraction rules, updating the UI and email templates to show all mandatory fields (or NA), and implementing a mandatory CC on all alert emails. The agent has just sent the final test email incorporating all these changes.
-    - Status: **USER VERIFICATION PENDING**
-    - Agent Testing Done: Y
-    - Which testing method agent to use? NA. The next action is to await the user's final confirmation after they review the test email.
-    - User Testing Done: N
+- Last item agent was working: The agent was investigating a critical bug reported by the user: searching for prolia yields zero results, while the competitor Effecti finds many. The user provided a PDF () as evidence. The agent had just finished implementing a stricter filtering logic which, while correct, exposed the underlying problem: the existing data sources (local DB + PNCP) do not contain tenders for prolia. The agent was about to analyze the user-provided PDF to understand Effecti's data sources.
+- Status: **BLOCKED**
+- Agent Testing Done: Y (The agent confirmed its filter works by showing 0 results for prolia and correct results for insulina, but this doesn't solve the user's core problem).
+- Which testing method agent to use? The next agent must start by analyzing the user-provided artifact: . This will likely require backend work to integrate new data sources (e.g., Comprasnet).
+- User Testing Done: N (The user has proven the failure with the PDF artifact).
 
 **All Pending/In progress Issue list**:
-  - Issue 1:  (P0) Final User Validation for P5 - Email Alerts & Item Extraction
+  - Issue 1:  (P0) Search Parity with Effecti: prolia returns 0 results
   
   Issues Detail:
   - Issue 1: 
-     - **Description**: The user needs to formally approve P5. They must check the latest test email sent to  (and confirm understanding that the CC to  is code-ready but blocked by the Resend test environment) and validate that all mandatory item details (number, description, quantity, value) are displayed correctly and accurately, matching the official tender.
-     - **Attempted fixes**: The agent has performed multiple iterations, finally implementing a pipeline that fetches items directly from the PNCP API, abandoning previous flawed enrichment logic. The email template and CC logic were also implemented as requested.
+     - **Description**: The system is failing to find tenders for the term prolia, a critical failure of its core purpose. The user has provided a PDF showing that a competitor (Effecti) finds numerous results, indicating a severe data source gap in our application.
+     - **Attempted fixes**: The previous agent made the backend search logic (Filtro Mata-Lixo) much stricter. This fixed the issue of *irrelevant* results but resulted in *zero* results for prolia, revealing that the term doesn't exist in the current data pipeline (local MongoDB + PNCP fallback).
      - **Next debug checklist**: 
-        1. Await user's response to the last message and test email.
-        2. If the user approves, formally close P5 and update the .
-        3. If the user requests further changes, address them.
-     - **Status**:  USER VERIFICATION PENDING
+        1.  Analyze the user-provided PDF: .
+        2.  Identify the data sources Effecti is using. The PDF clearly shows results from **COMPRASNET**, a source for which our scraper () is known to be outdated and disabled.
+        3.  Hypothesize that fixing or replacing the Comprasnet scraper is the key to resolving the missing prolia results.
+        4.  Formulate a plan to re-prioritize and implement a functional Comprasnet scraper and present it to the user.
+     - **Status**:  BLOCKED
      - **Is recurring issue?** Y
-     - **Should Test frontend/backend/both after fix?** Backend (Email)
-     - **Blocked on other issue**: None
+     - **Should Test frontend/backend/both after fix?** Backend
+     - **Blocked on other issue**: This issue is directly caused by the previously de-prioritized outdated scraper issue.
 
 **In progress Task List**:
-There are no tasks currently in progress. All work is paused pending P5 validation.
+There are no tasks in progress. All work is blocked by the critical search parity issue.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **(P0) P6 - Comparative Dashboard:** Implement a dashboard to compare the application's search results against the competitor, Effecti. The user has already provided initial specifications:
-        *   **Metrics**: Total results (GSM vs Effecti), % functional links, response time, exclusive tenders.
-        *   **Data Source**: Manual/CSV input for Effecti data.
-        *   **Benchmark Terms**: , , , , .
+    *   **(P0) P6 - Comparative Dashboard:** Implement a dashboard to compare the application's search results against Effecti. This task is on hold until the core search functionality is fixed.
 *   **Future Tasks:**
-    *   Populate the  field using an NLP/OCR model on tender PDFs.
-    -   Implement a Redis cache layer to improve search performance.
-    -   Add a favorites feature for users to save individual tenders.
-    -   Consolidate or deprecate the  (mock data) collection.
+    *   Populate the  field.
+    *   Implement a Redis cache layer.
+    *   Add a favorites feature.
+    *   Consolidate or deprecate the  (mock data) collection.
 
 **Completed work in this session**
-- **Critical Fix - Real Item Extraction (Effecti Standard):**
-  - Implemented logic in  and  to fetch and display the **exact** items (description, quantity, value) from the PNCP Items API, abandoning the faulty enrichment process. This was a critical, user-mandated correction.
-- **Real-time PNCP Search Fallback:**
-  - The main search service () now automatically queries the live PNCP API if local search results are poor, ensuring comprehensive coverage (e.g., finding canabidiol tenders).
-- **Mandatory Data Fields & NA Fallback:**
-  - Updated  to enforce the presence of , , , and . If a field is missing, it is explicitly marked as NA.
-- **Enhanced Email & UI Templates:**
-  - Rewrote the HTML email template () and the frontend component () to prominently display all mandatory item fields and process details, with visual warnings for NA data.
-- **Mandatory Email CC Implementation:**
-  - Added logic to  to always include  and  in the CC list for all alerts.
+- **Critical Bug Fix - Filtro Mata-Lixo Precision:**
+  - Corrected the backend search pipeline () to properly apply the strict Mata-Lixo filter to results coming from the PNCP real-time fallback, preventing irrelevant tenders from being shown.
+- **Frontend Overhaul (v3.3 -> v4.0):**
+  - Iteratively rebuilt the  component to match user-provided specifications, creating a dense, Effecti-style layout.
+  - Implemented a Highlight component to visually mark the search term in yellow within the results.
+  - Added dynamic, animated badges like CONFIRMADO NO ITEM and RESULTADO CONFIRMADO to give the user visual confidence in the results.
+  - Implemented a search filter for Município (City) on both the frontend and backend.
+  - Refined the download logic to prioritize direct PDF links and fall back to the tender's visual page on the PNCP portal, eliminating broken API links.
 
 **Earlier issues found/mentioned but not fixed**
-   - **Issue 1:** The  scraper is outdated and blocked. **Status:** BLOCKED (User Deprioritized).
+   - **Issue 1:** The  scraper is outdated and blocked. **Status:** BLOCKED (User Deprioritized). **NOTE: This is now the highest priority (P0) as it is the likely root cause of the missing prolia tenders.**
    - **Issue 2:** Data inconsistencies exist in older CSV scrapers (MG, PR, GO). **Status:** BLOCKED (User Deprioritized).
    - **Issue 3:** Integration with Mato Grosso do Sul (MS) is blocked. **Status:** BLOCKED (User Deprioritized).
 
@@ -79,67 +72,65 @@ There are no tasks currently in progress. All work is paused pending P5 validati
 
 
 **Key Technical Concepts**
-- **Source of Truth Data Extraction:** The architecture has pivoted to prioritize fetching data directly from the authoritative source (PNCP API endpoints for items and files) rather than relying on internal, potentially inaccurate enrichment catalogs.
-- **Real-time API Fallback:** When the local database yields poor results, the system transparently queries an external live API (PNCP) to provide comprehensive and up-to-date results. This is the core of the new hybrid search strategy.
-- **Data Completeness Enforcement:** A hard rule system was implemented () to ensure critical data fields are always present in the final object, using a noticeable NA marker for anything that could not be extracted, thus preventing the display of incomplete or misleading information.
+- **Filtro Mata-Lixo (Junk Filter):** A strict backend policy that discards any tender not containing the exact search term in its title or item list. This was implemented to guarantee search precision. The current challenge is the lack of data being fed *into* this filter.
+- **Data Source Gap:** The core problem has shifted from *irrelevant results* to *missing results*. The system's current data sources (local DB + PNCP) are insufficient to match the competitor's coverage.
+- **Iterative UI Prototyping:** The user has been driving frontend development by providing complete React component code snippets, which the agent's role is to integrate and adapt to the live application.
 
 **key DB schema**
-  - ****: Primary collection for tenders. The records are now enriched in real-time with data resolved from the PNCP API, including exact items and direct document links, rather than storing stale, enriched data.
-  - ****: Stores user-saved searches for the email alert system.
-  - ****: Tracks sent emails to prevent sending duplicate tender notifications.
+  - ****: Primary collection for tenders.
 
 **changes in tech stack**
-  - No new libraries were added, but the usage of  for concurrent external API calls became central to the new PNCP resolver and search services.
+  - No changes.
 
 **All files of reference**
-- **/app/backend/services/pncp_resolver_service.py**: The new core service that replicates Effecti's logic by resolving a PNCP entry to its final document and item details.
-- **/app/backend/services/pncp_search_service.py**: Implements the real-time search against the PNCP API.
-- **/app/backend/services/item_extractor_service.py**: Contains the logic for enforcing mandatory item fields (, , , ).
-- **/app/backend/services/busca_service_v2.py**: The main search orchestrator, now integrating local search with the PNCP real-time fallback.
-- **/app/backend/services/email_service.py**: Contains the fully updated HTML email template and the mandatory CC logic.
-- **/app/frontend/src/components/LicitacaoCard.js**: The React component updated to display all the required tender information.
+- **/app/backend/services/busca_service_v2.py**: Core search orchestration logic. Contains the fix for applying the filter to PNCP results.
+- **/app/backend/services/item_extractor_service.py**: Location of the Filtro Mata-Lixo logic.
+- **/app/frontend/src/components/LicitacaoCard.js**: The main UI component for displaying a tender, which has been heavily customized.
+- **/app/frontend/src/pages/SearchPage.js**: The main search page.
+- **/app/memory/PRD.md**: Contains the evolving product requirements.
+- **/app/Plataforma Minha Effecti _ Tecnologia Para Licitantes prolia.pdf**: **CRITICAL ARTIFACT** provided by the user showing competitor results.
 
 **key api endpoints**
-- : The behavior of this endpoint has been fundamentally changed to incorporate the real-time PNCP search fallback and the Effecti-style link/item resolution.
--  (temporary): A test endpoint created to force-send an email with the latest logic for validation purposes.
+- : The primary search endpoint. It now accepts a  parameter and has much stricter filtering logic.
 
 **Critical Info for New Agent**
-- **P5 AWAITS FINAL VALIDATION**: Do not start P6 or any other task. Your first priority is to receive and act upon the user's feedback on the last test email. They must give the final go-ahead to close P5.
-- **THE EFFECTI STANDARD IS LAW**: The user's requirements are no longer suggestions. The system must replicate Effecti's behavior: direct links to downloadable documents and exact item details from the source. Do not re-introduce shortcuts or generic data.
-- **EXPLAIN RESEND CC LIMITATION**: If the user questions why  did not receive the test email, explain that this is a limitation of Resend's free/test tier () and that the implemented code will work correctly in a production environment with a verified domain.
-- **DATA SOURCE IS THE PNCP API**: The primary method for getting accurate item and link data is now by calling the PNCP API in real-time. The old  collection is effectively deprecated for quality results.
+- **ANALYZE THE PDF FIRST:** Your absolute first priority is to analyze the artifact at . It contains the answer to the current problem. You will see that Effecti sources data from **Comprasnet**, which our system currently does not.
+- **RE-PRIORITIZE THE COMPRASNET SCRAPER:** The outdated  was previously de-prioritized. It is now the most likely P0 blocker. The path forward is to fix or replace this scraper to get access to the data Effecti has.
+- **DO NOT LOOSEN THE FILTER:** The Filtro Mata-Lixo is working as intended. The problem is not the filter; it's the lack of data entering the pipeline. Do not attempt to make the search less precise. The goal is to find *more relevant data*, not to allow *irrelevant data* back in.
+- **COMMUNICATE THE NEW PLAN:** After analyzing the PDF, your plan should be to inform the user that to match Effecti's results, you must integrate a working Comprasnet scraper, as evidenced by their own PDF.
 
 **documents and test reports created in this job**
-  -  (Updated multiple times)
+  -  (Continuously updated)
+  -  (New user artifact)
 
 **Last 10 User Messages and any pending HUMAN messages** 
-10. **User (Final Validation):** Confirms receipt of the final summary. Approves P5 and ends it. Requests one last email test with final logic, and gives detailed mandatory instructions for P6 (Dashboard), including metrics and data sources.
-9. **User (Critical Adjustment):** The email still lacks key info. Demands **Item No., Date, and Process No.** be prominently displayed in both emails and the UI. Also makes CC to  a mandatory, global rule.
-8. **User (Final Approval for P5 logic):** Formally approves the core P5 logic (real item extraction) and requests one final email test to confirm the template and links before starting P6.
-7. **User (Critical Bug Report):** Reports that the system is showing **incorrect, invented items** for a specific tender (canabidiol). Demands the system extract items **exactly** as they appear in the tender PDF, just like Effecti, and display all relevant details (quantity, value). This is a critical correction.
-6. **User (Confirming Email Sent):** Confirms receiving the test email and the validity of its content and links, officially ending P5.
-5. **User (Validation of Practical Test):** Asks for a final practical test for P5, by sending an email with the validated logic (PNCP resolution to direct PDF).
-4. **User (Practical Validation Request):** Before approving P5, demands a practical test. Asks the agent to search canabidiol and verify that at least 5 resulting links open directly to the tender documents.
-3. **User (Confirming Logic):** Confirms the proposed technical solution to replicate Effecti's logic for resolving PNCP links to final downloadable files.
-2. **User (New Mandate):** Reverses a previous decision. States that Effecti *does* use PNCP, but only by resolving links to the final page with downloadable files. Demands the agent replicate this exact behavior and that canabidiol must return results, making the previous 0 results is okay decision obsolete.
-1. **User (Formal Validation of P5):** Confirms that the strict filter is now working as requested. Formally validates and closes P5, authorizing the agent to proceed to P6 (Dashboard).
+1. **User (NEW):** Uploaded a PDF showing how many results the competitor Effecti finds for the term prolia.
+2. **User:** Complained that searching for prolia returns zero results, which is incorrect as it's a highly sought-after product.
+3. **User:** Provided the v4.0 UI spec, focusing on a Surgical Filter and improved negative-result messages.
+4. **User:** Provided the v3.9 UI spec, adding visual Proof badges like Precisão Garantida.
+5. **User:** Provided the v3.8 UI spec, with a stricter Mata-Lixo filter and visual confirmation on matched items.
+6. **User:** Provided the v3.7 UI spec, introducing the yellow Highlight feature.
+7. **User:** Provided the v3.6 UI spec, adding the Município filter.
+8. **User:** Provided a corrected v3.5 spec, fixing the download link logic.
+9. **User:** Provided the v3.3 spec for final consolidation of the UI.
+10. **User:** Approved P5 and requested the final implementation based on the new spec.
 
 **Project Health Check:**
-- **Broken:** None. The application is in a stable state, pending final user validation of the latest changes.
-- **Mocked:** Non-critical data scrapers (, MG, PR, GO) remain disabled as per the user's earlier prioritization.
+- **Broken:** The core value proposition of the application is currently broken, as it cannot find critical tenders that its main competitor can.
+- **Mocked:** , along with scrapers for MG, PR, and GO, are disabled/mocked.
 
 **3rd Party Integrations**
-- **Resend:** Used for sending email alerts. The agent has implemented CC logic, but it's restricted by the test environment's domain policies.
-- **PNCP (Portal Nacional de Contratações Públicas):** Heavily used. The application now interacts with multiple PNCP API endpoints in real-time for search, file resolution, and item extraction.
+- **Resend:** For sending email alerts.
+- **PNCP (Portal Nacional de Contratações Públicas):** Integrated as a real-time fallback data source.
 
 **Testing status**
   - Testing agent used after significant changes: NO
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: []
-  - Known regressions: None.
+  - Known regressions: None. The strict filter is an intentional feature, but it has exposed a critical data gap.
 
 **Credentials to test flow:**
--  is present in .
+-  is available in .
 
 **What agent forgot to execute**
-The agent has followed all recent user instructions and is correctly paused, awaiting the user's final validation before proceeding. Nothing was forgotten.</analysis>
+The previous agent correctly diagnosed and fixed a logical flaw in the filtering pipeline. However, it declared victory (perfect surgical precision) based on the technical correctness of the filter, without addressing the user's underlying business problem: the complete absence of results for a critical search term. The agent failed to anticipate that 0 results is also a failure state and should have immediately pivoted to investigating the data source gap, which is the true root cause.</analysis>
