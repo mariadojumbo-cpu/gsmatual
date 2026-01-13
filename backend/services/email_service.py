@@ -329,6 +329,9 @@ class EmailService:
             itens_cards = ""
             for idx, item in enumerate(itens[:5], 1):
                 desc = item.get('descricao', 'Descrição não disponível')[:100]
+                # 🆕 v4.6: Aplicar highlight ao termo na descrição
+                desc_highlighted = self._highlight_termo(desc, termo)
+                
                 num_item = item.get('numero_item', 'NA')
                 qtd = item.get('quantidade', 'NA')
                 unidade = item.get('unidade', '')
