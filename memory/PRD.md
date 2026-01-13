@@ -452,6 +452,67 @@ Resolver a ausência de resultados para "Prolia" e "Canabidiol" integrando as fo
 
 *Última atualização: 2026-01-13 (v4.1)*
 
+---
+
+## ✅ Atualização v4.0 ELITE - Partial Match & Direct-First (2026-01-13)
+
+### 🎯 Objetivo Principal
+Implementar busca por similaridade (partial match) e priorizar download direto de documentos.
+
+### ✅ Busca por Palavras Similares (Fuzzy/Partial Match)
+
+**Implementação:**
+- Removido word boundary `\b` da regex de busca
+- Busca agora é do tipo `LIKE %termo%`
+- Se digitar "Denosu" → retorna "Denosumabe"
+- Se digitar "Pro" → retorna "Prolia", "Propofol", etc.
+- Se digitar "Insul" → retorna "Insulina"
+- Abrangência: objeto da licitação + descrição dos itens
+
+**Resultados de Teste:**
+- `Denosu` → 10 resultados (Denosumabe)
+- `Canab` → 7 resultados (Canabidiol)
+- `Adali` → 2 resultados (Adalimumabe)
+- `Pembr` → 5 resultados (Pembrolizumabe)
+
+### ✅ Hierarquia de Download "Direct-First"
+
+**Nova Lógica em `getLinkEdital()`:**
+
+```
+PRIORIDADE 1 (Download Direto):
+  - link_documento (.pdf, .zip, .doc)
+  - link_edital (.pdf, .zip)
+  - link_sistema_origem (.pdf, .zip)
+
+PRIORIDADE 2 (Portal Confiável):
+  - comprasnet, bll.org.br, licitanet, etc.
+  
+PRIORIDADE 3 (Portal PNCP):
+  - /app/editais/{cnpj}/{ano}/{sequencial}
+
+FALLBACK:
+  - Busca no PNCP
+```
+
+**Indicação Visual:**
+- **Botão Verde "BAIXAR EDITAL"** → Download direto do arquivo
+- **Botão Azul "VER NO PORTAL"** → Abre portal externo
+
+### ✅ Grifo Visual de Precisão
+
+- Componente `<Highlight>` destaca o termo buscado em amarelo
+- Funciona para termos parciais: "Denosu" grifa "**DENOSU**MABE"
+- Aplicado no objeto e na descrição dos itens
+
+### Arquivos Atualizados (v4.0 ELITE):
+- `/app/backend/services/busca_service_v2.py` - Partial match na regex + busca multi-termo
+- `/app/frontend/src/components/LicitacaoCard.js` - Direct-First download + botão dinâmico
+
+---
+
+## Próximas Tarefas
+
 ### Emails
 - **FROM:** licitacoes@gruposmartmedical.com.br
 - **REPLY-TO:** claudio@gruposmartmedical.com.br
