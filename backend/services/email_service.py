@@ -473,6 +473,9 @@ class EmailService:
             <!-- 🎯 ITENS CORRESPONDENTES - DESTAQUE -->
             {itens_html}
             
+            <!-- 🆕 v4.5: ARQUIVOS DISPONÍVEIS (Múltiplos tipos) -->
+            {self._gerar_arquivos_html(edital)}
+            
             <!-- BOTÃO VER EDITAL -->
             <tr>
                 <td style="padding: 16px; background-color: #f8fafc; border-top: 1px solid #e2e8f0;">
@@ -482,6 +485,78 @@ class EmailService:
                 </td>
             </tr>
         </table>
+        '''
+    
+    def _gerar_arquivos_html(self, edital: Dict) -> str:
+        """
+        🆕 v4.5: Gera seção de múltiplos arquivos (EDITAL, TR, ETP, etc.)
+        
+        Cada arquivo tem um botão específico por tipo com cor distinta.
+        """
+        arquivos = edital.get('arquivos_disponiveis', [])
+        
+        if not arquivos or len(arquivos) <= 1:
+            return ""
+        
+        # Cores por tipo de documento
+        cores = {
+            'EDITAL': {'bg': '#dcfce7', 'border': '#22c55e', 'text': '#15803d'},
+            'TR': {'bg': '#dbeafe', 'border': '#3b82f6', 'text': '#1d4ed8'},
+            'ETP': {'bg': '#f3e8ff', 'border': '#a855f7', 'text': '#7e22ce'},
+            'MINUTA': {'bg': '#fef3c7', 'border': '#f59e0b', 'text': '#b45309'},
+            'ATA': {'bg': '#fce7f3', 'border': '#ec4899', 'text': '#be185d'},
+            'ANEXO': {'bg': '#f3f4f6', 'border': '#9ca3af', 'text': '#4b5563'},
+            'OUTROS': {'bg': '#f1f5f9', 'border': '#94a3b8', 'text': '#475569'}
+        }
+        
+        botoes_html = ""
+        for arq in arquivos[:6]:  # Limitar a 6 arquivos
+            tipo = arq.get('tipo_documento', 'OUTROS')
+            titulo = arq.get('titulo_original', tipo)[:25]
+            url = arq.get('url', '')
+            
+            if not url:
+                continue
+            
+            cor = cores.get(tipo, cores['OUTROS'])
+            
+            botoes_html += f'''
+            <a href="{url}" target="_blank" style="
+                display: inline-block; 
+                margin: 4px;
+                padding: 8px 14px; 
+                background-color: {cor['bg']}; 
+                border: 1px solid {cor['border']};
+                color: {cor['text']}; 
+                text-decoration: none; 
+                font-size: 12px; 
+                font-weight: 600; 
+                border-radius: 6px;
+            ">
+                ⬇️ {tipo}
+            </a>
+            '''
+        
+        return f'''
+        <tr>
+            <td style="padding: 12px 16px; background-color: #f8fafc; border-left: 4px solid #6366f1;">
+                <table width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <td style="padding-bottom: 8px;">
+                            <span style="font-size: 16px;">📁</span>
+                            <span style="color: #4338ca; font-size: 13px; font-weight: 700; margin-left: 4px;">
+                                Arquivos Disponíveis ({len(arquivos)})
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            {botoes_html}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
         '''
     
     def _gerar_template_teste(self) -> str:
