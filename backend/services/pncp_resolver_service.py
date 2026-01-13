@@ -160,13 +160,16 @@ class PNCPResolverService:
                     logger.debug(f"✅ [PNCP] {len(itens_reais)} itens REAIS extraídos de {cnpj}/{ano}/{sequencial}")
             
             if arquivos and len(arquivos) > 0:
+                # 🆕 v4.4: Classificar TODOS os arquivos por tipo
+                arquivos_classificados = self._classificar_arquivos(arquivos)
+                
                 # Encontrar o arquivo principal (edital)
                 arquivo_principal = self._encontrar_arquivo_principal(arquivos)
                 
                 resultado = {
                     "status": "FUNCIONAL",
                     "total_arquivos": len(arquivos),
-                    "arquivos": arquivos,
+                    "arquivos": arquivos_classificados,  # 🆕 v4.4: Agora com tipo_documento
                     "arquivo_principal": arquivo_principal,
                     "link_edital": arquivo_principal.get("url") if arquivo_principal else None,
                     "itens_reais": itens_reais,  # ✅ ITENS REAIS DO EDITAL
