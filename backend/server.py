@@ -2013,18 +2013,18 @@ async def get_dashboard_metrics():
         # MÉTRICAS DE ALERTAS (P5)
         # =====================================================================
         
-        total_alertas = await db.alertas_email.count_documents({})
-        alertas_ativos = await db.alertas_email.count_documents({"ativo": True})
+        total_alertas = await db.alertas.count_documents({})
+        alertas_ativos = await db.alertas.count_documents({"ativo": True})
         
         # Total de emails enviados
         pipeline_emails = [
             {"$group": {"_id": None, "total": {"$sum": "$total_enviados"}}}
         ]
-        emails_result = await db.alertas_email.aggregate(pipeline_emails).to_list(1)
+        emails_result = await db.alertas.aggregate(pipeline_emails).to_list(1)
         total_emails_enviados = emails_result[0]["total"] if emails_result else 0
         
         # Termos monitorados
-        termos_monitorados = await db.alertas_email.distinct("termo", {"ativo": True})
+        termos_monitorados = await db.alertas.distinct("termo", {"ativo": True})
         
         # =====================================================================
         # MÉTRICAS DE QUALIDADE
