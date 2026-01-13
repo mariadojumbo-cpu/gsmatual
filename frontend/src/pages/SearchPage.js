@@ -78,6 +78,12 @@ const SearchPage = React.forwardRef((props, ref) => {
   // 🔀 BUSCA HÍBRIDA: Combina termo digitado + palavras-chave das listas
   const [usarBuscaHibrida, setUsarBuscaHibrida] = useState(true);
   const [listasUsuario, setListasUsuario] = useState([]);
+  
+  // 🆕 v4.1 AUTOCOMPLETE: Sugestões de medicamentos
+  const [sugestoes, setSugestoes] = useState([]);
+  const [mostrarSugestoes, setMostrarSugestoes] = useState(false);
+  const [carregandoSugestoes, setCarregandoSugestoes] = useState(false);
+  const [sugestaoSelecionada, setSugestaoSelecionada] = useState(-1);
   const [listasAtivas, setListasAtivas] = useState([]); // IDs das listas ativas para busca híbrida
   const [buscaHibridaInfo, setBuscaHibridaInfo] = useState(null);
   
