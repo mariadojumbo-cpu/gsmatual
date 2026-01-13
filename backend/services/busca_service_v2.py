@@ -495,6 +495,112 @@ class BuscaServiceV2:
             fontes.append("PNCP_API")
         
         # =====================================================================
+        # 🆕 v4.1: FALLBACK COMPRASNET (Fonte de Prolia/Denosumabe)
+        # =====================================================================
+        if len(resultados_com_links) < limit and termos_originais:
+            logger.info(f"🏛️ [COMPRASNET-FALLBACK] Buscando no ComprasNet...")
+            
+            tempo_comprasnet_inicio = time.time()
+            comprasnet_search = get_comprasnet_search()
+            
+            try:
+                for termo in termos_originais[:2]:  # Limitar requisições
+                    editais_comprasnet = await comprasnet_search.buscar_por_termo(
+                        termo=termo,
+                        limite=limit,
+                        apenas_ativas=incluir_ativas and not incluir_encerradas
+                    )
+                    
+                    # Aplicar filtro Mata-Lixo e deduplicar
+                    ids_existentes = {r.get('id_externo') or r.get('hash_dedup') for r in resultados_com_links}
+                    
+                    for edital in editais_comprasnet:
+                        edital_id = edital.get('id_externo') or edital.get('hash_dedup')
+                        if edital_id and edital_id not in ids_existentes:
+                            # Verificar match no objeto
+                            objeto = (edital.get('objeto') or '').lower()
+                            tem_match = any(t.lower() in objeto for t in termos_originais if t)
+                            
+                            if tem_match:
+                                edital_classificado = classificador.classificar(edital)
+                                status = edital_classificado.get('status_oportunidade', '')
+                                
+                                if (status == 'ATIVA' and incluir_ativas) or \
+                                   (status == 'FUTURA' and incluir_futuras) or \
+                                   (status == 'ENCERRADA' and incluir_encerradas):
+                                    resultados_com_links.append(edital_classificado)
+                                    ids_existentes.add(edital_id)
+                
+                tempo_comprasnet_ms = (time.time() - tempo_comprasnet_inicio) * 1000
+                logger.info(f"🏛️ [COMPRASNET] +{len(resultados_com_links) - len(resultados_filtrados_p3)} em {tempo_comprasnet_ms:.1f}ms")
+                fontes.append("ComprasNet")
+                
+            except Exception as e:
+                logger.warning(f"⚠️ [COMPRASNET] Erro: {e}")
+        
+        # =====================================================================
+        # 🆕 v4.1: FALLBACK BNC (Bolsa Nacional de Compras)
+        # =====================================================================
+        if len(resultados_com_links) < limit and termos_originais:
+            logger.info(f"📦 [BNC-FALLBACK] Buscando na BNC...")
+            
+            tempo_bnc_inicio = time.time()
+            bnc_search = get_bnc_search()
+            
+            try:
+                for termo in termos_originais[:2]:
+                    editais_bnc = await bnc_search.buscar_por_termo(
+                        termo=termo,
+                        limite=limit,
+                        apenas_ativas=incluir_ativas and not incluir_encerradas
+                    )
+                    
+                    ids_existentes = {r.get('id_externo') or r.get('hash_dedup') for r in resultados_com_links}
+                    
+                    for edital in editais_bnc:
+                        edital_id = edital.get('id_externo') or edital.get('hash_dedup')
+                        if edital_id and edital_id not in ids_existentes:
+                            objeto = (edital.get('objeto') or '').lower()
+                            tem_match = any(t.lower() in objeto for t in termos_originais if t)
+                            
+                            if tem_match:
+                                edital_classificado = classificador.classificar(edital)
+                                status = edital_classificado.get('status_oportunidade', '')
+                                
+                                if (status == 'ATIVA' and incluir_ativas) or \
+                                   (status == 'FUTURA' and incluir_futuras) or \
+                                   (status == 'ENCERRADA' and incluir_encerradas):
+                                    resultados_com_links.append(edital_classificado)
+                                    ids_existentes.add(edital_id)
+                
+                tempo_bnc_ms = (time.time() - tempo_bnc_inicio) * 1000
+                logger.info(f"📦 [BNC] +{len(resultados_com_links) - len(resultados_filtrados_p3)} em {tempo_bnc_ms:.1f}ms")
+                fontes.append("BNC")
+                
+            except Exception as e:
+                logger.warning(f"⚠️ [BNC] Erro: {e}")
+        
+        # =====================================================================
+        # 🆕 v4.1: AUDITORIA DE BUSCAS SEM RESULTADO
+        # =====================================================================
+        try:
+            search_audit = get_search_audit(self.db)
+            await search_audit.registrar_busca(
+                termo=termos_originais[0] if termos_originais else "",
+                total_resultados=len(resultados_com_links),
+                fontes_consultadas=fontes,
+                filtros={
+                    "estados": estados,
+                    "municipio": municipio,
+                    "modalidade": modalidade,
+                    "esfera": esfera
+                },
+                tempo_ms=tempo_ms if 'tempo_ms' in dir() else None
+            )
+        except Exception as e:
+            logger.debug(f"Erro ao registrar auditoria: {e}")
+        
+        # =====================================================================
         # 📊 CONTAGEM FINAL CONSISTENTE (APÓS TODOS OS FILTROS)
         # =====================================================================
         contagem_status_final = self._contar_por_status(resultados_com_links)
