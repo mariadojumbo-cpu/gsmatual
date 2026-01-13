@@ -460,23 +460,28 @@ class BuscaServiceV2:
             
             # 🔴 v4.0 MATA-LIXO: Aplicar filtro nos resultados PNCP também
             # Só adicionar se o termo existe no objeto ou nos itens
+            # 🆕 v4.1: Usar termos EXPANDIDOS para match (prolia → denosumabe)
             ids_existentes = {r.get('id_externo') or r.get('numero_controle_pncp') for r in resultados_com_links}
+            
+            # Criar lista de termos para match (originais + expandidos)
+            termos_para_match = set(t.lower() for t in termos_originais if t)
+            termos_para_match.update(t.lower() for t in termos_expandidos if t)
             
             for edital in editais_pncp_brutos:
                 edital_id = edital.get('id_externo') or edital.get('numero_controle_pncp')
                 if edital_id and edital_id not in ids_existentes:
-                    # 🔴 MATA-LIXO: Verificar se o termo existe no objeto ou itens
+                    # 🔴 MATA-LIXO v4.1: Verificar se QUALQUER termo (original ou expandido) existe no objeto ou itens
                     objeto = (edital.get('objeto') or '').lower()
                     itens = edital.get('itens_edital') or edital.get('itens_correspondentes') or []
                     
-                    tem_match_objeto = any(t.lower() in objeto for t in termos_originais if t)
+                    tem_match_objeto = any(t in objeto for t in termos_para_match)
                     tem_match_itens = any(
-                        any(t.lower() in (i.get('descricao') or '').lower() for t in termos_originais if t)
+                        any(t in (i.get('descricao') or '').lower() for t in termos_para_match)
                         for i in itens
                     )
                     
                     if not (tem_match_objeto or tem_match_itens):
-                        logger.debug(f"🔴 [PNCP-MATA-LIXO] Edital {edital_id} REMOVIDO: sem match para {termos_originais}")
+                        logger.debug(f"🔴 [PNCP-MATA-LIXO] Edital {edital_id} REMOVIDO: sem match para termos expandidos")
                         continue
                     
                     # Classificar o edital
