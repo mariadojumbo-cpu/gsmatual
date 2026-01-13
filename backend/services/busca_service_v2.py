@@ -754,12 +754,13 @@ class BuscaServiceV2:
                 logger.info(f"📋 [BUSCA-V2] Busca por filtros (sem termo): {len(resultados)} resultados")
             
             # Estratégia 3: Regex em múltiplos campos (para termos não indexados)
-            # 🔴 v4.0 MATA-LIXO: Usar word boundary para busca de palavra exata
+            # 🆕 v4.0 ELITE: Busca por SIMILARIDADE (partial match LIKE %termo%)
+            # Removido word boundary \b para permitir buscas como "Denosu" → "Denosumabe"
             for termo in termos[:5]:  # Limitar para performance
-                # Escapar caracteres especiais de regex e adicionar word boundary
+                # Escapar caracteres especiais de regex
                 termo_escaped = re.escape(termo)
-                # Usar \b para word boundary - busca palavra exata, não substring
-                regex_pattern = f"\\b{termo_escaped}\\b"
+                # 🎯 v4.0 ELITE: Partial match - sem word boundary para aceitar "Denosu" em "Denosumabe"
+                regex_pattern = termo_escaped
                 regex = {"$regex": regex_pattern, "$options": "i"}
                 
                 # Busca em objeto
@@ -781,8 +782,8 @@ class BuscaServiceV2:
                     doc['_match_type'] = 'regex_objeto'
                     resultados.append(doc)
                 
-                # Busca em tags - manter sem word boundary para tags
-                query_tags = {"tags": {"$regex": termo, "$options": "i"}}
+                # Busca em tags - partial match também
+                query_tags = {"tags": {"$regex": termo_escaped, "$options": "i"}}
                 cursor = self.editais_normalizados.find(
                     query_tags,
                     {"_id": 0}
