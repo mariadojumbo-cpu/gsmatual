@@ -599,7 +599,7 @@ const SearchPage = React.forwardRef((props, ref) => {
         <form onSubmit={handleSearch} className="space-y-4">
           {/* 🔍 CAMPOS DE BUSCA PRINCIPAL (v3.6 ELITE) */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            {/* Campo de Medicamento/Termo + AUTOCOMPLETE v4.1 */}
+            {/* Campo de Medicamento/Termo + AUTOCOMPLETE v4.1 + HISTÓRICO v4.2 */}
             <div className="md:col-span-5">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Buscar Medicamento ou Termo
@@ -611,7 +611,14 @@ const SearchPage = React.forwardRef((props, ref) => {
                   value={medicamento}
                   onChange={(e) => setMedicamento(e.target.value)}
                   onKeyDown={handleKeyDownAutocomplete}
-                  onFocus={() => medicamento.length >= 2 && sugestoes.length > 0 && setMostrarSugestoes(true)}
+                  onFocus={() => {
+                    // 🆕 v4.2: Mostrar histórico se campo vazio, ou sugestões se tem texto
+                    if (medicamento.length >= 2 && sugestoes.length > 0) {
+                      setMostrarSugestoes(true);
+                    } else if (medicamento.length < 2 && historicoBuscas.length > 0) {
+                      setMostrarSugestoes(true);
+                    }
+                  }}
                   onBlur={() => setTimeout(() => setMostrarSugestoes(false), 200)}
                   placeholder="Ex: Canabidiol, Insulina, Luva..."
                   className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 text-sm font-medium"
