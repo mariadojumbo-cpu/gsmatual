@@ -278,6 +278,8 @@ class PNCPResolverService:
         # Ordenar: EDITAL primeiro, depois TR, ETP, etc
         ordem = {"EDITAL": 0, "TR": 1, "ETP": 2, "MINUTA": 3, "ATA": 4, "ANEXO": 5, "AVISO": 6, "DECLARACAO": 7, "OUTROS": 8}
         arquivos_classificados.sort(key=lambda x: ordem.get(x.get("tipo_documento", "OUTROS"), 8))
+        
+        return arquivos_classificados
     
     async def resolver_edital(self, edital: Dict) -> Dict:
         """
