@@ -2027,6 +2027,191 @@ async def get_local_filters():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== AUTOCOMPLETE DE MEDICAMENTOS (v4.1 ELITE) ====================
+
+@api_router.get("/suggestions")
+async def get_suggestions(
+    q: str = Query(..., min_length=2, description="Termo de busca (mínimo 2 caracteres)"),
+    limit: int = Query(10, ge=1, le=30, description="Número máximo de sugestões")
+):
+    """
+    🔍 v4.1 ELITE: Autocomplete inteligente para medicamentos
+    
+    Retorna sugestões de termos de busca baseado em:
+    1. Medicamentos já capturados em editais anteriores
+    2. Princípios ativos conhecidos
+    3. Nomes comerciais de medicamentos
+    
+    O endpoint busca nas collections:
+    - editais_normalizados (itens de editais)
+    - licitacoes (campo medicamento)
+    
+    Comportamento:
+    - A partir de 2 caracteres, retorna sugestões
+    - Busca por partial match (LIKE %termo%)
+    - Ordena por frequência de aparição
+    
+    Args:
+        q: Termo de busca (mínimo 2 caracteres)
+        limit: Número máximo de sugestões (default: 10)
+        
+    Returns:
+        Lista de sugestões com termo e frequência
+    """
+    import re
+    from services.busca_service_v2 import EXPANSAO_TERMOS_SAUDE
+    from services.item_extractor_service import SINONIMOS_MEDICAMENTOS
+    
+    try:
+        termo = q.strip().lower()
+        sugestoes = []
+        termos_vistos = set()
+        
+        # =====================================================================
+        # 1. SUGESTÕES DO DICIONÁRIO DE MEDICAMENTOS (mais relevantes)
+        # =====================================================================
+        
+        # Buscar em EXPANSAO_TERMOS_SAUDE
+        for chave, expansoes in EXPANSAO_TERMOS_SAUDE.items():
+            # Verificar se a chave contém o termo
+            if termo in chave.lower():
+                if chave.lower() not in termos_vistos:
+                    sugestoes.append({
+                        "termo": chave.capitalize(),
+                        "tipo": "medicamento",
+                        "frequencia": 100,  # Prioridade máxima
+                        "categoria": "Princípio Ativo"
+                    })
+                    termos_vistos.add(chave.lower())
+            
+            # Verificar nas expansões
+            for exp in expansoes:
+                if termo in exp.lower() and exp.lower() not in termos_vistos:
+                    sugestoes.append({
+                        "termo": exp.capitalize(),
+                        "tipo": "medicamento",
+                        "frequencia": 90,
+                        "categoria": "Nome Comercial"
+                    })
+                    termos_vistos.add(exp.lower())
+        
+        # Buscar em SINONIMOS_MEDICAMENTOS
+        for principio, nomes in SINONIMOS_MEDICAMENTOS.items():
+            if termo in principio.lower() and principio.lower() not in termos_vistos:
+                sugestoes.append({
+                    "termo": principio.capitalize(),
+                    "tipo": "medicamento",
+                    "frequencia": 95,
+                    "categoria": "Princípio Ativo"
+                })
+                termos_vistos.add(principio.lower())
+            
+            for nome in nomes:
+                if termo in nome.lower() and nome.lower() not in termos_vistos:
+                    sugestoes.append({
+                        "termo": nome.capitalize(),
+                        "tipo": "medicamento",
+                        "frequencia": 85,
+                        "categoria": "Nome Comercial"
+                    })
+                    termos_vistos.add(nome.lower())
+        
+        # =====================================================================
+        # 2. SUGESTÕES DO BANCO DE DADOS (medicamentos já capturados)
+        # =====================================================================
+        
+        # Buscar medicamentos únicos na collection licitacoes
+        try:
+            regex_pattern = {"$regex": f".*{re.escape(termo)}.*", "$options": "i"}
+            
+            # Agregação para encontrar medicamentos frequentes
+            pipeline_licitacoes = [
+                {"$match": {"medicamento": regex_pattern}},
+                {"$group": {
+                    "_id": {"$toLower": "$medicamento"},
+                    "count": {"$sum": 1}
+                }},
+                {"$sort": {"count": -1}},
+                {"$limit": 20}
+            ]
+            
+            cursor = db.licitacoes.aggregate(pipeline_licitacoes)
+            resultados_lic = await cursor.to_list(20)
+            
+            for r in resultados_lic:
+                med = r["_id"]
+                if med and len(med) > 2 and med not in termos_vistos:
+                    # Capitalizar primeira letra de cada palavra
+                    termo_formatado = ' '.join(word.capitalize() for word in med.split())
+                    sugestoes.append({
+                        "termo": termo_formatado,
+                        "tipo": "capturado",
+                        "frequencia": min(r["count"], 80),
+                        "categoria": f"Encontrado em {r['count']} editais"
+                    })
+                    termos_vistos.add(med)
+        except Exception as e:
+            logger.debug(f"Erro ao buscar medicamentos: {e}")
+        
+        # Buscar nos itens de editais normalizados
+        try:
+            # Buscar descrições de itens que contenham o termo
+            pipeline_itens = [
+                {"$match": {"itens_edital.descricao": regex_pattern}},
+                {"$unwind": "$itens_edital"},
+                {"$match": {"itens_edital.descricao": regex_pattern}},
+                {"$group": {
+                    "_id": {"$toLower": "$itens_edital.descricao"},
+                    "count": {"$sum": 1}
+                }},
+                {"$sort": {"count": -1}},
+                {"$limit": 10}
+            ]
+            
+            cursor = db.editais_normalizados.aggregate(pipeline_itens)
+            resultados_itens = await cursor.to_list(10)
+            
+            for r in resultados_itens:
+                desc = r["_id"]
+                if desc and len(desc) > 3:
+                    # Extrair nome do medicamento (primeiras 3-4 palavras)
+                    palavras = desc.split()[:4]
+                    nome_curto = ' '.join(palavras)
+                    
+                    if len(nome_curto) > 5 and nome_curto.lower() not in termos_vistos:
+                        sugestoes.append({
+                            "termo": nome_curto.capitalize(),
+                            "tipo": "item",
+                            "frequencia": min(r["count"], 70),
+                            "categoria": "Item de Edital"
+                        })
+                        termos_vistos.add(nome_curto.lower())
+        except Exception as e:
+            logger.debug(f"Erro ao buscar itens: {e}")
+        
+        # =====================================================================
+        # 3. ORDENAR E LIMITAR RESULTADOS
+        # =====================================================================
+        
+        # Ordenar por frequência (prioridade) decrescente
+        sugestoes_ordenadas = sorted(sugestoes, key=lambda x: x["frequencia"], reverse=True)
+        
+        # Limitar resultados
+        sugestoes_final = sugestoes_ordenadas[:limit]
+        
+        logger.info(f"🔍 [SUGGESTIONS] '{termo}' → {len(sugestoes_final)} sugestões")
+        
+        return {
+            "termo_busca": q,
+            "total": len(sugestoes_final),
+            "sugestoes": sugestoes_final
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar sugestões: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/sync/stats")
 async def get_sync_stats():
     """
