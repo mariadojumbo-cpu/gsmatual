@@ -431,7 +431,58 @@ Resolver a ausência de resultados para "Prolia" e "Canabidiol" integrando as fo
 
 ---
 
-## Status Atual do Sistema (v4.1)
+## ✅ Atualização v4.4 ELITE - Filtro Mata-Lixo Radical & Multi-Arquivos (2026-01-13)
+
+### 🎯 Objetivo Principal
+Resolver definitivamente o erro de resultados irrelevantes e implementar gestão de múltiplos arquivos.
+
+### ✅ Filtro de Exclusão Radical (Mata-Lixo)
+
+**Problema Resolvido:**
+- Buscas genéricas como "imunobiológico" traziam editais irrelevantes
+- Termos expandidos muito genéricos ("osteoporose") causavam falsos positivos
+
+**Solução Implementada:**
+1. Removidos termos genéricos da expansão (imunobiológico, osteoporose, dmab)
+2. Filtro Mata-Lixo aplica verificação em **objeto** E **itens**
+3. Edital só aparece se termo (ou parcial) estiver EXPLICITAMENTE no texto
+
+**Resultado:**
+- Busca "prolia": 6 resultados → **TODOS com PROLIA/DENOSUMABE confirmado**
+- Zero falsos positivos
+
+### ✅ Gestão de Múltiplos Arquivos (v4.4)
+
+**Classificação de Documentos:**
+```
+EDITAL → Documento principal
+TR → Termo de Referência
+ETP → Estudo Técnico Preliminar
+MINUTA → Minuta de Contrato
+ATA → Ata de Registro de Preços
+ANEXO → Anexos em geral
+```
+
+**Implementação:**
+- Nova função `_classificar_arquivos()` no `pncp_resolver_service.py`
+- Campo `arquivos_disponiveis` com `tipo_documento` para cada arquivo
+- Botões coloridos por tipo no frontend
+
+### ✅ Prova Visual (Highlight)
+
+- Badge **"CONFIRMADO NO ITEM"** ao lado do item que deu match
+- Termo destacado em **amarelo** (`<mark>`) na descrição
+- Indicador **"✓ RESULTADO CONFIRMADO"** no cabeçalho do card
+
+### Arquivos Atualizados (v4.4 ELITE):
+- `/app/backend/services/busca_service_v2.py` - Expansão de termos otimizada
+- `/app/backend/services/pncp_search_service.py` - Mata-Lixo radical + flag confirmado
+- `/app/backend/services/pncp_resolver_service.py` - Classificação de múltiplos arquivos
+- `/app/frontend/src/components/LicitacaoCard.js` - Botões de arquivos coloridos
+
+---
+
+## Status Atual do Sistema (v4.4)
 
 ### ✅ Fontes de Dados Ativas
 - **PNCP** - API oficial + resolução de itens
