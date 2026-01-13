@@ -678,11 +678,7 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
 
           {/* Coluna direita: Botão Download + Expandir */}
           <div className="flex flex-col items-end gap-2">
-            {/* 📥 BOTÃO DOWNLOAD DIRECT-FIRST (v4.0 ELITE)
-                REGRA: 
-                - Se for PDF/ZIP direto: "Baixar Edital" (download imediato)
-                - Se for portal: "Ver no Portal" (usuário baixa na página)
-            */}
+            {/* 📥 BOTÃO DOWNLOAD PRINCIPAL (v4.4 ELITE) */}
             {(() => {
               const link = getLinkEdital(licitacao);
               const isDireto = isDownloadDireto(link);
@@ -725,6 +721,44 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
                 </button>
               );
             })()}
+            
+            {/* 🆕 v4.4: MÚLTIPLOS ARQUIVOS (Edital, TR, ETP, etc.) */}
+            {licitacao.arquivos_disponiveis && licitacao.arquivos_disponiveis.length > 1 && (
+              <div className="flex flex-wrap gap-1 justify-end">
+                {licitacao.arquivos_disponiveis.slice(0, 5).map((arq, idx) => {
+                  const tipo = arq.tipo_documento || 'DOC';
+                  const cores = {
+                    'EDITAL': 'bg-emerald-100 text-emerald-700 border-emerald-300',
+                    'TR': 'bg-blue-100 text-blue-700 border-blue-300',
+                    'ETP': 'bg-purple-100 text-purple-700 border-purple-300',
+                    'MINUTA': 'bg-amber-100 text-amber-700 border-amber-300',
+                    'ATA': 'bg-pink-100 text-pink-700 border-pink-300',
+                    'ANEXO': 'bg-gray-100 text-gray-600 border-gray-300',
+                    'OUTROS': 'bg-slate-100 text-slate-600 border-slate-300'
+                  };
+                  
+                  return (
+                    <button
+                      key={idx}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.open(arq.url, '_blank');
+                      }}
+                      className={`px-2 py-1 text-xs font-medium rounded-lg border ${cores[tipo] || cores['OUTROS']} hover:opacity-80 transition-opacity flex items-center gap-1`}
+                      title={arq.titulo_original || arq.titulo || tipo}
+                    >
+                      <Download size={10} />
+                      {tipo}
+                    </button>
+                  );
+                })}
+                {licitacao.arquivos_disponiveis.length > 5 && (
+                  <span className="px-2 py-1 text-xs text-gray-500">
+                    +{licitacao.arquivos_disponiveis.length - 5}
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Badges adicionais */}
             <div className="flex gap-1 flex-wrap justify-end">
