@@ -421,6 +421,7 @@ Resolver a ausência de resultados para "Prolia" e "Canabidiol" integrando as fo
 ### 🟡 P6 - Dashboard Comparativo (PRÓXIMO)
 - Comparar resultados com concorrente Effecti
 - Métricas de cobertura e precisão
+- Utilizar dados de `/api/audit/search/zero-results`
 
 ### ⚪ Backlog
 - Detecção de NCM via NLP
@@ -430,7 +431,26 @@ Resolver a ausência de resultados para "Prolia" e "Canabidiol" integrando as fo
 
 ---
 
-## Configurações Importantes
+## Status Atual do Sistema (v4.1)
+
+### ✅ Fontes de Dados Ativas
+- **PNCP** - API oficial + resolução de itens
+- **ComprasNet** - Federal (em desenvolvimento - APIs instáveis)
+- **BNC** - Municipal/Estadual (scraping)
+
+### ✅ Dados
+- **4588 editais normalizados** (dados reais)
+- **213 licitações** (dados reais)
+- **0 mocks** (sistema limpo)
+
+### ✅ Cobertura de Medicamentos
+- Prolia/Denosumabe: ✅ Encontrado (6 resultados)
+- Canabidiol: ✅ Encontrado
+- Insulina: ✅ Encontrado
+
+---
+
+*Última atualização: 2026-01-13 (v4.1)*
 
 ### Emails
 - **FROM:** licitacoes@gruposmartmedical.com.br
