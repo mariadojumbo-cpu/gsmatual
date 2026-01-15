@@ -3414,6 +3414,420 @@ async def verificar_novas_licitacoes(forcar: bool = Query(False, description="Fo
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== ROTAS DE RADARES (v25.1) ====================
+
+class RadarCreate(BaseModel):
+    """Schema para criação de radar"""
+    nome: str = Field(..., min_length=2, max_length=100)
+    email: str = Field(..., description="E-mail para notificações")
+    termos: str = Field(..., description="Palavras-chave separadas por vírgula")
+    frequencia: str = Field(default="24h", description="8h, 12h ou 24h")
+
+
+class RadarUpdate(BaseModel):
+    """Schema para atualização de radar"""
+    nome: Optional[str] = None
+    email: Optional[str] = None
+    termos: Optional[str] = None
+    frequencia: Optional[str] = None
+    ativo: Optional[bool] = None
+
+
+@api_router.get("/radares")
+async def listar_radares():
+    """
+    🎯 Lista todos os radares configurados (v25.1)
+    
+    Radares são alertas com e-mail e frequência customizáveis.
+    """
+    try:
+        radares = await db.radares.find(
+            {},
+            {"_id": 0}
+        ).sort("created_at", -1).to_list(100)
+        
+        return {
+            "total": len(radares),
+            "radares": radares
+        }
+    except Exception as e:
+        logger.error(f"❌ Erro ao listar radares: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/radares", status_code=201)
+async def criar_radar(radar: RadarCreate):
+    """
+    🎯 Cria um novo radar de monitoramento (v25.1)
+    
+    O radar será executado automaticamente na frequência configurada.
+    """
+    try:
+        novo_radar = {
+            "id": str(uuid.uuid4()),
+            "nome": radar.nome,
+            "email": radar.email,
+            "termos": radar.termos,
+            "frequencia": radar.frequencia,
+            "ativo": True,
+            "ultimo_envio": None,
+            "total_enviados": 0,
+            "editais_enviados": [],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        await db.radares.insert_one(novo_radar)
+        
+        # Remover _id para resposta
+        novo_radar.pop('_id', None)
+        
+        logger.info(f"✅ Radar criado: {radar.nome} → {radar.email}")
+        
+        return {
+            "message": "Radar criado com sucesso",
+            "radar": novo_radar
+        }
+    except Exception as e:
+        logger.error(f"❌ Erro ao criar radar: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/radares/{radar_id}")
+async def obter_radar(radar_id: str):
+    """Busca um radar específico por ID"""
+    try:
+        radar = await db.radares.find_one(
+            {"id": radar_id},
+            {"_id": 0}
+        )
+        
+        if not radar:
+            raise HTTPException(status_code=404, detail="Radar não encontrado")
+        
+        return {"radar": radar}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar radar: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.put("/radares/{radar_id}")
+async def atualizar_radar(radar_id: str, radar: RadarUpdate):
+    """
+    🎯 Atualiza um radar existente (v25.1)
+    """
+    try:
+        # Verificar se radar existe
+        existente = await db.radares.find_one({"id": radar_id})
+        if not existente:
+            raise HTTPException(status_code=404, detail="Radar não encontrado")
+        
+        # Preparar dados para atualização
+        update_data = {
+            k: v for k, v in radar.dict(exclude_unset=True).items() 
+            if v is not None
+        }
+        
+        if not update_data:
+            raise HTTPException(status_code=400, detail="Nenhum dado para atualizar")
+        
+        update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+        
+        await db.radares.update_one(
+            {"id": radar_id},
+            {"$set": update_data}
+        )
+        
+        # Buscar radar atualizado
+        radar_atualizado = await db.radares.find_one(
+            {"id": radar_id},
+            {"_id": 0}
+        )
+        
+        logger.info(f"✅ Radar atualizado: {radar_id}")
+        
+        return {
+            "message": "Radar atualizado com sucesso",
+            "radar": radar_atualizado
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao atualizar radar: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.delete("/radares/{radar_id}")
+async def deletar_radar(radar_id: str):
+    """
+    🎯 Deleta um radar (v25.1)
+    """
+    try:
+        result = await db.radares.delete_one({"id": radar_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Radar não encontrado")
+        
+        logger.info(f"✅ Radar deletado: {radar_id}")
+        
+        return {
+            "message": "Radar deletado com sucesso",
+            "radar_id": radar_id
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao deletar radar: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/radares/{radar_id}/executar")
+async def executar_radar(radar_id: str):
+    """
+    🎯 Executa um radar manualmente (v25.1)
+    
+    Busca editais que correspondem aos termos e envia por e-mail.
+    """
+    try:
+        radar = await db.radares.find_one({"id": radar_id}, {"_id": 0})
+        
+        if not radar:
+            raise HTTPException(status_code=404, detail="Radar não encontrado")
+        
+        # Importar serviço de busca
+        from services.busca_service_v2 import get_busca_service_v2
+        from services.email_service import get_email_service
+        
+        busca_service = get_busca_service_v2(db)
+        email_service = get_email_service()
+        
+        # Buscar editais
+        termos = [t.strip() for t in radar['termos'].split(',') if t.strip()]
+        
+        resultado = await busca_service.buscar(
+            keywords=termos,
+            limit=20,
+            incluir_ativas=True
+        )
+        
+        editais = resultado.get('resultados', [])
+        
+        # Filtrar editais já enviados
+        enviados_ids = set(radar.get('editais_enviados', []))
+        novos_editais = [e for e in editais if e.get('id') not in enviados_ids]
+        
+        if novos_editais:
+            # Enviar e-mail
+            await email_service.enviar_alerta_radar(
+                email=radar['email'],
+                nome_radar=radar['nome'],
+                editais=novos_editais[:10]
+            )
+            
+            # Atualizar radar
+            novos_ids = [e.get('id') for e in novos_editais if e.get('id')]
+            await db.radares.update_one(
+                {"id": radar_id},
+                {
+                    "$set": {
+                        "ultimo_envio": datetime.now(timezone.utc).isoformat(),
+                        "updated_at": datetime.now(timezone.utc).isoformat()
+                    },
+                    "$inc": {"total_enviados": len(novos_editais)},
+                    "$addToSet": {"editais_enviados": {"$each": novos_ids}}
+                }
+            )
+        
+        return {
+            "message": "Radar executado com sucesso",
+            "radar_id": radar_id,
+            "editais_encontrados": len(editais),
+            "novos_editais": len(novos_editais),
+            "email_enviado": len(novos_editais) > 0
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao executar radar: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ==================== ROTAS DE PREÇOS (v25.1) ====================
+
+@api_router.get("/precos/search")
+async def buscar_precos(
+    q: str = Query(..., description="Termo de busca para preços"),
+    limite: int = Query(50, ge=1, le=200, description="Limite de resultados"),
+    meses: int = Query(24, ge=1, le=60, description="Período em meses")
+):
+    """
+    🎯 Busca preços históricos no PNCP (v25.1)
+    
+    Consulta itens homologados nos últimos 24 meses.
+    """
+    try:
+        from services.pncp_search_service import get_pncp_search
+        
+        pncp_search = get_pncp_search()
+        
+        # Calcular data limite
+        data_limite = datetime.now(timezone.utc) - timedelta(days=meses * 30)
+        
+        # Buscar no PNCP
+        resultados = await pncp_search.buscar_itens_homologados(
+            termo=q,
+            data_minima=data_limite,
+            limite=limite
+        )
+        
+        # Também buscar na base local
+        pipeline = [
+            {
+                "$match": {
+                    "$or": [
+                        {"objeto": {"$regex": q, "$options": "i"}},
+                        {"medicamento": {"$regex": q, "$options": "i"}}
+                    ],
+                    "valor_total": {"$exists": True, "$gt": 0}
+                }
+            },
+            {
+                "$project": {
+                    "_id": 0,
+                    "descricao": "$objeto",
+                    "orgao": 1,
+                    "preco_unitario": "$valor_total",
+                    "data": "$data_abertura",
+                    "uf": 1,
+                    "fonte": 1
+                }
+            },
+            {"$limit": limite}
+        ]
+        
+        locais = await db.editais_normalizados.aggregate(pipeline).to_list(limite)
+        
+        # Combinar resultados
+        todos = resultados + locais
+        
+        return {
+            "termo": q,
+            "total": len(todos),
+            "resultados": todos[:limite],
+            "periodo_meses": meses,
+            "fontes": ["PNCP", "Base Local"]
+        }
+    except Exception as e:
+        logger.error(f"❌ Erro na busca de preços: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ==================== ROTAS DAMA IA (v25.1) ====================
+
+from fastapi import File, UploadFile
+from fastapi.responses import Response
+import tempfile
+import zipfile
+import io
+
+@api_router.post("/dama/process")
+async def processar_dama(
+    edital: UploadFile = File(..., description="PDF do edital"),
+    timbrado: UploadFile = File(..., description="DOCX do timbrado")
+):
+    """
+    🎯 DAMA IA - Processa edital e gera kit de licitação (v25.1)
+    
+    Pipeline:
+    1. Extrai texto do PDF do edital
+    2. Analisa requisitos com Gemini 3 Flash
+    3. Gera proposta no template DOCX
+    4. Retorna ZIP com todos os documentos
+    """
+    try:
+        # Validar tipos de arquivo
+        if not edital.filename.lower().endswith('.pdf'):
+            raise HTTPException(status_code=400, detail="O arquivo do edital deve ser PDF")
+        
+        if not timbrado.filename.lower().endswith('.docx'):
+            raise HTTPException(status_code=400, detail="O arquivo do timbrado deve ser DOCX")
+        
+        # Ler conteúdo dos arquivos
+        edital_content = await edital.read()
+        timbrado_content = await timbrado.read()
+        
+        # Importar serviço DAMA
+        from services.dama_service import get_dama_service
+        
+        dama_service = get_dama_service()
+        
+        # Processar documentos
+        resultado = await dama_service.processar_edital(
+            pdf_content=edital_content,
+            docx_template=timbrado_content,
+            nome_edital=edital.filename
+        )
+        
+        # Criar ZIP com resultados
+        zip_buffer = io.BytesIO()
+        
+        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+            # Adicionar edital original
+            zip_file.writestr(f"01_edital_original/{edital.filename}", edital_content)
+            
+            # Adicionar análise
+            zip_file.writestr(
+                "02_analise/analise_edital.txt",
+                resultado.get('analise', 'Análise não disponível')
+            )
+            
+            # Adicionar proposta gerada
+            if resultado.get('proposta_docx'):
+                zip_file.writestr(
+                    "03_proposta/proposta_gsm.docx",
+                    resultado['proposta_docx']
+                )
+            
+            # Adicionar resumo
+            resumo = f"""
+KIT LICITAÇÃO GSM v25.1
+=======================
+
+Edital: {edital.filename}
+Processado em: {datetime.now().strftime('%d/%m/%Y %H:%M')}
+
+ITENS IDENTIFICADOS:
+{resultado.get('itens_texto', 'Nenhum item identificado')}
+
+REQUISITOS:
+{resultado.get('requisitos_texto', 'Nenhum requisito identificado')}
+
+---
+Gerado automaticamente pelo DAMA IA - GSM Smart Intelligence
+            """
+            zip_file.writestr("00_resumo.txt", resumo.strip())
+        
+        zip_buffer.seek(0)
+        
+        logger.info(f"✅ DAMA processou edital: {edital.filename}")
+        
+        return Response(
+            content=zip_buffer.getvalue(),
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": f"attachment; filename=kit_licitacao_gsm.zip"
+            }
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro no DAMA: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao processar documentos: {str(e)}")
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
