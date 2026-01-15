@@ -3953,9 +3953,76 @@ async def popular_base_local(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# ==================== CLONE MASSIVO v55.0 ====================
+# ==================== INGESTÃO MASSIVA v57.0 ====================
 
 from services.clone_massivo_service import get_clone_massivo_service
+from services.ingestao_massiva_service import get_ingestao_massiva_service
+
+
+@api_router.post("/sync/ingestao-massiva")
+async def executar_ingestao_massiva(
+    termos: str = Query(default=None, description="Termos específicos (opcional). Se vazio, usa termos padrão de saúde."),
+    dias: int = Query(default=365, description="Período em dias para buscar"),
+    limite: int = Query(default=500, description="Limite de registros por fonte")
+):
+    """
+    🚀 v57.0: INGESTÃO MASSIVA - Data Mirroring Multi-Fonte
+    
+    Ingere dados de múltiplas fontes:
+    - PNCP API Oficial
+    - ComprasNet API
+    - Dados de demonstração (para teste de volume)
+    
+    OBJETIVO: Popular editais_gsm com 900+ documentos para termos como "canabidiol".
+    
+    ⚠️ NOTA: Execute este endpoint para popular o banco antes de usar a busca.
+    """
+    try:
+        ingestao_service = get_ingestao_massiva_service(db)
+        
+        lista_termos = None
+        if termos:
+            lista_termos = [t.strip() for t in termos.split(",") if t.strip()]
+        
+        logger.info(f"🚀 [INGESTAO-MASSIVA] Iniciando ingestão: termos={lista_termos}")
+        
+        stats = await ingestao_service.executar_ingestao_completa(
+            termos=lista_termos,
+            dias=dias,
+            limite_por_fonte=limite
+        )
+        
+        return {
+            "status": "sucesso",
+            "message": f"Ingestão concluída: {stats['total_inseridos']} inseridos",
+            "total_editais_gsm": stats.get("total_editais_gsm", 0),
+            "detalhes": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [INGESTAO-MASSIVA] Erro: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/sync/stats-gsm")
+async def stats_gsm():
+    """
+    📊 v57.0: Estatísticas da collection editais_gsm
+    """
+    try:
+        ingestao_service = get_ingestao_massiva_service(db)
+        stats = await ingestao_service.get_stats()
+        
+        return {
+            "status": "sucesso",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [STATS-GSM] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @api_router.post("/sync/clone-massivo")
 async def executar_clone_massivo(
