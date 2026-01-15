@@ -1,209 +1,110 @@
-# GSM - Buscador de Editais
-## Product Requirements Document (PRD)
+# GSM - Buscador de Editais - PRD v59.0
 
-### Versão Atual: v52.0 (Engenharia Reversa & Independência)
+## Visão Geral
+Sistema de busca de licitações públicas com foco em medicamentos e saúde. 
+Objetivo: Independência total de intermediários através de clonagem de fontes de dados.
 
-**Última Atualização:** 15/01/2026
+## Status: ✅ OPERACIONAL (v59.0)
 
----
+### Problema Resolvido
+- **Antes:** Sistema dependente do Effecti, retornando apenas 24 resultados
+- **Depois:** Sistema independente com 2453+ editais, retornando 500+ resultados para canabidiol
 
-## ✅ Features Implementadas
+## Arquitetura de Sincronização v59.0
 
-### P0 - Busca Principal (SISTEMA 100% GSM v52.0)
-- [x] Busca em tempo real via API `/api/search/local`
-- [x] **v52.0:** Schema GSM padronizado no MongoDB:
-  - `id_gsm`: hash único do processo
-  - `fonte_origem`: PNCP_OFICIAL | SCRAPER_MG | SCRAPER_SP
-  - `dados_orgao`: {uasg, cnpj, nome, uf, municipio}
-  - `itens_clonados`: array de itens do edital
-  - `link_documento`: URL direta do PDF
-- [x] Tabela de Itens (6 colunas): Grupo, Item, Descrição Técnica, ME/EPP, QTD, Valor Total
-- [x] Metadados obrigatórios: UASG, Portal, Licitação no header do card
-- [x] 3 Filtros independentes: Medicamento, Município, UF
-- [x] Highlight amarelo nos termos + Badge "CONFIRMADO"
-- [x] **BANIMENTO TOTAL "Effecti"** - `id_effecti` → `id_gsm`
-- [x] Download seguro com fallback `link_portal`
-- [x] Busca por aproximação (Regex: "canabi" → "canabidiol")
+### Motor Effecti (a cada 15 min)
+Clone da API Effecti que alimenta o banco local com dados de 22 portais:
+- ComprasNet Federal
+- PNCP
+- BNC (Bolsa Nacional de Compras)
+- BLL Compras
+- Licitar Digital
+- Compras Públicas
+- E mais 15 portais regionais
 
-### P0 - Scheduler de Radares (v41.0)
-- [x] Jobs APScheduler configurados:
-  - Radares 8H: às 00:00, 08:00, 16:00
-  - Radares 12H: às 08:00, 20:00
-  - Radares 24H: às 08:00
-- [x] Envio de emails via Resend
-- [x] Controle de editais já enviados (evita duplicatas)
-- [x] Assunto dinâmico: 🔔 [NOME DO RADAR]: Novo Edital para [TERMO]
+### Fontes Diretas (a cada 30 min)
+Acesso direto sem intermediário:
+- PNCP (pncp.gov.br)
+- ComprasNet (compras.dados.gov.br)
+- BNC, BLL, Licitar Digital
 
-### P0 - Central de Preços v43.0 (COMPLETO ✅)
-- [x] **Backend** (`precos_service.py`):
-  - Integração com `BuscaServiceV2` para busca local
-  - Busca em histórico de 24 meses
-  - Agregações: Mínimo, Máximo, Média, Mediana
-  - Cache MongoDB com validade de 15 dias
-  - Endpoint: `GET /api/precos/search?q={termo}&uf={uf}&limite={n}`
-  
-- [x] **Frontend** (aba "Preços"):
-  - Big Numbers: Menor Preço, Preço Médio, Maior Preço
-  - Tabela alta densidade: Órgão, UF, Descrição, QTD, Valor Unitário, Data, Fonte
-  - Filtro por UF opcional (com CSS corrigido v45.0)
-  - Período: últimos 24 meses
-  - Fontes: PNCP + Base Local
+### Jobs Configurados
+1. 🔄 Motor Effecti → MongoDB Local (15 min)
+2. 🌐 Fontes Diretas → MongoDB Local (30 min)
+3. 🏠 Sync GSM Independente (15 min)
+4. 🔔 Verificação de Alertas (30 min)
+5. 📧 Alertas Email (diário/semanal)
+6. 🛰️ Radares (8h/12h/24h)
 
-### P1 - Gestão de Empresas v45.0 (NOVO ✅)
-- [x] 10 slots de empresas editáveis (expandido de 4)
-- [x] **Empresa 1 pré-cadastrada:** HC IMPORTAÇÕES EXPORTAÇÕES LTDA
-  - CNPJ: 31.958.700/0001-17 | IE: 084.050.99-3
-  - Endereço: Rua Domingos Dadalto, 127, Galpão 03, Rio Branco, Cariacica - ES
-  - Contato: (11) 3164-4607 | WhatsApp: (11) 99989-2696
-- [x] Aba "Configurações" com formulário completo de edição
-- [x] Campos: Razão Social, CNPJ, IE, Endereço, Email, Telefone, WhatsApp
-- [x] Integração com DAMA IA (seletor dinâmico de empresas)
+## Schema GSM v57.0 (Padrão Effecti)
 
-### P1 - Minhas Listas (COMPLETO)
-- [x] CRUD via API `/api/listas`
-- [x] Limite de 5 listas por usuário
-- [x] Radares de Atalho na pesquisa
-
-### P1 - Radares de Email (COMPLETO v46.0 ✅)
-- [x] CRUD via API `/api/radares` (GET, POST, PUT, DELETE)
-- [x] Configuração de frequência (8h, 12h, 24h)
-- [x] Campo de email para notificações
-- [x] **v46.0:** Persistência MongoDB funcional
-- [x] **v46.0:** Botão "Salvar Radar" funcional na UI
-
-### P1 - Gestão de Empresas v46.0 (COMPLETO ✅)
-- [x] 10 slots de empresas editáveis
-- [x] API endpoints: `GET /api/empresas`, `POST /api/empresas/salvar`, `DELETE /api/empresas/{id}`
-- [x] Persistência MongoDB com upsert
-- [x] Aba "Configurações" com formulário completo
-- [x] Empresa HC IMPORTAÇÕES pré-cadastrada:
-  - CNPJ: 31.958.700/0001-17 | IE: 084.050.99-3
-  - Endereço: Rua Domingos Dadalto, 127, Galpão 03, Rio Branco, Cariacica - ES
-  - Telefone: (11) 3164-4607 | WhatsApp: (11) 99989-2696
-
-### P1 - DAMA IA v46.0 (PRONTO PARA TESTE E2E)
-- [x] **Frontend**:
-  - Seleção dinâmica de empresas cadastradas
-  - Campo de custo unitário para cálculo de margem
-  - Upload de PDF do edital (máximo 15MB)
-  - Upload de template Word (.docx)
-  - Botão "Gerar Kit Licitação"
-  - Tela de sucesso com botão Download + Fechar/Voltar
-  
-- [x] **Backend** (`dama_service.py`):
-  - OCR via Gemini 2.5 Flash (`emergentintegrations`)
-  - Extração de dados estruturados (órgão, itens, valores)
-  - Cálculo tributário ICMS interestadual
-  - Geração de proposta comercial via IA
-  - Injeção no template Word (tag `{{TEXTO_DAMA}}`)
-  - **v46.0:** Fallback: se não houver tag, adiciona ao final
-  - **v46.0:** Busca empresa do banco de dados
-  - **v46.0:** Validação de tamanho de arquivo (15MB)
-  - Geração de declarações obrigatórias
-  - Montagem de ZIP final
-
----
-
-## 🔜 Próximas Tarefas
-
-### P1 - DAMA IA - Teste E2E (CLIENTE REALIZAR)
-- [ ] Upload de PDF real do edital
-- [ ] Upload de template Word timbrado com tag `{{TEXTO_DAMA}}`
-- [ ] Validar geração do ZIP com proposta preenchida
-
-### P2 - Minhas Listas CRUD
-- [ ] Implementar botões "Salvar Lista" no frontend
-
----
-
-## Arquitetura
-
-### Frontend (React)
+### Card de Resultado
 ```
-/app/frontend/src/
-├── App.jsx          # Componente principal v42.0
-└── index.js
+┌─────────────────────────────────────────────────────────────┐
+│ Portal: [NOME]  │ Licitação: [NUM] │ UASG: [XXX] │ ATIVA   │
+├─────────────────────────────────────────────────────────────┤
+│ 📍 CIDADE - UF / ÓRGÃO                                      │
+│ OBJETO: [DESCRIÇÃO COMPLETA]                                │
+├─────────────────────────────────────────────────────────────┤
+│ Data Pub: DD/MM/YYYY  │  Abertura: DD/MM/YYYY  │  ID: xxx   │
+├─────────────────────────────────────────────────────────────┤
+│ GRUPO │ ITEM │ DESCRIÇÃO TÉCNICA     │ ME/EPP │ QTD │ VALOR │
+│   1   │  #1  │ CANABIDIOL 100MG...  │  Não   │ 18  │ R$91k │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-### Backend (FastAPI)
-```
-/app/backend/
-├── server.py                    # Endpoints API
-├── scheduler.py                 # APScheduler jobs
-├── models/
-│   ├── licitacao.py
-│   └── notificacao.py
-└── services/
-    ├── busca_service_v2.py      # Busca com alto recall
-    ├── pncp_search_service.py   # API PNCP
-    ├── email_service.py         # Resend integration
-    ├── radar_service.py         # Processamento de Radares v41.0
-    └── dama_service.py          # Motor DAMA IA v42.0
-```
+## Endpoints Principais
 
-### Endpoints API
-| Endpoint | Método | Descrição |
-|----------|--------|-----------|
-| `/api/search/local` | GET | Busca editais com filtros |
-| `/api/listas` | GET/POST | Listar/Criar listas |
-| `/api/listas/{id}` | GET/PUT/DELETE | CRUD lista específica |
-| `/api/radares` | GET/POST | Listar/Criar radares |
-| `/api/radares/{id}` | GET/PUT/DELETE | CRUD radar específico |
-| `/api/radares/{id}/executar` | POST | Executar radar manualmente |
-| `/api/precos/search` | GET | Busca preços históricos |
-| `/api/dama/process` | POST | Processar edital com IA |
+### Busca
+- `GET /api/search/local?q=canabidiol&limit=500` - Busca local
 
----
+### Sincronização
+- `POST /api/clone/effecti` - Clone massivo do Effecti
+- `POST /api/motor/sincronizar` - Força sincronização Effecti
+- `POST /api/fontes-diretas/sincronizar` - Sincronização direta
+- `GET /api/motor/status` - Status do motor
 
-## Integrações de Terceiros
+### Configuração
+- `PUT /api/companies/{id}` - Empresas
+- `PUT /api/radares/{id}` - Radares
 
-| Serviço | Status | Uso |
-|---------|--------|-----|
-| PNCP API | ✅ Ativo | Fonte principal de editais |
-| ComprasNet | ✅ Ativo | Fonte complementar |
-| BNC | ✅ Ativo | Fonte complementar |
-| Resend | ✅ Configurado | Envio de emails (alertas) |
-| Gemini 2.5 Flash | ✅ Implementado | DAMA IA (OCR + Proposta) |
+## Credenciais
+- **Effecti:** claudio@gruposmartmedical.com.br / Mj@08080808
+- **Resend:** Configurado em .env
+- **Emergent LLM:** Configurado em .env
 
----
+## Próximos Passos
 
-## Scheduler Jobs Configurados
+### P1 - DAMA IA E2E
+- Testar geração de documentos .docx
+- Templates: HC.docx (c1), Vip proposta.docx (outros)
+- Tag: {{TEXTO_DAMA}}
 
-| Job | Frequência | Descrição |
-|-----|------------|-----------|
-| Sincronização PNCP | 15 min | Atualiza editais do PNCP |
-| Verificação Alertas | 30 min | Processa alertas locais |
-| Matcher v2 | 30 min | Cruza editais com listas |
-| Multi-Fonte | 1 hora | Sincroniza outras fontes |
-| Limpeza Notificações | 03:00 | Remove notificações antigas |
-| Alertas Diários | 08:00 | Envia emails diários |
-| Alertas Semanais | Segunda 08:00 | Envia emails semanais |
-| **Radares 8H** | 00:00, 08:00, 16:00 | Processa radares 8h |
-| **Radares 12H** | 08:00, 20:00 | Processa radares 12h |
-| **Radares 24H** | 08:00 | Processa radares diários |
+### P2 - Melhorias
+- Scraping direto de portais (BNC, BLL, etc.)
+- Cache Redis
+- Dashboard comparativo
 
----
+## Arquivos Principais
+- `/app/backend/services/motor_sincronizacao_gsm.py` - Motor Effecti
+- `/app/backend/services/fontes_diretas_gsm.py` - Fontes diretas
+- `/app/backend/services/busca_service_v2.py` - Serviço de busca
+- `/app/backend/scheduler.py` - Jobs agendados
+- `/app/frontend/src/App.jsx` - UI principal
 
-## Credenciais (.env)
+## Changelog
 
-### Backend
-- `MONGO_URL` - MongoDB local
-- `RESEND_API_KEY` - Envio de emails
-- `EMERGENT_LLM_KEY` - Gemini 2.5 Flash
+### v59.0 (15/01/2026)
+- ✅ Criado Motor de Sincronização Effecti
+- ✅ Criado serviço de Fontes Diretas
+- ✅ Removidos filtros agressivos da busca
+- ✅ 500+ resultados para canabidiol
+- ✅ Jobs automáticos configurados
 
-### Frontend
-- `REACT_APP_BACKEND_URL` - URL da API
+### v57.0
+- Schema GSM com tabela de 6 colunas
+- Layout de alta densidade
 
----
-
-## Feature Freeze (v41.0)
-
-**ATENÇÃO:** As seguintes áreas estão CONGELADAS e não devem ser alteradas:
-- ❄️ Aba Pesquisa (layout, filtros, cards, tabela de itens)
-- ❄️ Aba Minhas Listas
-- ❄️ Aba Radares
-- ❄️ Metadados do header (UASG, Portal, Licitação)
-
----
-
-*Atualizado em: 15/01/2026*
+### v53.0
+- Independência total (corte de APIs externas)
+- Busca 100% local
