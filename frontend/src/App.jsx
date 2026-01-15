@@ -44,6 +44,14 @@ export default function App() {
   const [damaZipBlob, setDamaZipBlob] = useState(null);
   const [damaStats, setDamaStats] = useState(null);
 
+  // Central de Preços v43.0
+  const [precosTermo, setPrecosTermo] = useState('');
+  const [precosUF, setPrecosUF] = useState('');
+  const [loadingPrecos, setLoadingPrecos] = useState(false);
+  const [precosResultados, setPrecosResultados] = useState([]);
+  const [precosAgregacoes, setPrecosAgregacoes] = useState(null);
+  const [precosTotalResultados, setPrecosTotalResultados] = useState(0);
+
   // Empresas Smart Medical
   const companies = [
     { id: 'c1', name: 'Smart Medical - Matriz SP', cnpj: '11.111.111/0001-11' },
