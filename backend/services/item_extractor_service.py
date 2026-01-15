@@ -488,19 +488,41 @@ class ItemExtractorService:
         termos_busca: List[str]
     ) -> List[Dict]:
         """
-        🔴 FILTRO MATA-LIXO v4.0: Filtra editais que têm o termo EXATO.
+        🔴 FILTRO MATA-LIXO v55.0: Filtra editais por relevância.
         
-        REGRA CIRÚRGICA:
-        - O termo DEVE existir no objeto OU nos itens
-        - Se não existir, o edital é REMOVIDO da tela
-        - NÃO há exceções por quality_score
+        REGRA v55.0 (RELAXADA PARA VOLUME):
+        - Se fonte é GSM_LOCAL ou CLONE → ACEITAR sempre (dados já validados)
+        - Se fonte é externa → exigir match no objeto ou itens
         
         Returns:
-            Apenas editais com match confirmado
+            Editais com match confirmado ou de fonte confiável
         """
         editais_filtrados = []
         
         for edital in editais:
+            # v55.0: Aceitar automaticamente dados de fontes locais clonadas
+            fonte = (edital.get('fonte_origem', '') or edital.get('fonte', '') or '').upper()
+            is_fonte_local = any(x in fonte for x in ['GSM', 'CLONE', 'LOCAL', 'HISTORICO'])
+            
+            if is_fonte_local:
+                # Dados já validados no clone - aceitar direto
+                if not edital.get('itens_correspondentes'):
+                    # Criar item sintético do objeto
+                    edital['itens_correspondentes'] = [{
+                        "numero_item": "1",
+                        "descricao": edital.get('objeto', '')[:500],
+                        "quantidade": "Ver edital",
+                        "unidade": None,
+                        "fonte": "clone_gsm",
+                        "termo_match": termos_busca[0] if termos_busca else "",
+                        "match_encontrado": True,
+                        "score": 100
+                    }]
+                    edital['total_itens_match'] = 1
+                editais_filtrados.append(edital)
+                continue
+            
+            # Para fontes externas, aplicar filtro original
             itens_match, tem_match_itens = self.fazer_matching(edital, termos_busca)
             
             # Verificar se tem match no objeto também
@@ -535,7 +557,7 @@ class ItemExtractorService:
             else:
                 logger.debug(f"❌ Edital REMOVIDO (Mata-Lixo): sem match para {termos_busca}")
         
-        logger.info(f"🔴 [MATA-LIXO] {len(editais)} editais → {len(editais_filtrados)} com match confirmado")
+        logger.info(f"🔴 [MATA-LIXO v55] {len(editais)} editais → {len(editais_filtrados)} aceitos")
         return editais_filtrados
     
     def enriquecer_editais_com_itens(
