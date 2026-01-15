@@ -3841,7 +3841,119 @@ async def buscar_precos(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# ==================== ROTAS DAMA IA (v25.1) ====================
+# ==================== SINCRONIZAÇÃO PNCP v52.1 ====================
+
+from services.pncp_sync_service import get_pncp_sync_service
+
+@api_router.post("/sync/pncp")
+async def sincronizar_pncp(
+    termo: str = Query(..., description="Termo de busca (ex: canabidiol, insulina)"),
+    dias: int = Query(default=30, description="Últimos N dias"),
+    limite: int = Query(default=100, description="Máximo de registros")
+):
+    """
+    🔄 v52.1: Sincronização DIRETA com API PNCP
+    
+    Busca dados em: https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao
+    Salva no MongoDB local na collection: editais_gsm
+    
+    100% INDEPENDENTE - Sem intermediários de terceiros.
+    """
+    try:
+        sync_service = get_pncp_sync_service(db)
+        
+        logger.info(f"🔄 [SYNC-PNCP] Iniciando: termo='{termo}', dias={dias}, limite={limite}")
+        
+        resultado = await sync_service.sincronizar_termo(
+            termo=termo,
+            dias=dias,
+            limite=limite
+        )
+        
+        return {
+            "status": "sucesso",
+            "message": f"Sincronização concluída: {resultado['novos_inseridos']} novos, {resultado['atualizados']} atualizados",
+            "detalhes": resultado
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [SYNC-PNCP] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/sync/stats")
+async def stats_sincronizacao():
+    """
+    📊 v52.1: Estatísticas do banco local GSM
+    
+    Mostra quantos editais estão clonados localmente.
+    """
+    try:
+        sync_service = get_pncp_sync_service(db)
+        stats = await sync_service.get_stats()
+        
+        return {
+            "status": "sucesso",
+            "banco_local": stats,
+            "independencia": "100% - Dados próprios no MongoDB"
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [SYNC-STATS] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/sync/popular-base")
+async def popular_base_local(
+    termos: str = Query(default="canabidiol,insulina,prolia,denosumabe,medicamento", description="Termos separados por vírgula"),
+    dias: int = Query(default=60, description="Últimos N dias")
+):
+    """
+    🚀 v52.1: Popular banco local com múltiplos termos
+    
+    Sincroniza dados do PNCP para vários termos de uma vez.
+    Ideal para setup inicial do sistema independente.
+    """
+    try:
+        sync_service = get_pncp_sync_service(db)
+        
+        lista_termos = [t.strip() for t in termos.split(",") if t.strip()]
+        
+        resultados = []
+        total_novos = 0
+        total_atualizados = 0
+        
+        for termo in lista_termos:
+            logger.info(f"🔄 [POPULAR] Sincronizando: {termo}")
+            resultado = await sync_service.sincronizar_termo(
+                termo=termo,
+                dias=dias,
+                limite=100
+            )
+            resultados.append({
+                "termo": termo,
+                "novos": resultado["novos_inseridos"],
+                "atualizados": resultado["atualizados"]
+            })
+            total_novos += resultado["novos_inseridos"]
+            total_atualizados += resultado["atualizados"]
+        
+        return {
+            "status": "sucesso",
+            "message": f"Base populada: {total_novos} novos editais, {total_atualizados} atualizados",
+            "por_termo": resultados,
+            "totais": {
+                "novos": total_novos,
+                "atualizados": total_atualizados
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [POPULAR] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ==================== ROTAS DAMA IA (v52.1) ====================
 
 from fastapi import File, UploadFile, Form
 from fastapi.responses import Response
