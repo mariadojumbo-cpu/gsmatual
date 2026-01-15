@@ -3916,8 +3916,7 @@ async def processar_dama(
             docx_template_content=timbrado_content,
             empresa_id=empresa_id,
             custo_unitario=custo_unitario,
-            empresa_data=empresa_data  # Passar dados do banco
-            custo_unitario=custo_unitario
+            empresa_data=empresa_data
         )
         
         logger.info(f"✅ [DAMA] Kit gerado: {stats}")
