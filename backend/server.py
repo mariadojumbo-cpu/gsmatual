@@ -3990,6 +3990,52 @@ async def clonar_effecti(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@api_router.post("/motor/sincronizar")
+async def forcar_sincronizacao():
+    """
+    🔄 v59.0: Força sincronização imediata com Effecti
+    
+    Executa o motor de sincronização manualmente (normalmente roda a cada 15 min).
+    """
+    try:
+        from services.motor_sincronizacao_gsm import get_motor_sincronizacao
+        
+        motor = get_motor_sincronizacao(db)
+        stats = await motor.sincronizar()
+        
+        return {
+            "status": "sucesso",
+            "message": f"Sincronização concluída: {stats.get('novos', 0)} novos editais",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [MOTOR] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/motor/status")
+async def status_motor():
+    """
+    📊 v59.0: Status do motor de sincronização
+    """
+    try:
+        from services.motor_sincronizacao_gsm import get_motor_sincronizacao
+        
+        motor = get_motor_sincronizacao(db)
+        status = await motor.get_status()
+        
+        return {
+            "status": "ok",
+            "motor": status,
+            "mensagem": f"Motor GSM ativo. {status.get('total_editais', 0)} editais no banco."
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [MOTOR] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.post("/sync/ingestao-massiva")
 async def executar_ingestao_massiva(
     termos: str = Query(default=None, description="Termos específicos (opcional). Se vazio, usa termos padrão de saúde."),
