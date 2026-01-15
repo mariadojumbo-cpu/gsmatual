@@ -435,6 +435,105 @@ async def job_processar_alertas_email_semanal():
         await _registrar_worker_log('alertas_email_semanal', 'erro', {'erro': str(e)})
 
 
+# ==================== JOBS DE RADARES (v41.0) ====================
+
+async def job_processar_radares_8h():
+    """
+    🛰️ v41.0: Job para processar radares com frequência de 8 horas
+    Executa às 8h, 16h e 0h
+    
+    Assunto do email: 🔔 [NOME DO RADAR]: Novo Edital para [TERMO]
+    """
+    logger.info("🛰️ [SCHEDULER/RADAR] Iniciando processamento de radares 8H...")
+    
+    try:
+        await _registrar_worker_log('radares_8h', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado para radares")
+            await _registrar_worker_log('radares_8h', 'erro', {'motivo': 'Database não inicializado'})
+            return
+        
+        from services.radar_service import get_radar_service
+        
+        radar_service = get_radar_service(_db)
+        stats = await radar_service.processar_todos_radares(frequencia='8h')
+        
+        logger.info("✅ [SCHEDULER/RADAR] Radares 8H processados:")
+        logger.info(f"   📊 Total: {stats.get('total_radares', 0)}")
+        logger.info(f"   📧 Enviados: {stats.get('emails_enviados', 0)}")
+        logger.info(f"   📭 Sem novidades: {stats.get('sem_novidades', 0)}")
+        logger.info(f"   ❌ Erros: {stats.get('erros', 0)}")
+        
+        await _registrar_worker_log('radares_8h', 'sucesso', stats)
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER/RADAR] Erro nos radares 8H: {str(e)}")
+        await _registrar_worker_log('radares_8h', 'erro', {'erro': str(e)})
+
+
+async def job_processar_radares_12h():
+    """
+    🛰️ v41.0: Job para processar radares com frequência de 12 horas
+    Executa às 8h e 20h
+    """
+    logger.info("🛰️ [SCHEDULER/RADAR] Iniciando processamento de radares 12H...")
+    
+    try:
+        await _registrar_worker_log('radares_12h', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado para radares")
+            await _registrar_worker_log('radares_12h', 'erro', {'motivo': 'Database não inicializado'})
+            return
+        
+        from services.radar_service import get_radar_service
+        
+        radar_service = get_radar_service(_db)
+        stats = await radar_service.processar_todos_radares(frequencia='12h')
+        
+        logger.info("✅ [SCHEDULER/RADAR] Radares 12H processados:")
+        logger.info(f"   📊 Total: {stats.get('total_radares', 0)}")
+        logger.info(f"   📧 Enviados: {stats.get('emails_enviados', 0)}")
+        
+        await _registrar_worker_log('radares_12h', 'sucesso', stats)
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER/RADAR] Erro nos radares 12H: {str(e)}")
+        await _registrar_worker_log('radares_12h', 'erro', {'erro': str(e)})
+
+
+async def job_processar_radares_24h():
+    """
+    🛰️ v41.0: Job para processar radares com frequência de 24 horas (diário)
+    Executa às 8h da manhã
+    """
+    logger.info("🛰️ [SCHEDULER/RADAR] Iniciando processamento de radares DIÁRIOS...")
+    
+    try:
+        await _registrar_worker_log('radares_24h', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado para radares")
+            await _registrar_worker_log('radares_24h', 'erro', {'motivo': 'Database não inicializado'})
+            return
+        
+        from services.radar_service import get_radar_service
+        
+        radar_service = get_radar_service(_db)
+        stats = await radar_service.processar_todos_radares(frequencia='24h')
+        
+        logger.info("✅ [SCHEDULER/RADAR] Radares DIÁRIOS processados:")
+        logger.info(f"   📊 Total: {stats.get('total_radares', 0)}")
+        logger.info(f"   📧 Enviados: {stats.get('emails_enviados', 0)}")
+        
+        await _registrar_worker_log('radares_24h', 'sucesso', stats)
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER/RADAR] Erro nos radares diários: {str(e)}")
+        await _registrar_worker_log('radares_24h', 'erro', {'erro': str(e)})
+
+
 def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=None, multi_source_sync=None, normalizador=None):
     """
     Inicializa o scheduler com os serviços necessários
