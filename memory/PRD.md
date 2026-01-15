@@ -1,7 +1,7 @@
 # GSM - Buscador de Editais
 ## Product Requirements Document (PRD)
 
-### Versão Atual: v45.0 (Correções Críticas + 10 Empresas)
+### Versão Atual: v49.0 (Clean Branding GSM)
 
 **Última Atualização:** 15/01/2026
 
@@ -9,17 +9,18 @@
 
 ## ✅ Features Implementadas
 
-### P0 - Busca Principal (HOMOLOGADA v41.0 + FIX v45.0)
+### P0 - Busca Principal (HOMOLOGADA v49.0)
 - [x] Busca em tempo real via API `/api/search/local`
 - [x] Integração com PNCP, ComprasNet, BNC
-- [x] Layout Effecti com Alta Densidade
-- [x] Tabela de Itens (6 colunas): Grupo, Item, Descrição, ME/EPP, Qtd, Valor Total
+- [x] Layout GSM Intelligence - Alta Densidade
+- [x] Tabela de Itens (6 colunas): Grupo, Item, Descrição Técnica, ME/EPP, Qtd, Valor Total
 - [x] 3 Filtros independentes: Medicamento, Município, UF
 - [x] Highlight amarelo nos termos
 - [x] UASG, Portal, Licitação no header
-- [x] **v45.0:** Dropdown UF corrigido (🇧🇷 Todos sem cortar)
-- [x] **v45.0:** Download seguro com fallback `link_portal`
-- [x] **v45.0:** Busca por aproximação (Regex: "canabi" → "canabidiol")
+- [x] **v49.0:** Branding 100% GSM (termo "Effecti" banido)
+- [x] **v49.0:** Campo `id_gsm` (antes `id_effecti`)
+- [x] Download seguro com fallback `link_portal`
+- [x] Busca por aproximação (Regex: "canabi" → "canabidiol")
 
 ### P0 - Scheduler de Radares (v41.0)
 - [x] Jobs APScheduler configurados:
