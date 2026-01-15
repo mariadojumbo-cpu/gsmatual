@@ -338,8 +338,8 @@ class PrecosService:
             busca_service = get_busca_service_v2(self.db)
             
             # Usar o mesmo serviço de busca
-            resultados = await busca_service.buscar_multi_fonte(
-                termo=termo,
+            resultados = await busca_service.buscar(
+                termos=[termo],
                 estados=[uf] if uf else None,
                 municipio=None,
                 limit=limit
