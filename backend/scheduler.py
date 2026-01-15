@@ -744,6 +744,19 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
             max_instances=1
         )
         
+        # =====================================================================
+        # 🌐 v59.0: FONTES DIRETAS (a cada 30 min)
+        # =====================================================================
+        # Acesso direto aos portais sem intermediário (PNCP, BNC, BLL, etc.)
+        _scheduler.add_job(
+            job_sincronizar_fontes_diretas,
+            trigger=IntervalTrigger(minutes=30),
+            id="sync_fontes_diretas",
+            name="🌐 Fontes Diretas → MongoDB Local",
+            replace_existing=True,
+            max_instances=1
+        )
+        
         # Job 0: SINCRONIZAÇÃO PNCP (a cada 15 min) - LEGADO
         if sync_service:
             _scheduler.add_job(
