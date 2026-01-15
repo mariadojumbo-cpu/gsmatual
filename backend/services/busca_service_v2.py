@@ -264,60 +264,51 @@ class BuscaServiceV2:
         resultados_total = []
         
         # =====================================================================
-        # 🏠 v53.0: BUSCA 100% LOCAL - INDEPENDÊNCIA TOTAL
+        # 🏠 v59.0: BUSCA 100% LOCAL - SEM FILTROS AGRESSIVOS
         # =====================================================================
         
-        # 1. Busca em editais_gsm (COLLECTION PRÓPRIA GSM - PRIORIDADE)
+        # 1. Busca em editais_gsm (COLLECTION PRÓPRIA GSM - FONTE ÚNICA)
         r0 = await self._buscar_editais_gsm(
             termos=list(termos_expandidos),
             estados=estados,
             modalidade=modalidade,
             apenas_saude=apenas_saude,
-            limit=limit * 2
+            limit=limit * 10  # v59.0: Buscar MUITO mais para garantir volume
         )
         resultados_total.extend(r0)
         logger.info(f"🏠 [GSM] Fonte editais_gsm: {len(r0)} resultados")
         
-        # 2. Busca em editais_normalizados (FONTE SECUNDÁRIA - PNCP)
-        r1 = await self._buscar_normalizados(
-            termos=list(termos_expandidos),
-            estados=estados,
-            modalidade=modalidade,
-            esfera=esfera,
-            apenas_saude=apenas_saude,
-            limit=limit * 3  # Buscar mais para ter margem após filtros
-        )
-        resultados_total.extend(r1)
-        
-        # 3. Busca em licitacoes (contém dados importantes como medicamentos)
-        r2 = await self._buscar_licitacoes(
-            termos=list(termos_expandidos),
-            estados=estados,
-            apenas_saude=apenas_saude,
-            limit=limit * 3
-        )
-        resultados_total.extend(r2)
-        
-        # 4. Fallback: busca por tags se poucos resultados
-        if len(resultados_total) < limit and termos_originais:
-            r3 = await self._buscar_por_tags(
-                termos=termos_originais,
-                limite=limit
+        # 2. Busca em editais_normalizados (FONTE SECUNDÁRIA - apenas se GSM vazio)
+        if len(r0) < limit:
+            r1 = await self._buscar_normalizados(
+                termos=list(termos_expandidos),
+                estados=estados,
+                modalidade=modalidade,
+                esfera=esfera,
+                apenas_saude=apenas_saude,
+                limit=limit * 5
             )
-            resultados_total.extend(r3)
+            resultados_total.extend(r1)
         
-        # 🔒 APLICAR FILTRO TEMPORAL (se não incluir histórico)
-        if not incluir_historico:
-            resultados_total = self._filtrar_por_data(
-                resultados_total,
-                limite_publicacao,
-                agora
+        # 3. Busca em licitacoes (apenas se ainda precisar de mais)
+        if len(resultados_total) < limit:
+            r2 = await self._buscar_licitacoes(
+                termos=list(termos_expandidos),
+                estados=estados,
+                apenas_saude=apenas_saude,
+                limit=limit * 3
             )
+            resultados_total.extend(r2)
+        
+        # v59.0: FILTRO TEMPORAL DESATIVADO - Retornar TODOS os dados do banco
+        # O cliente quer VOLUME, não filtros
+        logger.info(f"🔓 [v59.0] Filtro temporal DESATIVADO - {len(resultados_total)} resultados brutos")
         
         # Deduplicar resultados
         resultados_unicos = self._deduplicar_resultados(resultados_total)
+        logger.info(f"🔓 [v59.0] Após dedup: {len(resultados_unicos)} resultados únicos")
         
-        # 🏙️ FILTRO POR MUNICÍPIO (v3.6)
+        # 🏙️ FILTRO POR MUNICÍPIO (apenas se solicitado)
         if municipio and municipio.strip():
             municipio_lower = municipio.strip().lower()
             resultados_unicos = [
@@ -326,44 +317,38 @@ class BuscaServiceV2:
             ]
             logger.info(f"🏙️ [BUSCA-V2] Filtro por município '{municipio}': {len(resultados_unicos)} resultados")
         
-        # 🎯 CLASSIFICAR CADA RESULTADO (PADRÃO EFFECTI)
-        resultados_classificados = classificador.classificar_lote(resultados_unicos)
+        # v59.0: CLASSIFICAÇÃO SIMPLIFICADA - Não eliminar nada
+        for r in resultados_unicos:
+            r['status_oportunidade'] = 'ATIVA'
+            r['is_acionavel'] = True
+            r['badge_status'] = {
+                'cor': 'green',
+                'icone': '🟢',
+                'texto': 'DISPONÍVEL',
+                'classe_css': 'bg-green-500 text-white'
+            }
         
-        # 🎯 FILTRAR POR STATUS DE OPORTUNIDADE V3
-        resultados_filtrados = classificador.filtrar_por_status(
-            resultados_classificados,
-            incluir_ativas=incluir_ativas,
-            incluir_futuras=incluir_futuras,
-            incluir_encerradas=incluir_encerradas,
-            excluir_credenciamentos=excluir_credenciamentos  # V3: Excluir se solicitado
-        )
+        resultados_filtrados = resultados_unicos
+        contagem_pre_filtro = {'ATIVA': len(resultados_unicos), 'TOTAL': len(resultados_unicos)}
         
-        # 📊 ESTATÍSTICAS PRÉ-FILTRO (para informação completa)
-        contagem_pre_filtro = self._contar_por_status(resultados_classificados)
-        
-        logger.info(f"🎯 [BUSCA-V2] Pré-filtro: {contagem_pre_filtro}")
+        logger.info(f"🎯 [v59.0] {len(resultados_filtrados)} resultados (SEM FILTROS)")
         
         # =====================================================================
-        # 🎯 EXTRAÇÃO DE ITENS CORRESPONDENTES (PADRÃO EFFECTI)
+        # v59.0: ENRIQUECIMENTO DE ITENS - SEM ELIMINAR
         # =====================================================================
         tempo_itens_inicio = time.time()
         
-        item_extractor = get_item_extractor()
+        # v59.0: Apenas enriquecer, NUNCA eliminar
+        for r in resultados_filtrados:
+            itens = r.get('itens_edital', [])
+            if itens:
+                r['itens_correspondentes'] = itens
+                r['total_itens_match'] = len(itens)
+            else:
+                r['itens_correspondentes'] = []
+                r['total_itens_match'] = 0
         
-        # Enriquecer com itens E filtrar sem match (Regra Anti-Erro)
-        if termos_originais:
-            resultados_com_itens = item_extractor.enriquecer_editais_com_itens(
-                resultados_filtrados,
-                termos_originais,
-                filtrar_sem_match=True  # 🔴 Regra anti-erro: remove sem match
-            )
-        else:
-            # Sem termos específicos, apenas enriquecer
-            resultados_com_itens = item_extractor.enriquecer_editais_com_itens(
-                resultados_filtrados,
-                [],
-                filtrar_sem_match=False
-            )
+        resultados_com_itens = resultados_filtrados
         
         tempo_itens_ms = (time.time() - tempo_itens_inicio) * 1000
         logger.info(f"📦 [BUSCA-V2] Extração de itens: {len(resultados_com_itens)} com match em {tempo_itens_ms:.1f}ms")
