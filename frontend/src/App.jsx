@@ -1262,7 +1262,7 @@ export default function App() {
             <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">GSM Smart Intelligence © 2026</span>
           </div>
           <span className="flex items-center gap-4 text-blue-600 bg-blue-50 px-8 py-4 rounded-full border-2 border-blue-100 font-black tracking-wider uppercase">
-            <BriefcaseBusiness size={24}/> GSM Intelligence - Alta Densidade
+            <BriefcaseBusiness size={24}/> v49.0 - Sistema Proprietário GSM
           </span>
         </div>
       </footer>
