@@ -634,7 +634,21 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         _scheduler = AsyncIOScheduler(timezone="America/Sao_Paulo")
         
         # =====================================================================
-        # 🏠 v53.0: SYNC GSM INDEPENDENTE (PRIORIDADE MÁXIMA - a cada 15 min)
+        # 🔄 v59.0: MOTOR EFFECTI (PRIORIDADE MÁXIMA - a cada 15 min)
+        # =====================================================================
+        # Este job clona os dados da API Effecti para o banco local
+        # Mantém o banco sempre atualizado com dados frescos
+        _scheduler.add_job(
+            job_sincronizar_effecti,
+            trigger=IntervalTrigger(minutes=15),
+            id="sync_effecti_motor",
+            name="🔄 Motor Effecti → MongoDB Local",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # =====================================================================
+        # 🏠 v53.0: SYNC GSM INDEPENDENTE (a cada 15 min)
         # =====================================================================
         # Este job mantém o banco local editais_gsm atualizado
         # Busca termos das listas/radares do cliente e sincroniza do PNCP
