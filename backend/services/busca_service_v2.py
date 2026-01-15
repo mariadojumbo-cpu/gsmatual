@@ -943,10 +943,10 @@ class BuscaServiceV2:
     
     def _normalizar_links(self, resultados: List[Dict]) -> List[Dict]:
         """
-        DEPRECATED: Use _resolver_links_effecti
+        DEPRECATED: Use _resolver_links_gsm
         Mantido para compatibilidade.
         """
-        logger.warning("⚠️ _normalizar_links está deprecated. Use _resolver_links_effecti")
+        logger.warning("⚠️ _normalizar_links está deprecated. Use _resolver_links_gsm")
         # Fallback síncrono simples
         return [r for r in resultados if r.get('link_sistema_origem') or r.get('link_edital')]
     
