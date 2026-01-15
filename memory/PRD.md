@@ -46,12 +46,19 @@ O GSM é uma plataforma de busca e monitoramento de editais de licitação focad
 
 ## 3. Funcionalidades Implementadas
 
-### ✅ Aba Pesquisa
+### ✅ Aba Pesquisa (ALTA DENSIDADE v10)
 - **3 Filtros Independentes:** Medicamento, Município, UF
+- **Cards de Alta Densidade:**
+  - Header: Portal, UASG, Status, Número da Licitação
+  - Órgão: Cidade - UF / Nome completo
+  - Objeto: Descrição com highlight amarelo no termo buscado
+  - Datas: Publicação e Abertura
+  - Valor Estimado: Destaque visual
+  - Tabela de Itens: #ID, Descrição Técnica, Qtd, Total
+  - Botão: Baixar Edital Oficial
 - **Busca Full-Text:** PNCP + ComprasNet + BNC + Base Local
 - **Expansão de Termos:** Sinônimos de medicamentos (prolia→denosumabe)
 - **Filtro Mata-Lixo:** Remove resultados irrelevantes
-- **Resultados com badges:** ATIVA, FUTURA, ENCERRADA
 
 ### ✅ Aba Minhas Listas (Atalhos)
 - Até 10 listas customizadas por usuário
