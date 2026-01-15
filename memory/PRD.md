@@ -1,7 +1,7 @@
 # GSM - Buscador de Editais
 ## Product Requirements Document (PRD)
 
-### Versão Atual: v43.1 (Central de Preços - COMPLETO)
+### Versão Atual: v45.0 (Correções Críticas + 10 Empresas)
 
 **Última Atualização:** 15/01/2026
 
@@ -9,7 +9,7 @@
 
 ## ✅ Features Implementadas
 
-### P0 - Busca Principal (HOMOLOGADA v41.0)
+### P0 - Busca Principal (HOMOLOGADA v41.0 + FIX v45.0)
 - [x] Busca em tempo real via API `/api/search/local`
 - [x] Integração com PNCP, ComprasNet, BNC
 - [x] Layout Effecti com Alta Densidade
@@ -17,6 +17,9 @@
 - [x] 3 Filtros independentes: Medicamento, Município, UF
 - [x] Highlight amarelo nos termos
 - [x] UASG, Portal, Licitação no header
+- [x] **v45.0:** Dropdown UF corrigido (🇧🇷 Todos sem cortar)
+- [x] **v45.0:** Download seguro com fallback `link_portal`
+- [x] **v45.0:** Busca por aproximação (Regex: "canabi" → "canabidiol")
 
 ### P0 - Scheduler de Radares (v41.0)
 - [x] Jobs APScheduler configurados:
@@ -38,9 +41,19 @@
 - [x] **Frontend** (aba "Preços"):
   - Big Numbers: Menor Preço, Preço Médio, Maior Preço
   - Tabela alta densidade: Órgão, UF, Descrição, QTD, Valor Unitário, Data, Fonte
-  - Filtro por UF opcional
+  - Filtro por UF opcional (com CSS corrigido v45.0)
   - Período: últimos 24 meses
   - Fontes: PNCP + Base Local
+
+### P1 - Gestão de Empresas v45.0 (NOVO ✅)
+- [x] 10 slots de empresas editáveis (expandido de 4)
+- [x] **Empresa 1 pré-cadastrada:** HC IMPORTAÇÕES EXPORTAÇÕES LTDA
+  - CNPJ: 31.958.700/0001-17 | IE: 084.050.99-3
+  - Endereço: Rua Domingos Dadalto, 127, Galpão 03, Rio Branco, Cariacica - ES
+  - Contato: (11) 3164-4607 | WhatsApp: (11) 99989-2696
+- [x] Aba "Configurações" com formulário completo de edição
+- [x] Campos: Razão Social, CNPJ, IE, Endereço, Email, Telefone, WhatsApp
+- [x] Integração com DAMA IA (seletor dinâmico de empresas)
 
 ### P1 - Minhas Listas (COMPLETO)
 - [x] CRUD via API `/api/listas`
