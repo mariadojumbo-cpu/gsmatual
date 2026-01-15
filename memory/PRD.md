@@ -1,7 +1,7 @@
 # GSM - Buscador de Editais
 ## Product Requirements Document (PRD)
 
-### Versão Atual: v49.0 (Clean Branding GSM)
+### Versão Atual: v52.0 (Engenharia Reversa & Independência)
 
 **Última Atualização:** 15/01/2026
 
@@ -9,16 +9,19 @@
 
 ## ✅ Features Implementadas
 
-### P0 - Busca Principal (HOMOLOGADA v49.0)
+### P0 - Busca Principal (SISTEMA 100% GSM v52.0)
 - [x] Busca em tempo real via API `/api/search/local`
-- [x] Integração com PNCP, ComprasNet, BNC
-- [x] Layout GSM Intelligence - Alta Densidade
-- [x] Tabela de Itens (6 colunas): Grupo, Item, Descrição Técnica, ME/EPP, Qtd, Valor Total
+- [x] **v52.0:** Schema GSM padronizado no MongoDB:
+  - `id_gsm`: hash único do processo
+  - `fonte_origem`: PNCP_OFICIAL | SCRAPER_MG | SCRAPER_SP
+  - `dados_orgao`: {uasg, cnpj, nome, uf, municipio}
+  - `itens_clonados`: array de itens do edital
+  - `link_documento`: URL direta do PDF
+- [x] Tabela de Itens (6 colunas): Grupo, Item, Descrição Técnica, ME/EPP, QTD, Valor Total
+- [x] Metadados obrigatórios: UASG, Portal, Licitação no header do card
 - [x] 3 Filtros independentes: Medicamento, Município, UF
-- [x] Highlight amarelo nos termos
-- [x] UASG, Portal, Licitação no header
-- [x] **v49.0:** Branding 100% GSM (termo "Effecti" banido)
-- [x] **v49.0:** Campo `id_gsm` (antes `id_effecti`)
+- [x] Highlight amarelo nos termos + Badge "CONFIRMADO"
+- [x] **BANIMENTO TOTAL "Effecti"** - `id_effecti` → `id_gsm`
 - [x] Download seguro com fallback `link_portal`
 - [x] Busca por aproximação (Regex: "canabi" → "canabidiol")
 
