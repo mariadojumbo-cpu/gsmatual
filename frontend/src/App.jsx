@@ -439,17 +439,18 @@ export default function App() {
                   </div>
                 </div>
                 
-                {/* Filtro 3: Estado/UF */}
+                {/* Filtro 3: Estado/UF - v45.0 CSS FIX */}
                 <div className="md:col-span-2">
                   <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2 ml-2">
-                    <Globe size={14} className="inline mr-1"/> Estado / UF
+                    <Globe size={14} className="inline mr-1"/> UF
                   </label>
                   <select 
-                    className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-lg focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer" 
+                    className="w-full py-4 px-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-base focus:border-blue-500 outline-none transition-all cursor-pointer truncate" 
                     value={selectedUF} 
                     onChange={(e) => setSelectedUF(e.target.value)}
+                    style={{ minWidth: '120px' }}
                   >
-                    <option value="">Brasil (Todos)</option>
+                    <option value="">🇧🇷 Todos</option>
                     <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option>
                     <option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option>
                     <option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option>
