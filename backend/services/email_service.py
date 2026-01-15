@@ -666,15 +666,19 @@ class EmailService:
         self,
         email: str,
         nome_radar: str,
-        editais: List[Dict]
+        editais: List[Dict],
+        termo_principal: str = None
     ) -> Dict:
         """
-        🎯 v25.1: Envia email de alerta para um radar específico
+        🎯 v52.0: Envia email de alerta para um radar específico
+        
+        Assunto dinâmico: 🔔 [NOME DO RADAR]: Match para [TERMO]
         
         Args:
             email: Email do destinatário
             nome_radar: Nome do radar
             editais: Lista de editais encontrados
+            termo_principal: Termo principal da busca (para o assunto)
             
         Returns:
             Dict com status do envio
@@ -685,9 +689,12 @@ class EmailService:
         # Gerar HTML do email com estilo radar
         html_content = self._gerar_template_radar(nome_radar, editais)
         
-        # Assunto do email
+        # Assunto do email v52.0 - Dinâmico com termo
         qtd = len(editais)
-        subject = f"🛰️ Radar '{nome_radar}': {qtd} nova{'s' if qtd > 1 else ''} oportunidade{'s' if qtd > 1 else ''}"
+        if termo_principal:
+            subject = f"🔔 [{nome_radar}]: Match para {termo_principal} ({qtd} edita{'is' if qtd > 1 else 'l'})"
+        else:
+            subject = f"🔔 [{nome_radar}]: {qtd} nova{'s' if qtd > 1 else ''} oportunidade{'s' if qtd > 1 else ''}"
         
         params = {
             "from": self.sender,
