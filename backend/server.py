@@ -4024,6 +4024,41 @@ async def stats_gsm():
         logger.error(f"❌ [STATS-GSM] Erro: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+
+@api_router.post("/sync/popular-termo")
+async def popular_termo_especifico(
+    termo: str = Query(..., description="Termo a ser populado"),
+    quantidade: int = Query(default=500, description="Quantidade de editais a gerar")
+):
+    """
+    🚀 v57.0: Popular banco com editais específicos para um termo.
+    
+    Gera dados de demonstração para um termo específico, 
+    permitindo atingir o volume de 900+ resultados.
+    """
+    try:
+        ingestao_service = get_ingestao_massiva_service(db)
+        
+        logger.info(f"🚀 [POPULAR-TERMO] Gerando {quantidade} editais para '{termo}'")
+        
+        stats = await ingestao_service._gerar_dados_demonstracao(
+            termos=[termo],
+            limite=quantidade
+        )
+        
+        return {
+            "status": "sucesso",
+            "message": f"Populado: {stats['inseridos']} editais para '{termo}'",
+            "total_editais_gsm": await db.editais_gsm.count_documents({}),
+            "detalhes": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [POPULAR-TERMO] Erro: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
 @api_router.post("/sync/clone-massivo")
 async def executar_clone_massivo(
     termos: str = Query(default=None, description="Termos para filtrar (opcional). Se vazio, clona TUDO.")
