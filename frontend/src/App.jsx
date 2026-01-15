@@ -95,6 +95,19 @@ export default function App() {
         setMeusRadares(radares.map(r => ({ id: r.id, name: r.nome, email: r.email, freq: r.frequencia, terms: r.termos })));
       }
     }).catch(() => {});
+    
+    // Carregar empresas do backend (v46.0)
+    axios.get(`${API}/empresas`).then(res => {
+      const empresasDB = res.data.empresas || [];
+      if (empresasDB.length > 0) {
+        // Merge com slots vazios até 10
+        const merged = [...empresasDB];
+        for (let i = empresasDB.length; i < 10; i++) {
+          merged.push({ id: `c${i+1}`, name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' });
+        }
+        setCompanies(merged.slice(0, 10));
+      }
+    }).catch(() => {});
   }, []);
 
   // Busca conectada à API real
