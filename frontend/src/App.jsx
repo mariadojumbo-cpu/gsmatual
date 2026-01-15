@@ -947,7 +947,7 @@ export default function App() {
               <div className="flex items-center justify-between px-2">
                 <p className="text-sm font-bold text-slate-600">
                   <CheckCircle size={16} className="inline mr-2 text-emerald-500"/>
-                  <span className="text-2xl font-black text-slate-800">{precosTotalResultados}</span> registros encontrados para "{precosTermo}"
+                  <span className="text-2xl font-black text-slate-800">{precosTotalResultados}</span> registros encontrados para &ldquo;{precosTermo}&rdquo;
                 </p>
                 <p className="text-xs text-slate-400">
                   Período: últimos 24 meses | Fontes: PNCP + Base Local
