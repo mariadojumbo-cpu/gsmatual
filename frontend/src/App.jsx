@@ -551,8 +551,41 @@ export default function App() {
               <div className="grid lg:grid-cols-2 gap-8">
                 <div className="bg-white p-10 rounded-3xl shadow-xl border border-slate-200 space-y-6">
                   <h2 className="text-2xl font-black text-slate-800 uppercase flex items-center gap-3">
-                    <Zap size={28} className="text-purple-600"/> DAMA IA - Gerador de Propostas
+                    <Zap size={28} className="text-purple-600"/> DAMA IA v42.0 - Motor de Propostas
                   </h2>
+                  
+                  {/* Seleção de Empresa */}
+                  <div className="space-y-3">
+                    <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
+                      <Building size={16}/> Empresa Proponente
+                    </label>
+                    <select 
+                      value={damaEmpresa}
+                      onChange={(e) => setDamaEmpresa(e.target.value)}
+                      className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-lg focus:border-purple-500 outline-none"
+                    >
+                      <option value="c1">Smart Medical - Matriz SP (CNPJ: 11.111.111/0001-11)</option>
+                      <option value="c2">Smart Medical - Filial SC (CNPJ: 22.222.222/0001-22)</option>
+                      <option value="c3">GSM Distribuidora Eireli (CNPJ: 33.333.333/0001-33)</option>
+                      <option value="c4">Smart Importação Logística (CNPJ: 44.444.444/0001-44)</option>
+                    </select>
+                  </div>
+                  
+                  {/* Campo de Custo */}
+                  <div className="space-y-3">
+                    <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
+                      <DollarSign size={16}/> Custo Unitário (para cálculo de margem)
+                    </label>
+                    <input 
+                      type="number" 
+                      step="0.01"
+                      min="0"
+                      placeholder="R$ 0,00 (opcional)"
+                      value={damaCusto}
+                      onChange={(e) => setDamaCusto(parseFloat(e.target.value) || 0)}
+                      className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-lg focus:border-purple-500 outline-none"
+                    />
+                  </div>
                   
                   {/* Upload PDF */}
                   <div className="space-y-3">
@@ -581,20 +614,38 @@ export default function App() {
                   </div>
                   
                   <button 
-                    onClick={() => setDamaStep('success')} 
-                    disabled={!editalFile || !timbradoFile}
+                    onClick={processarDAMA} 
+                    disabled={!editalFile || !timbradoFile || damaProcessing}
                     className="w-full bg-purple-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
                   >
-                    <Zap size={24}/> GERAR KIT LICITAÇÃO
+                    {damaProcessing ? (
+                      <><Loader2 className="animate-spin" size={24}/> PROCESSANDO COM GEMINI 2.5 FLASH...</>
+                    ) : (
+                      <><Zap size={24}/> GERAR KIT LICITAÇÃO</>
+                    )}
                   </button>
+                  
+                  {damaProcessing && (
+                    <div className="text-center text-sm text-slate-500">
+                      <p>Etapas: OCR → Análise → Cálculo Tributário → Proposta → Declarações</p>
+                      <p className="text-purple-600 font-bold mt-1">Aguarde, isto pode levar até 2 minutos...</p>
+                    </div>
+                  )}
                 </div>
                 
                 <div className="bg-slate-900 text-white p-10 rounded-3xl flex flex-col justify-center relative overflow-hidden">
                   <Scale size={200} className="absolute -top-10 -right-10 opacity-5"/>
-                  <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência</h3>
-                  <p className="text-2xl font-bold leading-relaxed text-slate-300">
-                    Geração automática de propostas comerciais sobre o papel timbrado da Smart Medical usando IA.
+                  <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v42.0</h3>
+                  <p className="text-2xl font-bold leading-relaxed text-slate-300 mb-6">
+                    Geração automática de propostas comerciais sobre o papel timbrado da Smart Medical.
                   </p>
+                  <div className="space-y-3 text-sm text-slate-400">
+                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> OCR inteligente com Gemini 2.5 Flash</p>
+                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Extração automática de itens e valores</p>
+                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Cálculo de ICMS interestadual</p>
+                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Injeção no seu papel timbrado</p>
+                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Declarações obrigatórias incluídas</p>
+                  </div>
                 </div>
               </div>
             )}
@@ -603,13 +654,25 @@ export default function App() {
               <div className="bg-white p-16 rounded-3xl shadow-xl border-4 border-emerald-200 text-center space-y-8">
                 <CheckCircle size={80} className="mx-auto text-emerald-500"/>
                 <h3 className="text-4xl font-black text-slate-800 uppercase">Kit Licitação Pronto!</h3>
+                {damaStats && (
+                  <div className="bg-slate-50 p-6 rounded-2xl text-left max-w-md mx-auto">
+                    <p className="text-sm text-slate-600"><strong>Órgão:</strong> {damaStats.orgao}</p>
+                    <p className="text-sm text-slate-600"><strong>Processo:</strong> {damaStats.numero_processo}</p>
+                    <p className="text-sm text-slate-600"><strong>Itens:</strong> {damaStats.itens_processados}</p>
+                    <p className="text-sm text-slate-600"><strong>Empresa:</strong> {damaStats.empresa}</p>
+                    <p className="text-sm text-slate-600"><strong>ICMS:</strong> {damaStats.icms_aplicado}%</p>
+                  </div>
+                )}
                 <div className="flex gap-4 justify-center">
-                  <button className="bg-emerald-600 text-white px-12 py-5 rounded-2xl font-black text-lg uppercase shadow-xl hover:bg-emerald-700 flex items-center gap-3">
+                  <button 
+                    onClick={downloadDAMAZip}
+                    className="bg-emerald-600 text-white px-12 py-5 rounded-2xl font-black text-lg uppercase shadow-xl hover:bg-emerald-700 flex items-center gap-3"
+                  >
                     <Download size={24}/> Baixar ZIP
                   </button>
                   {/* BOTÃO FECHAR E VOLTAR - OBRIGATÓRIO */}
                   <button 
-                    onClick={() => { setDamaStep('upload'); setEditalFile(null); setTimbradoFile(null); }} 
+                    onClick={resetDAMA} 
                     className="bg-slate-200 text-slate-600 px-12 py-5 rounded-2xl font-black text-lg uppercase hover:bg-slate-300 flex items-center gap-3"
                   >
                     <X size={24}/> Fechar e Voltar
