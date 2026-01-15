@@ -52,13 +52,32 @@ export default function App() {
   const [precosAgregacoes, setPrecosAgregacoes] = useState(null);
   const [precosTotalResultados, setPrecosTotalResultados] = useState(0);
 
-  // Empresas Smart Medical
-  const companies = [
-    { id: 'c1', name: 'Smart Medical - Matriz SP', cnpj: '11.111.111/0001-11' },
-    { id: 'c2', name: 'Smart Medical - Filial SC', cnpj: '22.222.222/0001-22' },
-    { id: 'c3', name: 'GSM Distribuidora Eireli', cnpj: '33.333.333/0001-33' },
-    { id: 'c4', name: 'Smart Importação Logística', cnpj: '44.444.444/0001-44' }
-  ];
+  // Empresas v45.0 - 10 Slots Editáveis
+  const [companies, setCompanies] = useState([
+    { 
+      id: 'c1', 
+      name: 'HC IMPORTAÇÕES EXPORTAÇÕES LTDA', 
+      cnpj: '31.958.700/0001-17',
+      ie: '084.050.99-3',
+      address: 'Rua Domingos Dadalto, 127, Galpão 03, Rio Branco, Cariacica - ES',
+      phone: '(11) 3164-4607',
+      whatsapp: '(11) 99989-2696',
+      email: 'claudio@gruposmartmedical.com.br'
+    },
+    { id: 'c2', name: 'Smart Medical - Matriz SP', cnpj: '11.111.111/0001-11', ie: '', address: '', phone: '', whatsapp: '', email: '' },
+    { id: 'c3', name: 'Smart Medical - Filial SC', cnpj: '22.222.222/0001-22', ie: '', address: '', phone: '', whatsapp: '', email: '' },
+    { id: 'c4', name: 'GSM Distribuidora Eireli', cnpj: '33.333.333/0001-33', ie: '', address: '', phone: '', whatsapp: '', email: '' },
+    { id: 'c5', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
+    { id: 'c6', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
+    { id: 'c7', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
+    { id: 'c8', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
+    { id: 'c9', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
+    { id: 'c10', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' }
+  ]);
+  
+  // Edição de empresa v45.0
+  const [editingCompanyId, setEditingCompanyId] = useState(null);
+  const [editCompanyForm, setEditCompanyForm] = useState({});
 
   // Carregar dados iniciais
   useEffect(() => {
