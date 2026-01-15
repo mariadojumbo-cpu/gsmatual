@@ -207,25 +207,67 @@ class SyncService:
         return edital.get('id', str(uuid4()))
     
     def _preparar_documento(self, edital: Dict, id_externo: str) -> Dict:
-        """Prepara documento para inserção no MongoDB"""
+        """
+        Prepara documento para inserção no MongoDB (Schema GSM v52.0)
+        
+        SCHEMA OBRIGATÓRIO:
+        - id_gsm: hash único do processo
+        - fonte_origem: PNCP_OFICIAL | SCRAPER_MG | SCRAPER_SP
+        - dados_orgao: {uasg, cnpj, nome, uf, municipio}
+        - objeto: string em caixa alta
+        - itens_clonados: array de itens do edital
+        - link_documento: URL direta do PDF
+        """
+        # Extrair UASG do CNPJ ou dados do órgão
+        cnpj = edital.get('cnpj_orgao', '') or edital.get('cnpj', '')
+        uasg = edital.get('uasg', '') or cnpj.replace('.', '').replace('/', '').replace('-', '')[:14] if cnpj else ''
+        
         return {
-            "id_externo": id_externo,
+            # Identificadores GSM
+            "id_gsm": id_externo,  # v52.0: Campo renomeado
+            "id_externo": id_externo,  # Mantido para compatibilidade
             "id_interno": edital.get('id', ''),
-            "objeto": (edital.get('objeto') or edital.get('medicamento', '')).strip(),
-            "orgao": edital.get('orgao_licitante', ''),
+            
+            # Fonte de origem (Sistema GSM)
+            "fonte_origem": edital.get('fonte', 'PNCP_OFICIAL'),
+            "fonte": edital.get('fonte', 'PNCP_OFICIAL'),
+            
+            # Dados do órgão (Obrigatório para interface v10)
+            "dados_orgao": {
+                "uasg": uasg,
+                "cnpj": cnpj,
+                "nome": edital.get('orgao_licitante', '') or edital.get('orgao', ''),
+                "uf": edital.get('estado', ''),
+                "municipio": edital.get('municipio', '')
+            },
+            
+            # Campos legados (mantidos para compatibilidade)
+            "objeto": (edital.get('objeto') or edital.get('medicamento', '')).strip().upper(),
+            "orgao": edital.get('orgao_licitante', '') or edital.get('orgao', ''),
             "estado": edital.get('estado', ''),
+            "uf": edital.get('estado', ''),  # Alias
             "municipio": edital.get('municipio', ''),
             "esfera": edital.get('esfera', ''),
             "modalidade": edital.get('modalidade', ''),
-            "status": edital.get('status', ''),
+            "status": edital.get('status', 'ATIVA'),
             "valor_estimado": edital.get('valor_estimado'),
             "data_publicacao": edital.get('data_publicacao'),
             "data_abertura": edital.get('data_final') or edital.get('data_abertura'),
+            
+            # Links (Obrigatório para download)
+            "link_documento": edital.get('link_edital', '') or edital.get('link_origem', ''),
             "link_origem": edital.get('link_origem', ''),
-            "fonte": edital.get('fonte', 'PNCP-OFICIAL'),
+            "link_portal": edital.get('link_portal', '') or edital.get('link_origem', ''),
+            
+            # Identificação da licitação
             "numero_processo": edital.get('numero_processo', ''),
+            "numero_licitacao": edital.get('numero_licitacao', '') or edital.get('numero_processo', ''),
+            
+            # Itens clonados (Schema GSM v52.0)
+            "itens_clonados": edital.get('itens', []),
+            
+            # Metadados
             "sincronizado_em": datetime.now(timezone.utc),
-            # Campos para enriquecimento
             "is_saude": edital.get('is_saude', False),
             "score_relevancia": edital.get('score_relevancia', 0),
             "tags": edital.get('tags_display', [])
