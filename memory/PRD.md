@@ -189,6 +189,7 @@ REACT_APP_BACKEND_URL=https://gsm-brasil.preview.emergentagent.com
 
 | Versão | Data | Mudanças |
 |--------|------|----------|
+| v26.1 | 15/01/2026 | Restauração integral v10: Cards de alta densidade com UASG, Órgão, Tabela de Itens, Highlight amarelo |
 | v25.1 | 15/01/2026 | Frontend com 5 abas, Backend Radares/Preços/DAMA IA |
 | v24.0 | 14/01/2026 | Especificação inicial das abas |
 | v4.6 | 13/01/2026 | Sistema de alertas P5 |
