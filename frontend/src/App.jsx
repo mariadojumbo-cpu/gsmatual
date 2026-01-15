@@ -255,11 +255,12 @@ export default function App() {
       
       // Tentar extrair stats do header (se disponível)
       // Por enquanto, stats mockado
+      const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
       setDamaStats({
         orgao: 'Processado com sucesso',
         numero_processo: editalFile.name.replace('.pdf', ''),
         itens_processados: '-',
-        empresa: ['Smart Medical - Matriz SP', 'Smart Medical - Filial SC', 'GSM Distribuidora Eireli', 'Smart Importação Logística'][parseInt(damaEmpresa.replace('c','')) - 1],
+        empresa: empresaSelecionada?.name || 'Empresa não encontrada',
         icms_aplicado: '-'
       });
       
