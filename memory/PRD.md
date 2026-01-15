@@ -1,206 +1,158 @@
 # GSM - Buscador de Editais
-## Product Requirements Document (PRD) v27.1
+## Product Requirements Document (PRD)
+
+### Visão Geral
+Sistema de busca de licitações públicas para o setor de saúde, focado em medicamentos e equipamentos médicos. Integra múltiplas fontes de dados (PNCP, ComprasNet, BNC) e oferece ferramentas de monitoramento e automação.
+
+### Versão Atual: v30.0 (Reconstituição Integral v10)
 
 ---
 
-## 1. Visão Geral do Produto
+## ✅ Features Implementadas
 
-**Nome:** GSM - Buscador de Editais  
-**Versão:** 27.1 (Reconstituição Integral v10)  
-**Última Atualização:** 15/01/2026
+### P0 - Busca Principal (CONCLUÍDO)
+- [x] Busca em tempo real via API `/api/search/local`
+- [x] Integração com PNCP, ComprasNet, BNC
+- [x] Cards de resultados com layout de **Alta Densidade**:
+  - Header: Portal, UASG, Número da Licitação
+  - Órgão em destaque
+  - Tabela de Itens (ID, Descrição, Qtd, Total)
+  - Datas de Publicação e Abertura
+  - Valor Estimado
+  - Botão "Baixar Edital"
+- [x] Highlight do termo buscado
+- [x] 3 filtros independentes: Produto, Município, UF
 
-O GSM é uma plataforma de busca e monitoramento de editais de licitação focada no setor de saúde brasileiro. Permite que empresas do ramo farmacêutico e hospitalar encontrem oportunidades de negócio em licitações públicas.
+### P1 - Minhas Listas (CONCLUÍDO)
+- [x] CRUD de listas via API `/api/listas`
+- [x] Limite de 5 listas por usuário
+- [x] Busca rápida ao clicar na lista
+- [x] Radares de Atalho na tela de Pesquisa
+
+### P1 - Radares de Email (CONCLUÍDO)
+- [x] CRUD de radares via API `/api/radares`
+- [x] Configuração de frequência (8h, 12h, 24h)
+- [x] Campo de e-mail para notificações
+- [x] Termos de busca configuráveis
+
+### P1 - Central de Preços (PARCIAL)
+- [x] Interface de busca histórica
+- [ ] Integração com API PNCP de preços históricos
+
+### P1 - DAMA IA (PARCIAL)
+- [x] Interface com 2 campos de upload (PDF + DOCX)
+- [x] Botão "Gerar Kit"
+- [ ] Backend de processamento com Gemini 3 Flash
+
+### Lógica de Higiene v30.0 (CONCLUÍDO)
+- [x] Selecionar lista/radar limpa campo de busca manual
+- [x] Digitar busca manual desmarca lista/radar selecionado
 
 ---
 
-## 2. Arquitetura do Sistema
+## 🔜 Próximas Tarefas
 
-### Stack Tecnológico
-- **Frontend:** React 18 + Tailwind CSS + Lucide Icons
-- **Backend:** FastAPI (Python)
-- **Banco de Dados:** MongoDB
-- **APIs Externas:** PNCP, ComprasNet, BNC
-- **LLM:** Gemini 2.5 Flash (via Emergent LLM Key)
-- **Email:** Resend API
+### P1 - Ativar Scheduler de Radares
+- Implementar APScheduler para execução periódica
+- Enviar emails via Resend quando houver matches
 
-### Estrutura de Arquivos
+### P1 - DAMA IA Backend
+- Implementar OCR de PDF do edital
+- Gerar proposta via Gemini 3 Flash
+- Injetar texto no template Word ({{TEXTO_DAMA}})
+- Criar ZIP com arquivos processados
+
+### P2 - Central de Preços API
+- Integrar com endpoint PNCP de preços históricos
+- Exibir histórico de 24 meses
+
+---
+
+## Arquitetura
+
+### Frontend (React)
 ```
-/app/
-├── frontend/
-│   └── src/
-│       └── App.jsx          # Componente principal com 5 abas
-├── backend/
-│   ├── server.py            # API FastAPI
-│   ├── services/
-│   │   ├── busca_service_v2.py
-│   │   ├── dama_service.py   # DAMA IA (Gemini)
-│   │   ├── email_service.py  # Resend
-│   │   └── pncp_search_service.py
-│   └── models/
-│       └── alerta.py
-└── memory/
-    └── PRD.md               # Este arquivo
-```
-
----
-
-## 3. Funcionalidades Implementadas
-
-### ✅ Aba Pesquisa (ALTA DENSIDADE v10)
-- **3 Filtros Independentes:** Medicamento, Município, UF
-- **Cards de Alta Densidade:**
-  - Header: Portal, UASG, Status, Número da Licitação
-  - Órgão: Cidade - UF / Nome completo
-  - Objeto: Descrição com highlight amarelo no termo buscado
-  - Datas: Publicação e Abertura
-  - Valor Estimado: Destaque visual
-  - Tabela de Itens: #ID, Descrição Técnica, Qtd, Total
-  - Botão: Baixar Edital Oficial
-- **Busca Full-Text:** PNCP + ComprasNet + BNC + Base Local
-- **Expansão de Termos:** Sinônimos de medicamentos (prolia→denosumabe)
-- **Filtro Mata-Lixo:** Remove resultados irrelevantes
-
-### ✅ Aba Minhas Listas (Atalhos)
-- Até 10 listas customizadas por usuário
-- Cada lista: nome + keywords (medicamentos)
-- Botão "Pesquisar" executa busca automaticamente
-- CRUD completo (criar, editar, deletar)
-
-### ✅ Aba Radares (Alertas por E-mail)
-- **Campos:** Nome, E-mail destinatário, Termos, Frequência
-- **Frequências:** 8h, 12h, 24h
-- CRUD completo via API `/api/radares`
-- Scheduler APScheduler para envio automático
-- Integração Resend para e-mails
-
-### ✅ Aba Preços (Central de Preços)
-- Consulta histórica de preços (24 meses)
-- Busca por termo de medicamento
-- Fonte: Base local + PNCP
-
-### ✅ Aba DAMA IA
-- Upload de PDF (Edital oficial)
-- Upload de DOCX (Timbrado com {{TEXTO_DAMA}})
-- Processamento via Gemini 2.5 Flash
-- Geração de Kit ZIP com análise + proposta
-- **Dependência:** EMERGENT_LLM_KEY configurada
-
-### ✅ Aba Configurações
-- Gestão de empresas (CNPJ, razão social)
-- Configurações de faturamento
-
----
-
-## 4. APIs Implementadas
-
-### Radares
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | /api/radares | Lista todos os radares |
-| POST | /api/radares | Cria novo radar |
-| GET | /api/radares/{id} | Obtém radar por ID |
-| PUT | /api/radares/{id} | Atualiza radar |
-| DELETE | /api/radares/{id} | Deleta radar |
-| POST | /api/radares/{id}/executar | Executa radar manualmente |
-
-### Preços
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | /api/precos/search | Busca preços históricos |
-
-### DAMA IA
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| POST | /api/dama/process | Processa PDF+DOCX e gera ZIP |
-
-### Busca
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | /api/search/local | Busca local com filtros |
-| GET | /api/listas | Lista minhas listas |
-| POST | /api/listas | Cria nova lista |
-
----
-
-## 5. Integrações Externas
-
-| Serviço | Uso | Status |
-|---------|-----|--------|
-| PNCP API | Dados de licitações | ✅ Ativo |
-| ComprasNet | Dados federais | ✅ Ativo |
-| BNC Compras | Dados BNC | ✅ Ativo |
-| Resend | E-mail de alertas | ✅ Ativo |
-| Gemini 2.5 Flash | DAMA IA | ✅ Ativo |
-
----
-
-## 6. Variáveis de Ambiente
-
-### Backend (.env)
-```
-MONGO_URL=mongodb://localhost:27017
-DB_NAME=test_database
-RESEND_API_KEY=re_xxx
-EMERGENT_LLM_KEY=sk-emergent-xxx
+/app/frontend/src/
+├── App.jsx          # Componente principal v30.0
+├── index.js
+└── components/ui/   # Shadcn components
 ```
 
-### Frontend (.env)
+### Backend (FastAPI)
 ```
-REACT_APP_BACKEND_URL=https://tender-search-gsm.preview.emergentagent.com
+/app/backend/
+├── server.py                    # Endpoints API
+├── models/
+│   ├── licitacao.py
+│   └── notificacao.py
+└── services/
+    ├── busca_service_v2.py      # Busca com alto recall
+    ├── pncp_search_service.py   # API PNCP
+    ├── email_service.py         # Resend integration
+    └── dama_service.py          # Gemini integration (parcial)
 ```
 
----
-
-## 7. Testes
-
-### Testes Automatizados
-- Arquivo: `/app/tests/test_backend_gsm.py`
-- Total: 19 testes
-- Cobertura: Radares CRUD, Preços, Busca, Listas
-- Status: ✅ 100% passando
-
----
-
-## 8. Backlog (Tarefas Futuras)
-
-### P0 - Crítico
-- [x] ~~Frontend v25.1 com 5 abas~~
-- [x] ~~Backend Radares CRUD~~
-- [x] ~~Backend Preços~~
-- [x] ~~Backend DAMA IA~~
-
-### P1 - Alta Prioridade
-- [ ] Scheduler automático para Radares (8h/12h/24h)
-- [ ] Dashboard comparativo de métricas
-- [ ] Cache Redis para performance
-
-### P2 - Média Prioridade
-- [ ] Preencher campo `ncm_detectados`
-- [ ] Autenticação de usuários
-- [ ] Multi-tenant (múltiplas empresas)
-
-### P3 - Baixa Prioridade
-- [ ] Reativar scraper ComprasNet
-- [ ] Scrapers estaduais (MG, PR, GO)
+### Endpoints API
+| Endpoint | Método | Descrição |
+|----------|--------|-----------|
+| `/api/search/local` | GET | Busca editais com filtros |
+| `/api/listas` | GET/POST | Listar/Criar listas |
+| `/api/listas/{id}` | GET/PUT/DELETE | CRUD lista específica |
+| `/api/radares` | GET/POST | Listar/Criar radares |
+| `/api/radares/{id}` | GET/PUT/DELETE | CRUD radar específico |
+| `/api/precos/search` | GET | Busca preços históricos |
+| `/api/dama/process` | POST | Processar edital com IA |
 
 ---
 
-## 9. Histórico de Versões
+## Integrações de Terceiros
+
+| Serviço | Status | Uso |
+|---------|--------|-----|
+| PNCP API | ✅ Ativo | Fonte principal de editais |
+| ComprasNet | ✅ Ativo | Fonte complementar |
+| BNC | ✅ Ativo | Fonte complementar |
+| Resend | ✅ Configurado | Envio de emails (alertas) |
+| Gemini 3 Flash | 🔧 Parcial | DAMA IA (texto) |
+
+---
+
+## Histórico de Versões
 
 | Versão | Data | Mudanças |
 |--------|------|----------|
-| v27.1 | 15/01/2026 | Reconstituição Elite: Cards com UASG, Órgão, Tabela de Itens. Código limpo e estável |
-| v26.1 | 15/01/2026 | Restauração integral v10: Cards de alta densidade com UASG, Órgão, Tabela de Itens, Highlight amarelo |
-| v25.1 | 15/01/2026 | Frontend com 5 abas, Backend Radares/Preços/DAMA IA |
-| v24.0 | 14/01/2026 | Especificação inicial das abas |
-| v4.6 | 13/01/2026 | Sistema de alertas P5 |
-| v4.4 | 12/01/2026 | Filtro Mata-Lixo Radical |
-| v10 | Original | Versão estável base |
+| v30.0 | 2026-01-15 | Reconstituição integral v10, conexão API real, Tabela de Itens |
+| v28.0 | 2026-01-14 | Refatoração de tabs, Lógica de Higiene |
+| v27.1 | 2026-01-13 | Tentativa de conexão API (rejeitada) |
+| v26.1 | 2026-01-12 | Layout Alta Densidade (rejeitada) |
 
 ---
 
-## 10. Contatos
+## Testes
 
-**Desenvolvedor:** Emergent AI Agent  
-**Cliente:** Grupo Smart Medical  
-**Usuário Principal:** Claudio (claudio@gruposmartmedical.com.br)
+### Backend (pytest)
+- Arquivo: `/app/tests/test_backend_gsm.py`
+- Resultados: 19/19 testes passando
+- Cobertura: Health, Listas, Radares, Search, Preços
+
+### Frontend (Playwright)
+- Navegação entre abas
+- Busca com resultados reais
+- Lógica de Higiene
+- Card com Tabela de Itens
+
+---
+
+## Credenciais (.env)
+
+### Backend
+- `MONGO_URL` - MongoDB local
+- `RESEND_API_KEY` - Envio de emails
+- `EMERGENT_LLM_KEY` - Gemini/OpenAI
+
+### Frontend
+- `REACT_APP_BACKEND_URL` - URL da API
+
+---
+
+*Atualizado em: 2026-01-15*
