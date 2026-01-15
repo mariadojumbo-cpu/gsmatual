@@ -89,11 +89,12 @@ class TestRadaresCRUD:
         created_data = create_response.json()
         radar_id = created_data["radar"]["id"]
         
-        # GET to verify persistence
+        # GET to verify persistence - returns {"radar": {...}}
         get_response = requests.get(f"{API_URL}/radares/{radar_id}")
         assert get_response.status_code == 200
         
-        fetched_radar = get_response.json()
+        fetched_data = get_response.json()
+        fetched_radar = fetched_data["radar"]
         assert fetched_radar["nome"] == test_radar_data["nome"]
         assert fetched_radar["email"] == test_radar_data["email"]
         print(f"✅ Verified radar persistence: {radar_id}")
@@ -108,7 +109,7 @@ class TestRadaresCRUD:
         assert create_response.status_code == 201
         radar_id = create_response.json()["radar"]["id"]
         
-        # UPDATE
+        # UPDATE - returns {"message": ..., "radar": {...}}
         update_data = {
             "nome": f"TEST_Updated_{radar_id[:8]}",
             "frequencia": "8h"
@@ -116,14 +117,15 @@ class TestRadaresCRUD:
         update_response = requests.put(f"{API_URL}/radares/{radar_id}", json=update_data)
         assert update_response.status_code == 200
         
-        updated_radar = update_response.json()
+        updated_data = update_response.json()
+        updated_radar = updated_data["radar"]
         assert updated_radar["nome"] == update_data["nome"]
         assert updated_radar["frequencia"] == update_data["frequencia"]
         
-        # GET to verify update persisted
+        # GET to verify update persisted - returns {"radar": {...}}
         get_response = requests.get(f"{API_URL}/radares/{radar_id}")
         assert get_response.status_code == 200
-        fetched_radar = get_response.json()
+        fetched_radar = get_response.json()["radar"]
         assert fetched_radar["nome"] == update_data["nome"]
         print(f"✅ Updated and verified radar: {radar_id}")
         
