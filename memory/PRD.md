@@ -1,70 +1,68 @@
 # GSM - Buscador de Editais
 ## Product Requirements Document (PRD)
 
-### Visão Geral
-Sistema de busca de licitações públicas para o setor de saúde, focado em medicamentos e equipamentos médicos. Integra múltiplas fontes de dados (PNCP, ComprasNet, BNC) e oferece ferramentas de monitoramento e automação.
-
-### Versão Atual: v30.0 (Reconstituição Integral v10)
+### Versão Atual: v42.0 (Motor DAMA IA)
 
 ---
 
 ## ✅ Features Implementadas
 
-### P0 - Busca Principal (CONCLUÍDO)
+### P0 - Busca Principal (HOMOLOGADA v41.0)
 - [x] Busca em tempo real via API `/api/search/local`
 - [x] Integração com PNCP, ComprasNet, BNC
-- [x] Cards de resultados com layout de **Alta Densidade**:
-  - Header: Portal, UASG, Número da Licitação
-  - Órgão em destaque
-  - Tabela de Itens (ID, Descrição, Qtd, Total)
-  - Datas de Publicação e Abertura
-  - Valor Estimado
-  - Botão "Baixar Edital"
-- [x] Highlight do termo buscado
-- [x] 3 filtros independentes: Produto, Município, UF
+- [x] Layout Effecti com Alta Densidade
+- [x] Tabela de Itens (6 colunas): Grupo, Item, Descrição, ME/EPP, Qtd, Valor Total
+- [x] 3 Filtros independentes: Medicamento, Município, UF
+- [x] Highlight amarelo nos termos
+- [x] UASG, Portal, Licitação no header
 
-### P1 - Minhas Listas (CONCLUÍDO)
-- [x] CRUD de listas via API `/api/listas`
+### P0 - Scheduler de Radares (v41.0)
+- [x] Jobs APScheduler configurados:
+  - Radares 8H: às 00:00, 08:00, 16:00
+  - Radares 12H: às 08:00, 20:00
+  - Radares 24H: às 08:00
+- [x] Envio de emails via Resend
+- [x] Controle de editais já enviados (evita duplicatas)
+- [x] Assunto dinâmico: 🔔 [NOME DO RADAR]: Novo Edital para [TERMO]
+
+### P1 - Minhas Listas (COMPLETO)
+- [x] CRUD via API `/api/listas`
 - [x] Limite de 5 listas por usuário
-- [x] Busca rápida ao clicar na lista
-- [x] Radares de Atalho na tela de Pesquisa
+- [x] Radares de Atalho na pesquisa
 
-### P1 - Radares de Email (CONCLUÍDO)
-- [x] CRUD de radares via API `/api/radares`
+### P1 - Radares de Email (COMPLETO)
+- [x] CRUD via API `/api/radares`
 - [x] Configuração de frequência (8h, 12h, 24h)
-- [x] Campo de e-mail para notificações
-- [x] Termos de busca configuráveis
+- [x] Campo de email para notificações
 
-### P1 - Central de Preços (PARCIAL)
-- [x] Interface de busca histórica
-- [ ] Integração com API PNCP de preços históricos
-
-### P1 - DAMA IA (PARCIAL)
-- [x] Interface com 2 campos de upload (PDF + DOCX)
-- [x] Botão "Gerar Kit"
-- [ ] Backend de processamento com Gemini 3 Flash
-
-### Lógica de Higiene v30.0 (CONCLUÍDO)
-- [x] Selecionar lista/radar limpa campo de busca manual
-- [x] Digitar busca manual desmarca lista/radar selecionado
+### P1 - DAMA IA v42.0 (COMPLETO)
+- [x] **Frontend**:
+  - Seleção de empresa (4 CNPJs Smart Medical)
+  - Campo de custo unitário para cálculo de margem
+  - Upload de PDF do edital
+  - Upload de template Word (.docx)
+  - Botão "Gerar Kit Licitação"
+  - Tela de sucesso com botão Download + Fechar/Voltar
+  
+- [x] **Backend** (`dama_service.py`):
+  - OCR via Gemini 2.5 Flash (`emergentintegrations`)
+  - Extração de dados estruturados (órgão, itens, valores)
+  - Cálculo tributário ICMS interestadual
+  - Geração de proposta comercial via IA
+  - Injeção no template Word (tag `{{TEXTO_DAMA}}`)
+  - Geração de declarações obrigatórias:
+    - Inexistência de Fato Impeditivo
+    - Não Emprego de Menor
+    - Elaboração Independente de Proposta
+  - Montagem de ZIP final
 
 ---
 
 ## 🔜 Próximas Tarefas
 
-### P1 - Ativar Scheduler de Radares
-- Implementar APScheduler para execução periódica
-- Enviar emails via Resend quando houver matches
-
-### P1 - DAMA IA Backend
-- Implementar OCR de PDF do edital
-- Gerar proposta via Gemini 3 Flash
-- Injetar texto no template Word ({{TEXTO_DAMA}})
-- Criar ZIP com arquivos processados
-
-### P2 - Central de Preços API
-- Integrar com endpoint PNCP de preços históricos
-- Exibir histórico de 24 meses
+### P2 - Central de Preços
+- [ ] Integrar API PNCP de preços históricos (24 meses)
+- [ ] Exibir Menor, Maior e Média no dashboard
 
 ---
 
@@ -73,15 +71,15 @@ Sistema de busca de licitações públicas para o setor de saúde, focado em med
 ### Frontend (React)
 ```
 /app/frontend/src/
-├── App.jsx          # Componente principal v30.0
-├── index.js
-└── components/ui/   # Shadcn components
+├── App.jsx          # Componente principal v42.0
+└── index.js
 ```
 
 ### Backend (FastAPI)
 ```
 /app/backend/
 ├── server.py                    # Endpoints API
+├── scheduler.py                 # APScheduler jobs
 ├── models/
 │   ├── licitacao.py
 │   └── notificacao.py
@@ -89,7 +87,8 @@ Sistema de busca de licitações públicas para o setor de saúde, focado em med
     ├── busca_service_v2.py      # Busca com alto recall
     ├── pncp_search_service.py   # API PNCP
     ├── email_service.py         # Resend integration
-    └── dama_service.py          # Gemini integration (parcial)
+    ├── radar_service.py         # Processamento de Radares v41.0
+    └── dama_service.py          # Motor DAMA IA v42.0
 ```
 
 ### Endpoints API
@@ -100,6 +99,7 @@ Sistema de busca de licitações públicas para o setor de saúde, focado em med
 | `/api/listas/{id}` | GET/PUT/DELETE | CRUD lista específica |
 | `/api/radares` | GET/POST | Listar/Criar radares |
 | `/api/radares/{id}` | GET/PUT/DELETE | CRUD radar específico |
+| `/api/radares/{id}/executar` | POST | Executar radar manualmente |
 | `/api/precos/search` | GET | Busca preços históricos |
 | `/api/dama/process` | POST | Processar edital com IA |
 
@@ -113,33 +113,24 @@ Sistema de busca de licitações públicas para o setor de saúde, focado em med
 | ComprasNet | ✅ Ativo | Fonte complementar |
 | BNC | ✅ Ativo | Fonte complementar |
 | Resend | ✅ Configurado | Envio de emails (alertas) |
-| Gemini 3 Flash | 🔧 Parcial | DAMA IA (texto) |
+| Gemini 2.5 Flash | ✅ Implementado | DAMA IA (OCR + Proposta) |
 
 ---
 
-## Histórico de Versões
+## Scheduler Jobs Configurados
 
-| Versão | Data | Mudanças |
-|--------|------|----------|
-| v30.0 | 2026-01-15 | Reconstituição integral v10, conexão API real, Tabela de Itens |
-| v28.0 | 2026-01-14 | Refatoração de tabs, Lógica de Higiene |
-| v27.1 | 2026-01-13 | Tentativa de conexão API (rejeitada) |
-| v26.1 | 2026-01-12 | Layout Alta Densidade (rejeitada) |
-
----
-
-## Testes
-
-### Backend (pytest)
-- Arquivo: `/app/tests/test_backend_gsm.py`
-- Resultados: 19/19 testes passando
-- Cobertura: Health, Listas, Radares, Search, Preços
-
-### Frontend (Playwright)
-- Navegação entre abas
-- Busca com resultados reais
-- Lógica de Higiene
-- Card com Tabela de Itens
+| Job | Frequência | Descrição |
+|-----|------------|-----------|
+| Sincronização PNCP | 15 min | Atualiza editais do PNCP |
+| Verificação Alertas | 30 min | Processa alertas locais |
+| Matcher v2 | 30 min | Cruza editais com listas |
+| Multi-Fonte | 1 hora | Sincroniza outras fontes |
+| Limpeza Notificações | 03:00 | Remove notificações antigas |
+| Alertas Diários | 08:00 | Envia emails diários |
+| Alertas Semanais | Segunda 08:00 | Envia emails semanais |
+| **Radares 8H** | 00:00, 08:00, 16:00 | Processa radares 8h |
+| **Radares 12H** | 08:00, 20:00 | Processa radares 12h |
+| **Radares 24H** | 08:00 | Processa radares diários |
 
 ---
 
@@ -148,11 +139,21 @@ Sistema de busca de licitações públicas para o setor de saúde, focado em med
 ### Backend
 - `MONGO_URL` - MongoDB local
 - `RESEND_API_KEY` - Envio de emails
-- `EMERGENT_LLM_KEY` - Gemini/OpenAI
+- `EMERGENT_LLM_KEY` - Gemini 2.5 Flash
 
 ### Frontend
 - `REACT_APP_BACKEND_URL` - URL da API
 
 ---
 
-*Atualizado em: 2026-01-15*
+## Feature Freeze (v41.0)
+
+**ATENÇÃO:** As seguintes áreas estão CONGELADAS e não devem ser alteradas:
+- ❄️ Aba Pesquisa (layout, filtros, cards, tabela de itens)
+- ❄️ Aba Minhas Listas
+- ❄️ Aba Radares
+- ❄️ Metadados do header (UASG, Portal, Licitação)
+
+---
+
+*Atualizado em: 15/01/2026*
