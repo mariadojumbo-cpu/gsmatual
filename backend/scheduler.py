@@ -636,6 +636,38 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
             max_instances=1
         )
         
+        # ==================== JOBS DE RADARES v41.0 ====================
+        
+        # Job 7: Radares 8H (às 0h, 8h, 16h)
+        _scheduler.add_job(
+            job_processar_radares_8h,
+            trigger=CronTrigger(hour='0,8,16', minute=0),
+            id="radares_8h",
+            name="v41.0 - Radares 8 em 8 horas",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # Job 8: Radares 12H (às 8h e 20h)
+        _scheduler.add_job(
+            job_processar_radares_12h,
+            trigger=CronTrigger(hour='8,20', minute=0),
+            id="radares_12h",
+            name="v41.0 - Radares 12 em 12 horas",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # Job 9: Radares 24H/Diário (às 8h)
+        _scheduler.add_job(
+            job_processar_radares_24h,
+            trigger=CronTrigger(hour=8, minute=0),
+            id="radares_24h",
+            name="v41.0 - Radares Diários",
+            replace_existing=True,
+            max_instances=1
+        )
+        
         # Iniciar scheduler
         _scheduler.start()
         
