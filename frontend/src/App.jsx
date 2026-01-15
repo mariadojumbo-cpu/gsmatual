@@ -38,6 +38,11 @@ export default function App() {
   // DAMA IA
   const [editalFile, setEditalFile] = useState(null);
   const [timbradoFile, setTimbradoFile] = useState(null);
+  const [damaEmpresa, setDamaEmpresa] = useState('c1');
+  const [damaCusto, setDamaCusto] = useState(0);
+  const [damaProcessing, setDamaProcessing] = useState(false);
+  const [damaZipBlob, setDamaZipBlob] = useState(null);
+  const [damaStats, setDamaStats] = useState(null);
 
   // Empresas Smart Medical
   const companies = [
