@@ -239,6 +239,43 @@ export default function App() {
     setDamaCusto(0);
   };
 
+  // ==================== CENTRAL DE PREÇOS v43.0 ====================
+  
+  // Buscar preços históricos
+  const buscarPrecos = async () => {
+    if (!precosTermo.trim()) {
+      alert('Digite um termo para pesquisar');
+      return;
+    }
+    
+    setLoadingPrecos(true);
+    setPrecosResultados([]);
+    setPrecosAgregacoes(null);
+    
+    try {
+      const params = new URLSearchParams();
+      params.append('q', precosTermo);
+      if (precosUF) params.append('uf', precosUF);
+      params.append('limite', '100');
+      params.append('use_cache', 'true');
+      
+      const response = await axios.get(`${API}/precos/search?${params.toString()}`);
+      
+      const data = response.data;
+      
+      // Atualizar estados
+      setPrecosResultados(data.resultados || []);
+      setPrecosAgregacoes(data.agregacoes || null);
+      setPrecosTotalResultados(data.total || 0);
+      
+    } catch (error) {
+      console.error('Erro ao buscar preços:', error);
+      alert('Erro ao buscar preços: ' + (error.response?.data?.detail || error.message));
+    } finally {
+      setLoadingPrecos(false);
+    }
+  };
+
   // Highlight com <mark> amarelo
   const highlightText = (text, highlight) => {
     if (!text) return '';
