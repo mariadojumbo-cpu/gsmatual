@@ -827,7 +827,7 @@ class BuscaServiceV2:
             "medicamento": doc.get('medicamento', ''),
         }
     
-    async def _resolver_links_effecti(self, resultados: List[Dict]) -> List[Dict]:
+    async def _resolver_links_gsm(self, resultados: List[Dict]) -> List[Dict]:
         """
         🔗 RESOLUÇÃO DE LINKS (PADRÃO EFFECTI)
         
