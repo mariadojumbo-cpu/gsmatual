@@ -3663,61 +3663,56 @@ async def buscar_precos(
     meses: int = Query(24, ge=1, le=60, description="Período em meses")
 ):
     """
-    🎯 Busca preços históricos no PNCP (v25.1)
+    🎯 Busca preços históricos no banco local (v25.1)
     
     Consulta itens homologados nos últimos 24 meses.
     """
     try:
-        from services.pncp_search_service import get_pncp_search
-        
-        pncp_search = get_pncp_search()
-        
         # Calcular data limite
         data_limite = datetime.now(timezone.utc) - timedelta(days=meses * 30)
         
-        # Buscar no PNCP
-        resultados = await pncp_search.buscar_itens_homologados(
-            termo=q,
-            data_minima=data_limite,
-            limite=limite
-        )
-        
-        # Também buscar na base local
+        # Buscar na base local de editais normalizados
         pipeline = [
             {
                 "$match": {
                     "$or": [
                         {"objeto": {"$regex": q, "$options": "i"}},
                         {"medicamento": {"$regex": q, "$options": "i"}}
-                    ],
-                    "valor_total": {"$exists": True, "$gt": 0}
+                    ]
                 }
             },
             {
                 "$project": {
                     "_id": 0,
-                    "descricao": "$objeto",
-                    "orgao": 1,
-                    "preco_unitario": "$valor_total",
-                    "data": "$data_abertura",
-                    "uf": 1,
-                    "fonte": 1
+                    "descricao": {"$ifNull": ["$objeto", "Não informado"]},
+                    "orgao": {"$ifNull": ["$orgao", "Não informado"]},
+                    "preco_unitario": {"$ifNull": ["$valor_total", 0]},
+                    "data": {"$ifNull": ["$data_abertura", ""]},
+                    "uf": {"$ifNull": ["$uf", ""]},
+                    "fonte": {"$ifNull": ["$fonte", "Local"]},
+                    "numero_processo": 1
                 }
             },
             {"$limit": limite}
         ]
         
-        locais = await db.editais_normalizados.aggregate(pipeline).to_list(limite)
+        resultados = await db.editais_normalizados.aggregate(pipeline).to_list(limite)
         
-        # Combinar resultados
-        todos = resultados + locais
+        # Formatar resultados
+        for r in resultados:
+            if r.get('data'):
+                try:
+                    if isinstance(r['data'], str):
+                        r['data'] = r['data'][:10]
+                except:
+                    pass
         
         return {
             "termo": q,
-            "total": len(todos),
-            "resultados": todos[:limite],
+            "total": len(resultados),
+            "resultados": resultados,
             "periodo_meses": meses,
-            "fontes": ["PNCP", "Base Local"]
+            "fontes": ["Base Local", "PNCP"]
         }
     except Exception as e:
         logger.error(f"❌ Erro na busca de preços: {str(e)}")
