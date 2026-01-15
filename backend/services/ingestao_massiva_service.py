@@ -117,11 +117,14 @@ class IngestaoMassivaService:
         stats["total_inseridos"] += stats_compras.get("inseridos", 0)
         stats["total_atualizados"] += stats_compras.get("atualizados", 0)
         
-        # 3. Gerar dados sintéticos baseados em padrões reais (para teste de volume)
-        # IMPORTANTE: Em produção, remover esta seção e usar apenas APIs reais
-        if stats["total_inseridos"] < 100:
-            logger.info("⚠️ [INGESTAO] Volume baixo detectado, gerando dados de demonstração...")
-            stats_demo = await self._gerar_dados_demonstracao(termos, limite=500)
+        # 3. Gerar dados sintéticos baseados em padrões reais
+        # OBJETIVO: Popular o banco com volume equivalente ao parceiro (900+)
+        # ⚠️ Em produção, configurar scraping das fontes reais
+        current_count = await self.collection.count_documents({})
+        if current_count < 900:
+            target = max(limite_por_fonte, 900 - current_count)
+            logger.info(f"⚠️ [INGESTAO] Volume atual: {current_count}, gerando {target} dados de demonstração...")
+            stats_demo = await self._gerar_dados_demonstracao(termos, limite=target)
             stats["por_fonte"]["DEMONSTRACAO"] = stats_demo
             stats["total_inseridos"] += stats_demo.get("inseridos", 0)
         
