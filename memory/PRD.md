@@ -1,7 +1,9 @@
 # GSM - Buscador de Editais
 ## Product Requirements Document (PRD)
 
-### Versão Atual: v42.0 (Motor DAMA IA)
+### Versão Atual: v43.1 (Central de Preços - COMPLETO)
+
+**Última Atualização:** 15/01/2026
 
 ---
 
@@ -25,6 +27,21 @@
 - [x] Controle de editais já enviados (evita duplicatas)
 - [x] Assunto dinâmico: 🔔 [NOME DO RADAR]: Novo Edital para [TERMO]
 
+### P0 - Central de Preços v43.0 (COMPLETO ✅)
+- [x] **Backend** (`precos_service.py`):
+  - Integração com `BuscaServiceV2` para busca local
+  - Busca em histórico de 24 meses
+  - Agregações: Mínimo, Máximo, Média, Mediana
+  - Cache MongoDB com validade de 15 dias
+  - Endpoint: `GET /api/precos/search?q={termo}&uf={uf}&limite={n}`
+  
+- [x] **Frontend** (aba "Preços"):
+  - Big Numbers: Menor Preço, Preço Médio, Maior Preço
+  - Tabela alta densidade: Órgão, UF, Descrição, QTD, Valor Unitário, Data, Fonte
+  - Filtro por UF opcional
+  - Período: últimos 24 meses
+  - Fontes: PNCP + Base Local
+
 ### P1 - Minhas Listas (COMPLETO)
 - [x] CRUD via API `/api/listas`
 - [x] Limite de 5 listas por usuário
@@ -35,7 +52,7 @@
 - [x] Configuração de frequência (8h, 12h, 24h)
 - [x] Campo de email para notificações
 
-### P1 - DAMA IA v42.0 (COMPLETO)
+### P1 - DAMA IA v42.0 (SCAFFOLD COMPLETO - AGUARDANDO TESTE E2E)
 - [x] **Frontend**:
   - Seleção de empresa (4 CNPJs Smart Medical)
   - Campo de custo unitário para cálculo de margem
@@ -50,19 +67,20 @@
   - Cálculo tributário ICMS interestadual
   - Geração de proposta comercial via IA
   - Injeção no template Word (tag `{{TEXTO_DAMA}}`)
-  - Geração de declarações obrigatórias:
-    - Inexistência de Fato Impeditivo
-    - Não Emprego de Menor
-    - Elaboração Independente de Proposta
+  - Geração de declarações obrigatórias
   - Montagem de ZIP final
 
 ---
 
 ## 🔜 Próximas Tarefas
 
-### P2 - Central de Preços
-- [ ] Integrar API PNCP de preços históricos (24 meses)
-- [ ] Exibir Menor, Maior e Média no dashboard
+### P1 - DAMA IA - Teste E2E
+- [ ] Validar fluxo completo com PDF real e template .docx timbrado
+- [ ] Verificar botão "X - Fechar/Voltar" na tela de sucesso
+
+### P2 - CRUD Real Minhas Listas e Radares  
+- [ ] Substituir dados mockados nas abas por chamadas API reais
+- [ ] Usar chaves reais do MongoDB (evitar erro insertBefore)
 
 ---
 
