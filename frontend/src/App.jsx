@@ -380,7 +380,7 @@ export default function App() {
             <div className="hidden lg:block">
               <h1 className="text-2xl font-black uppercase italic text-indigo-400 tracking-tighter">Buscador GSM</h1>
               <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
-                <ShieldCheck size={16}/> Plataforma GSM Intelligence - Alta Densidade
+                <ShieldCheck size={16}/> v49.0 - Sistema Proprietário GSM Intelligence
               </p>
             </div>
           </div>
