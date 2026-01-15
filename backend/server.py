@@ -3730,16 +3730,27 @@ import io
 @api_router.post("/dama/process")
 async def processar_dama(
     edital: UploadFile = File(..., description="PDF do edital"),
-    timbrado: UploadFile = File(..., description="DOCX do timbrado")
+    timbrado: UploadFile = File(..., description="DOCX do timbrado"),
+    empresa_id: str = Form(default="c1", description="ID da empresa GSM"),
+    custo_unitario: float = Form(default=0.0, description="Custo unitário para cálculo de margem")
 ):
     """
-    🎯 DAMA IA - Processa edital e gera kit de licitação (v25.1)
+    🎯 DAMA IA v42.0 - Motor de Inteligência para Licitações
     
     Pipeline:
-    1. Extrai texto do PDF do edital
-    2. Analisa requisitos com Gemini 3 Flash
-    3. Gera proposta no template DOCX
-    4. Retorna ZIP com todos os documentos
+    1. OCR do PDF usando Gemini 2.5 Flash
+    2. Extração de dados estruturados (órgão, itens, valores)
+    3. Cálculo tributário ICMS interestadual
+    4. Geração de proposta via IA
+    5. Injeção no template Word (tag {{TEXTO_DAMA}})
+    6. Geração de declarações obrigatórias
+    7. Retorno do ZIP com kit completo
+    
+    Empresas disponíveis:
+    - c1: Smart Medical - Matriz SP
+    - c2: Smart Medical - Filial SC
+    - c3: GSM Distribuidora Eireli
+    - c4: Smart Importação Logística
     """
     try:
         # Validar tipos de arquivo
@@ -3753,57 +3764,25 @@ async def processar_dama(
         edital_content = await edital.read()
         timbrado_content = await timbrado.read()
         
-        # Importar serviço DAMA
+        logger.info(f"🚀 [DAMA] Processando edital: {edital.filename} | Empresa: {empresa_id}")
+        
+        # Importar serviço DAMA v42.0
         from services.dama_service import get_dama_service
         
         dama_service = get_dama_service()
         
-        # Processar documentos
-        resultado = await dama_service.processar_edital(
+        # Processar documentos com novo serviço
+        zip_content, stats = await dama_service.processar_edital(
             pdf_content=edital_content,
-            docx_template=timbrado_content,
-            nome_edital=edital.filename
+            docx_template_content=timbrado_content,
+            empresa_id=empresa_id,
+            custo_unitario=custo_unitario
         )
         
-        # Criar ZIP com resultados
-        zip_buffer = io.BytesIO()
+        logger.info(f"✅ [DAMA] Kit gerado: {stats}")
         
-        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
-            # Adicionar edital original
-            zip_file.writestr(f"01_edital_original/{edital.filename}", edital_content)
-            
-            # Adicionar análise
-            zip_file.writestr(
-                "02_analise/analise_edital.txt",
-                resultado.get('analise', 'Análise não disponível')
-            )
-            
-            # Adicionar proposta gerada
-            if resultado.get('proposta_docx'):
-                zip_file.writestr(
-                    "03_proposta/proposta_gsm.docx",
-                    resultado['proposta_docx']
-                )
-            
-            # Adicionar resumo
-            resumo = f"""
-KIT LICITAÇÃO GSM v25.1
-=======================
-
-Edital: {edital.filename}
-Processado em: {datetime.now().strftime('%d/%m/%Y %H:%M')}
-
-ITENS IDENTIFICADOS:
-{resultado.get('itens_texto', 'Nenhum item identificado')}
-
-REQUISITOS:
-{resultado.get('requisitos_texto', 'Nenhum requisito identificado')}
-
----
-Gerado automaticamente pelo DAMA IA - GSM Smart Intelligence
-            """
-            zip_file.writestr("00_resumo.txt", resumo.strip())
-        
+        # Retornar ZIP diretamente
+        zip_buffer = io.BytesIO(zip_content)
         zip_buffer.seek(0)
         
         logger.info(f"✅ DAMA processou edital: {edital.filename}")
