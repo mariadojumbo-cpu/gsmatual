@@ -332,17 +332,12 @@ class PrecosService:
         itens = []
         
         try:
-            # Data limite: 24 meses
-            data_limite = datetime.now(timezone.utc) - timedelta(days=730)
-            
-            # Query
+            # Query simplificada para melhor performance
             query = {
                 '$or': [
                     {'medicamento': {'$regex': termo, '$options': 'i'}},
                     {'objeto': {'$regex': termo, '$options': 'i'}},
-                    {'itens_correspondentes.descricao': {'$regex': termo, '$options': 'i'}}
-                ],
-                'status_oportunidade': {'$in': ['ENCERRADA', 'HOMOLOGADA', None]},
+                ]
             }
             
             if uf:
@@ -352,33 +347,63 @@ class PrecosService:
             editais = await self.db.editais_normalizados.find(
                 query,
                 {'_id': 0}
-            ).sort('data_publicacao', -1).limit(limit * 2).to_list(limit * 2)
+            ).sort('data_publicacao', -1).limit(limit * 3).to_list(limit * 3)
+            
+            logger.info(f"📊 [PREÇOS] Encontrados {len(editais)} editais locais")
             
             for edital in editais:
                 # Processar itens do edital
                 itens_edital = edital.get('itens_correspondentes', []) or edital.get('itens', [])
                 
-                for it in itens_edital:
-                    try:
-                        # Filtrar por termo
-                        descricao = it.get('descricao', '') or ''
-                        if termo.lower() not in descricao.lower():
+                # Se tem itens, usar eles
+                if itens_edital:
+                    for it in itens_edital:
+                        try:
+                            descricao = it.get('descricao', '') or ''
+                            
+                            valor_unitario = float(it.get('valor_unitario', 0) or 0)
+                            if valor_unitario <= 0:
+                                valor_unitario = float(it.get('valor_total', 0) or 0)
+                            
+                            if valor_unitario <= 0:
+                                continue
+                            
+                            item = PrecoItem(
+                                orgao=edital.get('orgao', 'N/A'),
+                                uf=edital.get('uf', ''),
+                                municipio=edital.get('municipio', ''),
+                                descricao=descricao[:200] if descricao else edital.get('objeto', '')[:200],
+                                quantidade=float(it.get('quantidade', 1) or 1),
+                                unidade=it.get('unidade', 'UN'),
+                                valor_unitario=valor_unitario,
+                                valor_total=float(it.get('valor_total', valor_unitario) or valor_unitario),
+                                data_homologacao=edital.get('data_publicacao', '') or edital.get('data_abertura', ''),
+                                modalidade=edital.get('modalidade', 'Pregão'),
+                                numero_processo=edital.get('numero_processo', ''),
+                                fonte='LOCAL'
+                            )
+                            
+                            itens.append(item)
+                            
+                        except Exception as e:
                             continue
-                        
-                        valor_unitario = float(it.get('valor_unitario', 0) or 0)
-                        if valor_unitario <= 0:
+                else:
+                    # Usar dados do edital como item único
+                    try:
+                        valor = float(edital.get('valor_total', 0) or 0)
+                        if valor <= 0:
                             continue
                         
                         item = PrecoItem(
                             orgao=edital.get('orgao', 'N/A'),
                             uf=edital.get('uf', ''),
                             municipio=edital.get('municipio', ''),
-                            descricao=descricao,
-                            quantidade=float(it.get('quantidade', 0) or 0),
-                            unidade=it.get('unidade', 'UN'),
-                            valor_unitario=valor_unitario,
-                            valor_total=float(it.get('valor_total', 0) or valor_unitario),
-                            data_homologacao=edital.get('data_publicacao', ''),
+                            descricao=edital.get('objeto', '')[:200] or edital.get('medicamento', '')[:200],
+                            quantidade=1,
+                            unidade='UN',
+                            valor_unitario=valor,
+                            valor_total=valor,
+                            data_homologacao=edital.get('data_publicacao', '') or edital.get('data_abertura', ''),
                             modalidade=edital.get('modalidade', 'Pregão'),
                             numero_processo=edital.get('numero_processo', ''),
                             fonte='LOCAL'
@@ -392,7 +417,7 @@ class PrecosService:
                 if len(itens) >= limit:
                     break
             
-            logger.info(f"✅ [PREÇOS] Local retornou {len(itens)} itens")
+            logger.info(f"✅ [PREÇOS] Local retornou {len(itens)} itens com preços")
             
         except Exception as e:
             logger.error(f"❌ [PREÇOS] Erro ao buscar local: {str(e)}")
