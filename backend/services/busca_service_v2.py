@@ -687,6 +687,97 @@ class BuscaServiceV2:
         
         return doc
     
+    # =====================================================================
+    # 🏠 v53.0: BUSCA NA COLLECTION PRÓPRIA GSM (INDEPENDÊNCIA TOTAL)
+    # =====================================================================
+    async def _buscar_editais_gsm(
+        self,
+        termos: List[str],
+        estados: List[str] = None,
+        modalidade: str = None,
+        apenas_saude: bool = False,
+        limit: int = 100
+    ) -> List[Dict]:
+        """
+        v53.0: Busca na collection editais_gsm (dados clonados próprios)
+        
+        Esta é a fonte PRINCIPAL de dados do sistema independente.
+        Populada pelo SyncService com dados do PNCP e scrapers.
+        """
+        resultados = []
+        ids_vistos = set()
+        
+        try:
+            # Collection própria GSM
+            collection = self.db.editais_gsm
+            
+            for termo in termos[:20]:
+                termo_escaped = re.escape(termo)
+                regex = {"$regex": termo_escaped, "$options": "i"}
+                
+                # Query no schema GSM
+                query = {
+                    "$or": [
+                        {"objeto": regex},
+                        {"dados_orgao.nome": regex},
+                        {"itens_clonados.descricao": regex}
+                    ]
+                }
+                
+                if estados:
+                    query["$or"].append({"uf": {"$in": [e.upper() for e in estados]}})
+                    query["$or"].append({"dados_orgao.uf": {"$in": [e.upper() for e in estados]}})
+                
+                if modalidade:
+                    query["modalidade"] = {"$regex": modalidade, "$options": "i"}
+                
+                cursor = collection.find(query, {"_id": 0}).limit(limit)
+                
+                async for doc in cursor:
+                    doc_id = doc.get('id_gsm') or doc.get('id_externo')
+                    if doc_id in ids_vistos:
+                        continue
+                    ids_vistos.add(doc_id)
+                    
+                    # Normalizar para formato padrão de busca
+                    normalizado = {
+                        'id_externo': doc.get('id_gsm') or doc.get('id_externo'),
+                        'id_gsm': doc.get('id_gsm'),
+                        'objeto': doc.get('objeto', ''),
+                        'orgao': doc.get('orgao') or doc.get('dados_orgao', {}).get('nome', ''),
+                        'estado': doc.get('uf') or doc.get('dados_orgao', {}).get('uf', ''),
+                        'uf': doc.get('uf') or doc.get('dados_orgao', {}).get('uf', ''),
+                        'municipio': doc.get('municipio') or doc.get('dados_orgao', {}).get('municipio', ''),
+                        'uasg': doc.get('dados_orgao', {}).get('uasg', ''),
+                        'cnpj': doc.get('dados_orgao', {}).get('cnpj', ''),
+                        'modalidade': doc.get('modalidade', ''),
+                        'status': doc.get('status', 'ATIVA'),
+                        'valor_estimado': doc.get('valor_estimado'),
+                        'data_publicacao': doc.get('data_publicacao'),
+                        'data_abertura': doc.get('data_abertura'),
+                        'link_origem': doc.get('link_documento') or doc.get('link_portal'),
+                        'link_portal': doc.get('link_portal') or doc.get('link_documento'),
+                        'link_edital': doc.get('link_documento'),
+                        'numero_processo': doc.get('numero_processo'),
+                        'numero_licitacao': doc.get('numero_licitacao'),
+                        'fonte': doc.get('fonte_origem', 'GSM_LOCAL'),
+                        'itens_edital': doc.get('itens_clonados', []),
+                        '_origem': 'editais_gsm',
+                        '_match_type': 'gsm_local',
+                        '_termo_match': termo
+                    }
+                    resultados.append(normalizado)
+                
+                if len(resultados) >= limit:
+                    break
+            
+            logger.info(f"🏠 [GSM-LOCAL] Encontrados {len(resultados)} editais na collection própria")
+            
+        except Exception as e:
+            logger.error(f"❌ [GSM-LOCAL] Erro na busca: {e}")
+        
+        return resultados[:limit]
+    
     async def _buscar_licitacoes(
         self,
         termos: List[str],
