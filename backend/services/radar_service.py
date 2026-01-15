@@ -147,14 +147,14 @@ class RadarService:
             # Preparar editais no formato esperado pelo email service
             editais_formatados = self._formatar_editais_para_email(editais_novos, termos)
             
-            # Assunto dinâmico conforme especificação
-            # 🔔 [NOME DO RADAR]: Novo Edital para [TERMO]
+            # Assunto dinâmico v52.0: 🔔 [NOME DO RADAR]: Match para [TERMO]
             termo_principal = termos.split(',')[0].strip() if ',' in termos else termos
             
             resultado_email = await email_service.enviar_alerta_radar(
                 email=email,
                 nome_radar=nome,
-                editais=editais_formatados
+                editais=editais_formatados,
+                termo_principal=termo_principal
             )
             
             if resultado_email.get('status') == 'success':
