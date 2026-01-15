@@ -534,6 +534,52 @@ async def job_processar_radares_24h():
         await _registrar_worker_log('radares_24h', 'erro', {'erro': str(e)})
 
 
+async def job_sincronizar_effecti():
+    """
+    🔄 v59.0: Job de sincronização com API Effecti
+    
+    MOTOR DE ALIMENTAÇÃO CLONE DO EFFECTI
+    
+    Executa a cada 15 minutos para buscar dados FRESCOS de:
+    - ComprasNet Federal
+    - PNCP
+    - BNC (Bolsa Nacional de Compras)
+    - BLL Compras
+    - BBMNet
+    - Licitar Digital
+    - ComprasNet Bahia
+    - E mais 15+ portais regionais
+    
+    Todos os dados são salvos na collection editais_gsm.
+    """
+    logger.info("🔄 [MOTOR-EFFECTI] Iniciando sincronização com Effecti...")
+    
+    try:
+        await _registrar_worker_log('sync_effecti', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado")
+            await _registrar_worker_log('sync_effecti', 'erro', {'motivo': 'Database não inicializado'})
+            return
+        
+        from services.motor_sincronizacao_gsm import get_motor_sincronizacao
+        
+        motor = get_motor_sincronizacao(_db)
+        stats = await motor.sincronizar()
+        
+        logger.info(f"✅ [MOTOR-EFFECTI] Sync concluída: {stats.get('novos', 0)} novos, {stats.get('total_banco', 0)} total")
+        
+        await _registrar_worker_log('sync_effecti', 'sucesso', {
+            'novos': stats.get('novos', 0),
+            'atualizados': stats.get('atualizados', 0),
+            'total_banco': stats.get('total_banco', 0)
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ [MOTOR-EFFECTI] Erro na sincronização: {str(e)}")
+        await _registrar_worker_log('sync_effecti', 'erro', {'erro': str(e)})
+
+
 async def job_sync_gsm_independente():
     """
     🏠 v53.0: Job de sincronização GSM INDEPENDENTE
