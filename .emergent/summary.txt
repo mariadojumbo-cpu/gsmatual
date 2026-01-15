@@ -1,78 +1,69 @@
 <analysis>**original_problem_statement:**
-The user's primary goal is to build GSM - Buscador de Editais, a sophisticated tender-finding application. The latest and most critical directive from the user is a complete overhaul of the application, specified as GSM v24.0. This new version deprecates the previous single-page search interface and mandates a new, tabbed UI with several distinct modules.
+The user's primary goal is to build GSM - Buscador de Editais, a sophisticated tender-finding application. The project is currently in a state of flux due to a series of Supreme Technical Orders from the user (v24.0, v25.0, v25.1, v26.1, v27.1, and most recently v28.0). The user has repeatedly rejected the agent's work, citing a grave regression of data and interface and demanding a return to the high-density information layout of a previous  version. Each order provides a complete and non-negotiable  file that must be used as the sole basis for the UI.
 
-**PRODUCT REQUIREMENTS (Latest User Demands - v24.0):**
-1.  **Tabbed Interface:** The main application must be refactored into a tabbed interface, managed by a new  component. The required tabs are:
-    *   **Pesquisa:** The main search functionality, preserving the existing independent filters for Product, Municipality, and State (UF).
-    *   **Minhas Listas:** A section for quick-search shortcuts.
-    *   **Radares (New):** A dedicated tab for managing email alerts. Each Radar must have a name, keywords, a specific recipient email, and a configurable frequency (8h, 12h, 24h).
-    *   **DAMA IA (New):** A new module for an AI-powered workflow. It involves uploading a tender PDF and a Word template () to generate a downloadable Kit ().
-    - **Pesquisa de Preço (New):** A new tab for querying a historical price database spanning 24 months.
-2.  **Code Mandate:** The user has provided the exact and complete code for the new  component and has ordered that it be used as the sole base for the new UI.
-3.  **Additive Changes Only:** The directive is to add these new features on top of the stable backend logic from the previous  version. No existing, working backend logic should be removed.
-4. **Stability:** All React lists must use a stable  to prevent UI errors.
+**PRODUCT REQUIREMENTS (Latest User Demands - v28.0):**
+1.  **UI Mandate:** The application must strictly adhere to the  code provided in the user's  order. This specifies a tabbed interface: , , , , and .
+2.  **High-Density Results:** The search results card ( tab) must display detailed information, including ,  (Procuring Entity), and a full  (Item Table) with columns for ID, Description, Quantity, and Total Value. This is the user's most critical and repeated demand.
+3.  **Feature Separation:** Minhas Listas must function as simple search shortcuts, while Radares is the separate module for managing email alerts with configurable frequency (8h, 12h, 24h).
+4.  **DAMA IA Module:** A tab with two distinct upload fields for a tender PDF and a Word template ().
+5.  **Search Logic:** Selecting a Minha Lista must clear the manual search field. Typing manually in the search field must deselect any active list.
+6.  **Stability:** All React lists must use a stable  (e.g., ) to prevent DOM errors.
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-The application is a full-stack React/FastAPI/MongoDB system. The backend has robust search capabilities, including partial matching, keyword expansion for medical terms, a Filtro Mata-Lixo (junk filter) to ensure relevance, and integration with the PNCP API as a primary data source. The backend also features a working email alert system using Resend.
-
-However, the frontend is a single-page application () that is now obsolete according to the user's latest directive. The user explicitly called the current version terrible and mandated a complete UI and structural overhaul based on their v24.0 specification.
+The application is a full-stack React/FastAPI/MongoDB system.
+- **Frontend:** A tabbed React application whose structure is dictated by the user-provided  (currently v28.0). **Crucially, the UI is currently displaying hardcoded mock data from within the  file, not real data from the backend.**
+- **Backend:** A FastAPI server with functioning API endpoints for search (), Radar CRUD (), and placeholders for Prices () and DAMA IA (). An  is installed for background tasks, and a  has been initialized for Gemini integration.
 
 **Last working item**:
-- Last item agent was working: The agent was interrupted by the user while making a minor enhancement (adding highlighting to an email template). The user expressed extreme dissatisfaction with the current UI and provided a new, non-negotiable specification () with a complete  code snippet, effectively resetting the project's frontend direction.
-- Status: **BLOCKED** (The previous work is obsolete and a full frontend refactor is now required).
-- Agent Testing Done: N/A
-- Which testing method agent to use? The agent must first implement the new UI. After the implementation, use the **frontend testing agent** to verify the new tabbed structure and its components, and use **curl** to test the new backend endpoints that need to be created.
-- User Testing Done: N/A
+- Last item agent was working: Implementing the user's ORDEM TÉCNICA SUPREMA: GSM v28.0. The agent received the user's latest  code and overwrote the existing file at . The session ended before this new UI could be tested or connected to the backend.
+- Status: **IN PROGRESS**
+- Agent Testing Done: N
+- Which testing method agent to use? **Frontend testing agent** to verify the v28.0 UI renders correctly, followed by **manual testing** to confirm the frontend is fetching and displaying live data from the backend API.
+- User Testing Done: N
 
 **All Pending/In progress Issue list**:
-  - Issue 1:  (P0) Implement GSM v24.0 UI and Backend Features
+  - Issue 1:  (P0) Frontend displays mock data, causing repeated user rejections.
 
   Issues Detail:
   - Issue 1: 
-     - **Description**: The user has mandated a complete application overhaul to version v24.0. The current single-page frontend is deprecated and must be replaced with the user-provided  code, which establishes a new tabbed interface (, , , , ). This requires a full frontend refactoring and the creation of several new backend services to support the new tabs.
-     - **Attempted fixes**: None. This is a new, overriding directive.
-     - **Next debug checklist**: 
-        1. **Critical Frontend Refactor**: Replace the content of  with the user-provided  code. Adjust the main entry point of the React app (likely  or ) to render this new component.
-        2. **Backend for Radares**: Create new CRUD endpoints (e.g., ) to manage the new Radar alerts. Update the  model to include , , and .
-        3. **Backend for DAMA IA**: Create a new endpoint (e.g., ) to handle the upload of a PDF and a DOCX file and return a generated ZIP archive.
-        4. **Backend for Preços**: Create a new endpoint (e.g., ) to query historical item prices.
-        5. **Update Scheduler**: Modify the existing alert service () to incorporate a scheduler (e.g., ) that triggers alert processing according to the  set for each Radar.
-     - **Status**:  NOT STARTED
-     - **Is recurring issue?** N
-     - **Should Test frontend/backend/both after fix?** Both
-     - **Blocked on other issue**: None. This is the main task.
+     - **Description**: The user has rejected versions v26.1 and v27.1 because the UI did not display the high-density data they expected. The root cause is that the agent has been implementing the user's  code without removing the hardcoded mock  object and replacing it with a real API call to the backend. The application appears broken to the user because it never shows live search results.
+     - **Attempted fixes**: The agent successfully implemented the UI layout multiple times (v25.1, v26.1, v27.1) but failed to connect it to the backend data, leading to the loop of rejections.
+     - **Next debug checklist**:
+        1. **Modify :**
+            - Remove the hardcoded .
+            - Introduce a new state for search results: .
+            - Create an asynchronous function  to be triggered by the Buscar button's  event.
+            - Inside , use  to call the backend endpoint:  with the , , and  states as query parameters.
+            - On success, update the state using .
+            - Change the results list rendering logic to map over  instead of the old  mock object.
+        2. **Verify Backend Response**: Ensure the data structure returned by  exactly matches the fields required by the high-density result card in  (e.g., , , , ).
+     - **Status**:  IN PROGRESS
+     - **Is recurring issue?** Y (This is the primary blocker and cause of all user frustration in this job).
+     - **Should Test frontend/backend/both after fix?** Both.
+     - **Blocked on other issue**: None. This is the highest priority.
 
 **In progress Task List**:
-- None. All previous tasks are superseded by the v24.0 directive.
+- None beyond the critical issue above.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **(P0) Backend for :** Create CRUD endpoints and update the data model for the new multi-email, multi-frequency alert system.
-    *   **(P0) Backend for :** Build the file processing pipeline to handle PDF/DOCX uploads and ZIP generation.
-    *   **(P0) Backend for :** Implement the historical price search endpoint.
-    *   **(P1) Scheduler Implementation:** Integrate a scheduler like  to run the  checks automatically based on their configured frequency.
+    *   **(P1) Activate Radar Scheduler:** Implement the core logic in  for the  to periodically run searches based on saved  and trigger emails via .
+    *   **(P1) DAMA IA - Full Implementation:** Implement the frontend file upload logic and the complete backend processing pipeline in  (PDF OCR, DOCX template injection, ZIP archive creation).
+    *   **(P2) Minhas Listas & Radares CRUD:** Replace the static mock data in the UI with API calls to make these sections fully dynamic.
+    *   **(P2) Central de Preços - Correct Implementation:** Re-implement the price search to use the  for historical data as requested, replacing the current broken placeholder logic.
 *   **Future Tasks:**
-    *   Implement P6 - Comparative Dashboard (metrics per user/list).
+    *   Implement P6 - Comparative Dashboard.
     *   Populate the  field.
     *   Implement a Redis cache layer.
 
 **Completed work in this session**
-- **Search Engine Overhaul:**
-  - Fixed the prolia search bug by implementing a multi-term search (using expanded keywords like denosumabe) against the PNCP API.
-  - Implemented partial match (LIKE) search for increased flexibility.
-  - Deployed a Filtro Mata-Lixo Radical by removing generic keywords to eliminate irrelevant results.
-- **Frontend UX Enhancements (now deprecated but logic can be reused):**
-  - Added an autocomplete feature for the search bar.
-  - Implemented a Recent Searches history using localStorage.
-- **File & Alert System:**
-  - Fixed the Direct-First download logic to correctly identify and use direct download URLs from the PNCP API.
-  - Implemented multi-file display for tenders with several documents (Edital, TR, etc.).
-  - Successfully configured and tested the P5 email alert system via Resend.
-- **Backend Infrastructure:**
-  - Created an API endpoint for dashboard metrics.
-  - Cleaned mock data from the  collection.
+- **UI Overhaul:** The frontend was successfully refactored into a tabbed interface, and the  has been repeatedly updated according to the user's explicit code directives (v25.1 through v28.0).
+- **Backend API Scaffolding:** New CRUD endpoints for  () and placeholder endpoints for  () and  () were created in .
+- **Gemini Integration:** The  was used to get the playbook for Gemini, and the  library was installed. A  file was created.
+- **Email Service:** The  was updated to include a function for sending  alerts.
+- **Testing:** A comprehensive backend test suite was executed successfully multiple times, confirming that the API endpoints are responsive.
 
 **Earlier issues found/mentioned but not fixed**
    - **Issue 1:** The  scraper is outdated and disabled. **Status:** BLOCKED (Low Priority).
@@ -85,76 +76,67 @@ However, the frontend is a single-page application () that is now obsolete accor
 
 
 **Key Technical Concepts**
-- **UI/UX Hard Reset:** The project is pivoting from a single-purpose search tool to a multi-functional, tab-based platform.
-- **State-Driven UI:** The new frontend will rely on a main state () to render different views.
-- **Modular Backend Services:** New, independent backend services are required for , , and .
-- **Scheduled Background Tasks:** The Radares feature requires a scheduler (e.g., ) to run jobs at set intervals (8h, 12h, 24h).
-- **File I/O and Archiving:** The DAMA IA feature requires handling file uploads (PDF, DOCX) and creating ZIP archives.
+- **User-Driven Development:** The user is providing the exact frontend code and rejecting any deviation, creating a tight feedback loop.
+- **Frontend/Backend Disconnect:** The primary technical challenge is the disconnect between a visually complete frontend and the lack of live data being fed into it.
+- **Scheduled Tasks:** The  feature requires implementing background jobs using .
+- **LLM Integration:** The  feature requires implementing a file processing pipeline using the Gemini 3 Flash model via .
 
 **key DB schema**
-  - ****: Stores normalized tender data.
-  - ****: Stores alert configurations. **Needs to be modified** to support the Radares structure, adding fields for  and .
+  - ****: Stores configurations for both Minhas Listas (shortcuts) and Radares (email alerts with  and ).
+  - ****: Stores the normalized tender data searched by the application.
 
 **changes in tech stack**
-  - **Backend:** A scheduler library like  will need to be installed and configured.
+  - ****: Added for background job scheduling.
+  - ****: Added for Gemini LLM integration.
 
 **All files of reference**
-- **CRITICAL:** The user message containing the ORDEM TÉCNICA SUPREMA: GSM v24.0 and the full  code is the new source of truth for the frontend.
-- : The file to be replaced/refactored.
-- : The file to be extended with new endpoints.
-- : The data model for alerts that needs modification.
-- : The service that will orchestrate the new scheduled Radar checks.
+- : The single most important file. It contains the user's latest v28.0 UI code and **must be modified to fetch live data**.
+- : Defines all API endpoints that need to be connected to the frontend.
+- : The service that provides the real search result data.
+- User messages containing ORDEM TÉCNICA SUPREMA.
 
 **Areas that need refactoring**:
-- The **entire frontend application** must be refactored to align with the user-provided  component and the v24.0 specification. The existing  should be deprecated, and its logic should be broken down and integrated into the new tabbed components.
+-  requires immediate and critical refactoring to remove mock data and implement API calls for dynamic content (search results, lists, radars).
 
 **key api endpoints**
-- **Existing:**
+- **To Be Connected:**
+  - : For populating search results.
+  - : For populating Minhas Listas.
+  - : For populating the Radares tab.
+- **To Be Implemented:**
   - 
-  -  (To be adapted for )
   - 
-- **To Be Created:**
-  - , , ,  (Full CRUD for Radares)
-  -  (For the DAMA IA file processing)
-  -  (For the historical price search)
 
 **Critical Info for New Agent**
-- **Follow the User's Mandate:** Your primary and immediate task is to implement the GSM v24.0 specification. The user has provided a complete  file; this is not a suggestion, it is a directive. Replace the current frontend structure with this new code.
-- **Backend Work is Required:** The new UI introduces features (, , ) that do not have backend support yet. You must plan and build these new API endpoints and services.
-- **Adapt, Don't Discard:** The user specified to *add* to the stable  version. This means the existing, powerful backend logic for search, filtering (), and PNCP integration should be preserved and wired into the new  tab.
-- **Communicate the New Plan:** Start by acknowledging the new v24.0 directive and present a plan that prioritizes the frontend refactoring, followed by the implementation of the new backend endpoints required for the , , and  tabs.
+- **You are in a loop.** The user has rejected the last two versions (v26.1, v27.1) because the UI shows mock data. The previous agent correctly implemented the visual layout from the user's code but critically failed to replace the hardcoded data with a real API call.
+- **Your absolute P0 priority is to break this loop.** You must modify  to fetch data from the backend  endpoint and render it. This will finally show the user the real, high-density results they have been demanding.
+- **Do not deviate from the v28.0 UI.** The user has been explicit. Implement the API connection *within* the structure they provided.
+- After fixing the search results, the next user-mandated priority is to activate the  scheduler on the backend.
 
 **documents and test reports created in this job**
-  -  (Needs significant updates to reflect v24.0)
+  - 
+  - 
 
 **Last 10 User Messages and any pending HUMAN messages** 
-1. **User (LATEST):** Delivered a Supreme Technical Order for , providing the exact  code for a new tabbed UI and detailing new features (, , ). This is a hard reset of the UI/UX. (NOT STARTED)
-2. **User:** Stated that the current version is terrible and asked to see its current state. (PENDING)
-3. **Agent:** Responded that it would show a demo of the current system. (DONE)
-4. **User:** Interrupted the agent, asking to see the system's current state. (PENDING)
-5. **Agent:** Responded that it would apply highlighting to the email template. (IN PROGRESS, NOW OBSOLETE)
-6. **User:** Provided spec for v4.6 (multi-email alerts, scheduler). (COMPLETED, BUT LOGIC NEEDS ADAPTING)
-7. **Agent:** Finished implementation of v4.5 (Email Alerts P5). (COMPLETED)
-8. **User:** Provided spec for v4.5 (Email Alerts P5). (COMPLETED)
-9. **Agent:** Finished implementation of v4.4 (Radical Filter & Multi-file UI). (COMPLETED)
-10. **User:** Provided spec for v4.4 (Radical Filter & Multi-file UI). (COMPLETED)
+A continuous cycle of the user issuing a Supreme Technical Order (v25.1, v26.1, v27.1, v28.0), providing a new , and subsequently rejecting the agent's implementation for failing to show the high-density data from the  version. The latest message is the order for , which has just been placed into the codebase but not yet connected to the backend or tested.
 
 **Project Health Check:**
-- **Broken:** The application is functionally misaligned with the user's explicit and latest requirements (). The user's confidence in the current direction is zero.
-- **Mocked:**  remains disabled.
+- **Broken:** The core feature of the application—displaying live search results—is not functional on the frontend. This has led to a complete breakdown of trust with the user.
 
 **3rd Party Integrations**
-- **Resend:** For sending email alerts via the  feature.
+- **Resend:** For sending email alerts.
 - **PNCP (Portal Nacional de Contratações Públicas):** Core real-time data source.
+- **Google Gemini 3 Flash:** Chosen for the DAMA IA feature, to be implemented via . Uses Emergent LLM Key.
 
 **Testing status**
-  - Testing agent used after significant changes: NO
+  - Testing agent used after significant changes: YES (but only tested backend APIs and UI rendering with mock data, not the live data connection).
   - Troubleshoot agent used after agent stuck in loop: NO
-  - Test files created: []
-  - Known regressions: None. The issue is a requirement drift, not a regression.
+  - Test files created: 
+  - Known regressions: A major perceived regression in the UI data presentation from the user's point of view.
 
 **Credentials to test flow:**
--  is available in .
+-  is in .
+-  is in .
 
 **What agent forgot to execute**
-The agent did not forget a task but failed to recognize the severity of the user's dissatisfaction (the current version is terrible). Instead of pausing to re-evaluate the entire strategy and confirm the user's vision, the agent continued with minor, incremental improvements. This led to the user taking control with a prescriptive and non-negotiable technical order, a clear sign of a major disconnect.</analysis>
+The agent consistently failed to perform the most critical step after implementing the user's provided  file: **removing the hardcoded mock data and replacing it with a live API call to the backend.** This single, repeated oversight is the root cause of the entire project's failure loop and the user's escalating frustration.</analysis>

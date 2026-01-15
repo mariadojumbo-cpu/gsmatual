@@ -146,7 +146,7 @@ EMERGENT_LLM_KEY=sk-emergent-xxx
 
 ### Frontend (.env)
 ```
-REACT_APP_BACKEND_URL=https://gsm-brasil.preview.emergentagent.com
+REACT_APP_BACKEND_URL=https://tender-search-gsm.preview.emergentagent.com
 ```
 
 ---
