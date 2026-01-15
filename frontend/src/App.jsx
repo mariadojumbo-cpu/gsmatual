@@ -889,18 +889,21 @@ export default function App() {
                   />
                 </div>
                 <select 
-                  className="py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold focus:border-emerald-500 outline-none"
+                  className="py-4 px-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-base focus:border-emerald-500 outline-none cursor-pointer"
+                  style={{ minWidth: '110px' }}
                   value={precosUF}
                   onChange={(e) => setPrecosUF(e.target.value)}
                 >
-                  <option value="">Brasil (Todos)</option>
+                  <option value="">🇧🇷 Todos</option>
                   <option value="SP">SP</option>
                   <option value="RJ">RJ</option>
                   <option value="MG">MG</option>
+                  <option value="ES">ES</option>
                   <option value="SC">SC</option>
                   <option value="PR">PR</option>
                   <option value="RS">RS</option>
                   <option value="BA">BA</option>
+                  <option value="CE">CE</option>
                   <option value="GO">GO</option>
                   <option value="DF">DF</option>
                 </select>
