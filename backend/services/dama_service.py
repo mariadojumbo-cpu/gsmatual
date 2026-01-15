@@ -61,20 +61,32 @@ class EmpresaGSM:
     email: str
 
 
-# Empresas cadastradas do Grupo Smart Medical
+# Empresas cadastradas do Grupo Smart Medical v52.0
+# c1 = HC IMPORTAÇÕES (usa modelo HC.docx)
+# Demais = VIP FARMA ou outras (usa modelo Vip.docx)
 EMPRESAS_GSM = {
     'c1': EmpresaGSM(
         id='c1',
-        nome='Smart Medical - Matriz SP',
-        cnpj='11.111.111/0001-11',
-        endereco='Rua das Empresas, 100 - São Paulo/SP - CEP 01234-567',
-        uf_origem='SP',
-        inscricao_estadual='123.456.789.000',
-        telefone='(11) 3000-0000',
-        email='contato@smartmedical.com.br'
+        nome='HC IMPORTAÇÕES EXPORTAÇÕES LTDA',
+        cnpj='31.958.700/0001-17',
+        endereco='Rua Domingos Dadalto, 127, Galpão 03, Rio Branco, Cariacica - ES',
+        uf_origem='ES',
+        inscricao_estadual='084.050.99-3',
+        telefone='(11) 3164-4607',
+        email='claudio@gruposmartmedical.com.br'
     ),
     'c2': EmpresaGSM(
         id='c2',
+        nome='VIP FARMA COMÉRCIO DE MEDICAMENTOS EIRELI',
+        cnpj='34.788.645/0001-52',
+        endereco='Rua Arapaçu, 90, Sala 04, Vila Formosa, São Paulo/SP - CEP 03358-000',
+        uf_origem='SP',
+        inscricao_estadual='146.887.780.119',
+        telefone='(11) 3164-4607',
+        email='licitacao@vipfarma.com.br'
+    ),
+    'c3': EmpresaGSM(
+        id='c3',
         nome='Smart Medical - Filial SC',
         cnpj='22.222.222/0001-22',
         endereco='Av. Central, 500 - Florianópolis/SC - CEP 88000-000',
@@ -83,8 +95,8 @@ EMPRESAS_GSM = {
         telefone='(48) 3000-0000',
         email='filialsc@smartmedical.com.br'
     ),
-    'c3': EmpresaGSM(
-        id='c3',
+    'c4': EmpresaGSM(
+        id='c4',
         nome='GSM Distribuidora Eireli',
         cnpj='33.333.333/0001-33',
         endereco='Rua Industrial, 200 - Campinas/SP - CEP 13000-000',
@@ -92,17 +104,15 @@ EMPRESAS_GSM = {
         inscricao_estadual='111.222.333.444',
         telefone='(19) 3000-0000',
         email='distribuidora@gsm.com.br'
-    ),
-    'c4': EmpresaGSM(
-        id='c4',
-        nome='Smart Importação Logística',
-        cnpj='44.444.444/0001-44',
-        endereco='Rod. BR-101, Km 50 - Itajaí/SC - CEP 88300-000',
-        uf_origem='SC',
-        inscricao_estadual='555.666.777.888',
-        telefone='(47) 3000-0000',
-        email='importacao@smartlogistica.com.br'
     )
+}
+
+# Mapeamento de template por empresa v52.0
+# c1 (HC IMPORTAÇÕES) -> modelo HC.docx
+# Demais -> modelo Vip.docx
+TEMPLATE_MAP = {
+    'c1': 'HC',       # HC IMPORTAÇÕES -> modelo HC.docx
+    'default': 'VIP'  # Demais empresas -> modelo Vip.docx
 }
 
 
