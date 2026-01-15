@@ -396,7 +396,7 @@ class PNCPApiOficial:
                 'data_final': data_encerramento,
                 'data_limite': data_encerramento,
                 'data_publicacao': data_publicacao,
-                # 🔗 Link DIRETO para o edital (Padrão Effecti)
+                # 🔗 Link DIRETO para o edital (Sistema GSM)
                 # Prioridade: linkSistemaOrigem > URL PNCP construída
                 'link_origem': contratacao.get('linkSistemaOrigem') or f"https://pncp.gov.br/pncp-publicacao/{cnpj}/{ano}/{sequencial}",
                 'link_documento': contratacao.get('linkSistemaOrigem'),
