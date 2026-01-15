@@ -3957,6 +3957,37 @@ async def popular_base_local(
 
 from services.clone_massivo_service import get_clone_massivo_service
 from services.ingestao_massiva_service import get_ingestao_massiva_service
+from services.clone_effecti_service import get_clone_effecti_service
+
+
+@api_router.post("/clone/effecti")
+async def clonar_effecti(
+    max_paginas: int = Query(default=100, description="Máximo de páginas a processar")
+):
+    """
+    🚀 v59.0: CLONE EFFECTI - Espelhamento Total
+    
+    Clona TODOS os dados da API Effecti para o MongoDB local.
+    OBJETIVO: Igualar o volume de 950+ resultados do parceiro.
+    """
+    try:
+        clone_service = get_clone_effecti_service(db)
+        
+        logger.info(f"🚀 [CLONE-EFFECTI] Iniciando clonagem massiva...")
+        
+        stats = await clone_service.clonar_tudo(max_paginas=max_paginas)
+        
+        return {
+            "status": "sucesso",
+            "message": f"Clonagem concluída: {stats.get('total_clonados', 0)} novos, {stats.get('total_editais_gsm', 0)} total no banco",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [CLONE-EFFECTI] Erro: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @api_router.post("/sync/ingestao-massiva")
