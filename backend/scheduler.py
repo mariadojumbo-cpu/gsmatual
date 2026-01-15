@@ -534,6 +534,80 @@ async def job_processar_radares_24h():
         await _registrar_worker_log('radares_24h', 'erro', {'erro': str(e)})
 
 
+async def job_sync_gsm_independente():
+    """
+    🏠 v53.0: Job de sincronização GSM INDEPENDENTE
+    
+    Executa a cada 15 minutos para manter o banco local atualizado.
+    
+    Sincroniza termos das listas e radares do cliente diretamente
+    do PNCP para a collection editais_gsm.
+    """
+    logger.info("🏠 [SCHEDULER/GSM] Iniciando sincronização independente...")
+    
+    try:
+        await _registrar_worker_log('sync_gsm', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado para sync GSM")
+            await _registrar_worker_log('sync_gsm', 'erro', {'motivo': 'Database não inicializado'})
+            return
+        
+        from services.pncp_sync_service import get_pncp_sync_service
+        
+        sync_service = get_pncp_sync_service(_db)
+        
+        # Buscar termos das listas e radares do cliente
+        termos_sync = set()
+        
+        # Coletar termos das listas
+        async for lista in _db.alertas.find({"tipo": {"$in": ["lista", "shortcut"]}}, {"medicamentos": 1, "_id": 0}):
+            medicamentos = lista.get('medicamentos', [])
+            if medicamentos:
+                termos_sync.update(medicamentos)
+        
+        # Coletar termos dos radares
+        async for radar in _db.radares.find({}, {"termos": 1, "_id": 0}):
+            termos = radar.get('termos', '')
+            if termos:
+                termos_sync.update([t.strip() for t in termos.split(',') if t.strip()])
+        
+        # Termos padrão se não houver configurados
+        if not termos_sync:
+            termos_sync = {'insulina', 'canabidiol', 'prolia', 'denosumabe', 'medicamento'}
+        
+        logger.info(f"🏠 [GSM] Sincronizando {len(termos_sync)} termos: {list(termos_sync)[:5]}...")
+        
+        total_novos = 0
+        total_atualizados = 0
+        
+        for termo in list(termos_sync)[:10]:  # Limitar a 10 termos por execução
+            try:
+                stats = await sync_service.sincronizar_termo(
+                    termo=termo,
+                    dias=30,
+                    limite=50
+                )
+                total_novos += stats.get('novos_inseridos', 0)
+                total_atualizados += stats.get('atualizados', 0)
+            except Exception as e:
+                logger.warning(f"⚠️ [GSM] Erro ao sincronizar '{termo}': {e}")
+        
+        logger.info(f"✅ [SCHEDULER/GSM] Sync independente concluído:")
+        logger.info(f"   📊 Novos: {total_novos}")
+        logger.info(f"   📊 Atualizados: {total_atualizados}")
+        
+        await _registrar_worker_log('sync_gsm', 'sucesso', {
+            'termos_sincronizados': len(termos_sync),
+            'novos': total_novos,
+            'atualizados': total_atualizados
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ [SCHEDULER/GSM] Erro na sincronização: {str(e)}")
+        await _registrar_worker_log('sync_gsm', 'erro', {'erro': str(e)})
+
+
 def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=None, multi_source_sync=None, normalizador=None):
     """
     Inicializa o scheduler com os serviços necessários
