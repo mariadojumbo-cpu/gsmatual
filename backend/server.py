@@ -3659,63 +3659,84 @@ async def executar_radar(radar_id: str):
 @api_router.get("/precos/search")
 async def buscar_precos(
     q: str = Query(..., description="Termo de busca para preços"),
-    limite: int = Query(50, ge=1, le=200, description="Limite de resultados"),
-    meses: int = Query(24, ge=1, le=60, description="Período em meses")
+    uf: str = Query(None, description="Filtrar por UF"),
+    limite: int = Query(100, ge=1, le=500, description="Limite de resultados"),
+    use_cache: bool = Query(True, description="Usar cache (15 dias)")
 ):
     """
-    🎯 Busca preços históricos no banco local (v25.1)
+    🎯 Central de Preços v43.0 - Inteligência de Mercado
     
-    Consulta itens homologados nos últimos 24 meses.
+    Consulta preços históricos dos últimos 24 meses:
+    - Fonte primária: API PNCP (itens homologados)
+    - Fonte secundária: Base local MongoDB
+    - Agregações: Mínimo, Máximo, Média, Mediana
+    - Cache: 15 dias para economia de processamento
+    
+    Retorna:
+    - Big Numbers (min, max, média)
+    - Lista de itens com órgão, quantidade, valor, data
     """
     try:
-        # Calcular data limite
-        data_limite = datetime.now(timezone.utc) - timedelta(days=meses * 30)
+        from services.precos_service import get_precos_service
         
-        # Buscar na base local de editais normalizados
-        pipeline = [
-            {
-                "$match": {
-                    "$or": [
-                        {"objeto": {"$regex": q, "$options": "i"}},
-                        {"medicamento": {"$regex": q, "$options": "i"}}
-                    ]
-                }
-            },
-            {
-                "$project": {
-                    "_id": 0,
-                    "descricao": {"$ifNull": ["$objeto", "Não informado"]},
-                    "orgao": {"$ifNull": ["$orgao", "Não informado"]},
-                    "preco_unitario": {"$ifNull": ["$valor_total", 0]},
-                    "data": {"$ifNull": ["$data_abertura", ""]},
-                    "uf": {"$ifNull": ["$uf", ""]},
-                    "fonte": {"$ifNull": ["$fonte", "Local"]},
-                    "numero_processo": 1
-                }
-            },
-            {"$limit": limite}
-        ]
+        precos_service = get_precos_service(db)
         
-        resultados = await db.editais_normalizados.aggregate(pipeline).to_list(limite)
+        logger.info(f"🔍 [PREÇOS] Buscando: {q} | UF: {uf or 'BR'} | Limite: {limite}")
         
-        # Formatar resultados
-        for r in resultados:
-            if r.get('data'):
-                try:
-                    if isinstance(r['data'], str):
-                        r['data'] = r['data'][:10]
-                except:
-                    pass
+        # Buscar preços com agregações
+        resumo = await precos_service.buscar_precos(
+            termo=q,
+            uf=uf,
+            limit=limite,
+            use_cache=use_cache
+        )
         
+        # Formatar resposta para o frontend
         return {
-            "termo": q,
-            "total": len(resultados),
-            "resultados": resultados,
-            "periodo_meses": meses,
-            "fontes": ["Base Local", "PNCP"]
+            "termo": resumo.termo_pesquisado,
+            "total": resumo.total_registros,
+            "periodo": "24 meses",
+            
+            # Big Numbers para o dashboard
+            "agregacoes": {
+                "minimo": resumo.preco_minimo,
+                "maximo": resumo.preco_maximo,
+                "medio": resumo.preco_medio,
+                "mediana": resumo.preco_mediana,
+                "desvio_padrao": resumo.desvio_padrao
+            },
+            
+            # Período dos dados
+            "periodo_dados": {
+                "data_mais_antiga": resumo.data_mais_antiga,
+                "data_mais_recente": resumo.data_mais_recente
+            },
+            
+            # Lista de itens para a tabela
+            "resultados": [
+                {
+                    "orgao": it.orgao,
+                    "uf": it.uf,
+                    "municipio": it.municipio,
+                    "descricao": it.descricao,
+                    "quantidade": it.quantidade,
+                    "unidade": it.unidade,
+                    "valor_unitario": it.valor_unitario,
+                    "valor_total": it.valor_total,
+                    "data_homologacao": it.data_homologacao,
+                    "modalidade": it.modalidade,
+                    "numero_processo": it.numero_processo,
+                    "fonte": it.fonte
+                }
+                for it in resumo.itens[:limite]
+            ],
+            
+            "fontes": ["PNCP", "Base Local"],
+            "cache_usado": use_cache
         }
+        
     except Exception as e:
-        logger.error(f"❌ Erro na busca de preços: {str(e)}")
+        logger.error(f"❌ [PREÇOS] Erro na busca: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
