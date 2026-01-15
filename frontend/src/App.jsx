@@ -160,6 +160,77 @@ export default function App() {
     if (val !== '') setSelectedRadarId(null);
   };
 
+  // ==================== DAMA IA v42.0 ====================
+  
+  // Processar DAMA - Chamar API
+  const processarDAMA = async () => {
+    if (!editalFile || !timbradoFile) {
+      alert('Selecione os dois arquivos (PDF e DOCX)');
+      return;
+    }
+    
+    setDamaProcessing(true);
+    
+    try {
+      const formData = new FormData();
+      formData.append('edital', editalFile);
+      formData.append('timbrado', timbradoFile);
+      formData.append('empresa_id', damaEmpresa);
+      formData.append('custo_unitario', damaCusto.toString());
+      
+      const response = await axios.post(`${API}/dama/process`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        responseType: 'blob',
+        timeout: 180000 // 3 minutos de timeout
+      });
+      
+      // Armazenar blob do ZIP
+      setDamaZipBlob(response.data);
+      
+      // Tentar extrair stats do header (se disponível)
+      // Por enquanto, stats mockado
+      setDamaStats({
+        orgao: 'Processado com sucesso',
+        numero_processo: editalFile.name.replace('.pdf', ''),
+        itens_processados: '-',
+        empresa: ['Smart Medical - Matriz SP', 'Smart Medical - Filial SC', 'GSM Distribuidora Eireli', 'Smart Importação Logística'][parseInt(damaEmpresa.replace('c','')) - 1],
+        icms_aplicado: '-'
+      });
+      
+      setDamaStep('success');
+      
+    } catch (error) {
+      console.error('Erro no DAMA:', error);
+      alert('Erro ao processar DAMA: ' + (error.response?.data?.detail || error.message));
+    } finally {
+      setDamaProcessing(false);
+    }
+  };
+  
+  // Download do ZIP gerado
+  const downloadDAMAZip = () => {
+    if (damaZipBlob) {
+      const url = window.URL.createObjectURL(damaZipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kit_licitacao_gsm_${Date.now()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    }
+  };
+  
+  // Reset DAMA para nova proposta
+  const resetDAMA = () => {
+    setDamaStep('upload');
+    setEditalFile(null);
+    setTimbradoFile(null);
+    setDamaZipBlob(null);
+    setDamaStats(null);
+    setDamaCusto(0);
+  };
+
   // Highlight com <mark> amarelo
   const highlightText = (text, highlight) => {
     if (!text) return '';
