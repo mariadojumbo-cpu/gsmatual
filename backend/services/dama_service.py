@@ -239,6 +239,25 @@ class DAMAService:
             logger.error(f"❌ [DAMA] Erro no processamento: {str(e)}")
             raise
     
+    def _extrair_uf_endereco(self, endereco: str) -> str:
+        """
+        Extrai a UF de um endereço (v46.0).
+        
+        Ex: "Rua X, 123, Cariacica - ES" -> "ES"
+        """
+        # Lista de UFs válidas
+        ufs = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO']
+        
+        # Tentar encontrar UF no formato "- UF" ou ", UF"
+        for uf in ufs:
+            if f"- {uf}" in endereco.upper() or f", {uf}" in endereco.upper() or f" {uf}." in endereco.upper():
+                return uf
+            if endereco.upper().endswith(f" {uf}") or endereco.upper().endswith(f"-{uf}"):
+                return uf
+        
+        # Default
+        return 'SP'
+    
     async def _extrair_dados_pdf(self, pdf_content: bytes) -> DadosEdital:
         """
         Extrai dados do PDF usando Gemini 2.5 Flash.
