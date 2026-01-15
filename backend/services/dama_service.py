@@ -1,310 +1,642 @@
 """
-DAMA IA Service - Processamento Inteligente de Editais (v25.1)
-==============================================================
+DAMA IA Service - GSM Buscador de Editais v42.0
 
-Pipeline de processamento:
-1. Extrai texto do PDF do edital
-2. Analisa com Gemini 3 Flash (baixa latência)
-3. Gera proposta no template DOCX
-4. Retorna kit completo
+Motor de Inteligência para geração automática de propostas comerciais.
 
-Integração: Gemini 2.5 Flash via Emergent LLM Key
+Pipeline:
+1. OCR: Extrai dados do PDF do edital usando Gemini 2.5 Flash
+2. Análise: Identifica itens, valores, órgão, modalidade
+3. Cálculo Tributário: Aplica regras de ICMS interestadual
+4. Geração: Cria proposta usando template Word do cliente
+5. Saída: ZIP com Proposta (.docx) + Declarações
+
+Integração: emergentintegrations com Gemini 2.5 Flash
 """
 
 import os
 import io
-import logging
+import zipfile
 import tempfile
-from typing import Dict, Any, Optional
-from dotenv import load_dotenv
+import logging
+from datetime import datetime, timezone
+from typing import Dict, List, Optional, Tuple
+from dataclasses import dataclass
+from docx import Document
+from docx.shared import Pt, Inches
+import re
 
-# Carregar variáveis de ambiente
+from dotenv import load_dotenv
 load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-# Singleton
-_dama_service_instance = None
+
+# ==================== CONFIGURAÇÃO TRIBUTÁRIA ICMS ====================
+
+ICMS_INTERESTADUAL = {
+    # Origem -> Destino -> Alíquota
+    # Sul/Sudeste (12, 7) para outras regiões
+    'SP': {'SP': 18, 'RJ': 12, 'MG': 12, 'ES': 12, 'PR': 12, 'SC': 12, 'RS': 12, 'DEFAULT': 7},
+    'RJ': {'SP': 12, 'RJ': 20, 'MG': 12, 'ES': 12, 'PR': 12, 'SC': 12, 'RS': 12, 'DEFAULT': 7},
+    'MG': {'SP': 12, 'RJ': 12, 'MG': 18, 'ES': 12, 'PR': 12, 'SC': 12, 'RS': 12, 'DEFAULT': 7},
+    'PR': {'SP': 12, 'RJ': 12, 'MG': 12, 'ES': 12, 'PR': 18, 'SC': 12, 'RS': 12, 'DEFAULT': 7},
+    'SC': {'SP': 12, 'RJ': 12, 'MG': 12, 'ES': 12, 'PR': 12, 'SC': 17, 'RS': 12, 'DEFAULT': 7},
+    'RS': {'SP': 12, 'RJ': 12, 'MG': 12, 'ES': 12, 'PR': 12, 'SC': 12, 'RS': 18, 'DEFAULT': 7},
+    'ES': {'SP': 12, 'RJ': 12, 'MG': 12, 'ES': 17, 'PR': 12, 'SC': 12, 'RS': 12, 'DEFAULT': 7},
+    # Norte/Nordeste/Centro-Oeste (12% para Sul/Sudeste, interno varia)
+    'DEFAULT': {'SP': 12, 'RJ': 12, 'MG': 12, 'ES': 12, 'PR': 12, 'SC': 12, 'RS': 12, 'DEFAULT': 12}
+}
 
 
-class DamaService:
+@dataclass
+class EmpresaGSM:
+    """Dados de uma empresa do Grupo Smart Medical"""
+    id: str
+    nome: str
+    cnpj: str
+    endereco: str
+    uf_origem: str
+    inscricao_estadual: str
+    telefone: str
+    email: str
+
+
+# Empresas cadastradas do Grupo Smart Medical
+EMPRESAS_GSM = {
+    'c1': EmpresaGSM(
+        id='c1',
+        nome='Smart Medical - Matriz SP',
+        cnpj='11.111.111/0001-11',
+        endereco='Rua das Empresas, 100 - São Paulo/SP - CEP 01234-567',
+        uf_origem='SP',
+        inscricao_estadual='123.456.789.000',
+        telefone='(11) 3000-0000',
+        email='contato@smartmedical.com.br'
+    ),
+    'c2': EmpresaGSM(
+        id='c2',
+        nome='Smart Medical - Filial SC',
+        cnpj='22.222.222/0001-22',
+        endereco='Av. Central, 500 - Florianópolis/SC - CEP 88000-000',
+        uf_origem='SC',
+        inscricao_estadual='987.654.321.000',
+        telefone='(48) 3000-0000',
+        email='filialsc@smartmedical.com.br'
+    ),
+    'c3': EmpresaGSM(
+        id='c3',
+        nome='GSM Distribuidora Eireli',
+        cnpj='33.333.333/0001-33',
+        endereco='Rua Industrial, 200 - Campinas/SP - CEP 13000-000',
+        uf_origem='SP',
+        inscricao_estadual='111.222.333.444',
+        telefone='(19) 3000-0000',
+        email='distribuidora@gsm.com.br'
+    ),
+    'c4': EmpresaGSM(
+        id='c4',
+        nome='Smart Importação Logística',
+        cnpj='44.444.444/0001-44',
+        endereco='Rod. BR-101, Km 50 - Itajaí/SC - CEP 88300-000',
+        uf_origem='SC',
+        inscricao_estadual='555.666.777.888',
+        telefone='(47) 3000-0000',
+        email='importacao@smartlogistica.com.br'
+    )
+}
+
+
+@dataclass
+class DadosEdital:
+    """Dados extraídos do edital via OCR"""
+    orgao: str
+    cnpj_orgao: str
+    endereco_orgao: str
+    uf_destino: str
+    numero_processo: str
+    modalidade: str
+    objeto: str
+    itens: List[Dict]
+    data_abertura: str
+    valor_referencia_total: float
+    observacoes: str
+
+
+class DAMAService:
     """
-    Serviço de processamento de editais com IA
+    Serviço principal do módulo DAMA IA.
+    
+    Responsável por:
+    - OCR de PDFs de editais
+    - Extração de dados estruturados
+    - Cálculo tributário
+    - Geração de propostas em Word
+    - Montagem do Kit de Licitação (ZIP)
     """
     
     def __init__(self):
         self.api_key = os.environ.get('EMERGENT_LLM_KEY')
         if not self.api_key:
-            logger.warning("⚠️ EMERGENT_LLM_KEY não configurada - DAMA IA limitado")
+            logger.warning("⚠️ EMERGENT_LLM_KEY não configurada")
     
     async def processar_edital(
         self,
         pdf_content: bytes,
-        docx_template: bytes,
-        nome_edital: str
-    ) -> Dict[str, Any]:
+        docx_template_content: bytes,
+        empresa_id: str,
+        custo_unitario: float = 0.0
+    ) -> Tuple[bytes, Dict]:
         """
-        Processa um edital PDF e gera kit de licitação
+        Pipeline completo de processamento do edital.
         
         Args:
-            pdf_content: Conteúdo do PDF do edital
-            docx_template: Template DOCX do timbrado
-            nome_edital: Nome do arquivo do edital
+            pdf_content: Conteúdo binário do PDF do edital
+            docx_template_content: Conteúdo binário do template Word
+            empresa_id: ID da empresa do Grupo GSM
+            custo_unitario: Custo unitário informado pelo usuário
             
         Returns:
-            Dict com análise, itens, requisitos e proposta DOCX
+            Tuple[bytes, Dict]: (ZIP com documentos, estatísticas)
         """
         try:
-            # 1. Extrair texto do PDF
-            texto_edital = await self._extrair_texto_pdf(pdf_content)
+            logger.info("🚀 [DAMA] Iniciando processamento do edital...")
             
-            if not texto_edital or len(texto_edital) < 100:
-                return {
-                    "analise": "Não foi possível extrair texto do PDF. Verifique se o arquivo não está protegido.",
-                    "itens_texto": "",
-                    "requisitos_texto": "",
-                    "proposta_docx": None
-                }
+            # Validar empresa
+            empresa = EMPRESAS_GSM.get(empresa_id)
+            if not empresa:
+                raise ValueError(f"Empresa não encontrada: {empresa_id}")
             
-            # 2. Analisar com IA
-            analise = await self._analisar_com_ia(texto_edital, nome_edital)
+            # 1. OCR e extração de dados
+            logger.info("📄 [DAMA] Etapa 1: OCR do PDF...")
+            dados_edital = await self._extrair_dados_pdf(pdf_content)
             
-            # 3. Gerar proposta no template DOCX
-            proposta_docx = await self._gerar_proposta_docx(
-                docx_template,
-                analise
+            # 2. Cálculo tributário
+            logger.info("💰 [DAMA] Etapa 2: Cálculo tributário...")
+            calculo = self._calcular_tributacao(
+                empresa.uf_origem,
+                dados_edital.uf_destino,
+                dados_edital.valor_referencia_total,
+                custo_unitario
             )
             
-            return {
-                "analise": analise.get("analise_completa", ""),
-                "itens_texto": analise.get("itens", ""),
-                "requisitos_texto": analise.get("requisitos", ""),
-                "proposta_docx": proposta_docx
+            # 3. Gerar texto da proposta
+            logger.info("✍️ [DAMA] Etapa 3: Gerando proposta...")
+            texto_proposta = await self._gerar_texto_proposta(
+                dados_edital,
+                empresa,
+                calculo,
+                custo_unitario
+            )
+            
+            # 4. Injetar no template Word
+            logger.info("📝 [DAMA] Etapa 4: Injetando no template Word...")
+            proposta_docx = self._injetar_template(
+                docx_template_content,
+                texto_proposta,
+                dados_edital,
+                empresa
+            )
+            
+            # 5. Gerar declarações obrigatórias
+            logger.info("📋 [DAMA] Etapa 5: Gerando declarações...")
+            declaracoes = self._gerar_declaracoes(empresa, dados_edital)
+            
+            # 6. Montar ZIP
+            logger.info("📦 [DAMA] Etapa 6: Montando ZIP...")
+            zip_content = self._montar_zip(proposta_docx, declaracoes, dados_edital)
+            
+            stats = {
+                'orgao': dados_edital.orgao,
+                'numero_processo': dados_edital.numero_processo,
+                'itens_processados': len(dados_edital.itens),
+                'valor_referencia': dados_edital.valor_referencia_total,
+                'empresa': empresa.nome,
+                'icms_aplicado': calculo['icms_percent'],
+                'margem_sugerida': calculo.get('margem_liquida', 0)
             }
+            
+            logger.info(f"✅ [DAMA] Processamento concluído! {stats}")
+            
+            return zip_content, stats
             
         except Exception as e:
-            logger.error(f"❌ Erro no processamento DAMA: {str(e)}")
-            return {
-                "analise": f"Erro no processamento: {str(e)}",
-                "itens_texto": "",
-                "requisitos_texto": "",
-                "proposta_docx": None
-            }
+            logger.error(f"❌ [DAMA] Erro no processamento: {str(e)}")
+            raise
     
-    async def _extrair_texto_pdf(self, pdf_content: bytes) -> str:
+    async def _extrair_dados_pdf(self, pdf_content: bytes) -> DadosEdital:
         """
-        Extrai texto de um PDF usando PyPDF2 ou pdfplumber
+        Extrai dados do PDF usando Gemini 2.5 Flash.
+        
+        Usa FileContentWithMimeType para enviar o PDF diretamente ao modelo.
         """
-        try:
-            # Tentar com PyPDF2 primeiro
-            try:
-                import PyPDF2
-                
-                pdf_file = io.BytesIO(pdf_content)
-                reader = PyPDF2.PdfReader(pdf_file)
-                
-                texto = ""
-                for page in reader.pages:
-                    texto += page.extract_text() or ""
-                
-                if texto.strip():
-                    logger.info(f"✅ Extraído {len(texto)} caracteres do PDF com PyPDF2")
-                    return texto
-                    
-            except ImportError:
-                logger.warning("PyPDF2 não disponível, tentando alternativa...")
-            except Exception as e:
-                logger.warning(f"PyPDF2 falhou: {e}")
-            
-            # Fallback: tentar com pdfplumber
-            try:
-                import pdfplumber
-                
-                pdf_file = io.BytesIO(pdf_content)
-                texto = ""
-                
-                with pdfplumber.open(pdf_file) as pdf:
-                    for page in pdf.pages:
-                        texto += page.extract_text() or ""
-                
-                if texto.strip():
-                    logger.info(f"✅ Extraído {len(texto)} caracteres do PDF com pdfplumber")
-                    return texto
-                    
-            except ImportError:
-                logger.warning("pdfplumber não disponível")
-            except Exception as e:
-                logger.warning(f"pdfplumber falhou: {e}")
-            
-            return ""
-            
-        except Exception as e:
-            logger.error(f"❌ Erro na extração de texto: {str(e)}")
-            return ""
-    
-    async def _analisar_com_ia(self, texto_edital: str, nome_edital: str) -> Dict[str, str]:
-        """
-        Analisa o edital usando Gemini 2.5 Flash
-        """
-        if not self.api_key:
-            return {
-                "analise_completa": "API Key não configurada. Configure EMERGENT_LLM_KEY para usar a IA.",
-                "itens": "",
-                "requisitos": ""
-            }
+        from emergentintegrations.llm.chat import LlmChat, UserMessage, FileContentWithMimeType
+        
+        # Salvar PDF temporariamente
+        with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as tmp:
+            tmp.write(pdf_content)
+            pdf_path = tmp.name
         
         try:
-            from emergentintegrations.llm.chat import LlmChat, UserMessage
-            
-            # Limitar texto para evitar tokens excessivos
-            texto_limitado = texto_edital[:30000] if len(texto_edital) > 30000 else texto_edital
-            
-            # Inicializar chat com Gemini
             chat = LlmChat(
                 api_key=self.api_key,
-                session_id=f"dama_{nome_edital}",
-                system_message="""Você é um especialista em análise de editais de licitação do setor de saúde brasileiro.
-Sua função é extrair informações estruturadas de editais para auxiliar na elaboração de propostas comerciais.
+                session_id=f"dama-ocr-{datetime.now().timestamp()}",
+                system_message="""Você é um especialista em análise de editais de licitação pública no Brasil.
+Sua tarefa é extrair informações estruturadas de editais em PDF.
 
-Forneça análises objetivas e práticas, focando em:
-1. ITENS licitados (nome, quantidade, especificações)
-2. REQUISITOS de habilitação e qualificação
-3. PRAZOS importantes
-4. CRITÉRIOS de julgamento
+SEMPRE responda em formato JSON válido com a seguinte estrutura:
+{
+    "orgao": "Nome completo do órgão licitante",
+    "cnpj_orgao": "XX.XXX.XXX/XXXX-XX",
+    "endereco_orgao": "Endereço completo",
+    "uf_destino": "XX (sigla do estado)",
+    "numero_processo": "Número do processo/licitação",
+    "modalidade": "Pregão Eletrônico/Presencial/Concorrência/etc",
+    "objeto": "Descrição resumida do objeto da licitação",
+    "itens": [
+        {
+            "numero": "1",
+            "descricao": "Descrição do item",
+            "unidade": "UN/CX/FR/etc",
+            "quantidade": 100,
+            "valor_unitario_ref": 10.50,
+            "valor_total_ref": 1050.00
+        }
+    ],
+    "data_abertura": "DD/MM/AAAA HH:MM",
+    "valor_referencia_total": 0.00,
+    "observacoes": "Informações adicionais relevantes"
+}
 
-Responda sempre em português brasileiro."""
+Se algum campo não for encontrado, use "N/A" para texto ou 0 para números.
+Extraia TODOS os itens do edital, não apenas os primeiros."""
             ).with_model("gemini", "gemini-2.5-flash")
             
-            # Prompt para análise
-            prompt = f"""Analise o seguinte edital de licitação e extraia as informações estruturadas:
-
-EDITAL: {nome_edital}
-
-CONTEÚDO:
-{texto_limitado}
-
----
-
-Por favor, forneça:
-
-1. **ITENS LICITADOS** (liste todos os itens com descrição, quantidade e unidade)
-
-2. **REQUISITOS DE HABILITAÇÃO** (documentos necessários, certidões, etc.)
-
-3. **PRAZOS E DATAS IMPORTANTES** (abertura, entrega de propostas, vigência)
-
-4. **CRITÉRIOS DE JULGAMENTO** (menor preço, técnica e preço, etc.)
-
-5. **OBSERVAÇÕES IMPORTANTES** (particularidades do edital, riscos, oportunidades)
-
-Formate a resposta de forma clara e objetiva."""
-
-            # Enviar para análise
-            user_message = UserMessage(text=prompt)
-            response = await chat.send_message(user_message)
+            # Criar objeto de arquivo
+            pdf_file = FileContentWithMimeType(
+                file_path=pdf_path,
+                mime_type="application/pdf"
+            )
             
-            logger.info(f"✅ Análise IA concluída para {nome_edital}")
+            # Enviar mensagem com PDF
+            response = await chat.send_message(UserMessage(
+                text="Analise este edital de licitação e extraia todas as informações no formato JSON especificado.",
+                file_contents=[pdf_file]
+            ))
             
-            # Parsear resposta
-            return self._parsear_resposta_ia(response)
+            # Parsear resposta JSON
+            import json
             
-        except Exception as e:
-            logger.error(f"❌ Erro na análise IA: {str(e)}")
-            return {
-                "analise_completa": f"Erro na análise com IA: {str(e)}",
-                "itens": "",
-                "requisitos": ""
-            }
+            # Limpar resposta (remover markdown se houver)
+            response_text = response.strip()
+            if response_text.startswith('```'):
+                response_text = re.sub(r'^```json?\n?', '', response_text)
+                response_text = re.sub(r'\n?```$', '', response_text)
+            
+            dados = json.loads(response_text)
+            
+            # Converter para DadosEdital
+            return DadosEdital(
+                orgao=dados.get('orgao', 'Órgão não identificado'),
+                cnpj_orgao=dados.get('cnpj_orgao', 'N/A'),
+                endereco_orgao=dados.get('endereco_orgao', 'N/A'),
+                uf_destino=dados.get('uf_destino', 'SP'),
+                numero_processo=dados.get('numero_processo', 'N/A'),
+                modalidade=dados.get('modalidade', 'Pregão Eletrônico'),
+                objeto=dados.get('objeto', 'N/A'),
+                itens=dados.get('itens', []),
+                data_abertura=dados.get('data_abertura', 'N/A'),
+                valor_referencia_total=float(dados.get('valor_referencia_total', 0)),
+                observacoes=dados.get('observacoes', '')
+            )
+            
+        finally:
+            # Limpar arquivo temporário
+            if os.path.exists(pdf_path):
+                os.remove(pdf_path)
     
-    def _parsear_resposta_ia(self, resposta: str) -> Dict[str, str]:
+    def _calcular_tributacao(
+        self,
+        uf_origem: str,
+        uf_destino: str,
+        valor_total: float,
+        custo_unitario: float
+    ) -> Dict:
         """
-        Parseia a resposta da IA em seções estruturadas
+        Calcula a tributação interestadual e margem sugerida.
+        
+        Regra de ICMS interestadual:
+        - Sul/Sudeste para Sul/Sudeste: 12%
+        - Sul/Sudeste para Norte/Nordeste/Centro-Oeste: 7%
+        - Outras origens para Sul/Sudeste: 12%
         """
-        # Extrair seções da resposta
-        itens = ""
-        requisitos = ""
+        # Buscar alíquota
+        tabela_origem = ICMS_INTERESTADUAL.get(uf_origem, ICMS_INTERESTADUAL['DEFAULT'])
+        icms_percent = tabela_origem.get(uf_destino, tabela_origem['DEFAULT'])
         
-        # Tentar extrair seção de itens
-        if "ITENS LICITADOS" in resposta.upper():
-            try:
-                inicio = resposta.upper().find("ITENS LICITADOS")
-                fim = resposta.upper().find("REQUISITOS", inicio)
-                if fim == -1:
-                    fim = len(resposta)
-                itens = resposta[inicio:fim].strip()
-            except:
-                pass
+        # Calcular valores
+        icms_valor = valor_total * (icms_percent / 100)
+        valor_liquido = valor_total - icms_valor
         
-        # Tentar extrair seção de requisitos
-        if "REQUISITOS" in resposta.upper():
-            try:
-                inicio = resposta.upper().find("REQUISITOS")
-                fim = resposta.upper().find("PRAZOS", inicio)
-                if fim == -1:
-                    fim = len(resposta)
-                requisitos = resposta[inicio:fim].strip()
-            except:
-                pass
+        # Calcular margem se custo informado
+        margem_liquida = 0
+        margem_percent = 0
+        if custo_unitario > 0 and valor_total > 0:
+            margem_liquida = valor_liquido - custo_unitario
+            margem_percent = (margem_liquida / custo_unitario) * 100
         
         return {
-            "analise_completa": resposta,
-            "itens": itens,
-            "requisitos": requisitos
+            'uf_origem': uf_origem,
+            'uf_destino': uf_destino,
+            'icms_percent': icms_percent,
+            'icms_valor': icms_valor,
+            'valor_bruto': valor_total,
+            'valor_liquido': valor_liquido,
+            'custo': custo_unitario,
+            'margem_liquida': margem_liquida,
+            'margem_percent': margem_percent
         }
     
-    async def _gerar_proposta_docx(
+    async def _gerar_texto_proposta(
+        self,
+        dados: DadosEdital,
+        empresa: EmpresaGSM,
+        calculo: Dict,
+        custo_unitario: float
+    ) -> str:
+        """
+        Gera o texto da proposta comercial usando Gemini.
+        """
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        # Formatar itens para o prompt
+        itens_texto = "\n".join([
+            f"- Item {it.get('numero', i+1)}: {it.get('descricao', 'Item')} | "
+            f"Qtd: {it.get('quantidade', 0)} {it.get('unidade', 'UN')} | "
+            f"Valor Ref: R$ {it.get('valor_total_ref', 0):,.2f}"
+            for i, it in enumerate(dados.itens)
+        ])
+        
+        prompt = f"""Gere uma proposta comercial profissional para licitação pública.
+
+DADOS DO EDITAL:
+- Órgão: {dados.orgao}
+- Processo: {dados.numero_processo}
+- Modalidade: {dados.modalidade}
+- Objeto: {dados.objeto}
+- Data de Abertura: {dados.data_abertura}
+- UF Destino: {dados.uf_destino}
+
+ITENS:
+{itens_texto}
+
+DADOS DA EMPRESA PROPONENTE:
+- Razão Social: {empresa.nome}
+- CNPJ: {empresa.cnpj}
+- Endereço: {empresa.endereco}
+- Inscrição Estadual: {empresa.inscricao_estadual}
+- Telefone: {empresa.telefone}
+- E-mail: {empresa.email}
+
+INFORMAÇÕES TRIBUTÁRIAS:
+- UF Origem: {calculo['uf_origem']}
+- ICMS Aplicável: {calculo['icms_percent']}%
+- Valor de Referência: R$ {calculo['valor_bruto']:,.2f}
+
+Gere uma proposta comercial completa incluindo:
+1. Identificação do processo
+2. Apresentação da empresa
+3. Tabela de itens com preços (use valores de referência como base, podendo aplicar desconto de 1-5%)
+4. Condições de pagamento (conforme edital)
+5. Prazo de entrega
+6. Validade da proposta (60 dias)
+7. Declaração de conhecimento e concordância com o edital
+
+FORMATO: Texto corrido em linguagem formal de licitação, pronto para inserir em documento Word.
+NÃO inclua cabeçalho ou rodapé (serão mantidos do template do cliente).
+"""
+        
+        chat = LlmChat(
+            api_key=self.api_key,
+            session_id=f"dama-proposta-{datetime.now().timestamp()}",
+            system_message="Você é um especialista em elaboração de propostas comerciais para licitações públicas no Brasil. Gere textos profissionais, formais e completos."
+        ).with_model("gemini", "gemini-2.5-flash")
+        
+        response = await chat.send_message(UserMessage(text=prompt))
+        
+        return response
+    
+    def _injetar_template(
         self,
         template_content: bytes,
-        analise: Dict[str, str]
-    ) -> Optional[bytes]:
+        texto_proposta: str,
+        dados: DadosEdital,
+        empresa: EmpresaGSM
+    ) -> bytes:
         """
-        Gera documento DOCX da proposta usando o template
+        Injeta o texto da proposta no template Word.
+        
+        Localiza a tag {{TEXTO_DAMA}} e substitui pelo texto gerado.
+        Preserva cabeçalho, rodapé e formatação do template original.
         """
-        try:
-            from docx import Document
-            
-            # Carregar template
-            template_file = io.BytesIO(template_content)
-            doc = Document(template_file)
-            
-            # Substituir tags no documento
-            texto_dama = analise.get("analise_completa", "")
-            
-            # Processar parágrafos
-            for paragraph in doc.paragraphs:
-                if "{{TEXTO_DAMA}}" in paragraph.text:
-                    paragraph.text = paragraph.text.replace("{{TEXTO_DAMA}}", texto_dama)
-            
-            # Processar tabelas
+        # Carregar template
+        doc = Document(io.BytesIO(template_content))
+        
+        # Substituir tag {{TEXTO_DAMA}} em parágrafos
+        tag_encontrada = False
+        for para in doc.paragraphs:
+            if '{{TEXTO_DAMA}}' in para.text:
+                tag_encontrada = True
+                # Preservar formatação do parágrafo
+                para.clear()
+                # Adicionar texto da proposta
+                for linha in texto_proposta.split('\n'):
+                    run = para.add_run(linha + '\n')
+                    run.font.size = Pt(11)
+                    run.font.name = 'Arial'
+        
+        # Se não encontrou em parágrafos, buscar em tabelas
+        if not tag_encontrada:
             for table in doc.tables:
                 for row in table.rows:
                     for cell in row.cells:
-                        if "{{TEXTO_DAMA}}" in cell.text:
-                            cell.text = cell.text.replace("{{TEXTO_DAMA}}", texto_dama)
+                        if '{{TEXTO_DAMA}}' in cell.text:
+                            tag_encontrada = True
+                            cell.text = texto_proposta
+        
+        # Se ainda não encontrou, adicionar ao final
+        if not tag_encontrada:
+            logger.warning("⚠️ [DAMA] Tag {{TEXTO_DAMA}} não encontrada, adicionando ao final")
+            doc.add_paragraph(texto_proposta)
+        
+        # Substituir outras tags opcionais
+        for para in doc.paragraphs:
+            if '{{EMPRESA}}' in para.text:
+                para.text = para.text.replace('{{EMPRESA}}', empresa.nome)
+            if '{{CNPJ}}' in para.text:
+                para.text = para.text.replace('{{CNPJ}}', empresa.cnpj)
+            if '{{PROCESSO}}' in para.text:
+                para.text = para.text.replace('{{PROCESSO}}', dados.numero_processo)
+            if '{{ORGAO}}' in para.text:
+                para.text = para.text.replace('{{ORGAO}}', dados.orgao)
+            if '{{DATA}}' in para.text:
+                para.text = para.text.replace('{{DATA}}', datetime.now().strftime('%d/%m/%Y'))
+        
+        # Salvar em bytes
+        output = io.BytesIO()
+        doc.save(output)
+        return output.getvalue()
+    
+    def _gerar_declaracoes(self, empresa: EmpresaGSM, dados: DadosEdital) -> Dict[str, bytes]:
+        """
+        Gera declarações obrigatórias para licitação.
+        
+        Declarações:
+        1. Declaração de ME/EPP (se aplicável)
+        2. Declaração de Inexistência de Fato Impeditivo
+        3. Declaração de Não Emprego de Menor
+        """
+        declaracoes = {}
+        
+        # 1. Declaração de Inexistência de Fato Impeditivo
+        doc1 = Document()
+        doc1.add_heading('DECLARAÇÃO DE INEXISTÊNCIA DE FATO IMPEDITIVO', level=1)
+        doc1.add_paragraph('')
+        doc1.add_paragraph(
+            f"Declaramos, sob as penas da lei, que a empresa {empresa.nome}, "
+            f"inscrita no CNPJ sob o nº {empresa.cnpj}, com sede em {empresa.endereco}, "
+            f"não se encontra impedida de participar de licitações ou contratar com a Administração Pública."
+        )
+        doc1.add_paragraph('')
+        doc1.add_paragraph(
+            f"Declaramos, ainda, que não existe qualquer fato impeditivo à nossa habilitação e que "
+            f"nos comprometemos a comunicar a ocorrência de qualquer fato superveniente."
+        )
+        doc1.add_paragraph('')
+        doc1.add_paragraph(f"Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}")
+        doc1.add_paragraph('')
+        doc1.add_paragraph('_' * 50)
+        doc1.add_paragraph(f"{empresa.nome}")
+        doc1.add_paragraph(f"CNPJ: {empresa.cnpj}")
+        
+        output1 = io.BytesIO()
+        doc1.save(output1)
+        declaracoes['declaracao_inexistencia_fato_impeditivo.docx'] = output1.getvalue()
+        
+        # 2. Declaração de Não Emprego de Menor
+        doc2 = Document()
+        doc2.add_heading('DECLARAÇÃO DE NÃO EMPREGO DE MENOR', level=1)
+        doc2.add_paragraph('')
+        doc2.add_paragraph(
+            f"Ref.: {dados.modalidade} - Processo nº {dados.numero_processo}"
+        )
+        doc2.add_paragraph('')
+        doc2.add_paragraph(
+            f"A empresa {empresa.nome}, inscrita no CNPJ sob o nº {empresa.cnpj}, "
+            f"por intermédio de seu representante legal, DECLARA, para fins do disposto no inciso V "
+            f"do art. 27 da Lei Federal nº 8.666/93, acrescido pela Lei nº 9.854/99, que não emprega "
+            f"menor de dezoito anos em trabalho noturno, perigoso ou insalubre, e não emprega menor "
+            f"de dezesseis anos."
+        )
+        doc2.add_paragraph('')
+        doc2.add_paragraph(
+            "Ressalva: emprega menor, a partir de quatorze anos, na condição de aprendiz ( )."
+        )
+        doc2.add_paragraph('')
+        doc2.add_paragraph(f"Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}")
+        doc2.add_paragraph('')
+        doc2.add_paragraph('_' * 50)
+        doc2.add_paragraph(f"Representante Legal")
+        doc2.add_paragraph(f"{empresa.nome}")
+        
+        output2 = io.BytesIO()
+        doc2.save(output2)
+        declaracoes['declaracao_nao_emprego_menor.docx'] = output2.getvalue()
+        
+        # 3. Declaração de Elaboração Independente de Proposta
+        doc3 = Document()
+        doc3.add_heading('DECLARAÇÃO DE ELABORAÇÃO INDEPENDENTE DE PROPOSTA', level=1)
+        doc3.add_paragraph('')
+        doc3.add_paragraph(
+            f"Ref.: {dados.modalidade} - Processo nº {dados.numero_processo}"
+        )
+        doc3.add_paragraph(f"Órgão: {dados.orgao}")
+        doc3.add_paragraph('')
+        doc3.add_paragraph(
+            f"A empresa {empresa.nome}, inscrita no CNPJ sob o nº {empresa.cnpj}, "
+            f"por intermédio de seu representante legal, DECLARA, sob as penas da lei, "
+            f"em especial o art. 299 do Código Penal Brasileiro, que:"
+        )
+        doc3.add_paragraph('')
+        doc3.add_paragraph(
+            "a) A proposta apresentada para participar desta licitação foi elaborada de maneira "
+            "independente, e o conteúdo da proposta não foi, no todo ou em parte, direta ou "
+            "indiretamente, informado, discutido ou recebido de qualquer outro participante "
+            "potencial ou de fato desta licitação;"
+        )
+        doc3.add_paragraph('')
+        doc3.add_paragraph(
+            "b) A intenção de apresentar a proposta elaborada para participar desta licitação "
+            "não foi informada, discutida ou recebida de qualquer outro participante potencial "
+            "ou de fato desta licitação;"
+        )
+        doc3.add_paragraph('')
+        doc3.add_paragraph(
+            "c) Não tentou, por qualquer meio ou por qualquer pessoa, influir na decisão de "
+            "qualquer outro participante potencial ou de fato desta licitação quanto a participar "
+            "ou não da referida licitação."
+        )
+        doc3.add_paragraph('')
+        doc3.add_paragraph(f"Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}")
+        doc3.add_paragraph('')
+        doc3.add_paragraph('_' * 50)
+        doc3.add_paragraph(f"Representante Legal")
+        doc3.add_paragraph(f"{empresa.nome}")
+        doc3.add_paragraph(f"CNPJ: {empresa.cnpj}")
+        
+        output3 = io.BytesIO()
+        doc3.save(output3)
+        declaracoes['declaracao_elaboracao_independente.docx'] = output3.getvalue()
+        
+        return declaracoes
+    
+    def _montar_zip(
+        self,
+        proposta_docx: bytes,
+        declaracoes: Dict[str, bytes],
+        dados: DadosEdital
+    ) -> bytes:
+        """
+        Monta o ZIP final com todos os documentos.
+        
+        Estrutura:
+        - kit_licitacao_PROCESSO.zip
+          ├── PROPOSTA_COMERCIAL.docx
+          ├── DECLARACOES/
+          │   ├── declaracao_inexistencia_fato_impeditivo.docx
+          │   ├── declaracao_nao_emprego_menor.docx
+          │   └── declaracao_elaboracao_independente.docx
+        """
+        zip_buffer = io.BytesIO()
+        
+        # Limpar número do processo para nome do arquivo
+        processo_limpo = re.sub(r'[^\w\-]', '_', dados.numero_processo)
+        
+        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
+            # Adicionar proposta
+            zf.writestr(f'PROPOSTA_COMERCIAL_{processo_limpo}.docx', proposta_docx)
             
-            # Salvar documento
-            output = io.BytesIO()
-            doc.save(output)
-            output.seek(0)
-            
-            logger.info("✅ Proposta DOCX gerada com sucesso")
-            return output.getvalue()
-            
-        except ImportError:
-            logger.error("❌ python-docx não instalado")
-            return None
-        except Exception as e:
-            logger.error(f"❌ Erro ao gerar DOCX: {str(e)}")
-            return None
+            # Adicionar declarações
+            for nome_arquivo, conteudo in declaracoes.items():
+                zf.writestr(f'DECLARACOES/{nome_arquivo}', conteudo)
+        
+        return zip_buffer.getvalue()
 
 
-def get_dama_service() -> DamaService:
-    """
-    Retorna instância singleton do DamaService
-    """
-    global _dama_service_instance
-    
-    if _dama_service_instance is None:
-        _dama_service_instance = DamaService()
-    
-    return _dama_service_instance
+# Singleton
+_dama_service = None
+
+def get_dama_service() -> DAMAService:
+    global _dama_service
+    if _dama_service is None:
+        _dama_service = DAMAService()
+    return _dama_service
