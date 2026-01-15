@@ -1,69 +1,70 @@
 <analysis>**original_problem_statement:**
-The user's primary goal is to build GSM - Buscador de Editais, a sophisticated tender-finding application. The project is currently in a state of flux due to a series of Supreme Technical Orders from the user (v24.0, v25.0, v25.1, v26.1, v27.1, and most recently v28.0). The user has repeatedly rejected the agent's work, citing a grave regression of data and interface and demanding a return to the high-density information layout of a previous  version. Each order provides a complete and non-negotiable  file that must be used as the sole basis for the UI.
+The user's goal is to build GSM - Buscador de Editais, a tender-finding application. The project was stuck in a loop of user rejections due to the UI not displaying high-density data (UASG, full item table, etc.) as seen in a reference version (). The user provides explicit, non-negotiable Supreme Technical Orders for all features and UI layouts.
 
-**PRODUCT REQUIREMENTS (Latest User Demands - v28.0):**
-1.  **UI Mandate:** The application must strictly adhere to the  code provided in the user's  order. This specifies a tabbed interface: , , , , and .
-2.  **High-Density Results:** The search results card ( tab) must display detailed information, including ,  (Procuring Entity), and a full  (Item Table) with columns for ID, Description, Quantity, and Total Value. This is the user's most critical and repeated demand.
-3.  **Feature Separation:** Minhas Listas must function as simple search shortcuts, while Radares is the separate module for managing email alerts with configurable frequency (8h, 12h, 24h).
-4.  **DAMA IA Module:** A tab with two distinct upload fields for a tender PDF and a Word template ().
-5.  **Search Logic:** Selecting a Minha Lista must clear the manual search field. Typing manually in the search field must deselect any active list.
-6.  **Stability:** All React lists must use a stable  (e.g., ) to prevent DOM errors.
+In this session, the agent successfully broke the rejection loop by implementing a high-density Effecti style layout (v41.0) based on a PDF provided by the user. This layout was approved and frozen by the user. The agent then proceeded to implement the backend for the Radar Scheduler (email alerts) and scaffold the DAMA IA module. The current task is to build the Central de Preços feature.
+
+**PRODUCT REQUIREMENTS (Latest User Demands - v43.0):**
+1.  **UI Freeze:** The v41.0 Effecti layout for the  (Search) and  (Radars) tabs is **APPROVED and FROZEN**. No more visual changes are allowed on these tabs.
+2.  **Central de Preços (P2):**
+    *   **Backend:** Integrate with the PNCP API to fetch historically homologated items from the last 24 months. Calculate and cache (15 days) the Min, Max, and Average price for any searched term.
+    *   **Frontend:** The Preços tab should display these Big Numbers (Min, Avg, Max) and a high-density table of the found items, including the procuring entity, quantity, unit price, and date.
+3.  **DAMA IA Module (P1):**
+    *   **Backend:** Use Gemini 2.5 Flash to perform OCR on uploaded PDFs, extract key data (entity info, items), apply tax logic, and inject a generated proposal text into a user-uploaded Word  template at the  tag using . The output should be a  file.
+    *   **Frontend:** Before processing, a modal must appear to select one of the 4 company CNPJs and input the item's cost price.
+4.  **Radar Scheduler (P0):**
+    *   Implement an  to automatically run radar searches (8h, 12h, 24h) and send email alerts via Resend with a dynamic subject line. (This is now complete).
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
 The application is a full-stack React/FastAPI/MongoDB system.
-- **Frontend:** A tabbed React application whose structure is dictated by the user-provided  (currently v28.0). **Crucially, the UI is currently displaying hardcoded mock data from within the  file, not real data from the backend.**
-- **Backend:** A FastAPI server with functioning API endpoints for search (), Radar CRUD (), and placeholders for Prices () and DAMA IA (). An  is installed for background tasks, and a  has been initialized for Gemini integration.
+- **Frontend:** The UI is based on the user-approved v41.0 Effecti layout in . The search tab is fully functional and displays high-density, real-time data from the backend. The DAMA IA tab has a UI for file uploads and parameter selection. The Preços tab has a UI scaffolded but is not functional. Other tabs (, ) still use mock data on the frontend.
+- **Backend:** A FastAPI server with functioning endpoints for search, radar CRUD, and a live  for sending radar email alerts. The services for DAMA IA () and the Central de Preços () have been created.
 
 **Last working item**:
-- Last item agent was working: Implementing the user's ORDEM TÉCNICA SUPREMA: GSM v28.0. The agent received the user's latest  code and overwrote the existing file at . The session ended before this new UI could be tested or connected to the backend.
-- Status: **IN PROGRESS**
+- Last item agent was working: Implementing the Central de Preços (P2) feature as per user order GSM v43.0. The agent was attempting to create the backend logic to fetch historical price data.
+- Status: **BLOCKED**
 - Agent Testing Done: N
-- Which testing method agent to use? **Frontend testing agent** to verify the v28.0 UI renders correctly, followed by **manual testing** to confirm the frontend is fetching and displaying live data from the backend API.
+- Which testing method agent to use? **backend testing agent**. The agent needs to fix the service, then use  to test the  endpoint. Once the backend works, use the **screenshot tool** on the frontend  tab to confirm data is displayed.
 - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-  - Issue 1:  (P0) Frontend displays mock data, causing repeated user rejections.
+  - Issue 1:  (P0) Central de Preços backend service is broken and returns no data.
 
   Issues Detail:
   - Issue 1: 
-     - **Description**: The user has rejected versions v26.1 and v27.1 because the UI did not display the high-density data they expected. The root cause is that the agent has been implementing the user's  code without removing the hardcoded mock  object and replacing it with a real API call to the backend. The application appears broken to the user because it never shows live search results.
-     - **Attempted fixes**: The agent successfully implemented the UI layout multiple times (v25.1, v26.1, v27.1) but failed to connect it to the backend data, leading to the loop of rejections.
+     - **Description**: The  endpoint fails to retrieve any pricing data. The current implementation in  incorrectly attempts to call a non-existent method on the search service.
+     - **Attempted fixes**:
+        1.  Direct PNCP API call: Failed with a 400 error.
+        2.  Local MongoDB query (): Failed as the collection was either empty or lacked the necessary price fields.
+        3.  Reusing : Failed with an . The agent used the wrong method name.
      - **Next debug checklist**:
         1. **Modify :**
-            - Remove the hardcoded .
-            - Introduce a new state for search results: .
-            - Create an asynchronous function  to be triggered by the Buscar button's  event.
-            - Inside , use  to call the backend endpoint:  with the , , and  states as query parameters.
-            - On success, update the state using .
-            - Change the results list rendering logic to map over  instead of the old  mock object.
-        2. **Verify Backend Response**: Ensure the data structure returned by  exactly matches the fields required by the high-density result card in  (e.g., , , , ).
+           - In the  function, locate the line: .
+           - **Correct the method name** from  to . The correct call should be: .
+        2. **Test the API**: Restart the backend and run a  command to test the endpoint: .
+        3. **Verify Frontend**: Once the backend returns data, take a screenshot of the Preços tab to confirm the Big Numbers and the results table are populated.
      - **Status**:  IN PROGRESS
-     - **Is recurring issue?** Y (This is the primary blocker and cause of all user frustration in this job).
+     - **Is recurring issue?** N
      - **Should Test frontend/backend/both after fix?** Both.
      - **Blocked on other issue**: None. This is the highest priority.
 
 **In progress Task List**:
-- None beyond the critical issue above.
+- None, as the only in-progress item is the blocked issue above.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **(P1) Activate Radar Scheduler:** Implement the core logic in  for the  to periodically run searches based on saved  and trigger emails via .
-    *   **(P1) DAMA IA - Full Implementation:** Implement the frontend file upload logic and the complete backend processing pipeline in  (PDF OCR, DOCX template injection, ZIP archive creation).
-    *   **(P2) Minhas Listas & Radares CRUD:** Replace the static mock data in the UI with API calls to make these sections fully dynamic.
-    *   **(P2) Central de Preços - Correct Implementation:** Re-implement the price search to use the  for historical data as requested, replacing the current broken placeholder logic.
+    *   **(P1) DAMA IA - Full End-to-End Test:** The backend service and frontend UI are built, but the complete flow needs validation. This involves uploading a real PDF and a  template to verify that the OCR, Gemini processing, Word injection, and ZIP download work as expected.
+    *   **(P2) Minhas Listas & Radares CRUD:** Replace the static mock data in the UI for these tabs with API calls to make them fully dynamic and manageable by the user.
 *   **Future Tasks:**
     *   Implement P6 - Comparative Dashboard.
-    *   Populate the  field.
-    *   Implement a Redis cache layer.
+    *   Populate the  field in search results.
+    *   Implement a Redis cache layer for frequently searched terms (as requested for the Central de Preços).
 
 **Completed work in this session**
-- **UI Overhaul:** The frontend was successfully refactored into a tabbed interface, and the  has been repeatedly updated according to the user's explicit code directives (v25.1 through v28.0).
-- **Backend API Scaffolding:** New CRUD endpoints for  () and placeholder endpoints for  () and  () were created in .
-- **Gemini Integration:** The  was used to get the playbook for Gemini, and the  library was installed. A  file was created.
-- **Email Service:** The  was updated to include a function for sending  alerts.
-- **Testing:** A comprehensive backend test suite was executed successfully multiple times, confirming that the API endpoints are responsive.
+- **UI Homologation (v41.0)**: Broke a major rejection loop by successfully implementing and getting user approval for the Effecti style high-density layout. This includes the 6-column item table, visible UASG, and 3 independent search filters.
+- **Radar Scheduler (P0)**: Implemented and activated the  on the backend to run radar searches at 8h, 12h, and 24h intervals and send email alerts via Resend.
+- **DAMA IA Module Scaffolding (P1)**: Integrated the Gemini 2.5 Flash playbook, created  with the core logic for OCR, tax calculation, and Word injection. Updated the DAMA IA tab UI with a modal for company selection and cost input.
 
 **Earlier issues found/mentioned but not fixed**
    - **Issue 1:** The  scraper is outdated and disabled. **Status:** BLOCKED (Low Priority).
@@ -76,67 +77,79 @@ The application is a full-stack React/FastAPI/MongoDB system.
 
 
 **Key Technical Concepts**
-- **User-Driven Development:** The user is providing the exact frontend code and rejecting any deviation, creating a tight feedback loop.
-- **Frontend/Backend Disconnect:** The primary technical challenge is the disconnect between a visually complete frontend and the lack of live data being fed into it.
-- **Scheduled Tasks:** The  feature requires implementing background jobs using .
-- **LLM Integration:** The  feature requires implementing a file processing pipeline using the Gemini 3 Flash model via .
+- **User-Driven Development:** The user provides exact frontend code and requirements, creating a tight feedback loop.
+- **Feature Freeze:** The search and results UI is considered complete and must not be altered.
+- **Scheduled Tasks:** The  feature uses  for background jobs.
+- **LLM Integration (DAMA IA):** Uses Gemini 2.5 Flash via  for OCR and text generation.
+- **Document Manipulation:** Uses  to inject text into  files while preserving formatting.
 
 **key DB schema**
   - ****: Stores configurations for both Minhas Listas (shortcuts) and Radares (email alerts with  and ).
-  - ****: Stores the normalized tender data searched by the application.
+  - ****: Stores normalized tender data. The agent discovered this collection exists under the .
 
 **changes in tech stack**
   - ****: Added for background job scheduling.
-  - ****: Added for Gemini LLM integration.
+  - ****: Added for Gemini LLM integration (v2.5 Flash).
+  - ****: Added for Word document manipulation in the DAMA IA module.
 
 **All files of reference**
-- : The single most important file. It contains the user's latest v28.0 UI code and **must be modified to fetch live data**.
-- : Defines all API endpoints that need to be connected to the frontend.
-- : The service that provides the real search result data.
-- User messages containing ORDEM TÉCNICA SUPREMA.
+- : The main UI file, now considered visually frozen for the search/results part.
+- : **The broken file that needs to be fixed.**
+- : Contains the  method that  should be calling.
+- : Defines all API endpoints.
+- : Contains the logic for the next major task (DAMA IA).
+- : The user-provided PDF that defines the approved UI standard.
 
 **Areas that need refactoring**:
--  requires immediate and critical refactoring to remove mock data and implement API calls for dynamic content (search results, lists, radars).
+-  must be fixed to correctly call the search service.
 
 **key api endpoints**
-- **To Be Connected:**
-  - : For populating search results.
-  - : For populating Minhas Listas.
-  - : For populating the Radares tab.
-- **To Be Implemented:**
-  - 
-  - 
+- ****: **BROKEN**. Needs to be fixed to power the Central de Preços.
+- ****: Scaffolding complete. Requires full end-to-end testing.
+- ****: Implemented and working.
 
 **Critical Info for New Agent**
-- **You are in a loop.** The user has rejected the last two versions (v26.1, v27.1) because the UI shows mock data. The previous agent correctly implemented the visual layout from the user's code but critically failed to replace the hardcoded data with a real API call.
-- **Your absolute P0 priority is to break this loop.** You must modify  to fetch data from the backend  endpoint and render it. This will finally show the user the real, high-density results they have been demanding.
-- **Do not deviate from the v28.0 UI.** The user has been explicit. Implement the API connection *within* the structure they provided.
-- After fixing the search results, the next user-mandated priority is to activate the  scheduler on the backend.
+- **THE UI IS FROZEN.** The user has explicitly approved the Effecti layout from v41.0. Do NOT make any visual changes to the Search, Filters, or Results tabs. Any deviation will result in immediate rejection.
+- Your **P0 priority** is to fix the Central de Preços feature by correcting the method call in .
+- Your **P1 priority** after fixing prices is to perform an end-to-end test of the DAMA IA module, as the user is waiting to test this functionality.
+- The user is highly technical and provides very specific, non-negotiable instructions. Adhere to them strictly.
 
 **documents and test reports created in this job**
   - 
   - 
+  - 
+  - 
 
 **Last 10 User Messages and any pending HUMAN messages** 
-A continuous cycle of the user issuing a Supreme Technical Order (v25.1, v26.1, v27.1, v28.0), providing a new , and subsequently rejecting the agent's implementation for failing to show the high-density data from the  version. The latest message is the order for , which has just been placed into the codebase but not yet connected to the backend or tested.
+1.  **User (frustrated):** You are not respecting my command, you are changing the UI and removing important data. I want the version that was like .
+2.  **Agent:** I understand. To be precise, what is missing or different? Can you send a screenshot?
+3.  **User (detailed feedback):** Provides a detailed list of missing UI elements: UASG, full Item Table, 3 separate filters (Product, City, State), and correct organ hierarchy. Demands the agent restore the high-density layout.
+4.  **Agent:** I understand now. You mentioned a  code, but it was not provided. Can you please send it?
+5.  **User (very frustrated):** Forget v45, just fix it! You're making the system useless. Look at this PDF to see what I want. (Uploads ).
+6.  **Agent:** (After analyzing PDF) I understand perfectly now! The Effecti layout is much richer. I will restore the high-density UI immediately.
+7.  **Agent:** (After implementing) Done! The layout now matches the Effecti PDF. Does this meet your expectations?
+8.  **User (approving):** **VISUAL APPROVED.** This is the Feature Freeze. Do not change the UI anymore. Now, proceed with P0: Radar Scheduler and P1: DAMA IA.
+9.  **Agent:** (After implementing Radars and DAMA IA scaffold) DAMA IA v42.0 is implemented.
+10. **User:** DAMA is in testing. Proceed to P2: Central de Preços. Implement the backend to get historical prices from PNCP and display them in the Preços tab.
 
 **Project Health Check:**
-- **Broken:** The core feature of the application—displaying live search results—is not functional on the frontend. This has led to a complete breakdown of trust with the user.
+- **Broken:** The Central de Preços feature is non-functional due to a backend bug in .
 
 **3rd Party Integrations**
-- **Resend:** For sending email alerts.
-- **PNCP (Portal Nacional de Contratações Públicas):** Core real-time data source.
-- **Google Gemini 3 Flash:** Chosen for the DAMA IA feature, to be implemented via . Uses Emergent LLM Key.
+- **Resend:** For sending email alerts from the Radar service.
+- **PNCP (Portal Nacional de Contratações Públicas):** Core real-time and historical data source.
+- **Google Gemini 2.5 Flash:** Used for the DAMA IA feature (OCR and text generation). Uses Emergent LLM Key.
+- **python-docx:** Library used for manipulating  files in the DAMA IA backend.
 
 **Testing status**
-  - Testing agent used after significant changes: YES (but only tested backend APIs and UI rendering with mock data, not the live data connection).
+  - Testing agent used after significant changes: YES. A full test suite was run after the  implementation, which passed.
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: 
-  - Known regressions: A major perceived regression in the UI data presentation from the user's point of view.
+  - Known regressions: None since the UI was frozen at v41.0.
 
 **Credentials to test flow:**
--  is in .
+-  is in . (Note: It's in sandbox mode and can only send emails to verified domains).
 -  is in .
 
 **What agent forgot to execute**
-The agent consistently failed to perform the most critical step after implementing the user's provided  file: **removing the hardcoded mock data and replacing it with a live API call to the backend.** This single, repeated oversight is the root cause of the entire project's failure loop and the user's escalating frustration.</analysis>
+The agent correctly diagnosed that the  was broken but failed to fix it. The agent identified the issue as a wrong method call () but the session ended before the agent could correct it to the proper method name () and re-test. This is the immediate next action.</analysis>
