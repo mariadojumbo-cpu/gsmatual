@@ -1,69 +1,82 @@
 <analysis>**original_problem_statement:**
-The user's goal is to build GSM - Buscador de Editais, a State-level Tender Finder. The primary requirement is to achieve feature and data parity with a competitor, Effecti. The user is currently frustrated because the system fails to find any results for the term prolia, while Effecti finds many, as demonstrated in a PDF provided by the user. The main goal is to diagnose and fix this data gap.
+The user's primary goal is to build GSM - Buscador de Editais, a sophisticated tender-finding application. The latest and most critical directive from the user is a complete overhaul of the application, specified as GSM v24.0. This new version deprecates the previous single-page search interface and mandates a new, tabbed UI with several distinct modules.
 
-**PRODUCT REQUIREMENTS (Latest User Demands):**
-1.  **Search Parity with Effecti:** The system MUST find the same, or more, relevant results for key terms like prolia as the competitor.
-2.  **Filtro Mata-Lixo (Junk Filter):** The system must aggressively filter out any tender that does not explicitly contain the search term in either its title () or item descriptions (). Irrelevant results are unacceptable.
-3.  **Visual Confirmation:** When a match is found, the UI must clearly highlight the term and the specific item that matched, providing visual proof of relevance.
-4.  **Data-Rich UI:** The frontend must continue to display a high density of information per tender, including UASG, Process Number, full timeline, and a detailed item table, following the Effecti Standard.
+**PRODUCT REQUIREMENTS (Latest User Demands - v24.0):**
+1.  **Tabbed Interface:** The main application must be refactored into a tabbed interface, managed by a new  component. The required tabs are:
+    *   **Pesquisa:** The main search functionality, preserving the existing independent filters for Product, Municipality, and State (UF).
+    *   **Minhas Listas:** A section for quick-search shortcuts.
+    *   **Radares (New):** A dedicated tab for managing email alerts. Each Radar must have a name, keywords, a specific recipient email, and a configurable frequency (8h, 12h, 24h).
+    *   **DAMA IA (New):** A new module for an AI-powered workflow. It involves uploading a tender PDF and a Word template () to generate a downloadable Kit ().
+    - **Pesquisa de Preço (New):** A new tab for querying a historical price database spanning 24 months.
+2.  **Code Mandate:** The user has provided the exact and complete code for the new  component and has ordered that it be used as the sole base for the new UI.
+3.  **Additive Changes Only:** The directive is to add these new features on top of the stable backend logic from the previous  version. No existing, working backend logic should be removed.
+4. **Stability:** All React lists must use a stable  to prevent UI errors.
 
 **User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
 
 **what currently exists?**
-A full-stack React/FastAPI/MongoDB application featuring a hybrid search pipeline. This pipeline queries a local MongoDB collection and falls back to a real-time search against the live PNCP API. A strict Filtro Mata-Lixo is in place on the backend to ensure only highly relevant tenders (where the search term is explicitly present) are returned.
+The application is a full-stack React/FastAPI/MongoDB system. The backend has robust search capabilities, including partial matching, keyword expansion for medical terms, a Filtro Mata-Lixo (junk filter) to ensure relevance, and integration with the PNCP API as a primary data source. The backend also features a working email alert system using Resend.
 
-The frontend has undergone multiple rapid iterations, resulting in a data-dense UI () that includes features like search term highlighting, animated confirmation badges (CONFIRMADO NO ITEM), and a city-based filter. The backend (, ) has been heavily modified to enforce the strict filtering logic.
+However, the frontend is a single-page application () that is now obsolete according to the user's latest directive. The user explicitly called the current version terrible and mandated a complete UI and structural overhaul based on their v24.0 specification.
 
 **Last working item**:
-- Last item agent was working: The agent was investigating a critical bug reported by the user: searching for prolia yields zero results, while the competitor Effecti finds many. The user provided a PDF () as evidence. The agent had just finished implementing a stricter filtering logic which, while correct, exposed the underlying problem: the existing data sources (local DB + PNCP) do not contain tenders for prolia. The agent was about to analyze the user-provided PDF to understand Effecti's data sources.
-- Status: **BLOCKED**
-- Agent Testing Done: Y (The agent confirmed its filter works by showing 0 results for prolia and correct results for insulina, but this doesn't solve the user's core problem).
-- Which testing method agent to use? The next agent must start by analyzing the user-provided artifact: . This will likely require backend work to integrate new data sources (e.g., Comprasnet).
-- User Testing Done: N (The user has proven the failure with the PDF artifact).
+- Last item agent was working: The agent was interrupted by the user while making a minor enhancement (adding highlighting to an email template). The user expressed extreme dissatisfaction with the current UI and provided a new, non-negotiable specification () with a complete  code snippet, effectively resetting the project's frontend direction.
+- Status: **BLOCKED** (The previous work is obsolete and a full frontend refactor is now required).
+- Agent Testing Done: N/A
+- Which testing method agent to use? The agent must first implement the new UI. After the implementation, use the **frontend testing agent** to verify the new tabbed structure and its components, and use **curl** to test the new backend endpoints that need to be created.
+- User Testing Done: N/A
 
 **All Pending/In progress Issue list**:
-  - Issue 1:  (P0) Search Parity with Effecti: prolia returns 0 results
-  
+  - Issue 1:  (P0) Implement GSM v24.0 UI and Backend Features
+
   Issues Detail:
   - Issue 1: 
-     - **Description**: The system is failing to find tenders for the term prolia, a critical failure of its core purpose. The user has provided a PDF showing that a competitor (Effecti) finds numerous results, indicating a severe data source gap in our application.
-     - **Attempted fixes**: The previous agent made the backend search logic (Filtro Mata-Lixo) much stricter. This fixed the issue of *irrelevant* results but resulted in *zero* results for prolia, revealing that the term doesn't exist in the current data pipeline (local MongoDB + PNCP fallback).
+     - **Description**: The user has mandated a complete application overhaul to version v24.0. The current single-page frontend is deprecated and must be replaced with the user-provided  code, which establishes a new tabbed interface (, , , , ). This requires a full frontend refactoring and the creation of several new backend services to support the new tabs.
+     - **Attempted fixes**: None. This is a new, overriding directive.
      - **Next debug checklist**: 
-        1.  Analyze the user-provided PDF: .
-        2.  Identify the data sources Effecti is using. The PDF clearly shows results from **COMPRASNET**, a source for which our scraper () is known to be outdated and disabled.
-        3.  Hypothesize that fixing or replacing the Comprasnet scraper is the key to resolving the missing prolia results.
-        4.  Formulate a plan to re-prioritize and implement a functional Comprasnet scraper and present it to the user.
-     - **Status**:  BLOCKED
-     - **Is recurring issue?** Y
-     - **Should Test frontend/backend/both after fix?** Backend
-     - **Blocked on other issue**: This issue is directly caused by the previously de-prioritized outdated scraper issue.
+        1. **Critical Frontend Refactor**: Replace the content of  with the user-provided  code. Adjust the main entry point of the React app (likely  or ) to render this new component.
+        2. **Backend for Radares**: Create new CRUD endpoints (e.g., ) to manage the new Radar alerts. Update the  model to include , , and .
+        3. **Backend for DAMA IA**: Create a new endpoint (e.g., ) to handle the upload of a PDF and a DOCX file and return a generated ZIP archive.
+        4. **Backend for Preços**: Create a new endpoint (e.g., ) to query historical item prices.
+        5. **Update Scheduler**: Modify the existing alert service () to incorporate a scheduler (e.g., ) that triggers alert processing according to the  set for each Radar.
+     - **Status**:  NOT STARTED
+     - **Is recurring issue?** N
+     - **Should Test frontend/backend/both after fix?** Both
+     - **Blocked on other issue**: None. This is the main task.
 
 **In progress Task List**:
-There are no tasks in progress. All work is blocked by the critical search parity issue.
+- None. All previous tasks are superseded by the v24.0 directive.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **(P0) P6 - Comparative Dashboard:** Implement a dashboard to compare the application's search results against Effecti. This task is on hold until the core search functionality is fixed.
+    *   **(P0) Backend for :** Create CRUD endpoints and update the data model for the new multi-email, multi-frequency alert system.
+    *   **(P0) Backend for :** Build the file processing pipeline to handle PDF/DOCX uploads and ZIP generation.
+    *   **(P0) Backend for :** Implement the historical price search endpoint.
+    *   **(P1) Scheduler Implementation:** Integrate a scheduler like  to run the  checks automatically based on their configured frequency.
 *   **Future Tasks:**
+    *   Implement P6 - Comparative Dashboard (metrics per user/list).
     *   Populate the  field.
     *   Implement a Redis cache layer.
-    *   Add a favorites feature.
-    *   Consolidate or deprecate the  (mock data) collection.
 
 **Completed work in this session**
-- **Critical Bug Fix - Filtro Mata-Lixo Precision:**
-  - Corrected the backend search pipeline () to properly apply the strict Mata-Lixo filter to results coming from the PNCP real-time fallback, preventing irrelevant tenders from being shown.
-- **Frontend Overhaul (v3.3 -> v4.0):**
-  - Iteratively rebuilt the  component to match user-provided specifications, creating a dense, Effecti-style layout.
-  - Implemented a Highlight component to visually mark the search term in yellow within the results.
-  - Added dynamic, animated badges like CONFIRMADO NO ITEM and RESULTADO CONFIRMADO to give the user visual confidence in the results.
-  - Implemented a search filter for Município (City) on both the frontend and backend.
-  - Refined the download logic to prioritize direct PDF links and fall back to the tender's visual page on the PNCP portal, eliminating broken API links.
+- **Search Engine Overhaul:**
+  - Fixed the prolia search bug by implementing a multi-term search (using expanded keywords like denosumabe) against the PNCP API.
+  - Implemented partial match (LIKE) search for increased flexibility.
+  - Deployed a Filtro Mata-Lixo Radical by removing generic keywords to eliminate irrelevant results.
+- **Frontend UX Enhancements (now deprecated but logic can be reused):**
+  - Added an autocomplete feature for the search bar.
+  - Implemented a Recent Searches history using localStorage.
+- **File & Alert System:**
+  - Fixed the Direct-First download logic to correctly identify and use direct download URLs from the PNCP API.
+  - Implemented multi-file display for tenders with several documents (Edital, TR, etc.).
+  - Successfully configured and tested the P5 email alert system via Resend.
+- **Backend Infrastructure:**
+  - Created an API endpoint for dashboard metrics.
+  - Cleaned mock data from the  collection.
 
 **Earlier issues found/mentioned but not fixed**
-   - **Issue 1:** The  scraper is outdated and blocked. **Status:** BLOCKED (User Deprioritized). **NOTE: This is now the highest priority (P0) as it is the likely root cause of the missing prolia tenders.**
-   - **Issue 2:** Data inconsistencies exist in older CSV scrapers (MG, PR, GO). **Status:** BLOCKED (User Deprioritized).
-   - **Issue 3:** Integration with Mato Grosso do Sul (MS) is blocked. **Status:** BLOCKED (User Deprioritized).
+   - **Issue 1:** The  scraper is outdated and disabled. **Status:** BLOCKED (Low Priority).
+   - **Issue 2:** Data inconsistencies in older CSV scrapers (MG, PR, GO). **Status:** BLOCKED (Low Priority).
 
 **Known issue recurrence from previous fork**
   - None.
@@ -72,65 +85,76 @@ There are no tasks in progress. All work is blocked by the critical search parit
 
 
 **Key Technical Concepts**
-- **Filtro Mata-Lixo (Junk Filter):** A strict backend policy that discards any tender not containing the exact search term in its title or item list. This was implemented to guarantee search precision. The current challenge is the lack of data being fed *into* this filter.
-- **Data Source Gap:** The core problem has shifted from *irrelevant results* to *missing results*. The system's current data sources (local DB + PNCP) are insufficient to match the competitor's coverage.
-- **Iterative UI Prototyping:** The user has been driving frontend development by providing complete React component code snippets, which the agent's role is to integrate and adapt to the live application.
+- **UI/UX Hard Reset:** The project is pivoting from a single-purpose search tool to a multi-functional, tab-based platform.
+- **State-Driven UI:** The new frontend will rely on a main state () to render different views.
+- **Modular Backend Services:** New, independent backend services are required for , , and .
+- **Scheduled Background Tasks:** The Radares feature requires a scheduler (e.g., ) to run jobs at set intervals (8h, 12h, 24h).
+- **File I/O and Archiving:** The DAMA IA feature requires handling file uploads (PDF, DOCX) and creating ZIP archives.
 
 **key DB schema**
-  - ****: Primary collection for tenders.
+  - ****: Stores normalized tender data.
+  - ****: Stores alert configurations. **Needs to be modified** to support the Radares structure, adding fields for  and .
 
 **changes in tech stack**
-  - No changes.
+  - **Backend:** A scheduler library like  will need to be installed and configured.
 
 **All files of reference**
-- **/app/backend/services/busca_service_v2.py**: Core search orchestration logic. Contains the fix for applying the filter to PNCP results.
-- **/app/backend/services/item_extractor_service.py**: Location of the Filtro Mata-Lixo logic.
-- **/app/frontend/src/components/LicitacaoCard.js**: The main UI component for displaying a tender, which has been heavily customized.
-- **/app/frontend/src/pages/SearchPage.js**: The main search page.
-- **/app/memory/PRD.md**: Contains the evolving product requirements.
-- **/app/Plataforma Minha Effecti _ Tecnologia Para Licitantes prolia.pdf**: **CRITICAL ARTIFACT** provided by the user showing competitor results.
+- **CRITICAL:** The user message containing the ORDEM TÉCNICA SUPREMA: GSM v24.0 and the full  code is the new source of truth for the frontend.
+- : The file to be replaced/refactored.
+- : The file to be extended with new endpoints.
+- : The data model for alerts that needs modification.
+- : The service that will orchestrate the new scheduled Radar checks.
+
+**Areas that need refactoring**:
+- The **entire frontend application** must be refactored to align with the user-provided  component and the v24.0 specification. The existing  should be deprecated, and its logic should be broken down and integrated into the new tabbed components.
 
 **key api endpoints**
-- : The primary search endpoint. It now accepts a  parameter and has much stricter filtering logic.
+- **Existing:**
+  - 
+  -  (To be adapted for )
+  - 
+- **To Be Created:**
+  - , , ,  (Full CRUD for Radares)
+  -  (For the DAMA IA file processing)
+  -  (For the historical price search)
 
 **Critical Info for New Agent**
-- **ANALYZE THE PDF FIRST:** Your absolute first priority is to analyze the artifact at . It contains the answer to the current problem. You will see that Effecti sources data from **Comprasnet**, which our system currently does not.
-- **RE-PRIORITIZE THE COMPRASNET SCRAPER:** The outdated  was previously de-prioritized. It is now the most likely P0 blocker. The path forward is to fix or replace this scraper to get access to the data Effecti has.
-- **DO NOT LOOSEN THE FILTER:** The Filtro Mata-Lixo is working as intended. The problem is not the filter; it's the lack of data entering the pipeline. Do not attempt to make the search less precise. The goal is to find *more relevant data*, not to allow *irrelevant data* back in.
-- **COMMUNICATE THE NEW PLAN:** After analyzing the PDF, your plan should be to inform the user that to match Effecti's results, you must integrate a working Comprasnet scraper, as evidenced by their own PDF.
+- **Follow the User's Mandate:** Your primary and immediate task is to implement the GSM v24.0 specification. The user has provided a complete  file; this is not a suggestion, it is a directive. Replace the current frontend structure with this new code.
+- **Backend Work is Required:** The new UI introduces features (, , ) that do not have backend support yet. You must plan and build these new API endpoints and services.
+- **Adapt, Don't Discard:** The user specified to *add* to the stable  version. This means the existing, powerful backend logic for search, filtering (), and PNCP integration should be preserved and wired into the new  tab.
+- **Communicate the New Plan:** Start by acknowledging the new v24.0 directive and present a plan that prioritizes the frontend refactoring, followed by the implementation of the new backend endpoints required for the , , and  tabs.
 
 **documents and test reports created in this job**
-  -  (Continuously updated)
-  -  (New user artifact)
+  -  (Needs significant updates to reflect v24.0)
 
 **Last 10 User Messages and any pending HUMAN messages** 
-1. **User (NEW):** Uploaded a PDF showing how many results the competitor Effecti finds for the term prolia.
-2. **User:** Complained that searching for prolia returns zero results, which is incorrect as it's a highly sought-after product.
-3. **User:** Provided the v4.0 UI spec, focusing on a Surgical Filter and improved negative-result messages.
-4. **User:** Provided the v3.9 UI spec, adding visual Proof badges like Precisão Garantida.
-5. **User:** Provided the v3.8 UI spec, with a stricter Mata-Lixo filter and visual confirmation on matched items.
-6. **User:** Provided the v3.7 UI spec, introducing the yellow Highlight feature.
-7. **User:** Provided the v3.6 UI spec, adding the Município filter.
-8. **User:** Provided a corrected v3.5 spec, fixing the download link logic.
-9. **User:** Provided the v3.3 spec for final consolidation of the UI.
-10. **User:** Approved P5 and requested the final implementation based on the new spec.
+1. **User (LATEST):** Delivered a Supreme Technical Order for , providing the exact  code for a new tabbed UI and detailing new features (, , ). This is a hard reset of the UI/UX. (NOT STARTED)
+2. **User:** Stated that the current version is terrible and asked to see its current state. (PENDING)
+3. **Agent:** Responded that it would show a demo of the current system. (DONE)
+4. **User:** Interrupted the agent, asking to see the system's current state. (PENDING)
+5. **Agent:** Responded that it would apply highlighting to the email template. (IN PROGRESS, NOW OBSOLETE)
+6. **User:** Provided spec for v4.6 (multi-email alerts, scheduler). (COMPLETED, BUT LOGIC NEEDS ADAPTING)
+7. **Agent:** Finished implementation of v4.5 (Email Alerts P5). (COMPLETED)
+8. **User:** Provided spec for v4.5 (Email Alerts P5). (COMPLETED)
+9. **Agent:** Finished implementation of v4.4 (Radical Filter & Multi-file UI). (COMPLETED)
+10. **User:** Provided spec for v4.4 (Radical Filter & Multi-file UI). (COMPLETED)
 
 **Project Health Check:**
-- **Broken:** The core value proposition of the application is currently broken, as it cannot find critical tenders that its main competitor can.
-- **Mocked:** , along with scrapers for MG, PR, and GO, are disabled/mocked.
+- **Broken:** The application is functionally misaligned with the user's explicit and latest requirements (). The user's confidence in the current direction is zero.
+- **Mocked:**  remains disabled.
 
 **3rd Party Integrations**
-- **Resend:** For sending email alerts.
-- **PNCP (Portal Nacional de Contratações Públicas):** Integrated as a real-time fallback data source.
+- **Resend:** For sending email alerts via the  feature.
+- **PNCP (Portal Nacional de Contratações Públicas):** Core real-time data source.
 
 **Testing status**
   - Testing agent used after significant changes: NO
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: []
-  - Known regressions: None. The strict filter is an intentional feature, but it has exposed a critical data gap.
+  - Known regressions: None. The issue is a requirement drift, not a regression.
 
 **Credentials to test flow:**
 -  is available in .
 
 **What agent forgot to execute**
-The previous agent correctly diagnosed and fixed a logical flaw in the filtering pipeline. However, it declared victory (perfect surgical precision) based on the technical correctness of the filter, without addressing the user's underlying business problem: the complete absence of results for a critical search term. The agent failed to anticipate that 0 results is also a failure state and should have immediately pivoted to investigating the data source gap, which is the true root cause.</analysis>
+The agent did not forget a task but failed to recognize the severity of the user's dissatisfaction (the current version is terrible). Instead of pausing to re-evaluate the entire strategy and confirm the user's vision, the agent continued with minor, incremental improvements. This led to the user taking control with a prescriptive and non-negotiable technical order, a clear sign of a major disconnect.</analysis>
