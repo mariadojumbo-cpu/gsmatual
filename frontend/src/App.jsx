@@ -52,7 +52,7 @@ export default function App() {
   const [precosAgregacoes, setPrecosAgregacoes] = useState(null);
   const [precosTotalResultados, setPrecosTotalResultados] = useState(0);
 
-  // Empresas v45.0 - 10 Slots Editáveis
+  // Empresas v49.0 - 10 Slots Editáveis
   const [companies, setCompanies] = useState([
     { 
       id: 'c1', 
@@ -75,7 +75,7 @@ export default function App() {
     { id: 'c10', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' }
   ]);
   
-  // Edição de empresa v45.0
+  // Edição de empresa v49.0
   const [editingCompanyId, setEditingCompanyId] = useState(null);
   const [editCompanyForm, setEditCompanyForm] = useState({});
 
@@ -96,7 +96,7 @@ export default function App() {
       }
     }).catch(() => {});
     
-    // Carregar empresas do backend (v46.0)
+    // Carregar empresas do backend (v49.0)
     axios.get(`${API}/empresas`).then(res => {
       const empresasDB = res.data.empresas || [];
       if (empresasDB.length > 0) {
@@ -125,7 +125,7 @@ export default function App() {
       const resultados = res.data.resultados || [];
       setTotalResults(res.data.total || resultados.length);
       
-      // Mapear para formato Effecti/tender-finder-10
+      // Mapear para formato GSM/tender-finder-10
       setResults(resultados.map(e => ({
         id: e.id || e.hash_dedup || e.id_externo || `${Date.now()}-${Math.random()}`,
         // Metadados do Header (CRÍTICO)
@@ -150,7 +150,7 @@ export default function App() {
         link_portal: e.link_edital || e.link_pncp || e.url || '#',
         // Status
         status: e.status_oportunidade || 'ATIVA',
-        id_effecti: e.id_externo || e.hash_dedup || '-',
+        id_gsm: e.id_externo || e.hash_dedup || '-',
         perfil_busca: termo || 'Busca Direta',
         // TABELA DE ITENS (O MAIS CRÍTICO)
         itens: (e.itens_correspondentes || e.itens || []).length > 0 
@@ -200,7 +200,7 @@ export default function App() {
     if (val !== '') setSelectedRadarId(null);
   };
 
-  // ==================== DOWNLOAD SEGURO v45.0 ====================
+  // ==================== DOWNLOAD SEGURO v49.0 ====================
   // Fallback para link_portal se binário falhar
   const handleSafeDownload = async (bid) => {
     const safeUrl = bid.link_portal || bid.link_origem || bid.link_edital;
@@ -211,7 +211,7 @@ export default function App() {
     }
   };
 
-  // ==================== GESTÃO DE EMPRESAS v45.0 ====================
+  // ==================== GESTÃO DE EMPRESAS v49.0 ====================
   const startEditCompany = (company) => {
     setEditingCompanyId(company.id);
     setEditCompanyForm({ ...company });
@@ -380,7 +380,7 @@ export default function App() {
             <div className="hidden lg:block">
               <h1 className="text-2xl font-black uppercase italic text-indigo-400 tracking-tighter">Buscador GSM</h1>
               <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
-                <ShieldCheck size={16}/> Plataforma Effecti Style - Alta Densidade
+                <ShieldCheck size={16}/> Plataforma GSM Intelligence - Alta Densidade
               </p>
             </div>
           </div>
@@ -415,7 +415,7 @@ export default function App() {
         {activeTab === 'search' && (
           <div className="space-y-8">
             
-            {/* PAINEL DE FILTROS - 3 CAMPOS INDEPENDENTES (EFFECTI STYLE) */}
+            {/* PAINEL DE FILTROS - 3 CAMPOS INDEPENDENTES (GSM STYLE) */}
             <div className="bg-white p-8 rounded-3xl shadow-xl border border-slate-200">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                 
@@ -453,7 +453,7 @@ export default function App() {
                   </div>
                 </div>
                 
-                {/* Filtro 3: Estado/UF - v45.0 CSS FIX */}
+                {/* Filtro 3: Estado/UF - v49.0 CSS FIX */}
                 <div className="md:col-span-2">
                   <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2 ml-2">
                     <Globe size={14} className="inline mr-1"/> UF
@@ -520,7 +520,7 @@ export default function App() {
               </div>
             )}
 
-            {/* RESULTADOS - LAYOUT EFFECTI COM ALTA DENSIDADE */}
+            {/* RESULTADOS - LAYOUT GSM COM ALTA DENSIDADE */}
             <div className="space-y-6">
               {isLoading ? (
                 <div className="py-20 text-center">
@@ -595,8 +595,8 @@ export default function App() {
                           <p className="text-sm font-black text-red-600">{bid.data_abertura}</p>
                         </div>
                         <div className="bg-slate-50 p-4 rounded-xl">
-                          <p className="text-xs font-bold text-slate-400 uppercase mb-1">ID Effecti</p>
-                          <p className="text-sm font-bold text-slate-600">{bid.id_effecti}</p>
+                          <p className="text-xs font-bold text-slate-400 uppercase mb-1">ID GSM</p>
+                          <p className="text-sm font-bold text-slate-600">{bid.id_gsm}</p>
                         </div>
                         <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
                           <p className="text-xs font-bold text-blue-400 uppercase mb-1 flex items-center gap-1">
@@ -606,7 +606,7 @@ export default function App() {
                         </div>
                       </div>
                       
-                      {/* TABELA DE ITENS - O MAIS CRÍTICO (EFFECTI STYLE) */}
+                      {/* TABELA DE ITENS - O MAIS CRÍTICO (GSM STYLE) */}
                       <div className="border border-slate-200 rounded-xl overflow-hidden mb-6">
                         <table className="w-full text-sm">
                           <thead className="bg-slate-100">
@@ -641,7 +641,7 @@ export default function App() {
                         </table>
                       </div>
                       
-                      {/* BOTÃO DOWNLOAD v45.0 - Fallback Seguro */}
+                      {/* BOTÃO DOWNLOAD v49.0 - Fallback Seguro */}
                       <button 
                         onClick={() => handleSafeDownload(bid)} 
                         className="w-full flex items-center justify-center gap-3 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-lg active:scale-98"
@@ -1101,7 +1101,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========== ABA CONFIGURAÇÕES v45.0 ========== */}
+        {/* ========== ABA CONFIGURAÇÕES v49.0 ========== */}
         {activeTab === 'settings' && (
           <div className="space-y-8">
             <div className="text-center mb-10">
@@ -1262,7 +1262,7 @@ export default function App() {
             <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">GSM Smart Intelligence © 2026</span>
           </div>
           <span className="flex items-center gap-4 text-blue-600 bg-blue-50 px-8 py-4 rounded-full border-2 border-blue-100 font-black tracking-wider uppercase">
-            <BriefcaseBusiness size={24}/> Effecti Style - Alta Densidade
+            <BriefcaseBusiness size={24}/> GSM Intelligence - Alta Densidade
           </span>
         </div>
       </footer>
