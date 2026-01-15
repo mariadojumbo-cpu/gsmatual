@@ -52,7 +52,7 @@ export default function App() {
   const [precosAgregacoes, setPrecosAgregacoes] = useState(null);
   const [precosTotalResultados, setPrecosTotalResultados] = useState(0);
 
-  // Empresas v49.0 - 10 Slots Editáveis
+  // Empresas v52.0 - 10 Slots Editáveis
   const [companies, setCompanies] = useState([
     { 
       id: 'c1', 
@@ -75,7 +75,7 @@ export default function App() {
     { id: 'c10', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' }
   ]);
   
-  // Edição de empresa v49.0
+  // Edição de empresa v52.0
   const [editingCompanyId, setEditingCompanyId] = useState(null);
   const [editCompanyForm, setEditCompanyForm] = useState({});
 
@@ -96,7 +96,7 @@ export default function App() {
       }
     }).catch(() => {});
     
-    // Carregar empresas do backend (v49.0)
+    // Carregar empresas do backend (v52.0)
     axios.get(`${API}/empresas`).then(res => {
       const empresasDB = res.data.empresas || [];
       if (empresasDB.length > 0) {
@@ -200,7 +200,7 @@ export default function App() {
     if (val !== '') setSelectedRadarId(null);
   };
 
-  // ==================== DOWNLOAD SEGURO v49.0 ====================
+  // ==================== DOWNLOAD SEGURO v52.0 ====================
   // Fallback para link_portal se binário falhar
   const handleSafeDownload = async (bid) => {
     const safeUrl = bid.link_portal || bid.link_origem || bid.link_edital;
@@ -211,7 +211,7 @@ export default function App() {
     }
   };
 
-  // ==================== GESTÃO DE EMPRESAS v49.0 ====================
+  // ==================== GESTÃO DE EMPRESAS v52.0 ====================
   const startEditCompany = (company) => {
     setEditingCompanyId(company.id);
     setEditCompanyForm({ ...company });
@@ -380,7 +380,7 @@ export default function App() {
             <div className="hidden lg:block">
               <h1 className="text-2xl font-black uppercase italic text-indigo-400 tracking-tighter">Buscador GSM</h1>
               <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
-                <ShieldCheck size={16}/> v49.0 - Sistema Proprietário GSM Intelligence
+                <ShieldCheck size={16}/> v52.0 - Sistema Proprietário GSM Intelligence
               </p>
             </div>
           </div>
@@ -453,7 +453,7 @@ export default function App() {
                   </div>
                 </div>
                 
-                {/* Filtro 3: Estado/UF - v49.0 CSS FIX */}
+                {/* Filtro 3: Estado/UF - v52.0 CSS FIX */}
                 <div className="md:col-span-2">
                   <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2 ml-2">
                     <Globe size={14} className="inline mr-1"/> UF
@@ -641,7 +641,7 @@ export default function App() {
                         </table>
                       </div>
                       
-                      {/* BOTÃO DOWNLOAD v49.0 - Fallback Seguro */}
+                      {/* BOTÃO DOWNLOAD v52.0 - Fallback Seguro */}
                       <button 
                         onClick={() => handleSafeDownload(bid)} 
                         className="w-full flex items-center justify-center gap-3 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-lg active:scale-98"
@@ -1157,7 +1157,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========== ABA CONFIGURAÇÕES v49.0 ========== */}
+        {/* ========== ABA CONFIGURAÇÕES v52.0 ========== */}
         {activeTab === 'settings' && (
           <div className="space-y-8">
             <div className="text-center mb-10">
@@ -1318,7 +1318,7 @@ export default function App() {
             <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">GSM Smart Intelligence © 2026</span>
           </div>
           <span className="flex items-center gap-4 text-blue-600 bg-blue-50 px-8 py-4 rounded-full border-2 border-blue-100 font-black tracking-wider uppercase">
-            <BriefcaseBusiness size={24}/> v49.0 - Sistema Proprietário GSM
+            <BriefcaseBusiness size={24}/> v52.0 - Sistema Proprietário GSM
           </span>
         </div>
       </footer>
