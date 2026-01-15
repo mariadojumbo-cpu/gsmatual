@@ -337,13 +337,21 @@ class PrecosService:
             
             busca_service = get_busca_service_v2(self.db)
             
-            # Usar o mesmo serviço de busca
-            resultados = await busca_service.buscar(
-                termos=[termo],
+            # Usar o mesmo serviço de busca - CORREÇÃO: termo_busca ao invés de termos
+            resultado = await busca_service.buscar(
+                termo_busca=termo,
                 estados=[uf] if uf else None,
                 municipio=None,
-                limit=limit
+                limit=limit,
+                incluir_historico=True,  # Buscar histórico para preços
+                periodo_dias=730,  # 24 meses
+                incluir_ativas=True,
+                incluir_futuras=True,
+                incluir_encerradas=True  # Incluir todas para ter preços históricos
             )
+            
+            # Extrair resultados do dicionário retornado
+            resultados = resultado.get('resultados', [])
             
             logger.info(f"📊 [PREÇOS] Busca multi-fonte retornou {len(resultados)} resultados")
             
