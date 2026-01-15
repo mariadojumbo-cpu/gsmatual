@@ -3953,7 +3953,71 @@ async def popular_base_local(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# ==================== ROTAS DAMA IA (v52.1) ====================
+# ==================== CLONE MASSIVO v55.0 ====================
+
+from services.clone_massivo_service import get_clone_massivo_service
+
+@api_router.post("/sync/clone-massivo")
+async def executar_clone_massivo(
+    termos: str = Query(default=None, description="Termos para filtrar (opcional). Se vazio, clona TUDO.")
+):
+    """
+    🔄 v55.0: CLONE MASSIVO - Espelhamento de Dados
+    
+    Clona TODOS os dados de:
+    - editais_normalizados (PNCP)
+    - licitacoes (histórico)
+    
+    Para a collection própria editais_gsm.
+    
+    OBJETIVO: Igualar volume do parceiro (centenas de resultados).
+    """
+    try:
+        clone_service = get_clone_massivo_service(db)
+        
+        lista_termos = None
+        if termos:
+            lista_termos = [t.strip() for t in termos.split(",") if t.strip()]
+        
+        logger.info(f"🔄 [CLONE-MASSIVO] Iniciando clone: termos={lista_termos}")
+        
+        stats = await clone_service.executar_clone_massivo(termos=lista_termos)
+        
+        return {
+            "status": "sucesso",
+            "message": f"Clone concluído: {stats['novos_inseridos']} novos, {stats['atualizados']} atualizados",
+            "total_editais_gsm": stats.get("total_editais_gsm", 0),
+            "detalhes": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [CLONE-MASSIVO] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/sync/volume")
+async def verificar_volume():
+    """
+    📊 v55.0: Verificar volume de dados no sistema
+    
+    Compara volume entre collections para garantir paridade.
+    """
+    try:
+        clone_service = get_clone_massivo_service(db)
+        stats = await clone_service.get_stats()
+        
+        return {
+            "status": "sucesso",
+            "volume": stats,
+            "recomendacao": "Execute /api/sync/clone-massivo para igualar volumes" if stats["editais_gsm"] < stats["editais_normalizados"] else "Volume OK"
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [VOLUME] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ==================== ROTAS DAMA IA (v55.0) ====================
 
 from fastapi import File, UploadFile, Form
 from fastapi.responses import Response
