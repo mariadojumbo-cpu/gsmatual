@@ -1,5 +1,5 @@
 """
-BuscaService V2 - Busca com Alto Recall (Padrão Effecti)
+BuscaService V2 - Busca com Alto Recall (Sistema GSM)
 =========================================================
 
 🎯 OBJETIVO: Maximizar recall (encontrar todos os editais relevantes)
@@ -15,7 +15,7 @@ SOLUÇÃO IMPLEMENTADA:
 2. Busca em MÚLTIPLOS CAMPOS (objeto, medicamento, tags, orgao)
 3. EXPANSÃO DE TERMOS para domínio de saúde
 4. FALLBACK por tags quando não há match textual direto
-5. RESOLUÇÃO PNCP até arquivos (Padrão Effecti)
+5. RESOLUÇÃO PNCP até arquivos (Sistema GSM)
 
 CRITÉRIO DE SUCESSO:
 Buscar "canabidiol", "insulina", "medicamento hospitalar" e encontrar editais reais.
@@ -29,10 +29,10 @@ from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional, Set
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
-# Importar o classificador de oportunidades (Padrão Effecti)
+# Importar o classificador de oportunidades (Sistema GSM)
 from services.classificador_oportunidade import get_classificador, StatusOportunidade
 
-# Importar o serviço de extração de itens (Padrão Effecti)
+# Importar o serviço de extração de itens (Sistema GSM)
 from services.item_extractor_service import get_item_extractor
 
 # Importar o scorer de relevância (P2)
@@ -42,10 +42,10 @@ from services.relevance_scorer import get_relevance_scorer
 from services.data_audit_service import get_data_audit_service
 from services.quality_scorer import get_quality_scorer
 
-# Importar resolver de links V2 (Padrão Effecti)
+# Importar resolver de links V2 (Sistema GSM)
 from services.link_resolver_service_v2 import get_link_resolver_v2
 
-# Importar resolver PNCP (Padrão Effecti - resolve até arquivos)
+# Importar resolver PNCP (Sistema GSM - resolve até arquivos)
 from services.pncp_resolver_service import get_pncp_resolver
 
 # Importar busca direta PNCP (fallback quando dados locais insuficientes)
@@ -1229,7 +1229,7 @@ class BuscaServiceV2:
         def calcular_score(doc):
             score = 0
             
-            # 🎯 SCORE PRINCIPAL: Itens correspondentes (Padrão Effecti)
+            # 🎯 SCORE PRINCIPAL: Itens correspondentes (Sistema GSM)
             total_itens_match = doc.get('total_itens_match', 0)
             score += total_itens_match * 100  # Cada item com match vale muito
             
