@@ -263,7 +263,22 @@ class BuscaServiceV2:
         # Executar buscas em paralelo
         resultados_total = []
         
-        # 1. Busca em editais_normalizados (FONTE PRINCIPAL - PNCP)
+        # =====================================================================
+        # 🏠 v53.0: BUSCA 100% LOCAL - INDEPENDÊNCIA TOTAL
+        # =====================================================================
+        
+        # 1. Busca em editais_gsm (COLLECTION PRÓPRIA GSM - PRIORIDADE)
+        r0 = await self._buscar_editais_gsm(
+            termos=list(termos_expandidos),
+            estados=estados,
+            modalidade=modalidade,
+            apenas_saude=apenas_saude,
+            limit=limit * 2
+        )
+        resultados_total.extend(r0)
+        logger.info(f"🏠 [GSM] Fonte editais_gsm: {len(r0)} resultados")
+        
+        # 2. Busca em editais_normalizados (FONTE SECUNDÁRIA - PNCP)
         r1 = await self._buscar_normalizados(
             termos=list(termos_expandidos),
             estados=estados,
@@ -274,7 +289,7 @@ class BuscaServiceV2:
         )
         resultados_total.extend(r1)
         
-        # 2. Busca em licitacoes SEMPRE (contém dados importantes como medicamentos)
+        # 3. Busca em licitacoes (contém dados importantes como medicamentos)
         r2 = await self._buscar_licitacoes(
             termos=list(termos_expandidos),
             estados=estados,
@@ -283,7 +298,7 @@ class BuscaServiceV2:
         )
         resultados_total.extend(r2)
         
-        # 3. Fallback: busca por tags se poucos resultados
+        # 4. Fallback: busca por tags se poucos resultados
         if len(resultados_total) < limit and termos_originais:
             r3 = await self._buscar_por_tags(
                 termos=termos_originais,
