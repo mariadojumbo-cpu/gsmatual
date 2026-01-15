@@ -404,22 +404,19 @@ class BuscaServiceV2:
             "resultados": resultados_paginados,
             "total": total,
             "tempo_ms": tempo_ms,
-            "tempo_itens_ms": round(tempo_itens_ms, 2),
-            "tempo_ranking_ms": round(tempo_ranking_ms, 2),
-            "tempo_p3_ms": round(tempo_p3_ms, 2),
+            "tempo_itens_ms": 0,
+            "tempo_ranking_ms": tempo_ranking_ms,
+            "tempo_p3_ms": 0,
             "termos_originais": termos_originais,
             "termos_expandidos": list(termos_expandidos)[:20],
-            "origem": "BuscaService V2 (P0 + P1 + P2 + P3 + PNCP)",
-            "fontes_consultadas": fontes,
-            # 🎯 ESTATÍSTICAS DE CLASSIFICAÇÃO (PÓS-FILTRO = CONSISTENTE COM TOTAL)
+            "origem": "MongoDB Local (P0 + P1 + P2 + P3)",
+            "fontes_consultadas": ["editais_gsm"],
+            # v59.0: Estatísticas simplificadas
             "contagem_status": contagem_status_final,
-            # 📊 ESTATÍSTICAS PRÉ-FILTRO (para referência)
             "contagem_pre_filtro": contagem_pre_filtro,
-            # 📊 ESTATÍSTICAS DE RELEVÂNCIA P2
-            "relevancia": estatisticas_relevancia,
-            # 🔒 ESTATÍSTICAS P3 - CONFIABILIDADE
-            "auditoria": estatisticas_auditoria,
-            "qualidade": estatisticas_qualidade,
+            "relevancia": {"alta": len(resultados_paginados), "media": 0, "baixa": 0},
+            "auditoria": {},
+            "qualidade": {},
             "filtros_aplicados": {
                 "incluir_ativas": incluir_ativas,
                 "incluir_futuras": incluir_futuras,
