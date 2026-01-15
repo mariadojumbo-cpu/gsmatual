@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, MapPin, Tag, Clock, Hash, Package, List, Download, AlertTriangle, ShieldCheck, CheckCircle } from 'lucide-react';
 
 /**
- * 🎯 PADRÃO EFFECTI - CARD DE LICITAÇÃO (v4.0 ELITE)
+ * 🎯 PADRÃO GSM - CARD DE LICITAÇÃO (v4.0 ELITE)
  * 
  * Especificação Técnica de Finalização GSM:
  * 
@@ -13,7 +13,7 @@ import { ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Building2, Ma
  * - Cidade e UF (Estado)
  * - Data de Publicação, Data Inicial (Abertura), Data Final
  * 
- * TABELA DE ITENS (Crucial - Padrão Effecti):
+ * TABELA DE ITENS (Crucial - Padrão GSM):
  * - Nº do Item
  * - Descrição Detalhada
  * - Status ME/EPP
@@ -70,7 +70,7 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
     );
   }
 
-  // 🎯 BADGE DE STATUS DE OPORTUNIDADE V3 (PADRÃO EFFECTI)
+  // 🎯 BADGE DE STATUS DE OPORTUNIDADE V3 (PADRÃO GSM)
   const getStatusOportunidadeBadge = () => {
     const status = licitacao.status_oportunidade || 'ENCERRADA';
     const badgeData = licitacao.badge_status || {};
@@ -557,7 +557,7 @@ export default function LicitacaoCard({ licitacao, termoBusca = '' }) {
               </div>
             </div>
             
-            {/* 📦 TABELA DE ITENS (Crucial - Padrão Effecti) v3.3 */}
+            {/* 📦 TABELA DE ITENS (Crucial - Padrão GSM) v3.3 */}
             {itens.length > 0 ? (
               <div className="mt-3 p-3 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg">
                 <div className="flex items-center gap-2 mb-2">

@@ -552,7 +552,7 @@ async def search_medicamentos(query: SearchQuery):
             logger.info(f"Após filtro categorias_saude {query.categorias_saude}: {len(resultados)} resultados")
         
         # ========== CÁLCULO DE IMINÊNCIA (DIAS ATÉ O PRAZO) ==========
-        # Inspirado no Effecti - campo muito útil para priorização
+        # Inspirado no GSM - campo muito útil para priorização
         
         def calcular_iminencia(r):
             """
@@ -587,7 +587,7 @@ async def search_medicamentos(query: SearchQuery):
         
         def sort_key(r):
             """
-            Ordenação hierárquica (OTIMIZADA - baseada no Effecti):
+            Ordenação hierárquica (OTIMIZADA - baseada no GSM):
             1. Iminência (mais urgente primeiro - menos dias)
             2. Status Aberto/Agendado > Em Andamento > Encerrado
             3. Fonte (PNCP, ComprasNet primeiro)
@@ -861,7 +861,7 @@ async def search_local(
     apenas_saude: bool = Query(False, description="Filtrar apenas editais de saúde"),
     incluir_historico: bool = Query(False, description="Incluir processos antigos (histórico)"),
     periodo_dias: int = Query(90, ge=7, le=365, description="Período em dias para filtro temporal"),
-    # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI)
+    # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO GSM)
     incluir_ativas: bool = Query(True, description="Incluir oportunidades ATIVAS (DEFAULT: True)"),
     incluir_futuras: bool = Query(False, description="Incluir oportunidades FUTURAS (DEFAULT: False)"),
     incluir_encerradas: bool = Query(False, description="Incluir oportunidades ENCERRADAS (DEFAULT: False)"),
@@ -874,7 +874,7 @@ async def search_local(
     page: int = Query(1, ge=1, description="Número da página")
 ):
     """
-    🚀 BUSCA LOCAL-FIRST COM CLASSIFICAÇÃO V3 (PADRÃO EFFECTI)
+    🚀 BUSCA LOCAL-FIRST COM CLASSIFICAÇÃO V3 (PADRÃO GSM)
     
     🎯 CLASSIFICAÇÃO V3 - ATIVA = OPORTUNIDADE ACIONÁVEL AGORA:
     
@@ -886,10 +886,10 @@ async def search_local(
     
     🔵 CREDENCIAMENTOS:
     - Vigentes = ATIVA (com badge diferenciado)
-    - Incluídos no default (como Effecti!)
+    - Incluídos no default (como GSM!)
     - Checkbox opcional para excluir se desejado
     
-    🔒 COMPORTAMENTO DEFAULT (PADRÃO EFFECTI):
+    🔒 COMPORTAMENTO DEFAULT (PADRÃO GSM):
     - Retorna TODAS oportunidades ATIVAS (competitivas + credenciamentos!)
     - Nunca retorna vazio para termos comuns de saúde
     
@@ -966,7 +966,7 @@ async def search_local(
             expandir_termos=True,
             incluir_historico=incluir_historico,  # 🔒 FILTRO TEMPORAL
             periodo_dias=periodo_dias,
-            # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI)
+            # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO GSM)
             incluir_ativas=incluir_ativas,
             incluir_futuras=incluir_futuras,
             incluir_encerradas=incluir_encerradas,
@@ -1029,7 +1029,7 @@ async def search_local(
                 "termos_expandidos": resultado.get('termos_expandidos', []),
                 "fontes_consultadas": resultado.get('fontes_consultadas', [])
             },
-            # 🎯 NOVA SEÇÃO - CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO EFFECTI)
+            # 🎯 NOVA SEÇÃO - CLASSIFICAÇÃO DE OPORTUNIDADES (PADRÃO GSM)
             "classificacao_oportunidade": {
                 "contagem_status": resultado.get('contagem_status', {}),
                 "contagem_pre_filtro": resultado.get('contagem_pre_filtro', {}),
@@ -1220,14 +1220,14 @@ async def processar_alerta_especifico(alerta_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# ==================== BACKFILL DE LINKS (Padrão Effecti) ====================
+# ==================== BACKFILL DE LINKS (Sistema GSM) ====================
 
 @api_router.post("/backfill/links")
 async def backfill_links_editais():
     """
     🔗 Enriquece links de editais existentes usando LinkResolverService V2
     
-    PADRÃO EFFECTI - Validação Real de Links:
+    PADRÃO GSM - Validação Real de Links:
     1. linkSistemaOrigem (portal do órgão - PRIORIDADE MÁXIMA)
     2. PDF do edital (download direto)  
     3. Link PNCP construído (menos confiável)
@@ -1283,7 +1283,7 @@ async def backfill_links_editais():
                 # Resolver links com dados enriquecidos
                 links = link_resolver.resolver_link(edital)
                 
-                # Atualizar edital com links resolvidos (Padrão Effecti)
+                # Atualizar edital com links resolvidos (Sistema GSM)
                 update_data = {
                     'link_edital': links['link_principal'],
                     'link_pncp': links['link_pncp'],
@@ -1306,7 +1306,7 @@ async def backfill_links_editais():
                 if result.modified_count > 0:
                     stats['atualizados'] += 1
                 
-                # Contabilizar tipo de link (Padrão Effecti)
+                # Contabilizar tipo de link (Sistema GSM)
                 tipo = links.get('tipo_link')
                 status = links.get('link_status', 'INVALIDO')
                 
@@ -1457,7 +1457,7 @@ async def sincronizar_municipais_sp(
     Estratégia eficiente:
     1. Busca única no PNCP com UF=SP
     2. Filtra por esfera Municipal
-    3. Valida links no padrão Effecti
+    3. Valida links no padrão GSM
     4. Salva na collection editais_normalizados
     """
     from scrapers.portais_municipais_sp import get_portais_municipais_sp
@@ -1546,7 +1546,7 @@ async def sincronizar_municipios(
     Estratégia:
     1. Busca editais no PNCP por CNPJ do município
     2. Aplica filtro temporal obrigatório
-    3. Garante links no padrão Effecti
+    3. Garante links no padrão GSM
     4. Salva na collection editais_normalizados
     
     Args:

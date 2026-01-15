@@ -48,7 +48,7 @@ const SearchPage = React.forwardRef((props, ref) => {
   const [incluirHistorico, setIncluirHistorico] = useState(false);
   const [periodoDias, setPeriodoDias] = useState(90);
   
-  // 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI)
+  // 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO GSM)
   const [incluirAtivas, setIncluirAtivas] = useState(true);
   const [incluirFuturas, setIncluirFuturas] = useState(false);
   const [incluirEncerradas, setIncluirEncerradas] = useState(false);
@@ -402,7 +402,7 @@ const SearchPage = React.forwardRef((props, ref) => {
         params.append('incluir_historico', incluirHistorico ? 'true' : 'false');
         params.append('periodo_dias', periodoDias.toString());
         
-        // 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI)
+        // 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO GSM)
         params.append('incluir_ativas', incluirAtivas ? 'true' : 'false');
         params.append('incluir_futuras', incluirFuturas ? 'true' : 'false');
         params.append('incluir_encerradas', incluirEncerradas ? 'true' : 'false');
@@ -904,12 +904,12 @@ const SearchPage = React.forwardRef((props, ref) => {
 
           {mostrarFiltros && (
             <div className="bg-gray-50 p-4 rounded-lg space-y-4 border border-gray-200">
-              {/* 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI) */}
+              {/* 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO GSM) */}
               <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-bold text-green-800 flex items-center gap-2">
                     🎯 Status da Oportunidade
-                    <span className="text-xs font-normal text-green-600 bg-green-100 px-2 py-0.5 rounded">Padrão Effecti</span>
+                    <span className="text-xs font-normal text-green-600 bg-green-100 px-2 py-0.5 rounded">Padrão GSM</span>
                   </span>
                 </div>
                 <p className="text-xs text-green-700 mb-3">
