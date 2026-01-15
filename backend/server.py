@@ -3847,17 +3847,15 @@ from fastapi import File, UploadFile, Form
 from fastapi.responses import Response
 import tempfile
 import zipfile
-import io
-
 @api_router.post("/dama/process")
 async def processar_dama(
-    edital: UploadFile = File(..., description="PDF do edital"),
+    edital: UploadFile = File(..., description="PDF do edital (máx 15MB)"),
     timbrado: UploadFile = File(..., description="DOCX do timbrado"),
     empresa_id: str = Form(default="c1", description="ID da empresa GSM"),
     custo_unitario: float = Form(default=0.0, description="Custo unitário para cálculo de margem")
 ):
     """
-    🎯 DAMA IA v42.0 - Motor de Inteligência para Licitações
+    🎯 DAMA IA v46.0 - Motor de Inteligência para Licitações
     
     Pipeline:
     1. OCR do PDF usando Gemini 2.5 Flash
@@ -3865,14 +3863,11 @@ async def processar_dama(
     3. Cálculo tributário ICMS interestadual
     4. Geração de proposta via IA
     5. Injeção no template Word (tag {{TEXTO_DAMA}})
-    6. Geração de declarações obrigatórias
-    7. Retorno do ZIP com kit completo
+    6. Fallback: Se não houver tag, adiciona ao final do documento
+    7. Geração de declarações obrigatórias
+    8. Retorno do ZIP com kit completo
     
-    Empresas disponíveis:
-    - c1: Smart Medical - Matriz SP
-    - c2: Smart Medical - Filial SC
-    - c3: GSM Distribuidora Eireli
-    - c4: Smart Importação Logística
+    Limite de arquivo: 15MB para editais PDF
     """
     try:
         # Validar tipos de arquivo
@@ -3886,7 +3881,29 @@ async def processar_dama(
         edital_content = await edital.read()
         timbrado_content = await timbrado.read()
         
-        logger.info(f"🚀 [DAMA] Processando edital: {edital.filename} | Empresa: {empresa_id}")
+        # Validar tamanho do arquivo (15MB)
+        if len(edital_content) > MAX_UPLOAD_SIZE:
+            raise HTTPException(
+                status_code=413, 
+                detail=f"Arquivo do edital muito grande. Máximo: 15MB. Atual: {len(edital_content) / (1024*1024):.1f}MB"
+            )
+        
+        logger.info(f"🚀 [DAMA] Processando edital: {edital.filename} ({len(edital_content)/1024:.1f}KB) | Empresa: {empresa_id}")
+        
+        # Buscar dados da empresa do banco (v46.0)
+        empresa_doc = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
+        empresa_data = None
+        if empresa_doc:
+            empresa_data = {
+                "nome": empresa_doc.get("name", ""),
+                "cnpj": empresa_doc.get("cnpj", ""),
+                "ie": empresa_doc.get("ie", ""),
+                "endereco": empresa_doc.get("address", ""),
+                "telefone": empresa_doc.get("phone", ""),
+                "whatsapp": empresa_doc.get("whatsapp", ""),
+                "email": empresa_doc.get("email", "")
+            }
+            logger.info(f"🏢 [DAMA] Usando empresa do banco: {empresa_data['nome']}")
         
         # Importar serviço DAMA v42.0
         from services.dama_service import get_dama_service
@@ -3898,6 +3915,8 @@ async def processar_dama(
             pdf_content=edital_content,
             docx_template_content=timbrado_content,
             empresa_id=empresa_id,
+            custo_unitario=custo_unitario,
+            empresa_data=empresa_data  # Passar dados do banco
             custo_unitario=custo_unitario
         )
         
