@@ -1007,6 +1007,158 @@ export default function App() {
             )}
           </div>
         )}
+
+        {/* ========== ABA CONFIGURAÇÕES v45.0 ========== */}
+        {activeTab === 'settings' && (
+          <div className="space-y-8">
+            <div className="text-center mb-10">
+              <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight">Configurações</h2>
+              <p className="text-slate-500 text-lg font-medium uppercase tracking-wider">Gestão de 10 Empresas para Faturamento</p>
+            </div>
+            
+            {/* Lista de 10 Empresas */}
+            <div className="grid gap-4">
+              {companies.map((company, idx) => (
+                <div key={company.id} className="bg-white p-6 rounded-2xl shadow-md border-2 border-slate-100 hover:border-indigo-300 transition-all">
+                  {editingCompanyId === company.id ? (
+                    // MODO EDIÇÃO
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Razão Social</label>
+                          <input 
+                            type="text" 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-semibold focus:border-indigo-500 outline-none"
+                            value={editCompanyForm.name || ''}
+                            onChange={(e) => setEditCompanyForm({...editCompanyForm, name: e.target.value})}
+                            placeholder="Nome da Empresa"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">CNPJ</label>
+                          <input 
+                            type="text" 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-semibold focus:border-indigo-500 outline-none"
+                            value={editCompanyForm.cnpj || ''}
+                            onChange={(e) => setEditCompanyForm({...editCompanyForm, cnpj: e.target.value})}
+                            placeholder="00.000.000/0001-00"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Inscrição Estadual</label>
+                          <input 
+                            type="text" 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-semibold focus:border-indigo-500 outline-none"
+                            value={editCompanyForm.ie || ''}
+                            onChange={(e) => setEditCompanyForm({...editCompanyForm, ie: e.target.value})}
+                            placeholder="IE"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Email</label>
+                          <input 
+                            type="email" 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-semibold focus:border-indigo-500 outline-none"
+                            value={editCompanyForm.email || ''}
+                            onChange={(e) => setEditCompanyForm({...editCompanyForm, email: e.target.value})}
+                            placeholder="email@empresa.com"
+                          />
+                        </div>
+                        <div className="md:col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Endereço Completo</label>
+                          <input 
+                            type="text" 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-semibold focus:border-indigo-500 outline-none"
+                            value={editCompanyForm.address || ''}
+                            onChange={(e) => setEditCompanyForm({...editCompanyForm, address: e.target.value})}
+                            placeholder="Rua, Número, Bairro, Cidade - UF"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Telefone</label>
+                          <input 
+                            type="text" 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-semibold focus:border-indigo-500 outline-none"
+                            value={editCompanyForm.phone || ''}
+                            onChange={(e) => setEditCompanyForm({...editCompanyForm, phone: e.target.value})}
+                            placeholder="(00) 0000-0000"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">WhatsApp</label>
+                          <input 
+                            type="text" 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-semibold focus:border-indigo-500 outline-none"
+                            value={editCompanyForm.whatsapp || ''}
+                            onChange={(e) => setEditCompanyForm({...editCompanyForm, whatsapp: e.target.value})}
+                            placeholder="(00) 00000-0000"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-3 justify-end pt-2">
+                        <button 
+                          onClick={cancelEditCompany}
+                          className="px-6 py-3 bg-slate-200 text-slate-700 rounded-xl font-bold text-sm hover:bg-slate-300"
+                        >
+                          Cancelar
+                        </button>
+                        <button 
+                          onClick={saveCompany}
+                          className="px-8 py-3 bg-emerald-600 text-white rounded-xl font-black text-sm uppercase hover:bg-emerald-700 flex items-center gap-2"
+                        >
+                          <CheckCircle size={18}/> Salvar Empresa
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    // MODO VISUALIZAÇÃO
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                      <div className="flex items-center gap-4">
+                        <div className={`p-4 rounded-2xl ${company.name ? 'bg-indigo-100 text-indigo-600' : 'bg-slate-100 text-slate-400'}`}>
+                          <Building size={28}/>
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-black text-slate-800 uppercase">
+                            {company.name || `Empresa ${idx + 1} (Vazio)`}
+                          </h3>
+                          <p className="text-sm text-slate-500 font-semibold">
+                            CNPJ: {company.cnpj || 'Não cadastrado'} {company.ie && `| IE: ${company.ie}`}
+                          </p>
+                          {company.address && (
+                            <p className="text-xs text-slate-400 mt-1">{company.address}</p>
+                          )}
+                          {company.email && (
+                            <p className="text-xs text-indigo-500 mt-1">{company.email}</p>
+                          )}
+                        </div>
+                      </div>
+                      <button 
+                        onClick={() => startEditCompany(company)}
+                        className="bg-slate-800 text-white px-6 py-3 rounded-xl font-bold text-sm uppercase flex items-center gap-2 hover:bg-indigo-600 transition-colors"
+                      >
+                        <PenTool size={16}/> Editar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            
+            {/* Info Box */}
+            <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-6 mt-8">
+              <div className="flex items-start gap-4">
+                <AlertCircle size={24} className="text-amber-600 mt-1"/>
+                <div>
+                  <h4 className="font-black text-amber-800 uppercase text-sm">Empresas para DAMA IA</h4>
+                  <p className="text-amber-700 text-sm mt-1">
+                    As empresas cadastradas aqui serão usadas na geração de propostas comerciais do módulo DAMA IA. 
+                    Certifique-se de que CNPJ, Inscrição Estadual e endereço estejam corretos para cálculo tributário.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* ========== FOOTER ========== */}
