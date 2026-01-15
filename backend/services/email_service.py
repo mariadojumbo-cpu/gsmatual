@@ -662,6 +662,149 @@ class EmailService:
             "api_key_preview": f"{api_key[:8]}..." if configurado else "vazia"
         }
     
+    async def enviar_alerta_radar(
+        self,
+        email: str,
+        nome_radar: str,
+        editais: List[Dict]
+    ) -> Dict:
+        """
+        🎯 v25.1: Envia email de alerta para um radar específico
+        
+        Args:
+            email: Email do destinatário
+            nome_radar: Nome do radar
+            editais: Lista de editais encontrados
+            
+        Returns:
+            Dict com status do envio
+        """
+        if not editais:
+            return {"status": "skip", "message": "Nenhum edital para enviar"}
+        
+        # Gerar HTML do email com estilo radar
+        html_content = self._gerar_template_radar(nome_radar, editais)
+        
+        # Assunto do email
+        qtd = len(editais)
+        subject = f"🛰️ Radar '{nome_radar}': {qtd} nova{'s' if qtd > 1 else ''} oportunidade{'s' if qtd > 1 else ''}"
+        
+        params = {
+            "from": self.sender,
+            "to": [email],
+            "reply_to": self.reply_to,
+            "subject": subject,
+            "html": html_content
+        }
+        
+        try:
+            email_response = await asyncio.to_thread(resend.Emails.send, params)
+            
+            logger.info(f"✅ [RADAR EMAIL] Enviado para {email}: {qtd} editais do radar '{nome_radar}'")
+            
+            return {
+                "status": "success",
+                "message": f"Email do radar enviado para {email}",
+                "email_id": email_response.get("id"),
+                "editais_enviados": len(editais)
+            }
+            
+        except Exception as e:
+            logger.error(f"❌ [RADAR EMAIL] Erro ao enviar para {email}: {str(e)}")
+            return {
+                "status": "error",
+                "message": str(e)
+            }
+    
+    def _gerar_template_radar(self, nome_radar: str, editais: List[Dict]) -> str:
+        """
+        🎯 v25.1: Gera template HTML para emails de radar
+        """
+        # Gerar cards dos editais
+        editais_html = ""
+        for edital in editais:
+            editais_html += self._gerar_card_edital_radar(edital)
+        
+        return f'''
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 20px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto;">
+        <tr>
+            <td>
+                <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0f172a; border-radius: 16px 16px 0 0;">
+                    <tr>
+                        <td style="padding: 30px; text-align: center;">
+                            <div style="font-size: 48px; margin-bottom: 10px;">🛰️</div>
+                            <h1 style="color: #10b981; margin: 0; font-size: 24px; font-weight: 900; text-transform: uppercase;">
+                                Radar: {nome_radar}
+                            </h1>
+                            <p style="color: #94a3b8; margin: 10px 0 0 0; font-size: 14px;">
+                                {len(editais)} nova{'s' if len(editais) > 1 else ''} oportunidade{'s' if len(editais) > 1 else ''} detectada{'s' if len(editais) > 1 else ''}
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+                
+                <table width="100%" cellpadding="0" cellspacing="0" style="background-color: white;">
+                    <tr>
+                        <td style="padding: 30px;">
+                            {editais_html}
+                        </td>
+                    </tr>
+                </table>
+                
+                <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 0 0 16px 16px; border-top: 1px solid #e2e8f0;">
+                    <tr>
+                        <td style="padding: 20px; text-align: center;">
+                            <p style="margin: 0; color: #64748b; font-size: 12px;">
+                                GSM Buscador de Editais v25.1<br>
+                                <strong>Grupo Smart Medical</strong>
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+        '''
+    
+    def _gerar_card_edital_radar(self, edital: Dict) -> str:
+        """
+        🎯 v25.1: Gera card HTML para edital de radar
+        """
+        orgao = edital.get('orgao', 'Órgão não informado')[:60]
+        objeto = edital.get('objeto', 'Objeto não informado')[:150]
+        link = edital.get('link_edital', '#')
+        status = edital.get('status_oportunidade', 'ATIVA')
+        
+        status_color = '#10b981' if status == 'ATIVA' else '#f59e0b' if status == 'FUTURA' else '#ef4444'
+        
+        return f'''
+            <div style="margin-bottom: 20px; padding: 20px; background-color: #f8fafc; border-radius: 12px; border-left: 4px solid {status_color};">
+                <div style="margin-bottom: 8px;">
+                    <span style="background-color: {status_color}; color: white; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase;">
+                        {status}
+                    </span>
+                </div>
+                <p style="margin: 0 0 8px 0; font-weight: bold; color: #1e293b; font-size: 14px;">
+                    {orgao}
+                </p>
+                <p style="margin: 0 0 12px 0; color: #64748b; font-size: 13px; line-height: 1.4;">
+                    {objeto}...
+                </p>
+                <a href="{link}" target="_blank" style="display: inline-block; background-color: #0f172a; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 12px; font-weight: bold;">
+                    Ver Edital →
+                </a>
+            </div>
+        '''
+    
     async def enviar_alerta_licitacoes(
         self, 
         destinatario: str, 
