@@ -742,12 +742,13 @@ export default function App() {
                     <select 
                       value={damaEmpresa}
                       onChange={(e) => setDamaEmpresa(e.target.value)}
-                      className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-lg focus:border-purple-500 outline-none"
+                      className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-base focus:border-purple-500 outline-none"
                     >
-                      <option value="c1">Smart Medical - Matriz SP (CNPJ: 11.111.111/0001-11)</option>
-                      <option value="c2">Smart Medical - Filial SC (CNPJ: 22.222.222/0001-22)</option>
-                      <option value="c3">GSM Distribuidora Eireli (CNPJ: 33.333.333/0001-33)</option>
-                      <option value="c4">Smart Importação Logística (CNPJ: 44.444.444/0001-44)</option>
+                      {companies.filter(c => c.name).map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} {c.cnpj && `(CNPJ: ${c.cnpj})`}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   
