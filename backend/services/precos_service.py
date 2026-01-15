@@ -325,33 +325,29 @@ class PrecosService:
         limit: int = 100
     ) -> List[PrecoItem]:
         """
-        Busca itens nos editais já salvos no MongoDB local.
+        Busca itens usando a mesma lógica do busca_service_v2.
         
-        Usa a collection editais_normalizados com itens_correspondentes.
+        Como os editais locais não têm valores de preço armazenados,
+        vamos buscar na API PNCP via o serviço de busca existente.
         """
         itens = []
         
         try:
-            # Query simplificada para melhor performance
-            query = {
-                '$or': [
-                    {'medicamento': {'$regex': termo, '$options': 'i'}},
-                    {'objeto': {'$regex': termo, '$options': 'i'}},
-                ]
-            }
+            from services.busca_service_v2 import get_busca_service_v2
             
-            if uf:
-                query['uf'] = uf.upper()
+            busca_service = get_busca_service_v2(self.db)
             
-            # Buscar editais
-            editais = await self.db.editais_normalizados.find(
-                query,
-                {'_id': 0}
-            ).sort('data_publicacao', -1).limit(limit * 3).to_list(limit * 3)
+            # Usar o mesmo serviço de busca
+            resultados = await busca_service.buscar_multi_fonte(
+                termo=termo,
+                estados=[uf] if uf else None,
+                municipio=None,
+                limit=limit
+            )
             
-            logger.info(f"📊 [PREÇOS] Encontrados {len(editais)} editais locais")
+            logger.info(f"📊 [PREÇOS] Busca multi-fonte retornou {len(resultados)} resultados")
             
-            for edital in editais:
+            for edital in resultados:
                 # Processar itens do edital
                 itens_edital = edital.get('itens_correspondentes', []) or edital.get('itens', [])
                 
@@ -359,11 +355,14 @@ class PrecosService:
                 if itens_edital:
                     for it in itens_edital:
                         try:
-                            descricao = it.get('descricao', '') or ''
+                            descricao = it.get('descricao', '') or it.get('nome', '') or ''
                             
                             valor_unitario = float(it.get('valor_unitario', 0) or 0)
-                            if valor_unitario <= 0:
-                                valor_unitario = float(it.get('valor_total', 0) or 0)
+                            valor_total = float(it.get('valor_total', 0) or 0)
+                            
+                            if valor_unitario <= 0 and valor_total > 0:
+                                qtd = float(it.get('quantidade', 1) or 1)
+                                valor_unitario = valor_total / qtd if qtd > 0 else valor_total
                             
                             if valor_unitario <= 0:
                                 continue
@@ -376,11 +375,11 @@ class PrecosService:
                                 quantidade=float(it.get('quantidade', 1) or 1),
                                 unidade=it.get('unidade', 'UN'),
                                 valor_unitario=valor_unitario,
-                                valor_total=float(it.get('valor_total', valor_unitario) or valor_unitario),
+                                valor_total=valor_total if valor_total > 0 else valor_unitario,
                                 data_homologacao=edital.get('data_publicacao', '') or edital.get('data_abertura', ''),
                                 modalidade=edital.get('modalidade', 'Pregão'),
                                 numero_processo=edital.get('numero_processo', ''),
-                                fonte='LOCAL'
+                                fonte=edital.get('fonte', 'LOCAL')
                             )
                             
                             itens.append(item)
@@ -388,7 +387,7 @@ class PrecosService:
                         except Exception as e:
                             continue
                 else:
-                    # Usar dados do edital como item único
+                    # Usar valor total do edital se disponível
                     try:
                         valor = float(edital.get('valor_total', 0) or 0)
                         if valor <= 0:
@@ -406,7 +405,7 @@ class PrecosService:
                             data_homologacao=edital.get('data_publicacao', '') or edital.get('data_abertura', ''),
                             modalidade=edital.get('modalidade', 'Pregão'),
                             numero_processo=edital.get('numero_processo', ''),
-                            fonte='LOCAL'
+                            fonte=edital.get('fonte', 'LOCAL')
                         )
                         
                         itens.append(item)
@@ -417,10 +416,12 @@ class PrecosService:
                 if len(itens) >= limit:
                     break
             
-            logger.info(f"✅ [PREÇOS] Local retornou {len(itens)} itens com preços")
+            logger.info(f"✅ [PREÇOS] Extraídos {len(itens)} itens com preços")
             
         except Exception as e:
             logger.error(f"❌ [PREÇOS] Erro ao buscar local: {str(e)}")
+            import traceback
+            traceback.print_exc()
         
         return itens[:limit]
     
