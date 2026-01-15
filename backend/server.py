@@ -4036,6 +4036,33 @@ async def status_motor():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@api_router.post("/fontes-diretas/sincronizar")
+async def sincronizar_fontes_diretas():
+    """
+    🌐 v59.0: Sincronização direta com portais (sem Effecti)
+    
+    Acessa diretamente:
+    - PNCP (pncp.gov.br)
+    - ComprasNet (compras.dados.gov.br)
+    - BNC, BLL, Licitar Digital
+    """
+    try:
+        from services.fontes_diretas_gsm import get_fontes_diretas
+        
+        fontes = get_fontes_diretas(db)
+        stats = await fontes.sincronizar_todas_fontes()
+        
+        return {
+            "status": "sucesso",
+            "message": f"Sincronização direta: {stats.get('total_novos', 0)} novos editais",
+            "stats": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ [FONTES-DIRETAS] Erro: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.post("/sync/ingestao-massiva")
 async def executar_ingestao_massiva(
     termos: str = Query(default=None, description="Termos específicos (opcional). Se vazio, usa termos padrão de saúde."),
