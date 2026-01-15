@@ -1,12 +1,12 @@
 # GSM - Buscador de Editais
-## Product Requirements Document (PRD) v26.1
+## Product Requirements Document (PRD) v27.1
 
 ---
 
 ## 1. Visão Geral do Produto
 
 **Nome:** GSM - Buscador de Editais  
-**Versão:** 26.1 (Reconstituição Integral v10)  
+**Versão:** 27.1 (Reconstituição Integral v10)  
 **Última Atualização:** 15/01/2026
 
 O GSM é uma plataforma de busca e monitoramento de editais de licitação focada no setor de saúde brasileiro. Permite que empresas do ramo farmacêutico e hospitalar encontrem oportunidades de negócio em licitações públicas.
