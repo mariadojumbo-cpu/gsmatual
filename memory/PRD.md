@@ -60,16 +60,28 @@
 - [x] Limite de 5 listas por usuário
 - [x] Radares de Atalho na pesquisa
 
-### P1 - Radares de Email (COMPLETO)
-- [x] CRUD via API `/api/radares`
+### P1 - Radares de Email (COMPLETO v46.0 ✅)
+- [x] CRUD via API `/api/radares` (GET, POST, PUT, DELETE)
 - [x] Configuração de frequência (8h, 12h, 24h)
 - [x] Campo de email para notificações
+- [x] **v46.0:** Persistência MongoDB funcional
+- [x] **v46.0:** Botão "Salvar Radar" funcional na UI
 
-### P1 - DAMA IA v42.0 (SCAFFOLD COMPLETO - AGUARDANDO TESTE E2E)
+### P1 - Gestão de Empresas v46.0 (COMPLETO ✅)
+- [x] 10 slots de empresas editáveis
+- [x] API endpoints: `GET /api/empresas`, `POST /api/empresas/salvar`, `DELETE /api/empresas/{id}`
+- [x] Persistência MongoDB com upsert
+- [x] Aba "Configurações" com formulário completo
+- [x] Empresa HC IMPORTAÇÕES pré-cadastrada:
+  - CNPJ: 31.958.700/0001-17 | IE: 084.050.99-3
+  - Endereço: Rua Domingos Dadalto, 127, Galpão 03, Rio Branco, Cariacica - ES
+  - Telefone: (11) 3164-4607 | WhatsApp: (11) 99989-2696
+
+### P1 - DAMA IA v46.0 (PRONTO PARA TESTE E2E)
 - [x] **Frontend**:
-  - Seleção de empresa (4 CNPJs Smart Medical)
+  - Seleção dinâmica de empresas cadastradas
   - Campo de custo unitário para cálculo de margem
-  - Upload de PDF do edital
+  - Upload de PDF do edital (máximo 15MB)
   - Upload de template Word (.docx)
   - Botão "Gerar Kit Licitação"
   - Tela de sucesso com botão Download + Fechar/Voltar
@@ -80,6 +92,9 @@
   - Cálculo tributário ICMS interestadual
   - Geração de proposta comercial via IA
   - Injeção no template Word (tag `{{TEXTO_DAMA}}`)
+  - **v46.0:** Fallback: se não houver tag, adiciona ao final
+  - **v46.0:** Busca empresa do banco de dados
+  - **v46.0:** Validação de tamanho de arquivo (15MB)
   - Geração de declarações obrigatórias
   - Montagem de ZIP final
 
@@ -87,13 +102,13 @@
 
 ## 🔜 Próximas Tarefas
 
-### P1 - DAMA IA - Teste E2E
-- [ ] Validar fluxo completo com PDF real e template .docx timbrado
-- [ ] Verificar botão "X - Fechar/Voltar" na tela de sucesso
+### P1 - DAMA IA - Teste E2E (CLIENTE REALIZAR)
+- [ ] Upload de PDF real do edital
+- [ ] Upload de template Word timbrado com tag `{{TEXTO_DAMA}}`
+- [ ] Validar geração do ZIP com proposta preenchida
 
-### P2 - CRUD Real Minhas Listas e Radares  
-- [ ] Substituir dados mockados nas abas por chamadas API reais
-- [ ] Usar chaves reais do MongoDB (evitar erro insertBefore)
+### P2 - Minhas Listas CRUD
+- [ ] Implementar botões "Salvar Lista" no frontend
 
 ---
 
