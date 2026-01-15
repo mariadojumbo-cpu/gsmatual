@@ -633,8 +633,21 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         # Criar scheduler assíncrono
         _scheduler = AsyncIOScheduler(timezone="America/Sao_Paulo")
         
-        # Job 0: SINCRONIZAÇÃO PNCP (PRIORIDADE MÁXIMA - a cada 15 min)
-        # Este job mantém o banco local atualizado com editais do PNCP
+        # =====================================================================
+        # 🏠 v53.0: SYNC GSM INDEPENDENTE (PRIORIDADE MÁXIMA - a cada 15 min)
+        # =====================================================================
+        # Este job mantém o banco local editais_gsm atualizado
+        # Busca termos das listas/radares do cliente e sincroniza do PNCP
+        _scheduler.add_job(
+            job_sync_gsm_independente,
+            trigger=IntervalTrigger(minutes=15),
+            id="sync_gsm_independente",
+            name="🏠 Sync GSM Independente → MongoDB Local",
+            replace_existing=True,
+            max_instances=1
+        )
+        
+        # Job 0: SINCRONIZAÇÃO PNCP (a cada 15 min) - LEGADO
         if sync_service:
             _scheduler.add_job(
                 job_sincronizar_pncp,
