@@ -111,10 +111,15 @@ class PNCPSyncService:
             stats["fim"] = datetime.now(timezone.utc).isoformat()
             stats["status"] = "sucesso"
             
-            # Registrar log de sincronização
-            await self.logs_collection.insert_one(stats)
+            # Registrar log de sincronização (sem retornar o _id)
+            await self.logs_collection.insert_one({**stats, "_log_only": True})
+            
+            # Remover campos não serializáveis antes de retornar
+            stats_clean = {k: v for k, v in stats.items() if k != "_id"}
             
             logger.info(f"✅ [PNCP-SYNC] Concluído: {stats['novos_inseridos']} novos, {stats['atualizados']} atualizados")
+            
+            return stats_clean
             
         except Exception as e:
             stats["status"] = "erro"
