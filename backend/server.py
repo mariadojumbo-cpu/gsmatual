@@ -1,9 +1,10 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi import FastAPI, APIRouter, HTTPException, Query, File, UploadFile, Form
+from fastapi.responses import StreamingResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
+import io
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
@@ -14,6 +15,9 @@ import sys
 import csv
 import json
 from io import StringIO
+
+# Limite de upload: 15MB para editais PDF
+MAX_UPLOAD_SIZE = 15 * 1024 * 1024  # 15MB
 
 # Adicionar path para importar m\u00f3dulos locais
 sys.path.insert(0, str(Path(__file__).parent))
