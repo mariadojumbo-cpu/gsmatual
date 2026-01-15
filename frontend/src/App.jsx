@@ -388,7 +388,7 @@ export default function App() {
             <button onClick={() => setActiveTab('dama')} className={`px-5 py-3 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-all ${activeTab === 'dama' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}>
               <Zap size={20}/> DAMA IA
             </button>
-            <button className="px-4 py-3 text-slate-400 hover:text-white">
+            <button onClick={() => setActiveTab('settings')} className={`px-4 py-3 transition-all ${activeTab === 'settings' ? 'text-white bg-slate-700 rounded-xl' : 'text-slate-400 hover:text-white'}`}>
               <Settings size={24}/>
             </button>
           </nav>
