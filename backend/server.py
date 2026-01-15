@@ -3721,7 +3721,7 @@ async def buscar_precos(
 
 # ==================== ROTAS DAMA IA (v25.1) ====================
 
-from fastapi import File, UploadFile
+from fastapi import File, UploadFile, Form
 from fastapi.responses import Response
 import tempfile
 import zipfile
