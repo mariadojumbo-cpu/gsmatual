@@ -762,19 +762,145 @@ export default function App() {
         {/* ========== ABA PREÇOS ========== */}
         {activeTab === 'precos' && (
           <div className="space-y-8">
+            {/* Header */}
             <div className="text-center mb-8">
-              <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight">Central de Preços</h2>
-              <p className="text-slate-500 text-lg font-medium uppercase tracking-wider">Consulta histórica governamental (Últimos 24 meses)</p>
+              <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight">Central de Preços v43.0</h2>
+              <p className="text-slate-500 text-lg font-medium uppercase tracking-wider">Inteligência de Mercado - Últimos 24 meses</p>
             </div>
-            <div className="bg-white p-8 rounded-3xl shadow-xl border border-slate-200 flex gap-4">
-              <div className="flex-grow relative">
-                <TrendingUp className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500" size={24} />
-                <input type="text" placeholder="Pesquisar preço histórico de medicamento..." className="w-full pl-14 pr-4 py-5 bg-slate-50 border-2 border-slate-200 rounded-xl text-lg font-semibold outline-none focus:border-emerald-500" />
+            
+            {/* Barra de Pesquisa */}
+            <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-200">
+              <div className="flex gap-4">
+                <div className="flex-grow relative">
+                  <TrendingUp className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500" size={24} />
+                  <input 
+                    type="text" 
+                    placeholder="Pesquisar preço histórico de medicamento..." 
+                    className="w-full pl-14 pr-4 py-5 bg-slate-50 border-2 border-slate-200 rounded-xl text-lg font-semibold outline-none focus:border-emerald-500" 
+                    value={precosTermo}
+                    onChange={(e) => setPrecosTermo(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && buscarPrecos()}
+                  />
+                </div>
+                <select 
+                  className="py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold focus:border-emerald-500 outline-none"
+                  value={precosUF}
+                  onChange={(e) => setPrecosUF(e.target.value)}
+                >
+                  <option value="">Brasil (Todos)</option>
+                  <option value="SP">SP</option>
+                  <option value="RJ">RJ</option>
+                  <option value="MG">MG</option>
+                  <option value="SC">SC</option>
+                  <option value="PR">PR</option>
+                  <option value="RS">RS</option>
+                  <option value="BA">BA</option>
+                  <option value="GO">GO</option>
+                  <option value="DF">DF</option>
+                </select>
+                <button 
+                  onClick={buscarPrecos}
+                  disabled={loadingPrecos || !precosTermo.trim()}
+                  className="bg-emerald-600 text-white px-10 rounded-xl font-black uppercase text-sm shadow-lg hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-2"
+                >
+                  {loadingPrecos ? <Loader2 className="animate-spin" size={20}/> : <Search size={20}/>}
+                  Pesquisar
+                </button>
               </div>
-              <button className="bg-emerald-600 text-white px-10 rounded-xl font-black uppercase text-sm shadow-lg hover:bg-emerald-700">
-                Pesquisar
-              </button>
             </div>
+            
+            {/* Big Numbers - Agregações */}
+            {precosAgregacoes && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-emerald-50 p-8 rounded-3xl border-2 border-emerald-200 text-center">
+                  <p className="text-sm font-black text-emerald-500 uppercase tracking-wider mb-2">Menor Preço</p>
+                  <p className="text-4xl font-black text-emerald-700">
+                    R$ {precosAgregacoes.minimo?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
+                  </p>
+                </div>
+                <div className="bg-blue-50 p-8 rounded-3xl border-2 border-blue-200 text-center">
+                  <p className="text-sm font-black text-blue-500 uppercase tracking-wider mb-2">Preço Médio</p>
+                  <p className="text-4xl font-black text-blue-700">
+                    R$ {precosAgregacoes.medio?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
+                  </p>
+                </div>
+                <div className="bg-red-50 p-8 rounded-3xl border-2 border-red-200 text-center">
+                  <p className="text-sm font-black text-red-500 uppercase tracking-wider mb-2">Maior Preço</p>
+                  <p className="text-4xl font-black text-red-700">
+                    R$ {precosAgregacoes.maximo?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
+                  </p>
+                </div>
+              </div>
+            )}
+            
+            {/* Info de Resultados */}
+            {precosResultados.length > 0 && (
+              <div className="flex items-center justify-between px-2">
+                <p className="text-sm font-bold text-slate-600">
+                  <CheckCircle size={16} className="inline mr-2 text-emerald-500"/>
+                  <span className="text-2xl font-black text-slate-800">{precosTotalResultados}</span> registros encontrados para "{precosTermo}"
+                </p>
+                <p className="text-xs text-slate-400">
+                  Período: últimos 24 meses | Fontes: PNCP + Base Local
+                </p>
+              </div>
+            )}
+            
+            {/* Loading */}
+            {loadingPrecos && (
+              <div className="py-20 text-center">
+                <Loader2 className="animate-spin mx-auto text-emerald-500 mb-4" size={48}/>
+                <p className="text-slate-400 font-bold uppercase tracking-wider">Buscando preços históricos...</p>
+                <p className="text-xs text-slate-300 mt-2">Consultando PNCP e base local</p>
+              </div>
+            )}
+            
+            {/* Tabela de Resultados - Alta Densidade */}
+            {!loadingPrecos && precosResultados.length > 0 && (
+              <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-100">
+                    <tr className="text-xs font-black text-slate-500 uppercase tracking-wider">
+                      <th className="px-4 py-4 text-left">Órgão Comprador</th>
+                      <th className="px-4 py-4 text-left">UF</th>
+                      <th className="px-4 py-4 text-left">Descrição</th>
+                      <th className="px-4 py-4 text-right">Qtd</th>
+                      <th className="px-4 py-4 text-right">Valor Unitário</th>
+                      <th className="px-4 py-4 text-left">Data</th>
+                      <th className="px-4 py-4 text-left">Fonte</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {precosResultados.map((item, idx) => (
+                      <tr key={`preco-${idx}-${item.numero_processo}`} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-4 py-4 font-semibold text-slate-700 max-w-[200px] truncate" title={item.orgao}>{item.orgao}</td>
+                        <td className="px-4 py-4 text-slate-500">{item.uf || '-'}</td>
+                        <td className="px-4 py-4 max-w-[250px] truncate" title={item.descricao}>{item.descricao}</td>
+                        <td className="px-4 py-4 text-right font-bold text-slate-600">{item.quantidade} {item.unidade}</td>
+                        <td className="px-4 py-4 text-right font-black text-emerald-600">
+                          R$ {item.valor_unitario?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
+                        </td>
+                        <td className="px-4 py-4 text-slate-500 text-xs">{item.data_homologacao?.substring(0, 10) || '-'}</td>
+                        <td className="px-4 py-4">
+                          <span className={`px-2 py-1 rounded-full text-xs font-bold ${item.fonte === 'PNCP' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                            {item.fonte}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            
+            {/* Empty State */}
+            {!loadingPrecos && precosResultados.length === 0 && !precosAgregacoes && (
+              <div className="py-20 text-center text-slate-300 border-2 border-dashed border-slate-200 rounded-3xl">
+                <TrendingUp size={48} className="mx-auto mb-4 opacity-50"/>
+                <p className="font-black uppercase tracking-wider text-sm">Digite um medicamento e clique em Pesquisar</p>
+                <p className="text-xs mt-2">Ex: Insulina, Canabidiol, Prolia, Denosumabe</p>
+              </div>
+            )}
           </div>
         )}
       </main>
