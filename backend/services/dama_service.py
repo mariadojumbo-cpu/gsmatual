@@ -144,16 +144,18 @@ class DAMAService:
         pdf_content: bytes,
         docx_template_content: bytes,
         empresa_id: str,
-        custo_unitario: float = 0.0
+        custo_unitario: float = 0.0,
+        empresa_data: Optional[Dict] = None
     ) -> Tuple[bytes, Dict]:
         """
-        Pipeline completo de processamento do edital.
+        Pipeline completo de processamento do edital (v46.0).
         
         Args:
             pdf_content: Conteúdo binário do PDF do edital
             docx_template_content: Conteúdo binário do template Word
             empresa_id: ID da empresa do Grupo GSM
             custo_unitario: Custo unitário informado pelo usuário
+            empresa_data: Dados da empresa vindos do banco (opcional)
             
         Returns:
             Tuple[bytes, Dict]: (ZIP com documentos, estatísticas)
@@ -161,10 +163,24 @@ class DAMAService:
         try:
             logger.info("🚀 [DAMA] Iniciando processamento do edital...")
             
-            # Validar empresa
-            empresa = EMPRESAS_GSM.get(empresa_id)
-            if not empresa:
-                raise ValueError(f"Empresa não encontrada: {empresa_id}")
+            # Validar empresa - priorizar dados do banco
+            if empresa_data and empresa_data.get("nome"):
+                # Criar empresa a partir dos dados do banco
+                empresa = EmpresaGSM(
+                    id=empresa_id,
+                    nome=empresa_data.get("nome", ""),
+                    cnpj=empresa_data.get("cnpj", ""),
+                    endereco=empresa_data.get("endereco", ""),
+                    uf_origem=self._extrair_uf_endereco(empresa_data.get("endereco", "")),
+                    inscricao_estadual=empresa_data.get("ie", ""),
+                    telefone=empresa_data.get("telefone", ""),
+                    email=empresa_data.get("email", "")
+                )
+                logger.info(f"🏢 [DAMA] Usando empresa do banco: {empresa.nome}")
+            else:
+                empresa = EMPRESAS_GSM.get(empresa_id)
+                if not empresa:
+                    raise ValueError(f"Empresa não encontrada: {empresa_id}")
             
             # 1. OCR e extração de dados
             logger.info("📄 [DAMA] Etapa 1: OCR do PDF...")
