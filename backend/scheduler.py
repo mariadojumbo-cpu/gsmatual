@@ -683,6 +683,9 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         logger.info("   4. 🧹 Limpeza de Notificações - diário às 03:00")
         logger.info("   5. 📧 P5: Alertas Email Diários - diário às 08:00")
         logger.info("   6. 📧 P5: Alertas Email Semanais - segunda às 08:00")
+        logger.info("   7. 🛰️ v41: Radares 8H - às 00:00, 08:00, 16:00")
+        logger.info("   8. 🛰️ v41: Radares 12H - às 08:00, 20:00")
+        logger.info("   9. 🛰️ v41: Radares Diários - às 08:00")
         logger.info("=" * 60)
         
         return True
