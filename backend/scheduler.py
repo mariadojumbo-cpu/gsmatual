@@ -580,6 +580,43 @@ async def job_sincronizar_effecti():
         await _registrar_worker_log('sync_effecti', 'erro', {'erro': str(e)})
 
 
+async def job_sincronizar_fontes_diretas():
+    """
+    🌐 v59.0: Job de sincronização com FONTES DIRETAS
+    
+    INDEPENDÊNCIA TOTAL - Acesso direto aos portais:
+    - PNCP (pncp.gov.br)
+    - ComprasNet (compras.dados.gov.br)
+    - BNC (bnc.org.br)
+    - BLL (bll.org.br)
+    - Licitar Digital
+    - Compras Públicas
+    
+    Executa a cada 30 minutos.
+    """
+    logger.info("🌐 [FONTES-DIRETAS] Iniciando sincronização direta...")
+    
+    try:
+        await _registrar_worker_log('sync_fontes_diretas', 'inicio', {})
+        
+        if _db is None:
+            logger.warning("⚠️ Database não inicializado")
+            return
+        
+        from services.fontes_diretas_gsm import get_fontes_diretas
+        
+        fontes = get_fontes_diretas(_db)
+        stats = await fontes.sincronizar_todas_fontes()
+        
+        logger.info(f"✅ [FONTES-DIRETAS] Sync: {stats.get('total_novos', 0)} novos")
+        
+        await _registrar_worker_log('sync_fontes_diretas', 'sucesso', stats)
+        
+    except Exception as e:
+        logger.error(f"❌ [FONTES-DIRETAS] Erro: {str(e)}")
+        await _registrar_worker_log('sync_fontes_diretas', 'erro', {'erro': str(e)})
+
+
 async def job_sync_gsm_independente():
     """
     🏠 v53.0: Job de sincronização GSM INDEPENDENTE
