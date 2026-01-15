@@ -3437,6 +3437,103 @@ class RadarUpdate(BaseModel):
     ativo: Optional[bool] = None
 
 
+# ==================== EMPRESAS v46.0 ====================
+
+class EmpresaGSM(BaseModel):
+    """Schema para empresa do Grupo Smart Medical"""
+    id: str
+    name: str
+    cnpj: str
+    ie: Optional[str] = ""
+    address: Optional[str] = ""
+    phone: Optional[str] = ""
+    whatsapp: Optional[str] = ""
+    email: Optional[str] = ""
+
+
+@api_router.get("/empresas")
+async def listar_empresas():
+    """
+    🏢 Lista todas as empresas cadastradas (v46.0)
+    """
+    try:
+        empresas = await db.empresas.find({}, {"_id": 0}).to_list(length=20)
+        
+        # Se não houver empresas, retornar defaults
+        if not empresas:
+            empresas = [
+                {
+                    "id": "c1",
+                    "name": "HC IMPORTAÇÕES EXPORTAÇÕES LTDA",
+                    "cnpj": "31.958.700/0001-17",
+                    "ie": "084.050.99-3",
+                    "address": "Rua Domingos Dadalto, 127, Galpão 03, Rio Branco, Cariacica - ES",
+                    "phone": "(11) 3164-4607",
+                    "whatsapp": "(11) 99989-2696",
+                    "email": "claudio@gruposmartmedical.com.br"
+                }
+            ]
+        
+        return {
+            "total": len(empresas),
+            "empresas": empresas
+        }
+    except Exception as e:
+        logger.error(f"❌ Erro ao listar empresas: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/empresas/salvar")
+async def salvar_empresa(empresa: EmpresaGSM):
+    """
+    🏢 Salva ou atualiza uma empresa (v46.0)
+    
+    Persistência no MongoDB para uso no DAMA IA.
+    """
+    try:
+        empresa_dict = empresa.dict()
+        empresa_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
+        
+        # Upsert: atualiza se existir, insere se não
+        result = await db.empresas.update_one(
+            {"id": empresa.id},
+            {"$set": empresa_dict},
+            upsert=True
+        )
+        
+        logger.info(f"✅ Empresa salva: {empresa.id} - {empresa.name}")
+        
+        return {
+            "message": "Empresa salva com sucesso",
+            "empresa": empresa_dict
+        }
+    except Exception as e:
+        logger.error(f"❌ Erro ao salvar empresa: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.delete("/empresas/{empresa_id}")
+async def deletar_empresa(empresa_id: str):
+    """
+    🏢 Deleta uma empresa (v46.0)
+    """
+    try:
+        result = await db.empresas.delete_one({"id": empresa_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Empresa não encontrada")
+        
+        return {
+            "message": "Empresa deletada com sucesso",
+            "empresa_id": empresa_id
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao deletar empresa: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/radares")
 async def listar_radares():
     """
