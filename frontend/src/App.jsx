@@ -626,9 +626,9 @@ export default function App() {
                         </table>
                       </div>
                       
-                      {/* BOTÃO DOWNLOAD */}
+                      {/* BOTÃO DOWNLOAD v45.0 - Fallback Seguro */}
                       <button 
-                        onClick={() => window.open(bid.link_portal, '_blank')} 
+                        onClick={() => handleSafeDownload(bid)} 
                         className="w-full flex items-center justify-center gap-3 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-lg active:scale-98"
                       >
                         <Download size={20}/> 
