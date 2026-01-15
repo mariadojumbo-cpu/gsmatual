@@ -428,188 +428,24 @@ class BuscaServiceV2:
         logger.info(f"🔒 [P3] Qualidade: {len(resultados_com_quality)} → {len(resultados_filtrados_p3)} (score >= {limite_quality_score}) em {tempo_p3_ms:.1f}ms")
         
         # =====================================================================
-        # 🔗 RESOLUÇÃO DE LINKS (PADRÃO EFFECTI)
+        # 🔗 RESOLUÇÃO DE LINKS (SISTEMA GSM v53.0)
         # =====================================================================
-        # REGRA: Resolver PNCP até arquivos, priorizar links funcionais diretos
+        # REGRA: Usar links já salvos no banco local
         tempo_links_inicio = time.time()
-        resultados_com_links = await self._resolver_links_effecti(resultados_filtrados_p3)
+        resultados_com_links = await self._resolver_links_gsm(resultados_filtrados_p3)
         tempo_links_ms = (time.time() - tempo_links_inicio) * 1000
         
-        logger.info(f"🔗 [LINKS] Resolução: {len(resultados_filtrados_p3)} → {len(resultados_com_links)} funcionais em {tempo_links_ms:.1f}ms")
+        logger.info(f"🔗 [LINKS] Resolução GSM: {len(resultados_filtrados_p3)} → {len(resultados_com_links)} funcionais em {tempo_links_ms:.1f}ms")
         
         # =====================================================================
-        # 🌐 FALLBACK: BUSCA DIRETA NA API PNCP (PADRÃO EFFECTI)
+        # 🚨 v53.0: INDEPENDÊNCIA TOTAL - SEM FALLBACKS EXTERNOS
         # =====================================================================
-        # Se poucos resultados locais, buscar diretamente no PNCP
-        fontes = ["editais_normalizados", "licitacoes"]
+        # CORTADO: PNCP-FALLBACK, ComprasNet-FALLBACK, BNC-FALLBACK
+        # Todos os dados vêm EXCLUSIVAMENTE do banco local (editais_gsm + editais_normalizados)
+        # A alimentação é feita pelo SyncService, não durante a busca
+        fontes = ["editais_gsm", "editais_normalizados"]
         
-        if len(resultados_com_links) < limit and termos_originais:
-            logger.info(f"🌐 [PNCP-FALLBACK] Poucos resultados locais ({len(resultados_com_links)}), buscando no PNCP...")
-            
-            tempo_pncp_inicio = time.time()
-            pncp_search = get_pncp_search()
-            
-            # 🆕 v4.1: Buscar por termos ORIGINAIS + EXPANDIDOS (para prolia → denosumabe)
-            # 🎯 v4.0 ELITE: Usar termos JÁ EXPANDIDOS para buscar no PNCP
-            # Isso permite que "denosu" busque "denosumabe" diretamente
-            termos_busca_pncp = []
-            
-            # Adicionar termos originais
-            termos_busca_pncp.extend(termos_originais)
-            
-            # Adicionar termos expandidos que são nomes de medicamentos (>5 chars, sem espaço)
-            for exp in termos_expandidos:
-                if len(exp) > 5 and ' ' not in exp and exp not in termos_busca_pncp:
-                    termos_busca_pncp.append(exp)
-            
-            # Limitar a 5 termos mais relevantes
-            termos_busca_pncp = termos_busca_pncp[:5]
-            logger.info(f"🌐 [PNCP-BUSCA] Termos para busca: {termos_busca_pncp}")
-            
-            editais_pncp_brutos = []
-            for termo in termos_busca_pncp:
-                try:
-                    editais_termo = await pncp_search.buscar_e_resolver(
-                        termo=termo,
-                        limite=limit,
-                        apenas_ativas=incluir_ativas and not incluir_encerradas
-                    )
-                    editais_pncp_brutos.extend(editais_termo)
-                    logger.info(f"🌐 [PNCP] Termo '{termo}': {len(editais_termo)} editais")
-                except Exception as e:
-                    logger.warning(f"⚠️ [PNCP] Erro ao buscar '{termo}': {e}")
-            
-            # 🔴 v4.0 MATA-LIXO: Aplicar filtro nos resultados PNCP também
-            # Só adicionar se o termo existe no objeto ou nos itens
-            # 🆕 v4.1: Usar termos EXPANDIDOS para match (prolia → denosumabe)
-            ids_existentes = {r.get('id_externo') or r.get('numero_controle_pncp') for r in resultados_com_links}
-            
-            # Criar lista de termos para match (originais + expandidos)
-            termos_para_match = set(t.lower() for t in termos_originais if t)
-            termos_para_match.update(t.lower() for t in termos_expandidos if t)
-            
-            for edital in editais_pncp_brutos:
-                edital_id = edital.get('id_externo') or edital.get('numero_controle_pncp')
-                if edital_id and edital_id not in ids_existentes:
-                    # 🔴 MATA-LIXO v4.1: Verificar se QUALQUER termo (original ou expandido) existe no objeto ou itens
-                    objeto = (edital.get('objeto') or '').lower()
-                    itens = edital.get('itens_edital') or edital.get('itens_correspondentes') or []
-                    
-                    tem_match_objeto = any(t in objeto for t in termos_para_match)
-                    tem_match_itens = any(
-                        any(t in (i.get('descricao') or '').lower() for t in termos_para_match)
-                        for i in itens
-                    )
-                    
-                    if not (tem_match_objeto or tem_match_itens):
-                        logger.debug(f"🔴 [PNCP-MATA-LIXO] Edital {edital_id} REMOVIDO: sem match para termos expandidos")
-                        continue
-                    
-                    # Classificar o edital
-                    edital_classificado = classificador.classificar(edital)
-                    
-                    # Verificar se deve incluir baseado nos filtros
-                    status = edital_classificado.get('status_oportunidade', '')
-                    
-                    if status == 'ATIVA' and incluir_ativas:
-                        resultados_com_links.append(edital_classificado)
-                        ids_existentes.add(edital_id)
-                    elif status == 'FUTURA' and incluir_futuras:
-                        resultados_com_links.append(edital_classificado)
-                        ids_existentes.add(edital_id)
-                    elif status == 'ENCERRADA' and incluir_encerradas:
-                        resultados_com_links.append(edital_classificado)
-                        ids_existentes.add(edital_id)
-            
-            tempo_pncp_ms = (time.time() - tempo_pncp_inicio) * 1000
-            logger.info(f"🌐 [PNCP-FALLBACK] +{len(resultados_com_links) - len(resultados_filtrados_p3)} do PNCP (após Mata-Lixo) em {tempo_pncp_ms:.1f}ms")
-            fontes.append("PNCP_API")
-        
-        # =====================================================================
-        # 🆕 v4.1: FALLBACK COMPRASNET (Fonte de Prolia/Denosumabe)
-        # =====================================================================
-        if len(resultados_com_links) < limit and termos_originais:
-            logger.info(f"🏛️ [COMPRASNET-FALLBACK] Buscando no ComprasNet...")
-            
-            tempo_comprasnet_inicio = time.time()
-            comprasnet_search = get_comprasnet_search()
-            
-            try:
-                for termo in termos_originais[:2]:  # Limitar requisições
-                    editais_comprasnet = await comprasnet_search.buscar_por_termo(
-                        termo=termo,
-                        limite=limit,
-                        apenas_ativas=incluir_ativas and not incluir_encerradas
-                    )
-                    
-                    # Aplicar filtro Mata-Lixo e deduplicar
-                    ids_existentes = {r.get('id_externo') or r.get('hash_dedup') for r in resultados_com_links}
-                    
-                    for edital in editais_comprasnet:
-                        edital_id = edital.get('id_externo') or edital.get('hash_dedup')
-                        if edital_id and edital_id not in ids_existentes:
-                            # Verificar match no objeto
-                            objeto = (edital.get('objeto') or '').lower()
-                            tem_match = any(t.lower() in objeto for t in termos_originais if t)
-                            
-                            if tem_match:
-                                edital_classificado = classificador.classificar(edital)
-                                status = edital_classificado.get('status_oportunidade', '')
-                                
-                                if (status == 'ATIVA' and incluir_ativas) or \
-                                   (status == 'FUTURA' and incluir_futuras) or \
-                                   (status == 'ENCERRADA' and incluir_encerradas):
-                                    resultados_com_links.append(edital_classificado)
-                                    ids_existentes.add(edital_id)
-                
-                tempo_comprasnet_ms = (time.time() - tempo_comprasnet_inicio) * 1000
-                logger.info(f"🏛️ [COMPRASNET] +{len(resultados_com_links) - len(resultados_filtrados_p3)} em {tempo_comprasnet_ms:.1f}ms")
-                fontes.append("ComprasNet")
-                
-            except Exception as e:
-                logger.warning(f"⚠️ [COMPRASNET] Erro: {e}")
-        
-        # =====================================================================
-        # 🆕 v4.1: FALLBACK BNC (Bolsa Nacional de Compras)
-        # =====================================================================
-        if len(resultados_com_links) < limit and termos_originais:
-            logger.info(f"📦 [BNC-FALLBACK] Buscando na BNC...")
-            
-            tempo_bnc_inicio = time.time()
-            bnc_search = get_bnc_search()
-            
-            try:
-                for termo in termos_originais[:2]:
-                    editais_bnc = await bnc_search.buscar_por_termo(
-                        termo=termo,
-                        limite=limit,
-                        apenas_ativas=incluir_ativas and not incluir_encerradas
-                    )
-                    
-                    ids_existentes = {r.get('id_externo') or r.get('hash_dedup') for r in resultados_com_links}
-                    
-                    for edital in editais_bnc:
-                        edital_id = edital.get('id_externo') or edital.get('hash_dedup')
-                        if edital_id and edital_id not in ids_existentes:
-                            objeto = (edital.get('objeto') or '').lower()
-                            tem_match = any(t.lower() in objeto for t in termos_originais if t)
-                            
-                            if tem_match:
-                                edital_classificado = classificador.classificar(edital)
-                                status = edital_classificado.get('status_oportunidade', '')
-                                
-                                if (status == 'ATIVA' and incluir_ativas) or \
-                                   (status == 'FUTURA' and incluir_futuras) or \
-                                   (status == 'ENCERRADA' and incluir_encerradas):
-                                    resultados_com_links.append(edital_classificado)
-                                    ids_existentes.add(edital_id)
-                
-                tempo_bnc_ms = (time.time() - tempo_bnc_inicio) * 1000
-                logger.info(f"📦 [BNC] +{len(resultados_com_links) - len(resultados_filtrados_p3)} em {tempo_bnc_ms:.1f}ms")
-                fontes.append("BNC")
-                
-            except Exception as e:
-                logger.warning(f"⚠️ [BNC] Erro: {e}")
+        logger.info(f"🏠 [GSM-INDEPENDENTE] Busca 100% local: {len(resultados_com_links)} resultados de {fontes}")
         
         # =====================================================================
         # 🆕 v4.1: AUDITORIA DE BUSCAS SEM RESULTADO
