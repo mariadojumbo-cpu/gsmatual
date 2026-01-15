@@ -699,10 +699,15 @@ class BuscaServiceV2:
         limit: int = 100
     ) -> List[Dict]:
         """
-        v53.0: Busca na collection editais_gsm (dados clonados próprios)
+        v57.0: Busca na collection editais_gsm (dados clonados próprios)
         
         Esta é a fonte PRINCIPAL de dados do sistema independente.
-        Populada pelo SyncService com dados do PNCP e scrapers.
+        Populada pelo IngestaoMassivaService com dados multi-fonte.
+        
+        SCHEMA GSM v57.0 (PADRÃO EFFECTI):
+        - UASG em destaque (azul)
+        - Portal de Origem (ComprasNet, PNCP, BLL, etc)
+        - Tabela de Itens com 6 colunas: Grupo, Item, Descrição, ME/EPP, QTD, Valor Total
         """
         resultados = []
         ids_vistos = set()
@@ -711,62 +716,102 @@ class BuscaServiceV2:
             # Collection própria GSM
             collection = self.db.editais_gsm
             
+            # Construir query mais permissiva para alto volume
+            or_conditions = []
+            
             for termo in termos[:20]:
                 termo_escaped = re.escape(termo)
                 regex = {"$regex": termo_escaped, "$options": "i"}
                 
-                # Query no schema GSM
-                query = {
+                or_conditions.append({"objeto": regex})
+                or_conditions.append({"dados_orgao.nome": regex})
+                or_conditions.append({"itens_clonados.descricao": regex})
+                or_conditions.append({"termo_busca": regex})
+            
+            query = {"$or": or_conditions} if or_conditions else {}
+            
+            if estados:
+                query["$and"] = query.get("$and", [])
+                query["$and"].append({
                     "$or": [
-                        {"objeto": regex},
-                        {"dados_orgao.nome": regex},
-                        {"itens_clonados.descricao": regex}
+                        {"uf": {"$in": [e.upper() for e in estados]}},
+                        {"dados_orgao.uf": {"$in": [e.upper() for e in estados]}}
                     ]
-                }
+                })
+            
+            if modalidade:
+                query["modalidade"] = {"$regex": modalidade, "$options": "i"}
+            
+            # Buscar com sort por data mais recente
+            cursor = collection.find(
+                query, 
+                {"_id": 0}
+            ).sort("data_publicacao", -1).limit(limit * 2)  # Buscar mais para ter margem
+            
+            async for doc in cursor:
+                doc_id = doc.get('id_gsm') or doc.get('id_externo')
+                if doc_id in ids_vistos:
+                    continue
+                ids_vistos.add(doc_id)
                 
-                if estados:
-                    query["$or"].append({"uf": {"$in": [e.upper() for e in estados]}})
-                    query["$or"].append({"dados_orgao.uf": {"$in": [e.upper() for e in estados]}})
+                dados_orgao = doc.get('dados_orgao', {}) or {}
                 
-                if modalidade:
-                    query["modalidade"] = {"$regex": modalidade, "$options": "i"}
-                
-                cursor = collection.find(query, {"_id": 0}).limit(limit)
-                
-                async for doc in cursor:
-                    doc_id = doc.get('id_gsm') or doc.get('id_externo')
-                    if doc_id in ids_vistos:
-                        continue
-                    ids_vistos.add(doc_id)
+                # Normalizar para formato padrão de busca (SCHEMA v57.0)
+                normalizado = {
+                    # IDs
+                    'id_externo': doc.get('id_gsm') or doc.get('id_externo'),
+                    'id_gsm': doc.get('id_gsm'),
+                    'numero_controle_pncp': doc.get('numero_controle_pncp', ''),
                     
-                    # Normalizar para formato padrão de busca
-                    normalizado = {
-                        'id_externo': doc.get('id_gsm') or doc.get('id_externo'),
-                        'id_gsm': doc.get('id_gsm'),
-                        'objeto': doc.get('objeto', ''),
-                        'orgao': doc.get('orgao') or doc.get('dados_orgao', {}).get('nome', ''),
-                        'estado': doc.get('uf') or doc.get('dados_orgao', {}).get('uf', ''),
-                        'uf': doc.get('uf') or doc.get('dados_orgao', {}).get('uf', ''),
-                        'municipio': doc.get('municipio') or doc.get('dados_orgao', {}).get('municipio', ''),
-                        'uasg': doc.get('dados_orgao', {}).get('uasg', ''),
-                        'cnpj': doc.get('dados_orgao', {}).get('cnpj', ''),
-                        'modalidade': doc.get('modalidade', ''),
-                        'status': doc.get('status', 'ATIVA'),
-                        'valor_estimado': doc.get('valor_estimado'),
-                        'data_publicacao': doc.get('data_publicacao'),
-                        'data_abertura': doc.get('data_abertura'),
-                        'link_origem': doc.get('link_documento') or doc.get('link_portal'),
-                        'link_portal': doc.get('link_portal') or doc.get('link_documento'),
-                        'link_edital': doc.get('link_documento'),
-                        'numero_processo': doc.get('numero_processo'),
-                        'numero_licitacao': doc.get('numero_licitacao'),
-                        'fonte': doc.get('fonte_origem', 'GSM_LOCAL'),
-                        'itens_edital': doc.get('itens_clonados', []),
-                        '_origem': 'editais_gsm',
-                        '_match_type': 'gsm_local',
-                        '_termo_match': termo
-                    }
-                    resultados.append(normalizado)
+                    # Dados do órgão (PADRÃO EFFECTI)
+                    'objeto': doc.get('objeto', ''),
+                    'orgao': doc.get('orgao') or dados_orgao.get('nome', ''),
+                    'estado': doc.get('uf') or dados_orgao.get('uf', ''),
+                    'uf': doc.get('uf') or dados_orgao.get('uf', ''),
+                    'municipio': doc.get('municipio') or dados_orgao.get('municipio', ''),
+                    
+                    # UASG em destaque (PADRÃO EFFECTI)
+                    'uasg': dados_orgao.get('uasg', '') or doc.get('uasg', ''),
+                    'cnpj': dados_orgao.get('cnpj', ''),
+                    
+                    # Portal de captura (PADRÃO EFFECTI)
+                    'portal_captura': doc.get('portal_captura') or doc.get('fonte') or 'PNCP',
+                    'fonte': doc.get('fonte_origem', 'GSM_LOCAL'),
+                    
+                    # Classificação
+                    'modalidade': doc.get('modalidade', 'Pregão Eletrônico'),
+                    'status': doc.get('status', 'ATIVA'),
+                    
+                    # Valores
+                    'valor_estimado': doc.get('valor_estimado'),
+                    
+                    # Datas (PADRÃO EFFECTI)
+                    'data_publicacao': doc.get('data_publicacao'),
+                    'data_abertura': doc.get('data_abertura') or doc.get('data_final'),
+                    'data_inicial': doc.get('data_inicial') or doc.get('data_publicacao'),
+                    'data_final': doc.get('data_final') or doc.get('data_abertura'),
+                    
+                    # Links
+                    'link_origem': doc.get('link_documento') or doc.get('link_portal') or doc.get('link_origem'),
+                    'link_portal': doc.get('link_portal') or doc.get('link_documento'),
+                    'link_edital': doc.get('link_documento') or doc.get('link_edital'),
+                    
+                    # Identificação da licitação
+                    'numero_processo': doc.get('numero_processo', ''),
+                    'numero_licitacao': doc.get('numero_licitacao', ''),
+                    
+                    # TABELA DE ITENS (6 colunas - PADRÃO EFFECTI)
+                    # Campos: grupo, item, descricao, me_epp, quantidade, valor_total
+                    'itens_edital': doc.get('itens_clonados', []),
+                    
+                    # Metadados de busca
+                    '_origem': 'editais_gsm',
+                    '_match_type': 'gsm_local',
+                    '_termo_match': termos[0] if termos else '',
+                    'tags': doc.get('tags', []),
+                    'is_saude': doc.get('is_saude', False)
+                }
+                resultados.append(normalizado)
                 
                 if len(resultados) >= limit:
                     break
@@ -775,6 +820,8 @@ class BuscaServiceV2:
             
         except Exception as e:
             logger.error(f"❌ [GSM-LOCAL] Erro na busca: {e}")
+            import traceback
+            traceback.print_exc()
         
         return resultados[:limit]
     
