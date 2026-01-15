@@ -935,39 +935,45 @@ class BuscaServiceV2:
     
     async def _resolver_links_gsm(self, resultados: List[Dict]) -> List[Dict]:
         """
-        🔗 RESOLUÇÃO DE LINKS (PADRÃO EFFECTI)
+        🔗 v53.0: RESOLUÇÃO DE LINKS (SISTEMA GSM INDEPENDENTE)
         
-        LÓGICA DO EFFECTI:
-        1. Links diretos (ComprasNet, BB, etc.) → usar diretamente
-        2. Links PNCP → resolver até arquivos (PDFs)
-        3. Sem link funcional → DESCARTAR
+        LÓGICA SIMPLIFICADA:
+        - Aceitar TODOS os resultados do banco local
+        - Usar link_portal como fallback se não tiver link_edital
+        - NÃO descartar por falta de link (usuário pode buscar manualmente)
         
-        ACEITOS:
-        - Links diretos para portais (ComprasNet, Licitações-e, etc.)
-        - Links PNCP RESOLVIDOS (com arquivos acessíveis)
-        - PDFs diretos
-        
-        DESCARTADOS:
-        - PNCP SPA genérico (sem resolver até arquivos)
-        - Links sem arquivos disponíveis
+        O objetivo é MOSTRAR os resultados, não filtrar por link.
         """
-        # =====================================================================
-        # ✅ LISTA DE LINKS FUNCIONAIS DIRETOS (não precisam resolver)
-        # =====================================================================
-        links_funcionais_diretos = [
-            'cnetmobile.estaleiro.serpro.gov.br',
-            'comprasnet-web/public/landing',
-            'licitacoes-e.com.br',
-            'licitacoes-e2.bb.com.br',
-            'portaldecompraspublicas.com.br',
-            'bll.org.br',
-            'bllcompras.com',
-            'bbmnetlicitacoes.com.br',
-            'pregaobanrisul.com.br',
-            'licitardigital.com.br',
-            'licitanet.com.br',
-            'compras.fortaleza.ce.gov.br',
-        ]
+        resultados_aceitos = []
+        
+        for r in resultados:
+            # Pegar qualquer link disponível
+            link = (
+                r.get('link_edital') or 
+                r.get('link_portal') or 
+                r.get('link_origem') or 
+                r.get('link_documento') or
+                ''
+            )
+            
+            # Garantir que tem algum link (mesmo que seja o portal genérico)
+            if not link:
+                # Construir link genérico do PNCP se tiver número de controle
+                num_controle = r.get('numero_controle_pncp') or r.get('id_externo')
+                if num_controle:
+                    link = f"https://pncp.gov.br/app/editais/{num_controle}"
+            
+            # Atualizar links no resultado
+            r['link_portal'] = link or r.get('link_portal', '')
+            r['link_edital'] = link or r.get('link_edital', '')
+            r['link_origem'] = link or r.get('link_origem', '')
+            r['link_status'] = 'VALIDO' if link else 'PENDENTE'
+            
+            resultados_aceitos.append(r)
+        
+        logger.info(f"🔗 [GSM-LINKS] {len(resultados)} → {len(resultados_aceitos)} aceitos (100% local, sem descarte)")
+        
+        return resultados_aceitos
         
         # =====================================================================
         # 🔗 ETAPA 1: Separar editais por tipo de link
