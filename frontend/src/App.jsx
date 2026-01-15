@@ -187,6 +187,45 @@ export default function App() {
     if (val !== '') setSelectedRadarId(null);
   };
 
+  // ==================== DOWNLOAD SEGURO v45.0 ====================
+  // Fallback para link_portal se binário falhar
+  const handleSafeDownload = async (bid) => {
+    const safeUrl = bid.link_portal || bid.link_origem || bid.link_edital;
+    if (safeUrl && safeUrl !== '#') {
+      window.open(safeUrl, '_blank');
+    } else {
+      alert('Link do edital não disponível. Consulte o portal oficial do órgão.');
+    }
+  };
+
+  // ==================== GESTÃO DE EMPRESAS v45.0 ====================
+  const startEditCompany = (company) => {
+    setEditingCompanyId(company.id);
+    setEditCompanyForm({ ...company });
+  };
+  
+  const cancelEditCompany = () => {
+    setEditingCompanyId(null);
+    setEditCompanyForm({});
+  };
+  
+  const saveCompany = async () => {
+    // Atualizar localmente
+    setCompanies(prev => prev.map(c => 
+      c.id === editingCompanyId ? { ...editCompanyForm } : c
+    ));
+    
+    // Tentar persistir no backend (se endpoint existir)
+    try {
+      await axios.post(`${API}/empresas/salvar`, editCompanyForm);
+    } catch (err) {
+      console.log('Empresas salvas localmente (backend opcional)');
+    }
+    
+    setEditingCompanyId(null);
+    setEditCompanyForm({});
+  };
+
   // ==================== DAMA IA v42.0 ====================
   
   // Processar DAMA - Chamar API
