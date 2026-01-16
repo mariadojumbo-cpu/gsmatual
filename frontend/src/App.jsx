@@ -353,7 +353,11 @@ export default function App() {
       return;
     }
     
-    if (!empresaSelecionada?.timbrado && !empresaSelecionada?.timbradoNome) {
+    // v63.0: Verificar se empresa tem timbrado (em memória ou cadastrado)
+    const temTimbradoEmMemoria = empresaSelecionada?.timbrado instanceof File;
+    const temTimbradoCadastrado = empresaSelecionada?.timbradoNome && empresaSelecionada.timbradoNome.length > 0;
+    
+    if (!temTimbradoEmMemoria && !temTimbradoCadastrado) {
       alert('A empresa selecionada não tem papel timbrado cadastrado. Vá em Configurações para cadastrar.');
       return;
     }
@@ -364,14 +368,12 @@ export default function App() {
       const formData = new FormData();
       formData.append('edital', editalFile);
       
-      // v63.0: Usar timbrado cadastrado na empresa
-      if (empresaSelecionada.timbrado) {
-        // Se tem arquivo em memória, usa ele
+      // v63.0: Enviar timbrado APENAS se está em memória (ainda não salvo no backend)
+      // Se já está cadastrado, o backend vai buscar pelo empresa_id
+      if (temTimbradoEmMemoria) {
         formData.append('timbrado', empresaSelecionada.timbrado);
-      } else {
-        // Se não tem arquivo em memória, envia o nome para o backend buscar o padrão
-        formData.append('timbrado_nome', empresaSelecionada.timbradoNome || '');
       }
+      // Se não tem em memória mas tem cadastrado, backend vai usar o salvo
       
       formData.append('empresa_id', damaEmpresa);
       formData.append('custo_unitario', damaCusto.toString());
