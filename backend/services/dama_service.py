@@ -345,7 +345,7 @@ REGRAS:
             # Limpar arquivo temporário
             try:
                 os.unlink(pdf_path)
-            except:
+            except Exception:
                 pass
     
     async def _extrair_dados_pdf(self, pdf_content: bytes) -> DadosEdital:
