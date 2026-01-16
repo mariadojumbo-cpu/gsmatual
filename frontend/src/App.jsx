@@ -610,7 +610,6 @@ export default function App() {
       // Fallback: abrir em nova aba
       window.open(damaZipBlob, '_blank');
     }
-    }
   };
   
   // Função auxiliar para upload de timbrado da empresa (v63.0)
