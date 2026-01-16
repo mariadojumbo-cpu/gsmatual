@@ -994,20 +994,20 @@ export default function App() {
           </div>
         )}
 
-        {/* ========== ABA DAMA IA ========== */}
+        {/* ========== ABA DAMA IA v63.0 ========== */}
         {activeTab === 'dama' && (
           <div className="space-y-8">
             {damaStep === 'upload' && (
               <div className="grid lg:grid-cols-2 gap-8">
                 <div className="bg-white p-10 rounded-3xl shadow-xl border border-slate-200 space-y-6">
                   <h2 className="text-2xl font-black text-slate-800 uppercase flex items-center gap-3">
-                    <Zap size={28} className="text-purple-600"/> DAMA IA v61.0 - Motor de Propostas
+                    <Zap size={28} className="text-purple-600"/> DAMA IA v63.0 - Motor de Propostas
                   </h2>
                   
-                  {/* Seleção de Empresa */}
+                  {/* PASSO 1: Seleção de Empresa (que já tem timbrado cadastrado) */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <Building size={16}/> Empresa Proponente
+                      <Building size={16}/> 1. Selecione a Empresa Proponente
                     </label>
                     <select 
                       value={damaEmpresa}
@@ -1015,17 +1015,36 @@ export default function App() {
                       className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-base focus:border-purple-500 outline-none"
                     >
                       {companies.filter(c => c.name).map(c => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} {c.cnpj && `(CNPJ: ${c.cnpj})`}
+                        <option key={`dama-empresa-${c.id}`} value={c.id}>
+                          {c.name} {c.cnpj && `(${c.cnpj})`}
                         </option>
                       ))}
                     </select>
+                    
+                    {/* Mostrar se empresa tem timbrado */}
+                    {(() => {
+                      const empresaSel = companies.find(c => c.id === damaEmpresa);
+                      if (empresaSel?.timbradoNome) {
+                        return (
+                          <p className="text-sm text-emerald-600 flex items-center gap-2 bg-emerald-50 p-3 rounded-xl">
+                            <CheckCircle size={16}/> Timbrado: <strong>{empresaSel.timbradoNome}</strong>
+                          </p>
+                        );
+                      } else {
+                        return (
+                          <p className="text-sm text-orange-600 flex items-center gap-2 bg-orange-50 p-3 rounded-xl">
+                            <AlertTriangle size={16}/> Esta empresa não tem papel timbrado cadastrado. 
+                            <button onClick={() => setActiveTab('settings')} className="underline font-bold">Cadastrar agora</button>
+                          </p>
+                        );
+                      }
+                    })()}
                   </div>
                   
-                  {/* v61.0: Seleção de Moeda */}
+                  {/* Seleção de Moeda */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <DollarSign size={16}/> Moeda da Proposta
+                      <DollarSign size={16}/> 2. Moeda da Proposta
                     </label>
                     <select 
                       value={damaMoeda}
@@ -1037,19 +1056,19 @@ export default function App() {
                     </select>
                   </div>
                   
-                  {/* Upload PDF */}
+                  {/* Upload PDF do Edital */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <FileArchive size={16}/> 1. PDF do Edital Oficial
+                      <FileArchive size={16}/> 3. PDF do Edital Oficial
                     </label>
                     <label className="border-3 border-dashed border-indigo-200 bg-indigo-50/50 p-10 rounded-2xl text-center cursor-pointer hover:bg-indigo-100 transition-all block">
                       <input type="file" accept=".pdf" className="hidden" onChange={(e) => { setEditalFile(e.target.files?.[0]); setDamaItensExtraidos(false); setDamaItens([]); }} />
                       <Upload size={40} className="mx-auto text-indigo-400 mb-3"/>
-                      <p className="font-bold text-slate-600">{editalFile ? editalFile.name : 'Clique ou arraste o PDF aqui'}</p>
+                      <p className="font-bold text-slate-600">{editalFile ? editalFile.name : 'Clique ou arraste o PDF do Edital aqui'}</p>
                       {editalFile && <CheckCircle size={24} className="mx-auto mt-2 text-emerald-500"/>}
                     </label>
                     
-                    {/* v61.0: Botão Extrair Itens */}
+                    {/* Botão Extrair Itens */}
                     {editalFile && !damaItensExtraidos && (
                       <button 
                         onClick={extrairItensEdital}
@@ -1057,7 +1076,7 @@ export default function App() {
                         className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold uppercase flex items-center justify-center gap-2 hover:bg-indigo-700 disabled:bg-indigo-300"
                       >
                         {damaExtraindo ? (
-                          <><Loader2 size={18} className="animate-spin"/> Extraindo Itens...</>
+                          <><Loader2 size={18} className="animate-spin"/> Extraindo Itens com IA...</>
                         ) : (
                           <><Package size={18}/> Extrair Itens do Edital</>
                         )}
@@ -1065,50 +1084,40 @@ export default function App() {
                     )}
                   </div>
                   
-                  {/* Upload Word */}
-                  <div className="space-y-3">
-                    <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <PenTool size={16}/> 2. Template Word (.docx) com Timbrado
-                    </label>
-                    <label className="border-3 border-dashed border-emerald-200 bg-emerald-50/50 p-10 rounded-2xl text-center cursor-pointer hover:bg-emerald-100 transition-all block">
-                      <input type="file" accept=".docx" className="hidden" onChange={(e) => setTimbradoFile(e.target.files?.[0])} />
-                      <FileDown size={40} className="mx-auto text-emerald-400 mb-3"/>
-                      <p className="font-bold text-slate-600">{timbradoFile ? timbradoFile.name : 'Template com tag {{TEXTO_DAMA}}'}</p>
-                      {timbradoFile && <CheckCircle size={24} className="mx-auto mt-2 text-emerald-500"/>}
-                    </label>
-                  </div>
-                  
-                  <button 
-                    onClick={processarDAMA} 
-                    disabled={!editalFile || !timbradoFile || damaProcessing}
-                    className="w-full bg-purple-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
-                  >
-                    {damaProcessing ? (
-                      <><Loader2 className="animate-spin" size={24}/> PROCESSANDO COM GEMINI 2.5 FLASH...</>
-                    ) : (
-                      <><Zap size={24}/> GERAR KIT LICITAÇÃO</>
-                    )}
-                  </button>
+                  {/* Botão Gerar Kit - só aparece se tem itens extraídos */}
+                  {damaItensExtraidos && (
+                    <button 
+                      onClick={processarDAMA} 
+                      disabled={!editalFile || !companies.find(c => c.id === damaEmpresa)?.timbradoNome || damaProcessing}
+                      className="w-full bg-purple-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+                    >
+                      {damaProcessing ? (
+                        <><Loader2 className="animate-spin" size={24}/> GERANDO PROPOSTA...</>
+                      ) : (
+                        <><Zap size={24}/> GERAR KIT LICITAÇÃO</>
+                      )}
+                    </button>
+                  )}
                   
                   {damaProcessing && (
                     <div className="text-center text-sm text-slate-500">
-                      <p>Etapas: OCR → Análise → Cálculo Tributário → Proposta → Declarações</p>
+                      <p>Etapas: Análise IA → Cálculo Tributário → Injeção no Timbrado → ZIP</p>
                       <p className="text-purple-600 font-bold mt-1">Aguarde, isto pode levar até 2 minutos...</p>
                     </div>
                   )}
                 </div>
                 
-                {/* v61.0: Painel Direito - Configurador de Itens ou Instruções */}
+                {/* Painel Direito - Configurador de Itens ou Instruções */}
                 {damaItensExtraidos && damaItens.length > 0 ? (
                   <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-200 space-y-4 max-h-[700px] overflow-auto">
-                    <h3 className="text-lg font-black text-slate-800 uppercase flex items-center gap-2 sticky top-0 bg-white py-2">
-                      <Package size={20} className="text-purple-600"/> Configurador de Itens v61.0
+                    <h3 className="text-lg font-black text-slate-800 uppercase flex items-center gap-2 sticky top-0 bg-white py-2 z-10">
+                      <Package size={20} className="text-purple-600"/> 4. Configure os Itens
                     </h3>
-                    <p className="text-xs text-slate-500">Marque os itens que deseja participar e informe o preço unitário</p>
+                    <p className="text-xs text-slate-500">Marque os itens que deseja participar e informe seu preço</p>
                     
                     <div className="space-y-3">
                       {damaItens.map((item) => (
-                        <div key={item.id} className={`p-4 rounded-xl border-2 transition-all ${item.participar ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-slate-50 opacity-60'}`}>
+                        <div key={`dama-item-${item.id}`} className={`p-4 rounded-xl border-2 transition-all ${item.participar ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-slate-50 opacity-60'}`}>
                           <div className="flex items-start gap-3">
                             <input 
                               type="checkbox" 
@@ -1152,17 +1161,20 @@ export default function App() {
                 ) : (
                   <div className="bg-slate-900 text-white p-10 rounded-3xl flex flex-col justify-center relative overflow-hidden">
                     <Scale size={200} className="absolute -top-10 -right-10 opacity-5"/>
-                    <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v61.0</h3>
+                    <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v63.0</h3>
                     <p className="text-2xl font-bold leading-relaxed text-slate-300 mb-6">
-                      Geração automática de propostas comerciais sobre o papel timbrado da Smart Medical.
+                      Geração automática de propostas comerciais no papel timbrado da empresa selecionada.
                     </p>
                     <div className="space-y-3 text-sm text-slate-400">
-                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> OCR inteligente com Gemini 2.5 Flash</p>
-                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Extração automática de itens e valores</p>
-                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-purple-400"/> <strong>NOVO:</strong> Configure itens e preços</p>
-                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-purple-400"/> <strong>NOVO:</strong> Escolha moeda (R$ ou $)</p>
-                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Cálculo de ICMS interestadual</p>
-                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Injeção no seu papel timbrado</p>
+                      <p className="flex items-center gap-2"><span className="w-6 h-6 bg-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">1</span> Selecione a empresa (com timbrado cadastrado)</p>
+                      <p className="flex items-center gap-2"><span className="w-6 h-6 bg-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">2</span> Escolha a moeda (Real ou Dólar)</p>
+                      <p className="flex items-center gap-2"><span className="w-6 h-6 bg-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">3</span> Suba o PDF do Edital</p>
+                      <p className="flex items-center gap-2"><span className="w-6 h-6 bg-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">4</span> Configure itens e preços</p>
+                      <p className="flex items-center gap-2"><span className="w-6 h-6 bg-emerald-600 rounded-full flex items-center justify-center text-white text-xs font-bold">✓</span> Receba o Kit pronto para licitar!</p>
+                    </div>
+                    <div className="mt-6 p-4 bg-slate-800 rounded-xl">
+                      <p className="text-xs text-purple-300 font-bold uppercase mb-2">Dica:</p>
+                      <p className="text-sm text-slate-300">Cadastre suas empresas com o papel timbrado na aba <strong>Configurações</strong> antes de usar o DAMA.</p>
                     </div>
                   </div>
                 )}
