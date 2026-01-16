@@ -35,7 +35,7 @@ export default function App() {
     {id: 'r2', name: 'Claudio', keywords: 'prolia'}
   ]);
 
-  // DAMA IA
+  // DAMA IA v63.0 - Fluxo em 3 Passos
   const [editalFile, setEditalFile] = useState(null);
   const [timbradoFile, setTimbradoFile] = useState(null);
   const [damaEmpresa, setDamaEmpresa] = useState('c1');
@@ -44,11 +44,12 @@ export default function App() {
   const [damaZipBlob, setDamaZipBlob] = useState(null);
   const [damaStats, setDamaStats] = useState(null);
   
-  // DAMA v61.0 - Configurador de Itens Interativo
+  // DAMA v63.0 - Configurador de Itens Interativo
   const [damaItens, setDamaItens] = useState([]);
   const [damaMoeda, setDamaMoeda] = useState('BRL'); // BRL ou USD
   const [damaExtraindo, setDamaExtraindo] = useState(false);
   const [damaItensExtraidos, setDamaItensExtraidos] = useState(false);
+  const [damaPasso, setDamaPasso] = useState(1); // v63.0: Passo atual (1, 2, 3)
 
   // Central de Preços v43.0
   const [precosTermo, setPrecosTermo] = useState('');
