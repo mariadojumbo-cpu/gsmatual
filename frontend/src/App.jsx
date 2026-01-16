@@ -105,14 +105,31 @@ export default function App() {
       }
     }).catch(() => {});
     
-    // Carregar empresas do backend (v53.0)
+    // Carregar empresas do backend (v63.0 - inclui timbrado)
     axios.get(`${API}/empresas`).then(res => {
       const empresasDB = res.data.empresas || [];
       if (empresasDB.length > 0) {
-        // Merge com slots vazios até 10
-        const merged = [...empresasDB];
+        // v63.0: Mapear com dados do timbrado
+        const merged = empresasDB.map(emp => ({
+          ...emp,
+          timbrado: null, // Arquivo em memória (não vem do backend)
+          timbradoNome: emp.timbrado_nome || '' // Nome do arquivo cadastrado
+        }));
+        
+        // Completar com slots vazios até 10
         for (let i = empresasDB.length; i < 10; i++) {
-          merged.push({ id: `c${i+1}`, name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' });
+          merged.push({ 
+            id: `c${i+1}`, 
+            name: '', 
+            cnpj: '', 
+            ie: '', 
+            address: '', 
+            phone: '', 
+            whatsapp: '', 
+            email: '',
+            timbrado: null,
+            timbradoNome: ''
+          });
         }
         setCompanies(merged.slice(0, 10));
       }
