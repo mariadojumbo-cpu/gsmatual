@@ -3538,6 +3538,99 @@ async def deletar_empresa(empresa_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== v63.0: UPLOAD DE TIMBRADO ====================
+
+@api_router.post("/empresas/{empresa_id}/timbrado")
+async def upload_timbrado_empresa(
+    empresa_id: str,
+    timbrado: UploadFile = File(..., description="Arquivo .docx do papel timbrado")
+):
+    """
+    📄 v63.0 - Upload do papel timbrado (.docx) para uma empresa
+    
+    O timbrado é salvo no disco e o caminho é associado à empresa.
+    Este arquivo será usado automaticamente no DAMA IA.
+    """
+    try:
+        # Validar extensão
+        if not timbrado.filename.lower().endswith('.docx'):
+            raise HTTPException(status_code=400, detail="O arquivo deve ser .docx")
+        
+        # Verificar se empresa existe
+        empresa = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
+        if not empresa:
+            # Se não existe, criar com dados mínimos
+            empresa = {"id": empresa_id, "name": "", "cnpj": ""}
+        
+        # Ler conteúdo do arquivo
+        content = await timbrado.read()
+        
+        # Salvar no disco com nome único baseado no ID da empresa
+        filename = f"{empresa_id}_timbrado.docx"
+        filepath = UPLOADS_DIR / filename
+        
+        with open(filepath, "wb") as f:
+            f.write(content)
+        
+        logger.info(f"📄 [v63.0] Timbrado salvo: {filepath} ({len(content)/1024:.1f}KB)")
+        
+        # Atualizar empresa com caminho do timbrado
+        await db.empresas.update_one(
+            {"id": empresa_id},
+            {
+                "$set": {
+                    "timbrado_path": str(filepath),
+                    "timbrado_nome": timbrado.filename,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            },
+            upsert=True
+        )
+        
+        return {
+            "message": "Timbrado salvo com sucesso",
+            "empresa_id": empresa_id,
+            "timbrado_nome": timbrado.filename,
+            "timbrado_size_kb": round(len(content) / 1024, 1)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao salvar timbrado: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/empresas/{empresa_id}/timbrado")
+async def verificar_timbrado_empresa(empresa_id: str):
+    """
+    📄 v63.0 - Verifica se empresa tem timbrado cadastrado
+    """
+    try:
+        empresa = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
+        
+        if not empresa:
+            return {"tem_timbrado": False, "empresa_id": empresa_id}
+        
+        timbrado_path = empresa.get("timbrado_path")
+        timbrado_nome = empresa.get("timbrado_nome")
+        
+        # Verificar se arquivo existe no disco
+        tem_timbrado = False
+        if timbrado_path:
+            tem_timbrado = Path(timbrado_path).exists()
+        
+        return {
+            "tem_timbrado": tem_timbrado,
+            "empresa_id": empresa_id,
+            "timbrado_nome": timbrado_nome if tem_timbrado else None
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erro ao verificar timbrado: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/radares")
 async def listar_radares():
     """
