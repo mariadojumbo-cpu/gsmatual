@@ -520,7 +520,7 @@ export default function App() {
             </div>
             <div className="hidden lg:block">
               <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
-                <ShieldCheck size={16}/> v61.0 - Sistema Proprietário GSM Intelligence
+                <ShieldCheck size={16}/> v63.0 - Sistema Proprietário GSM Intelligence
               </p>
             </div>
           </div>
