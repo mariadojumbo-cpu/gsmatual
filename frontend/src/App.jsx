@@ -371,18 +371,51 @@ export default function App() {
     }
   };
   
-  // Download do ZIP gerado
+  // Download do ZIP gerado (v63.0 - Fix)
   const downloadDAMAZip = () => {
-    if (damaZipBlob) {
-      const url = window.URL.createObjectURL(damaZipBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `kit_licitacao_gsm_${Date.now()}.zip`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+    if (!damaZipBlob) {
+      alert('Nenhum arquivo ZIP disponível para download');
+      return;
     }
+    
+    try {
+      // Criar Blob se ainda não for um Blob válido
+      const blob = damaZipBlob instanceof Blob ? damaZipBlob : new Blob([damaZipBlob], { type: 'application/zip' });
+      
+      // Criar URL do objeto
+      const url = window.URL.createObjectURL(blob);
+      
+      // Criar link temporário e forçar download
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `kit_licitacao_gsm_${Date.now()}.zip`;
+      link.style.display = 'none';
+      
+      document.body.appendChild(link);
+      link.click();
+      
+      // Cleanup
+      setTimeout(() => {
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 100);
+      
+      console.log('✅ Download iniciado:', link.download);
+    } catch (error) {
+      console.error('❌ Erro no download:', error);
+      alert('Erro ao baixar arquivo: ' + error.message);
+    }
+  };
+  
+  // Função auxiliar para upload de timbrado da empresa (v63.0)
+  const handleUploadTimbrado = (empresaId, file) => {
+    if (!file) return;
+    
+    setCompanies(prev => prev.map(c => 
+      c.id === empresaId 
+        ? { ...c, timbrado: file, timbradoNome: file.name }
+        : c
+    ));
   };
   
   // Reset DAMA para nova proposta (v63.0)
