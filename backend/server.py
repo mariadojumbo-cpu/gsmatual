@@ -3631,6 +3631,51 @@ async def verificar_timbrado_empresa(empresa_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@api_router.delete("/empresas/{empresa_id}/timbrado")
+async def excluir_timbrado_empresa(empresa_id: str):
+    """
+    📄 v65.1 - Excluir papel timbrado de uma empresa
+    """
+    try:
+        # Buscar empresa
+        empresa = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
+        
+        if not empresa:
+            raise HTTPException(status_code=404, detail="Empresa não encontrada")
+        
+        timbrado_path = empresa.get("timbrado_path")
+        
+        # Excluir arquivo do disco se existir
+        if timbrado_path and Path(timbrado_path).exists():
+            Path(timbrado_path).unlink()
+            logger.info(f"🗑️ [v65.1] Timbrado excluído: {timbrado_path}")
+        
+        # Atualizar empresa no banco
+        await db.empresas.update_one(
+            {"id": empresa_id},
+            {
+                "$unset": {
+                    "timbrado_path": "",
+                    "timbrado_nome": ""
+                },
+                "$set": {
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            }
+        )
+        
+        return {
+            "message": "Timbrado excluído com sucesso",
+            "empresa_id": empresa_id
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao excluir timbrado: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api_router.get("/radares")
 async def listar_radares():
     """
