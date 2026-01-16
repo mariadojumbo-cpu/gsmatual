@@ -245,9 +245,64 @@ export default function App() {
     setEditCompanyForm({});
   };
 
-  // ==================== DAMA IA v42.0 ====================
+  // ==================== DAMA IA v61.0 ====================
   
-  // Processar DAMA - Chamar API
+  // Extrair itens do edital PDF
+  const extrairItensEdital = async () => {
+    if (!editalFile) {
+      alert('Selecione o PDF do edital primeiro');
+      return;
+    }
+    
+    setDamaExtraindo(true);
+    
+    try {
+      const formData = new FormData();
+      formData.append('edital', editalFile);
+      
+      const response = await axios.post(`${API}/dama/extrair-itens`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 120000
+      });
+      
+      const itensExtraidos = response.data.itens || [];
+      
+      // Adicionar campos de configuração a cada item
+      const itensConfigurados = itensExtraidos.map((item, idx) => ({
+        ...item,
+        id: idx + 1,
+        participar: true, // Checkbox: participar ou não
+        preco_unitario: item.valor_referencia || 0,
+        preco_editado: false
+      }));
+      
+      setDamaItens(itensConfigurados);
+      setDamaItensExtraidos(true);
+      setDamaStats(response.data.stats || null);
+      
+    } catch (error) {
+      console.error('Erro ao extrair itens:', error);
+      alert('Erro ao extrair itens: ' + (error.response?.data?.detail || error.message));
+    } finally {
+      setDamaExtraindo(false);
+    }
+  };
+  
+  // Atualizar participação em item
+  const toggleItemParticipacao = (itemId) => {
+    setDamaItens(prev => prev.map(item => 
+      item.id === itemId ? {...item, participar: !item.participar} : item
+    ));
+  };
+  
+  // Atualizar preço de um item
+  const atualizarPrecoItem = (itemId, preco) => {
+    setDamaItens(prev => prev.map(item => 
+      item.id === itemId ? {...item, preco_unitario: parseFloat(preco) || 0, preco_editado: true} : item
+    ));
+  };
+  
+  // Processar DAMA - Chamar API (v61.0 com itens configurados)
   const processarDAMA = async () => {
     if (!editalFile || !timbradoFile) {
       alert('Selecione os dois arquivos (PDF e DOCX)');
@@ -262,28 +317,48 @@ export default function App() {
       formData.append('timbrado', timbradoFile);
       formData.append('empresa_id', damaEmpresa);
       formData.append('custo_unitario', damaCusto.toString());
+      formData.append('moeda', damaMoeda);
+      
+      // v61.0: Enviar itens configurados
+      if (damaItens.length > 0) {
+        const itensParaEnviar = damaItens
+          .filter(item => item.participar)
+          .map(item => ({
+            item: item.item,
+            descricao: item.descricao,
+            quantidade: item.quantidade,
+            preco_unitario: item.preco_unitario,
+            unidade: item.unidade
+          }));
+        formData.append('itens_config', JSON.stringify(itensParaEnviar));
+      }
       
       const response = await axios.post(`${API}/dama/process`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         responseType: 'blob',
-        timeout: 180000 // 3 minutos de timeout
+        timeout: 180000
       });
       
-      // Armazenar blob do ZIP
-      setDamaZipBlob(response.data);
-      
-      // Tentar extrair stats do header (se disponível)
-      // Por enquanto, stats mockado
-      const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
-      setDamaStats({
-        orgao: 'Processado com sucesso',
-        numero_processo: editalFile.name.replace('.pdf', ''),
-        itens_processados: '-',
-        empresa: empresaSelecionada?.name || 'Empresa não encontrada',
-        icms_aplicado: '-'
-      });
-      
-      setDamaStep('success');
+      // Verificar se a resposta é um blob válido
+      if (response.data.size > 0) {
+        setDamaZipBlob(response.data);
+        
+        const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
+        const itensParticipando = damaItens.filter(i => i.participar).length;
+        
+        setDamaStats({
+          orgao: 'Processado com sucesso',
+          numero_processo: editalFile.name.replace('.pdf', ''),
+          itens_processados: itensParticipando > 0 ? itensParticipando : '-',
+          empresa: empresaSelecionada?.name || 'Empresa não encontrada',
+          icms_aplicado: '-',
+          moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar'
+        });
+        
+        setDamaStep('success');
+      } else {
+        throw new Error('ZIP vazio retornado pelo servidor');
+      }
       
     } catch (error) {
       console.error('Erro no DAMA:', error);
