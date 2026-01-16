@@ -1304,22 +1304,41 @@ export default function App() {
                         <p className="text-xs text-purple-600 mb-4">
                           O arquivo deve conter a tag <code className="bg-purple-200 px-2 py-1 rounded">{'{{TEXTO_DAMA}}'}</code> onde a proposta será inserida.
                         </p>
-                        <label className="border-2 border-dashed border-purple-300 bg-white p-6 rounded-xl text-center cursor-pointer hover:bg-purple-100 transition-all block">
-                          <input 
-                            type="file" 
-                            accept=".docx" 
-                            className="hidden" 
-                            onChange={(e) => setEditCompanyForm({...editCompanyForm, timbrado: e.target.files?.[0], timbradoNome: e.target.files?.[0]?.name})}
-                          />
-                          <Upload size={32} className="mx-auto text-purple-400 mb-2"/>
-                          {editCompanyForm.timbrado ? (
-                            <p className="font-bold text-purple-700">{editCompanyForm.timbrado.name || editCompanyForm.timbradoNome}</p>
-                          ) : editCompanyForm.timbradoNome ? (
-                            <p className="font-bold text-emerald-600">✓ {editCompanyForm.timbradoNome}</p>
-                          ) : (
+                        
+                        {/* Se tem timbrado, mostrar com opção de excluir */}
+                        {(editCompanyForm.timbrado || editCompanyForm.timbradoNome) ? (
+                          <div className="bg-white p-4 rounded-xl border-2 border-emerald-300 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <CheckCircle size={24} className="text-emerald-600"/>
+                              <div>
+                                <p className="font-bold text-emerald-700">
+                                  {editCompanyForm.timbrado?.name || editCompanyForm.timbradoNome}
+                                </p>
+                                <p className="text-xs text-slate-500">Timbrado cadastrado</p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditCompanyForm({...editCompanyForm, timbrado: null, timbradoNome: '', timbradoRemovido: true});
+                              }}
+                              className="bg-red-100 text-red-600 px-4 py-2 rounded-lg font-bold text-sm hover:bg-red-200 flex items-center gap-2"
+                            >
+                              <Trash2 size={16}/> Excluir
+                            </button>
+                          </div>
+                        ) : (
+                          <label className="border-2 border-dashed border-purple-300 bg-white p-6 rounded-xl text-center cursor-pointer hover:bg-purple-100 transition-all block">
+                            <input 
+                              type="file" 
+                              accept=".docx" 
+                              className="hidden" 
+                              onChange={(e) => setEditCompanyForm({...editCompanyForm, timbrado: e.target.files?.[0], timbradoNome: e.target.files?.[0]?.name, timbradoRemovido: false})}
+                            />
+                            <Upload size={32} className="mx-auto text-purple-400 mb-2"/>
                             <p className="text-slate-500">Clique para selecionar o .docx</p>
-                          )}
-                        </label>
+                          </label>
+                        )}
                       </div>
                     </div>
                     
