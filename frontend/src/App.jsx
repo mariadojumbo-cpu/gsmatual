@@ -43,6 +43,12 @@ export default function App() {
   const [damaProcessing, setDamaProcessing] = useState(false);
   const [damaZipBlob, setDamaZipBlob] = useState(null);
   const [damaStats, setDamaStats] = useState(null);
+  
+  // DAMA v61.0 - Configurador de Itens Interativo
+  const [damaItens, setDamaItens] = useState([]);
+  const [damaMoeda, setDamaMoeda] = useState('BRL'); // BRL ou USD
+  const [damaExtraindo, setDamaExtraindo] = useState(false);
+  const [damaItensExtraidos, setDamaItensExtraidos] = useState(false);
 
   // Central de Preços v43.0
   const [precosTermo, setPrecosTermo] = useState('');
