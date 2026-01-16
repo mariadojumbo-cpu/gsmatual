@@ -1061,20 +1061,74 @@ export default function App() {
                   )}
                 </div>
                 
-                <div className="bg-slate-900 text-white p-10 rounded-3xl flex flex-col justify-center relative overflow-hidden">
-                  <Scale size={200} className="absolute -top-10 -right-10 opacity-5"/>
-                  <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v42.0</h3>
-                  <p className="text-2xl font-bold leading-relaxed text-slate-300 mb-6">
-                    Geração automática de propostas comerciais sobre o papel timbrado da Smart Medical.
-                  </p>
-                  <div className="space-y-3 text-sm text-slate-400">
-                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> OCR inteligente com Gemini 2.5 Flash</p>
-                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Extração automática de itens e valores</p>
-                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Cálculo de ICMS interestadual</p>
-                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Injeção no seu papel timbrado</p>
-                    <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Declarações obrigatórias incluídas</p>
+                {/* v61.0: Painel Direito - Configurador de Itens ou Instruções */}
+                {damaItensExtraidos && damaItens.length > 0 ? (
+                  <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-200 space-y-4 max-h-[700px] overflow-auto">
+                    <h3 className="text-lg font-black text-slate-800 uppercase flex items-center gap-2 sticky top-0 bg-white py-2">
+                      <Package size={20} className="text-purple-600"/> Configurador de Itens v61.0
+                    </h3>
+                    <p className="text-xs text-slate-500">Marque os itens que deseja participar e informe o preço unitário</p>
+                    
+                    <div className="space-y-3">
+                      {damaItens.map((item) => (
+                        <div key={item.id} className={`p-4 rounded-xl border-2 transition-all ${item.participar ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-slate-50 opacity-60'}`}>
+                          <div className="flex items-start gap-3">
+                            <input 
+                              type="checkbox" 
+                              checked={item.participar}
+                              onChange={() => toggleItemParticipacao(item.id)}
+                              className="mt-1 w-5 h-5 accent-emerald-600"
+                            />
+                            <div className="flex-grow">
+                              <p className="text-xs text-slate-400 font-bold">ITEM {item.item || item.id}</p>
+                              <p className="text-sm font-semibold text-slate-700 line-clamp-2">{item.descricao}</p>
+                              <div className="flex items-center gap-4 mt-2">
+                                <span className="text-xs bg-slate-200 px-2 py-1 rounded font-bold">
+                                  QTD: {item.quantidade} {item.unidade || 'UN'}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-bold text-slate-500">{damaMoeda === 'BRL' ? 'R$' : '$'}</span>
+                                  <input 
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={item.preco_unitario}
+                                    onChange={(e) => atualizarPrecoItem(item.id, e.target.value)}
+                                    disabled={!item.participar}
+                                    className="w-28 py-1 px-2 border rounded text-sm font-bold focus:border-purple-500 outline-none disabled:bg-slate-100"
+                                    placeholder="Preço Unit."
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    
+                    <div className="sticky bottom-0 bg-white pt-4 border-t">
+                      <p className="text-sm text-slate-600">
+                        <strong className="text-emerald-600">{damaItens.filter(i => i.participar).length}</strong> de {damaItens.length} itens selecionados
+                      </p>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="bg-slate-900 text-white p-10 rounded-3xl flex flex-col justify-center relative overflow-hidden">
+                    <Scale size={200} className="absolute -top-10 -right-10 opacity-5"/>
+                    <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v61.0</h3>
+                    <p className="text-2xl font-bold leading-relaxed text-slate-300 mb-6">
+                      Geração automática de propostas comerciais sobre o papel timbrado da Smart Medical.
+                    </p>
+                    <div className="space-y-3 text-sm text-slate-400">
+                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> OCR inteligente com Gemini 2.5 Flash</p>
+                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Extração automática de itens e valores</p>
+                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-purple-400"/> <strong>NOVO:</strong> Configure itens e preços</p>
+                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-purple-400"/> <strong>NOVO:</strong> Escolha moeda (R$ ou $)</p>
+                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Cálculo de ICMS interestadual</p>
+                      <p className="flex items-center gap-2"><CheckCircle size={16} className="text-emerald-400"/> Injeção no seu papel timbrado</p>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             
@@ -1088,7 +1142,7 @@ export default function App() {
                     <p className="text-sm text-slate-600"><strong>Processo:</strong> {damaStats.numero_processo}</p>
                     <p className="text-sm text-slate-600"><strong>Itens:</strong> {damaStats.itens_processados}</p>
                     <p className="text-sm text-slate-600"><strong>Empresa:</strong> {damaStats.empresa}</p>
-                    <p className="text-sm text-slate-600"><strong>ICMS:</strong> {damaStats.icms_aplicado}%</p>
+                    <p className="text-sm text-slate-600"><strong>Moeda:</strong> {damaStats.moeda}</p>
                   </div>
                 )}
                 <div className="flex gap-4 justify-center">
@@ -1098,12 +1152,11 @@ export default function App() {
                   >
                     <Download size={24}/> Baixar ZIP
                   </button>
-                  {/* BOTÃO FECHAR E VOLTAR - OBRIGATÓRIO */}
                   <button 
                     onClick={resetDAMA} 
                     className="bg-slate-200 text-slate-600 px-12 py-5 rounded-2xl font-black text-lg uppercase hover:bg-slate-300 flex items-center gap-3"
                   >
-                    <X size={24}/> Fechar e Voltar
+                    <X size={24}/> Nova Proposta
                   </button>
                 </div>
               </div>
