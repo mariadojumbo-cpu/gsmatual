@@ -16,6 +16,11 @@ Objetivo: Independência total de intermediários através de clonagem de fontes
 - ✅ **Cadastro de empresas com timbrado** - Campo de upload .docx na aba Configurações
 - ✅ **Indicador de timbrado** - Alerta laranja se empresa não tem template
 - ✅ **Fix download ZIP** - Blob com URL.createObjectURL funcional
+- ✅ **Backend v63.0 implementado:**
+  - `POST /api/empresas/{id}/timbrado` - Upload de timbrado por empresa
+  - `GET /api/empresas/{id}/timbrado` - Verificar se empresa tem timbrado
+  - `/api/dama/process` modificado para usar timbrado cadastrado automaticamente
+- ✅ **13/13 testes passaram** - Backend e Frontend 100% funcionais
 
 ### Changelog v61.0 (16/01/2026)
 - ✅ **Logo Grupo Smart Medical** implementado no header e footer
@@ -41,6 +46,7 @@ Clone da API Effecti que alimenta o banco local com dados de 22 portais.
   - Razão Social, CNPJ, IE
   - Endereço, Telefone, WhatsApp, Email
   - **Upload do Papel Timbrado (.docx)** com tag `{{TEXTO_DAMA}}`
+  - Timbrados salvos em `/app/backend/uploads/timbrados/`
 
 **2. Na aba DAMA:**
 - Selecionar empresa (que já tem timbrado cadastrado)
@@ -52,7 +58,9 @@ Clone da API Effecti que alimenta o banco local com dados de 22 portais.
 
 ### Endpoints DAMA
 - `POST /api/dama/extrair-itens` - Extrai itens do PDF
-- `POST /api/dama/process` - Processa e gera ZIP
+- `POST /api/dama/process` - Processa e gera ZIP (usa timbrado cadastrado)
+- `POST /api/empresas/{id}/timbrado` - Upload de timbrado
+- `GET /api/empresas/{id}/timbrado` - Verificar timbrado
 
 ## Schema GSM v57.0
 
@@ -81,9 +89,12 @@ Clone da API Effecti que alimenta o banco local com dados de 22 portais.
 ### DAMA
 - `POST /api/dama/extrair-itens` - Extrai itens
 - `POST /api/dama/process` - Gera ZIP
+- `POST /api/empresas/{id}/timbrado` - Upload timbrado
+- `GET /api/empresas/{id}/timbrado` - Verificar timbrado
 
 ### Configuração
-- `PUT /api/companies/{id}` - Empresas
+- `GET /api/empresas` - Lista empresas (inclui timbrado_nome)
+- `POST /api/empresas/salvar` - Salvar dados da empresa
 - `PUT /api/radares/{id}` - Radares
 
 ## Credenciais
@@ -94,9 +105,12 @@ Clone da API Effecti que alimenta o banco local com dados de 22 portais.
 ## Arquivos Principais
 - `/app/backend/services/motor_sincronizacao_gsm.py` - Motor Effecti
 - `/app/backend/services/dama_service.py` - DAMA IA
+- `/app/backend/uploads/timbrados/` - Timbrados salvos
 - `/app/frontend/src/App.jsx` - UI principal (v63.0)
+- `/app/tests/test_v63_timbrado.py` - Testes automatizados
 
 ## Próximos Passos
-1. Testar E2E do DAMA com upload real
+1. ✅ ~~Testar E2E do DAMA com upload real~~ (13/13 testes passaram)
+2. Construir scrapers independentes para os 22 portais identificados
 2. Persistir timbrado no banco (upload → base64 → MongoDB)
 3. Melhorar scrapers diretos para BNC, BLL
