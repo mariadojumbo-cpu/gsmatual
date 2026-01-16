@@ -251,14 +251,18 @@ export default function App() {
     setEditCompanyForm({});
   };
   
-  // v63.0: Salvar empresa com upload de timbrado
+  // v65.1: Salvar empresa com upload/exclusão de timbrado
   const saveCompany = async () => {
     const companyToSave = { ...editCompanyForm };
     const timbradoFile = companyToSave.timbrado;
+    const timbradoRemovido = companyToSave.timbradoRemovido;
     
     // Atualizar localmente primeiro
     setCompanies(prev => prev.map(c => 
-      c.id === editingCompanyId ? { ...companyToSave } : c
+      c.id === editingCompanyId ? { 
+        ...companyToSave,
+        timbradoNome: timbradoRemovido ? '' : (timbradoFile?.name || companyToSave.timbradoNome)
+      } : c
     ));
     
     try {
@@ -277,8 +281,24 @@ export default function App() {
       await axios.post(`${API}/empresas/salvar`, empresaData);
       console.log('✅ Dados da empresa salvos');
       
-      // 2. v63.0: Se tem arquivo de timbrado, fazer upload separado
-      if (timbradoFile instanceof File) {
+      // 2. v65.1: Se timbrado foi removido, deletar do servidor
+      if (timbradoRemovido) {
+        try {
+          await axios.delete(`${API}/empresas/${companyToSave.id}/timbrado`);
+          console.log('✅ Timbrado excluído com sucesso');
+          
+          // Atualizar estado local
+          setCompanies(prev => prev.map(c => 
+            c.id === editingCompanyId 
+              ? { ...c, timbrado: null, timbradoNome: '' }
+              : c
+          ));
+        } catch (e) {
+          console.error('Erro ao excluir timbrado:', e);
+        }
+      }
+      // 3. Se tem arquivo de timbrado novo, fazer upload
+      else if (timbradoFile instanceof File) {
         const formData = new FormData();
         formData.append('timbrado', timbradoFile);
         
