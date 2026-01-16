@@ -231,17 +231,56 @@ export default function App() {
     setEditCompanyForm({});
   };
   
+  // v63.0: Salvar empresa com upload de timbrado
   const saveCompany = async () => {
-    // Atualizar localmente
+    const companyToSave = { ...editCompanyForm };
+    const timbradoFile = companyToSave.timbrado;
+    
+    // Atualizar localmente primeiro
     setCompanies(prev => prev.map(c => 
-      c.id === editingCompanyId ? { ...editCompanyForm } : c
+      c.id === editingCompanyId ? { ...companyToSave } : c
     ));
     
-    // Tentar persistir no backend (se endpoint existir)
     try {
-      await axios.post(`${API}/empresas/salvar`, editCompanyForm);
+      // 1. Salvar dados da empresa
+      const empresaData = {
+        id: companyToSave.id,
+        name: companyToSave.name || '',
+        cnpj: companyToSave.cnpj || '',
+        ie: companyToSave.ie || '',
+        address: companyToSave.address || '',
+        phone: companyToSave.phone || '',
+        whatsapp: companyToSave.whatsapp || '',
+        email: companyToSave.email || ''
+      };
+      
+      await axios.post(`${API}/empresas/salvar`, empresaData);
+      console.log('✅ Dados da empresa salvos');
+      
+      // 2. v63.0: Se tem arquivo de timbrado, fazer upload separado
+      if (timbradoFile instanceof File) {
+        const formData = new FormData();
+        formData.append('timbrado', timbradoFile);
+        
+        await axios.post(`${API}/empresas/${companyToSave.id}/timbrado`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        
+        console.log('✅ Timbrado salvo com sucesso');
+        
+        // Atualizar estado local com nome do timbrado
+        setCompanies(prev => prev.map(c => 
+          c.id === editingCompanyId 
+            ? { ...c, timbradoNome: timbradoFile.name }
+            : c
+        ));
+      }
+      
+      alert('✅ Empresa salva com sucesso!');
+      
     } catch (err) {
-      console.log('Empresas salvas localmente (backend opcional)');
+      console.error('Erro ao salvar empresa:', err);
+      alert('⚠️ Erro ao salvar no servidor. Dados mantidos localmente.');
     }
     
     setEditingCompanyId(null);
