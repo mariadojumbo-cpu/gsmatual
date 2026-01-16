@@ -445,14 +445,19 @@ export default function App() {
           zipFilename: nomeArquivo
         });
         
-        // v65.0: Download automático via link
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = nomeArquivo;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        console.log('✅ [v65.0] Download automático iniciado');
+        // v65.1: Download automático SEM manipular DOM
+        setTimeout(() => {
+          try {
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = blobUrl;
+            a.download = nomeArquivo;
+            a.click();
+            console.log('✅ [v65.1] Download automático iniciado');
+          } catch (e) {
+            console.error('Download falhou:', e);
+          }
+        }, 100);
         
         setDamaStep('success');
       } else {
@@ -467,7 +472,7 @@ export default function App() {
     }
   };
   
-  // v65.0: Processar DAMA Simplificado (Item + Valor manual)
+  // v65.1: Processar DAMA Simplificado (Item + Valor manual)
   const processarDAMASimplificado = async () => {
     const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
     
