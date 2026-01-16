@@ -1329,15 +1329,24 @@ export default function App() {
                     <p className="text-sm text-slate-600"><strong>Moeda:</strong> {damaStats.moeda}</p>
                   </div>
                 )}
+                
+                {/* v65.0: Indicador de download automático */}
+                <div className="bg-emerald-100 p-4 rounded-xl text-emerald-700 text-sm font-medium flex items-center gap-2 max-w-md mx-auto">
+                  <CheckCircle size={20} />
+                  <span>O download do ZIP deve iniciar automaticamente. Se não iniciou, clique no botão abaixo.</span>
+                </div>
+                
                 <div className="flex gap-4 justify-center">
                   <button 
                     onClick={downloadDAMAZip}
+                    data-testid="download-zip-btn"
                     className="bg-emerald-600 text-white px-12 py-5 rounded-2xl font-black text-lg uppercase shadow-xl hover:bg-emerald-700 flex items-center gap-3"
                   >
                     <Download size={24}/> Baixar ZIP
                   </button>
                   <button 
                     onClick={resetDAMA} 
+                    data-testid="nova-proposta-btn"
                     className="bg-slate-200 text-slate-600 px-12 py-5 rounded-2xl font-black text-lg uppercase hover:bg-slate-300 flex items-center gap-3"
                   >
                     <X size={24}/> Nova Proposta
