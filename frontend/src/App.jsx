@@ -1314,11 +1314,11 @@ export default function App() {
       <footer className="p-10 bg-white border-t-2 border-slate-200 mt-auto">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-6">
-            <img src="/LOGO-2-2048x828.png" alt="Grupo Smart Medical" className="h-10 w-auto opacity-70 hover:opacity-100 transition-opacity" onError={(e) => { e.target.src='https://customer-assets.emergentagent.com/job_edital-seeker/artifacts/m5l6jiyo_LOGO-2-2048x828.png'; }} />
+            <img src="https://customer-assets.emergentagent.com/job_edital-seeker/artifacts/m5l6jiyo_LOGO-2-2048x828.png" alt="Grupo Smart Medical" className="h-10 w-auto opacity-70 hover:opacity-100 transition-opacity" />
             <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Grupo Smart Medical © 2026</span>
           </div>
           <span className="flex items-center gap-4 text-blue-600 bg-blue-50 px-8 py-4 rounded-full border-2 border-blue-100 font-black tracking-wider uppercase">
-            <BriefcaseBusiness size={24}/> v59.0 - Sistema Proprietário GSM
+            <BriefcaseBusiness size={24}/> v61.0 - Sistema Proprietário GSM
           </span>
         </div>
       </footer>
