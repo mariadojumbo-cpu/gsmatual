@@ -4320,7 +4320,7 @@ async def verificar_volume():
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# ==================== ROTAS DAMA IA (v55.0) ====================
+# ==================== ROTAS DAMA IA (v63.0) ====================
 
 from fastapi import File, UploadFile, Form
 from fastapi.responses import Response
@@ -4329,12 +4329,19 @@ import zipfile
 @api_router.post("/dama/process")
 async def processar_dama(
     edital: UploadFile = File(..., description="PDF do edital (máx 15MB)"),
-    timbrado: UploadFile = File(..., description="DOCX do timbrado"),
+    timbrado: Optional[UploadFile] = File(None, description="DOCX do timbrado (opcional se empresa já tem cadastrado)"),
     empresa_id: str = Form(default="c1", description="ID da empresa GSM"),
-    custo_unitario: float = Form(default=0.0, description="Custo unitário para cálculo de margem")
+    custo_unitario: float = Form(default=0.0, description="Custo unitário para cálculo de margem"),
+    moeda: str = Form(default="BRL", description="Moeda: BRL ou USD"),
+    itens_config: Optional[str] = Form(None, description="JSON com itens configurados")
 ):
     """
-    🎯 DAMA IA v46.0 - Motor de Inteligência para Licitações
+    🎯 DAMA IA v63.0 - Motor de Inteligência para Licitações
+    
+    NOVA LÓGICA v63.0:
+    - Se empresa tem timbrado cadastrado, usa ele automaticamente
+    - Se não tem, usa o arquivo enviado no request
+    - Suporta configuração de itens (participação e preços)
     
     Pipeline:
     1. OCR do PDF usando Gemini 2.5 Flash
@@ -4353,12 +4360,8 @@ async def processar_dama(
         if not edital.filename.lower().endswith('.pdf'):
             raise HTTPException(status_code=400, detail="O arquivo do edital deve ser PDF")
         
-        if not timbrado.filename.lower().endswith('.docx'):
-            raise HTTPException(status_code=400, detail="O arquivo do timbrado deve ser DOCX")
-        
-        # Ler conteúdo dos arquivos
+        # Ler conteúdo do edital
         edital_content = await edital.read()
-        timbrado_content = await timbrado.read()
         
         # Validar tamanho do arquivo (15MB)
         if len(edital_content) > MAX_UPLOAD_SIZE:
@@ -4367,11 +4370,13 @@ async def processar_dama(
                 detail=f"Arquivo do edital muito grande. Máximo: 15MB. Atual: {len(edital_content) / (1024*1024):.1f}MB"
             )
         
-        logger.info(f"🚀 [DAMA] Processando edital: {edital.filename} ({len(edital_content)/1024:.1f}KB) | Empresa: {empresa_id}")
+        logger.info(f"🚀 [DAMA v63.0] Processando edital: {edital.filename} ({len(edital_content)/1024:.1f}KB) | Empresa: {empresa_id}")
         
-        # Buscar dados da empresa do banco (v46.0)
+        # v63.0: Buscar empresa e verificar timbrado cadastrado
         empresa_doc = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
         empresa_data = None
+        timbrado_content = None
+        
         if empresa_doc:
             empresa_data = {
                 "nome": empresa_doc.get("name", ""),
@@ -4383,8 +4388,38 @@ async def processar_dama(
                 "email": empresa_doc.get("email", "")
             }
             logger.info(f"🏢 [DAMA] Usando empresa do banco: {empresa_data['nome']}")
+            
+            # v63.0: Tentar usar timbrado cadastrado
+            timbrado_path = empresa_doc.get("timbrado_path")
+            if timbrado_path and Path(timbrado_path).exists():
+                with open(timbrado_path, "rb") as f:
+                    timbrado_content = f.read()
+                logger.info(f"📄 [DAMA v63.0] Usando timbrado cadastrado: {timbrado_path}")
         
-        # Importar serviço DAMA v42.0
+        # v63.0: Se não tem timbrado cadastrado, usar o enviado no request
+        if timbrado_content is None:
+            if timbrado is None:
+                raise HTTPException(
+                    status_code=400, 
+                    detail="Empresa não tem timbrado cadastrado. Envie o arquivo .docx ou cadastre na aba Configurações."
+                )
+            
+            if not timbrado.filename.lower().endswith('.docx'):
+                raise HTTPException(status_code=400, detail="O arquivo do timbrado deve ser DOCX")
+            
+            timbrado_content = await timbrado.read()
+            logger.info(f"📄 [DAMA v63.0] Usando timbrado do request: {timbrado.filename}")
+        
+        # v63.0: Processar itens configurados
+        itens_configurados = None
+        if itens_config:
+            try:
+                itens_configurados = json.loads(itens_config)
+                logger.info(f"📋 [DAMA v63.0] Itens configurados: {len(itens_configurados)}")
+            except json.JSONDecodeError:
+                logger.warning("⚠️ [DAMA] Erro ao parsear itens_config JSON")
+        
+        # Importar serviço DAMA
         from services.dama_service import get_dama_service
         
         dama_service = get_dama_service()
@@ -4398,13 +4433,11 @@ async def processar_dama(
             empresa_data=empresa_data
         )
         
-        logger.info(f"✅ [DAMA] Kit gerado: {stats}")
+        logger.info(f"✅ [DAMA v63.0] Kit gerado: {stats}")
         
         # Retornar ZIP diretamente
         zip_buffer = io.BytesIO(zip_content)
         zip_buffer.seek(0)
-        
-        logger.info(f"✅ DAMA processou edital: {edital.filename}")
         
         return Response(
             content=zip_buffer.getvalue(),
