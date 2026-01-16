@@ -385,9 +385,10 @@ export default function App() {
     }
   };
   
-  // Reset DAMA para nova proposta
+  // Reset DAMA para nova proposta (v63.0)
   const resetDAMA = () => {
     setDamaStep('upload');
+    setDamaPasso(1);
     setEditalFile(null);
     setTimbradoFile(null);
     setDamaZipBlob(null);
