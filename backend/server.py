@@ -4324,6 +4324,58 @@ async def processar_dama(
         raise HTTPException(status_code=500, detail=f"Erro ao processar documentos: {str(e)}")
 
 
+@api_router.post("/dama/extrair-itens")
+async def extrair_itens_edital(
+    edital: UploadFile = File(..., description="PDF do edital")
+):
+    """
+    🔍 DAMA v61.0 - Extrair itens do edital para configuração
+    
+    Usa Gemini para:
+    1. OCR do PDF
+    2. Identificar todos os itens licitados
+    3. Retornar lista para o usuário configurar (participar ou não, preço)
+    """
+    try:
+        if not edital.filename.lower().endswith('.pdf'):
+            raise HTTPException(status_code=400, detail="Arquivo deve ser PDF")
+        
+        edital_content = await edital.read()
+        
+        if len(edital_content) > MAX_UPLOAD_SIZE:
+            raise HTTPException(status_code=413, detail="Arquivo muito grande (máx 15MB)")
+        
+        logger.info(f"🔍 [DAMA] Extraindo itens de: {edital.filename}")
+        
+        # Importar serviço DAMA
+        from services.dama_service import get_dama_service
+        
+        dama_service = get_dama_service()
+        
+        # Extrair itens usando OCR + Gemini
+        itens = await dama_service.extrair_itens_edital(edital_content)
+        
+        logger.info(f"✅ [DAMA] Extraídos {len(itens)} itens do edital")
+        
+        return {
+            "status": "sucesso",
+            "itens": itens,
+            "total": len(itens),
+            "stats": {
+                "arquivo": edital.filename,
+                "itens_encontrados": len(itens)
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao extrair itens: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
