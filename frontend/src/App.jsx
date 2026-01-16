@@ -1435,6 +1435,38 @@ export default function App() {
                             placeholder="(00) 00000-0000"
                           />
                         </div>
+                        
+                        {/* v63.0: Upload Papel Timbrado */}
+                        <div className="md:col-span-2">
+                          <label className="block text-xs font-bold text-purple-600 uppercase mb-1 flex items-center gap-2">
+                            <FileDown size={14}/> Papel Timbrado (.docx) - Para DAMA IA
+                          </label>
+                          <div className="flex items-center gap-4">
+                            <label className="flex-grow border-2 border-dashed border-purple-200 bg-purple-50/50 px-4 py-3 rounded-xl text-center cursor-pointer hover:bg-purple-100 transition-all">
+                              <input 
+                                type="file" 
+                                accept=".docx" 
+                                className="hidden" 
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    setEditCompanyForm({...editCompanyForm, timbrado: file, timbradoNome: file.name});
+                                  }
+                                }}
+                              />
+                              <span className="font-semibold text-slate-600 flex items-center justify-center gap-2">
+                                <Upload size={18} className="text-purple-500"/>
+                                {editCompanyForm.timbradoNome || 'Clique para enviar template Word'}
+                              </span>
+                            </label>
+                            {editCompanyForm.timbradoNome && (
+                              <CheckCircle size={24} className="text-emerald-500 flex-shrink-0"/>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-400 mt-1">
+                            O documento deve conter a tag <code className="bg-slate-100 px-1 rounded">{'{{TEXTO_DAMA}}'}</code> onde a proposta será inserida
+                          </p>
+                        </div>
                       </div>
                       <div className="flex gap-3 justify-end pt-2">
                         <button 
