@@ -375,12 +375,12 @@ export default function App() {
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-8">
             <div className="bg-white p-3 rounded-2xl shadow-xl">
-              <img src="LOGO-2-2048x828.png" alt="GSM" className="h-12 w-auto object-contain" onError={(e) => { e.target.style.display='none'; e.target.parentNode.innerHTML='<span class="text-2xl font-black text-blue-600">GSM</span>'; }} />
+              <img src="/LOGO-2-2048x828.png" alt="Grupo Smart Medical" className="h-12 w-auto object-contain" onError={(e) => { e.target.src='https://customer-assets.emergentagent.com/job_edital-seeker/artifacts/m5l6jiyo_LOGO-2-2048x828.png'; }} />
             </div>
             <div className="hidden lg:block">
               <h1 className="text-2xl font-black uppercase italic text-indigo-400 tracking-tighter">Buscador GSM</h1>
               <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
-                <ShieldCheck size={16}/> v53.0 - Sistema Proprietário GSM Intelligence
+                <ShieldCheck size={16}/> v59.0 - Sistema Proprietário GSM Intelligence
               </p>
             </div>
           </div>
