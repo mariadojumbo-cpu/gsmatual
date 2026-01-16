@@ -390,6 +390,9 @@ export default function App() {
     setDamaZipBlob(null);
     setDamaStats(null);
     setDamaCusto(0);
+    setDamaItens([]);
+    setDamaItensExtraidos(false);
+    setDamaMoeda('BRL');
   };
 
   // ==================== CENTRAL DE PREÇOS v43.0 ====================
