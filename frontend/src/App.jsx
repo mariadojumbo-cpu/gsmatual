@@ -520,11 +520,19 @@ export default function App() {
       
       console.log('📦 [v65.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
       
+      // Pegar o ID do ZIP do header (se disponível)
+      const zipId = response.headers['x-zip-id'];
+      const zipFilename = response.headers['x-zip-filename'] || `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
+      
       if (response.data.size > 0) {
-        const zipBlob = response.data;
-        setDamaZipBlob(zipBlob);
+        // v65.0: Criar blob URL imediatamente e armazenar
+        const blob = new Blob([response.data], { type: 'application/zip' });
+        const blobUrl = window.URL.createObjectURL(blob);
         
-        const nomeArquivo = `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
+        console.log('📦 [v65.0] Blob criado:', { size: blob.size, url: blobUrl });
+        
+        // Armazenar blob URL para download posterior
+        setDamaZipBlob(blobUrl);
         
         setDamaStats({
           orgao: 'Processado com sucesso',
@@ -532,14 +540,19 @@ export default function App() {
           itens_processados: `Item ${damaItemNumero}`,
           empresa: empresaSelecionada?.name || 'Empresa não encontrada',
           valor_unitario: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${parseFloat(damaItemValor).toFixed(2)}`,
-          moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar'
+          moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
+          zipFilename: zipFilename,
+          zipId: zipId
         });
         
-        // v65.0: Download automático
-        const downloadOk = downloadZipAutomatico(zipBlob, nomeArquivo);
-        if (downloadOk) {
-          console.log('✅ [v65.0] Download automático iniciado');
-        }
+        // v65.0: Download automático via link
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = zipFilename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        console.log('✅ [v65.0] Download automático iniciado:', zipFilename);
         
         setDamaStep('success');
       } else {
@@ -554,9 +567,30 @@ export default function App() {
     }
   };
   
-  // Download do ZIP gerado (v65.0 - Fix Definitivo)
+  // Download do ZIP gerado (v65.0 - Fix Definitivo usando blob URL salvo)
   const downloadDAMAZip = () => {
-    console.log('🔽 [v65.0] Iniciando download do ZIP...', { damaZipBlob });
+    console.log('🔽 [v65.0] Iniciando download do ZIP...', { damaZipBlob, damaStats });
+    
+    if (!damaZipBlob) {
+      alert('Nenhum arquivo ZIP disponível para download');
+      return;
+    }
+    
+    try {
+      // v65.0: damaZipBlob agora é uma URL do blob
+      const link = document.createElement('a');
+      link.href = damaZipBlob;
+      link.download = damaStats?.zipFilename || `kit_licitacao_gsm_${Date.now()}.zip`;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      console.log('✅ [v65.0] Download iniciado via blob URL');
+    } catch (error) {
+      console.error('❌ Erro no download:', error);
+      alert('Erro ao baixar arquivo: ' + error.message);
+    }
+  };
     
     if (!damaZipBlob) {
       alert('Nenhum arquivo ZIP disponível para download');
