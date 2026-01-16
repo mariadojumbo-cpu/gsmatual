@@ -430,20 +430,29 @@ export default function App() {
         const itensParticipando = damaItens.filter(i => i.participar).length;
         const nomeArquivo = `kit_licitacao_${editalFile.name.replace('.pdf', '')}_${Date.now()}.zip`;
         
+        // v65.0: Criar blob URL imediatamente
+        const blob = new Blob([zipBlob], { type: 'application/zip' });
+        const blobUrl = window.URL.createObjectURL(blob);
+        setDamaZipBlob(blobUrl);
+        
         setDamaStats({
           orgao: 'Processado com sucesso',
           numero_processo: editalFile.name.replace('.pdf', ''),
           itens_processados: itensParticipando > 0 ? itensParticipando : '-',
           empresa: empresaSelecionada?.name || 'Empresa não encontrada',
           icms_aplicado: '-',
-          moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar'
+          moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
+          zipFilename: nomeArquivo
         });
         
-        // v65.0: Tentar download automático imediato
-        const downloadOk = downloadZipAutomatico(zipBlob, nomeArquivo);
-        if (downloadOk) {
-          console.log('✅ [v65.0] Download automático iniciado');
-        }
+        // v65.0: Download automático via link
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = nomeArquivo;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        console.log('✅ [v65.0] Download automático iniciado');
         
         setDamaStep('success');
       } else {
