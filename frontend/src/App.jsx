@@ -416,11 +416,16 @@ export default function App() {
         timeout: 180000
       });
       
+      console.log('📦 [v65.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
+      
       // Verificar se a resposta é um blob válido
       if (response.data.size > 0) {
-        setDamaZipBlob(response.data);
+        // v65.0: Salvar blob e tentar download automático
+        const zipBlob = response.data;
+        setDamaZipBlob(zipBlob);
         
         const itensParticipando = damaItens.filter(i => i.participar).length;
+        const nomeArquivo = `kit_licitacao_${editalFile.name.replace('.pdf', '')}_${Date.now()}.zip`;
         
         setDamaStats({
           orgao: 'Processado com sucesso',
@@ -430,6 +435,12 @@ export default function App() {
           icms_aplicado: '-',
           moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar'
         });
+        
+        // v65.0: Tentar download automático imediato
+        const downloadOk = downloadZipAutomatico(zipBlob, nomeArquivo);
+        if (downloadOk) {
+          console.log('✅ [v65.0] Download automático iniciado');
+        }
         
         setDamaStep('success');
       } else {
