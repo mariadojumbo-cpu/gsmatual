@@ -1503,6 +1503,16 @@ export default function App() {
                           {company.email && (
                             <p className="text-xs text-indigo-500 mt-1">{company.email}</p>
                           )}
+                          {/* v63.0: Indicador de Timbrado */}
+                          {company.timbradoNome ? (
+                            <p className="text-xs text-purple-600 mt-1 flex items-center gap-1">
+                              <CheckCircle size={12}/> Timbrado: {company.timbradoNome}
+                            </p>
+                          ) : company.name && (
+                            <p className="text-xs text-orange-500 mt-1 flex items-center gap-1">
+                              <AlertTriangle size={12}/> Sem papel timbrado cadastrado
+                            </p>
+                          )}
                         </div>
                       </div>
                       <button 
