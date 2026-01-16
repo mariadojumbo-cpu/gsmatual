@@ -611,116 +611,126 @@ NÃO inclua cabeçalho ou rodapé (serão mantidos do template do cliente).
         doc.save(output)
         return output.getvalue()
     
-    def _gerar_declaracoes(self, empresa: EmpresaGSM, dados: DadosEdital) -> Dict[str, bytes]:
+    def _gerar_declaracoes(self, empresa: EmpresaGSM, dados: DadosEdital, timbrado_content: bytes = None) -> Dict[str, bytes]:
         """
-        Gera declarações obrigatórias para licitação.
+        v65.1: Gera declarações obrigatórias USANDO O TIMBRADO da empresa.
+        
+        Se timbrado_content for fornecido, usa como base para as declarações.
+        Caso contrário, gera documentos simples.
         
         Declarações:
-        1. Declaração de ME/EPP (se aplicável)
-        2. Declaração de Inexistência de Fato Impeditivo
-        3. Declaração de Não Emprego de Menor
+        1. Declaração de Inexistência de Fato Impeditivo
+        2. Declaração de Não Emprego de Menor
+        3. Declaração de Elaboração Independente de Proposta
         """
         declaracoes = {}
         
-        # 1. Declaração de Inexistência de Fato Impeditivo
-        doc1 = Document()
-        doc1.add_heading('DECLARAÇÃO DE INEXISTÊNCIA DE FATO IMPEDITIVO', level=1)
-        doc1.add_paragraph('')
-        doc1.add_paragraph(
-            f"Declaramos, sob as penas da lei, que a empresa {empresa.nome}, "
-            f"inscrita no CNPJ sob o nº {empresa.cnpj}, com sede em {empresa.endereco}, "
-            f"não se encontra impedida de participar de licitações ou contratar com a Administração Pública."
-        )
-        doc1.add_paragraph('')
-        doc1.add_paragraph(
-            f"Declaramos, ainda, que não existe qualquer fato impeditivo à nossa habilitação e que "
-            f"nos comprometemos a comunicar a ocorrência de qualquer fato superveniente."
-        )
-        doc1.add_paragraph('')
-        doc1.add_paragraph(f"Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}")
-        doc1.add_paragraph('')
-        doc1.add_paragraph('_' * 50)
-        doc1.add_paragraph(f"{empresa.nome}")
-        doc1.add_paragraph(f"CNPJ: {empresa.cnpj}")
+        # Textos das declarações
+        texto_declaracao_1 = f"""DECLARAÇÃO DE INEXISTÊNCIA DE FATO IMPEDITIVO
+
+Declaramos, sob as penas da lei, que a empresa {empresa.nome}, inscrita no CNPJ sob o nº {empresa.cnpj}, com sede em {empresa.endereco}, não se encontra impedida de participar de licitações ou contratar com a Administração Pública.
+
+Declaramos, ainda, que não existe qualquer fato impeditivo à nossa habilitação e que nos comprometemos a comunicar a ocorrência de qualquer fato superveniente.
+
+Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}
+
+
+_________________________________________________
+{empresa.nome}
+CNPJ: {empresa.cnpj}"""
+
+        texto_declaracao_2 = f"""DECLARAÇÃO DE NÃO EMPREGO DE MENOR
+
+Ref.: {dados.modalidade} - Processo nº {dados.numero_processo}
+
+A empresa {empresa.nome}, inscrita no CNPJ sob o nº {empresa.cnpj}, por intermédio de seu representante legal, DECLARA, para fins do disposto no inciso V do art. 27 da Lei Federal nº 8.666/93, acrescido pela Lei nº 9.854/99, que não emprega menor de dezoito anos em trabalho noturno, perigoso ou insalubre, e não emprega menor de dezesseis anos.
+
+Ressalva: emprega menor, a partir de quatorze anos, na condição de aprendiz ( ).
+
+Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}
+
+
+_________________________________________________
+Representante Legal
+{empresa.nome}"""
+
+        texto_declaracao_3 = f"""DECLARAÇÃO DE ELABORAÇÃO INDEPENDENTE DE PROPOSTA
+
+Ref.: {dados.modalidade} - Processo nº {dados.numero_processo}
+Órgão: {dados.orgao}
+
+A empresa {empresa.nome}, inscrita no CNPJ sob o nº {empresa.cnpj}, por intermédio de seu representante legal, DECLARA, sob as penas da lei, em especial o art. 299 do Código Penal Brasileiro, que:
+
+a) A proposta apresentada para participar desta licitação foi elaborada de maneira independente, e o conteúdo da proposta não foi, no todo ou em parte, direta ou indiretamente, informado, discutido ou recebido de qualquer outro participante potencial ou de fato desta licitação;
+
+b) A intenção de apresentar a proposta elaborada para participar desta licitação não foi informada, discutida ou recebida de qualquer outro participante potencial ou de fato desta licitação;
+
+c) Não tentou, por qualquer meio ou por qualquer pessoa, influir na decisão de qualquer outro participante potencial ou de fato desta licitação quanto a participar ou não da referida licitação.
+
+Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}
+
+
+_________________________________________________
+Representante Legal
+{empresa.nome}
+CNPJ: {empresa.cnpj}"""
+
+        declaracoes_config = [
+            ('declaracao_inexistencia_fato_impeditivo.docx', texto_declaracao_1),
+            ('declaracao_nao_emprego_menor.docx', texto_declaracao_2),
+            ('declaracao_elaboracao_independente.docx', texto_declaracao_3)
+        ]
         
-        output1 = io.BytesIO()
-        doc1.save(output1)
-        declaracoes['declaracao_inexistencia_fato_impeditivo.docx'] = output1.getvalue()
-        
-        # 2. Declaração de Não Emprego de Menor
-        doc2 = Document()
-        doc2.add_heading('DECLARAÇÃO DE NÃO EMPREGO DE MENOR', level=1)
-        doc2.add_paragraph('')
-        doc2.add_paragraph(
-            f"Ref.: {dados.modalidade} - Processo nº {dados.numero_processo}"
-        )
-        doc2.add_paragraph('')
-        doc2.add_paragraph(
-            f"A empresa {empresa.nome}, inscrita no CNPJ sob o nº {empresa.cnpj}, "
-            f"por intermédio de seu representante legal, DECLARA, para fins do disposto no inciso V "
-            f"do art. 27 da Lei Federal nº 8.666/93, acrescido pela Lei nº 9.854/99, que não emprega "
-            f"menor de dezoito anos em trabalho noturno, perigoso ou insalubre, e não emprega menor "
-            f"de dezesseis anos."
-        )
-        doc2.add_paragraph('')
-        doc2.add_paragraph(
-            "Ressalva: emprega menor, a partir de quatorze anos, na condição de aprendiz ( )."
-        )
-        doc2.add_paragraph('')
-        doc2.add_paragraph(f"Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}")
-        doc2.add_paragraph('')
-        doc2.add_paragraph('_' * 50)
-        doc2.add_paragraph(f"Representante Legal")
-        doc2.add_paragraph(f"{empresa.nome}")
-        
-        output2 = io.BytesIO()
-        doc2.save(output2)
-        declaracoes['declaracao_nao_emprego_menor.docx'] = output2.getvalue()
-        
-        # 3. Declaração de Elaboração Independente de Proposta
-        doc3 = Document()
-        doc3.add_heading('DECLARAÇÃO DE ELABORAÇÃO INDEPENDENTE DE PROPOSTA', level=1)
-        doc3.add_paragraph('')
-        doc3.add_paragraph(
-            f"Ref.: {dados.modalidade} - Processo nº {dados.numero_processo}"
-        )
-        doc3.add_paragraph(f"Órgão: {dados.orgao}")
-        doc3.add_paragraph('')
-        doc3.add_paragraph(
-            f"A empresa {empresa.nome}, inscrita no CNPJ sob o nº {empresa.cnpj}, "
-            f"por intermédio de seu representante legal, DECLARA, sob as penas da lei, "
-            f"em especial o art. 299 do Código Penal Brasileiro, que:"
-        )
-        doc3.add_paragraph('')
-        doc3.add_paragraph(
-            "a) A proposta apresentada para participar desta licitação foi elaborada de maneira "
-            "independente, e o conteúdo da proposta não foi, no todo ou em parte, direta ou "
-            "indiretamente, informado, discutido ou recebido de qualquer outro participante "
-            "potencial ou de fato desta licitação;"
-        )
-        doc3.add_paragraph('')
-        doc3.add_paragraph(
-            "b) A intenção de apresentar a proposta elaborada para participar desta licitação "
-            "não foi informada, discutida ou recebida de qualquer outro participante potencial "
-            "ou de fato desta licitação;"
-        )
-        doc3.add_paragraph('')
-        doc3.add_paragraph(
-            "c) Não tentou, por qualquer meio ou por qualquer pessoa, influir na decisão de "
-            "qualquer outro participante potencial ou de fato desta licitação quanto a participar "
-            "ou não da referida licitação."
-        )
-        doc3.add_paragraph('')
-        doc3.add_paragraph(f"Local e Data: __________________, {datetime.now().strftime('%d de %B de %Y')}")
-        doc3.add_paragraph('')
-        doc3.add_paragraph('_' * 50)
-        doc3.add_paragraph(f"Representante Legal")
-        doc3.add_paragraph(f"{empresa.nome}")
-        doc3.add_paragraph(f"CNPJ: {empresa.cnpj}")
-        
-        output3 = io.BytesIO()
-        doc3.save(output3)
-        declaracoes['declaracao_elaboracao_independente.docx'] = output3.getvalue()
+        for filename, texto in declaracoes_config:
+            try:
+                if timbrado_content:
+                    # v65.1: Usar timbrado como base
+                    doc = Document(io.BytesIO(timbrado_content))
+                    
+                    # Procurar e substituir a tag {{TEXTO_DAMA}}
+                    tag_encontrada = False
+                    for para in doc.paragraphs:
+                        if '{{TEXTO_DAMA}}' in para.text:
+                            para.text = para.text.replace('{{TEXTO_DAMA}}', texto)
+                            tag_encontrada = True
+                            break
+                    
+                    # Se não encontrou a tag, adicionar ao final
+                    if not tag_encontrada:
+                        doc.add_paragraph(texto)
+                    
+                    # Substituir outras tags opcionais
+                    for para in doc.paragraphs:
+                        if '{{EMPRESA}}' in para.text:
+                            para.text = para.text.replace('{{EMPRESA}}', empresa.nome)
+                        if '{{CNPJ}}' in para.text:
+                            para.text = para.text.replace('{{CNPJ}}', empresa.cnpj)
+                        if '{{PROCESSO}}' in para.text:
+                            para.text = para.text.replace('{{PROCESSO}}', dados.numero_processo)
+                        if '{{ORGAO}}' in para.text:
+                            para.text = para.text.replace('{{ORGAO}}', dados.orgao)
+                        if '{{DATA}}' in para.text:
+                            para.text = para.text.replace('{{DATA}}', datetime.now().strftime('%d/%m/%Y'))
+                else:
+                    # Sem timbrado: gerar documento simples
+                    doc = Document()
+                    for linha in texto.split('\n'):
+                        doc.add_paragraph(linha)
+                
+                output = io.BytesIO()
+                doc.save(output)
+                declaracoes[filename] = output.getvalue()
+                logger.info(f"✅ [DAMA v65.1] Declaração gerada: {filename} (com timbrado: {bool(timbrado_content)})")
+                
+            except Exception as e:
+                logger.error(f"❌ [DAMA] Erro ao gerar {filename}: {e}")
+                # Fallback: documento simples
+                doc = Document()
+                for linha in texto.split('\n'):
+                    doc.add_paragraph(linha)
+                output = io.BytesIO()
+                doc.save(output)
+                declaracoes[filename] = output.getvalue()
         
         return declaracoes
     
