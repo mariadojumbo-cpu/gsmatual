@@ -268,6 +268,86 @@ class DAMAService:
         # Default
         return 'SP'
     
+    async def extrair_itens_edital(self, pdf_content: bytes) -> List[Dict]:
+        """
+        v61.0: Extrai apenas os itens do edital para configuração prévia.
+        
+        Retorna lista de itens com campos para o usuário configurar:
+        - item: número do item
+        - descricao: descrição técnica
+        - quantidade: quantidade licitada
+        - unidade: unidade de medida
+        - valor_referencia: valor de referência (se houver)
+        """
+        from emergentintegrations.llm.chat import LlmChat, UserMessage, FileContentWithMimeType
+        
+        # Salvar PDF temporariamente
+        with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as tmp:
+            tmp.write(pdf_content)
+            pdf_path = tmp.name
+        
+        try:
+            chat = LlmChat(
+                api_key=self.api_key,
+                session_id=f"dama-itens-{datetime.now().timestamp()}",
+                system_message="""Você é um especialista em análise de editais de licitação.
+Sua tarefa é extrair APENAS OS ITENS do edital.
+
+SEMPRE responda em formato JSON válido com a seguinte estrutura:
+{
+    "itens": [
+        {
+            "item": "1",
+            "descricao": "Descrição técnica completa do item",
+            "quantidade": 100,
+            "unidade": "UN",
+            "valor_referencia": 10.50
+        }
+    ]
+}
+
+REGRAS:
+- Extraia TODOS os itens do edital
+- Se o valor de referência não existir, use 0
+- Unidades comuns: UN, CX, FR, PCT, KG, L, ML, M, M2, M3
+- Mantenha a descrição técnica completa"""
+            ).with_model("gemini", "gemini-2.5-flash")
+            
+            pdf_file = FileContentWithMimeType(
+                file_path=pdf_path,
+                mime_type="application/pdf"
+            )
+            
+            response = await chat.send_message(UserMessage(
+                text="Extraia TODOS os itens deste edital de licitação em formato JSON.",
+                file_contents=[pdf_file]
+            ))
+            
+            import json
+            
+            response_text = response.strip()
+            if response_text.startswith('```'):
+                response_text = re.sub(r'^```json?\n?', '', response_text)
+                response_text = re.sub(r'\n?```$', '', response_text)
+            
+            dados = json.loads(response_text)
+            itens = dados.get('itens', [])
+            
+            logger.info(f"✅ [DAMA] Extraídos {len(itens)} itens do edital")
+            
+            return itens
+            
+        except Exception as e:
+            logger.error(f"❌ [DAMA] Erro ao extrair itens: {e}")
+            # Retornar lista vazia em caso de erro
+            return []
+        finally:
+            # Limpar arquivo temporário
+            try:
+                os.unlink(pdf_path)
+            except:
+                pass
+    
     async def _extrair_dados_pdf(self, pdf_content: bytes) -> DadosEdital:
         """
         Extrai dados do PDF usando Gemini 2.5 Flash.
