@@ -1722,6 +1722,9 @@ export default function App() {
                     <p className="text-sm text-slate-600"><strong>Processo:</strong> {damaStats.numero_processo}</p>
                     <p className="text-sm text-slate-600"><strong>Itens:</strong> {damaStats.itens_processados}</p>
                     <p className="text-sm text-slate-600"><strong>Empresa:</strong> {damaStats.empresa}</p>
+                    {damaStats.valor_unitario && (
+                      <p className="text-sm text-slate-600"><strong>Valor Unitário:</strong> {damaStats.valor_unitario}</p>
+                    )}
                     <p className="text-sm text-slate-600"><strong>Moeda:</strong> {damaStats.moeda}</p>
                   </div>
                 )}
