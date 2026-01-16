@@ -1129,54 +1129,228 @@ export default function App() {
           </div>
         )}
 
-        {/* ========== ABA DAMA IA v63.0 ========== */}
+        {/* ========== ABA DAMA IA v65.0 - FLUXO SIMPLIFICADO ========== */}
         {activeTab === 'dama' && (
           <div className="space-y-8">
+            
+            {/* Modal de Cadastro de Empresas */}
+            {showEmpresaModal && (
+              <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+                <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-auto">
+                  <div className="p-8 space-y-6">
+                    <div className="flex justify-between items-center">
+                      <h2 className="text-2xl font-black text-slate-800 uppercase flex items-center gap-3">
+                        <Building size={28} className="text-purple-600"/> 
+                        {editingCompanyId ? 'Editar Empresa' : 'Cadastrar Empresa'}
+                      </h2>
+                      <button onClick={() => { setShowEmpresaModal(false); setEditingCompanyId(null); setEditCompanyForm({}); }} className="text-slate-400 hover:text-slate-600">
+                        <X size={28}/>
+                      </button>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="col-span-2">
+                        <label className="text-xs font-bold text-slate-500 uppercase">Razão Social *</label>
+                        <input 
+                          type="text" 
+                          value={editCompanyForm.name || ''} 
+                          onChange={(e) => setEditCompanyForm({...editCompanyForm, name: e.target.value})}
+                          className="w-full py-3 px-4 border-2 rounded-xl focus:border-purple-500 outline-none"
+                          placeholder="Nome da empresa"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase">CNPJ *</label>
+                        <input 
+                          type="text" 
+                          value={editCompanyForm.cnpj || ''} 
+                          onChange={(e) => setEditCompanyForm({...editCompanyForm, cnpj: e.target.value})}
+                          className="w-full py-3 px-4 border-2 rounded-xl focus:border-purple-500 outline-none"
+                          placeholder="00.000.000/0000-00"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase">Inscrição Estadual</label>
+                        <input 
+                          type="text" 
+                          value={editCompanyForm.ie || ''} 
+                          onChange={(e) => setEditCompanyForm({...editCompanyForm, ie: e.target.value})}
+                          className="w-full py-3 px-4 border-2 rounded-xl focus:border-purple-500 outline-none"
+                          placeholder="Inscrição Estadual"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <label className="text-xs font-bold text-slate-500 uppercase">Endereço Completo</label>
+                        <input 
+                          type="text" 
+                          value={editCompanyForm.address || ''} 
+                          onChange={(e) => setEditCompanyForm({...editCompanyForm, address: e.target.value})}
+                          className="w-full py-3 px-4 border-2 rounded-xl focus:border-purple-500 outline-none"
+                          placeholder="Rua, número, bairro, cidade - UF"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase">Telefone</label>
+                        <input 
+                          type="text" 
+                          value={editCompanyForm.phone || ''} 
+                          onChange={(e) => setEditCompanyForm({...editCompanyForm, phone: e.target.value})}
+                          className="w-full py-3 px-4 border-2 rounded-xl focus:border-purple-500 outline-none"
+                          placeholder="(00) 0000-0000"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase">WhatsApp</label>
+                        <input 
+                          type="text" 
+                          value={editCompanyForm.whatsapp || ''} 
+                          onChange={(e) => setEditCompanyForm({...editCompanyForm, whatsapp: e.target.value})}
+                          className="w-full py-3 px-4 border-2 rounded-xl focus:border-purple-500 outline-none"
+                          placeholder="(00) 00000-0000"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <label className="text-xs font-bold text-slate-500 uppercase">E-mail</label>
+                        <input 
+                          type="email" 
+                          value={editCompanyForm.email || ''} 
+                          onChange={(e) => setEditCompanyForm({...editCompanyForm, email: e.target.value})}
+                          className="w-full py-3 px-4 border-2 rounded-xl focus:border-purple-500 outline-none"
+                          placeholder="contato@empresa.com.br"
+                        />
+                      </div>
+                      
+                      {/* Upload do Papel Timbrado */}
+                      <div className="col-span-2 bg-purple-50 p-6 rounded-2xl border-2 border-purple-200">
+                        <label className="text-sm font-black text-purple-700 uppercase flex items-center gap-2 mb-3">
+                          <FileText size={18}/> Papel Timbrado Oficial (.docx) *
+                        </label>
+                        <p className="text-xs text-purple-600 mb-4">
+                          O arquivo deve conter a tag <code className="bg-purple-200 px-2 py-1 rounded">{'{{TEXTO_DAMA}}'}</code> onde a proposta será inserida.
+                        </p>
+                        <label className="border-2 border-dashed border-purple-300 bg-white p-6 rounded-xl text-center cursor-pointer hover:bg-purple-100 transition-all block">
+                          <input 
+                            type="file" 
+                            accept=".docx" 
+                            className="hidden" 
+                            onChange={(e) => setEditCompanyForm({...editCompanyForm, timbrado: e.target.files?.[0], timbradoNome: e.target.files?.[0]?.name})}
+                          />
+                          <Upload size={32} className="mx-auto text-purple-400 mb-2"/>
+                          {editCompanyForm.timbrado ? (
+                            <p className="font-bold text-purple-700">{editCompanyForm.timbrado.name || editCompanyForm.timbradoNome}</p>
+                          ) : editCompanyForm.timbradoNome ? (
+                            <p className="font-bold text-emerald-600">✓ {editCompanyForm.timbradoNome}</p>
+                          ) : (
+                            <p className="text-slate-500">Clique para selecionar o .docx</p>
+                          )}
+                        </label>
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-4 pt-4">
+                      <button 
+                        onClick={async () => {
+                          await saveCompany();
+                          setShowEmpresaModal(false);
+                        }}
+                        disabled={!editCompanyForm.name || !editCompanyForm.cnpj}
+                        className="flex-1 bg-purple-600 text-white py-4 rounded-xl font-black uppercase hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      >
+                        <CheckCircle size={20}/> Salvar Empresa
+                      </button>
+                      <button 
+                        onClick={() => { setShowEmpresaModal(false); setEditingCompanyId(null); setEditCompanyForm({}); }}
+                        className="px-8 bg-slate-200 text-slate-600 py-4 rounded-xl font-bold uppercase hover:bg-slate-300"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            
             {damaStep === 'upload' && (
               <div className="grid lg:grid-cols-2 gap-8">
                 <div className="bg-white p-10 rounded-3xl shadow-xl border border-slate-200 space-y-6">
                   <h2 className="text-2xl font-black text-slate-800 uppercase flex items-center gap-3">
-                    <Zap size={28} className="text-purple-600"/> DAMA IA v63.0 - Motor de Propostas
+                    <Zap size={28} className="text-purple-600"/> DAMA IA v65.0 - Motor de Propostas
                   </h2>
                   
-                  {/* PASSO 1: Seleção de Empresa (que já tem timbrado cadastrado) */}
+                  {/* PASSO 1: Gerenciar Empresas */}
                   <div className="space-y-3">
-                    <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <Building size={16}/> 1. Selecione a Empresa Proponente
-                    </label>
-                    <select 
-                      value={damaEmpresa}
-                      onChange={(e) => setDamaEmpresa(e.target.value)}
-                      className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-base focus:border-purple-500 outline-none"
-                    >
-                      {companies.filter(c => c.name).map(c => (
-                        <option key={`dama-empresa-${c.id}`} value={c.id}>
-                          {c.name} {c.cnpj && `(${c.cnpj})`}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex justify-between items-center">
+                      <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
+                        <Building size={16}/> 1. Empresa Proponente
+                      </label>
+                      <button 
+                        onClick={() => { 
+                          setShowEmpresaModal(true); 
+                          setEditingCompanyId(null);
+                          setEditCompanyForm({ id: `c${Date.now()}` });
+                        }}
+                        className="text-xs bg-purple-100 text-purple-700 px-3 py-2 rounded-lg font-bold hover:bg-purple-200 flex items-center gap-1"
+                      >
+                        <Plus size={14}/> Nova Empresa
+                      </button>
+                    </div>
                     
-                    {/* Mostrar se empresa tem timbrado */}
-                    {(() => {
-                      const empresaSel = companies.find(c => c.id === damaEmpresa);
-                      if (empresaSel?.timbradoNome) {
-                        return (
-                          <p className="text-sm text-emerald-600 flex items-center gap-2 bg-emerald-50 p-3 rounded-xl">
-                            <CheckCircle size={16}/> Timbrado: <strong>{empresaSel.timbradoNome}</strong>
-                          </p>
-                        );
-                      } else {
-                        return (
-                          <p className="text-sm text-orange-600 flex items-center gap-2 bg-orange-50 p-3 rounded-xl">
-                            <AlertTriangle size={16}/> Esta empresa não tem papel timbrado cadastrado. 
-                            <button onClick={() => setActiveTab('settings')} className="underline font-bold">Cadastrar agora</button>
-                          </p>
-                        );
-                      }
-                    })()}
+                    {/* Lista de empresas cadastradas */}
+                    <div className="space-y-2 max-h-48 overflow-auto">
+                      {companies.filter(c => c.name).length === 0 ? (
+                        <div className="bg-orange-50 p-4 rounded-xl text-orange-700 text-sm">
+                          <AlertTriangle size={16} className="inline mr-2"/>
+                          Nenhuma empresa cadastrada. Clique em "Nova Empresa" para começar.
+                        </div>
+                      ) : (
+                        companies.filter(c => c.name).map(c => (
+                          <div 
+                            key={`emp-list-${c.id}`}
+                            className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${damaEmpresa === c.id ? 'border-purple-500 bg-purple-50' : 'border-slate-200 hover:border-slate-300'}`}
+                            onClick={() => setDamaEmpresa(c.id)}
+                          >
+                            <div className="flex justify-between items-start">
+                              <div className="flex-grow">
+                                <div className="flex items-center gap-2">
+                                  <input 
+                                    type="radio" 
+                                    name="empresa" 
+                                    checked={damaEmpresa === c.id}
+                                    onChange={() => setDamaEmpresa(c.id)}
+                                    className="accent-purple-600"
+                                  />
+                                  <p className="font-bold text-slate-800">{c.name}</p>
+                                </div>
+                                <p className="text-xs text-slate-500 ml-5">{c.cnpj}</p>
+                                {c.timbradoNome ? (
+                                  <p className="text-xs text-emerald-600 ml-5 flex items-center gap-1 mt-1">
+                                    <CheckCircle size={12}/> Timbrado: {c.timbradoNome}
+                                  </p>
+                                ) : (
+                                  <p className="text-xs text-orange-500 ml-5 flex items-center gap-1 mt-1">
+                                    <AlertTriangle size={12}/> Sem timbrado
+                                  </p>
+                                )}
+                              </div>
+                              <button 
+                                onClick={(e) => { 
+                                  e.stopPropagation();
+                                  setEditingCompanyId(c.id);
+                                  setEditCompanyForm({ ...c });
+                                  setShowEmpresaModal(true);
+                                }}
+                                className="text-slate-400 hover:text-purple-600 p-2"
+                              >
+                                <Edit2 size={16}/>
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
                   </div>
                   
-                  {/* Seleção de Moeda */}
+                  {/* PASSO 2: Moeda */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
                       <DollarSign size={16}/> 2. Moeda da Proposta
@@ -1191,13 +1365,136 @@ export default function App() {
                     </select>
                   </div>
                   
-                  {/* Upload PDF do Edital */}
+                  {/* PASSO 3: Número do Item e Valor */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <FileArchive size={16}/> 3. PDF do Edital Oficial
+                      <Hash size={16}/> 3. Item e Valor da Proposta
                     </label>
-                    <label className="border-3 border-dashed border-indigo-200 bg-indigo-50/50 p-10 rounded-2xl text-center cursor-pointer hover:bg-indigo-100 transition-all block">
-                      <input type="file" accept=".pdf" className="hidden" onChange={(e) => { setEditalFile(e.target.files?.[0]); setDamaItensExtraidos(false); setDamaItens([]); }} />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs text-slate-400 font-bold">Nº do Item</label>
+                        <input 
+                          type="text"
+                          value={damaItemNumero}
+                          onChange={(e) => setDamaItemNumero(e.target.value)}
+                          className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
+                          placeholder="Ex: 1, 2, 15..."
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-slate-400 font-bold">Valor Unitário ({damaMoeda === 'BRL' ? 'R$' : '$'})</label>
+                        <input 
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={damaItemValor}
+                          onChange={(e) => setDamaItemValor(e.target.value)}
+                          className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
+                          placeholder="0,00"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* PASSO 4: Upload PDF do Edital */}
+                  <div className="space-y-3">
+                    <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
+                      <FileArchive size={16}/> 4. PDF do Edital Oficial
+                    </label>
+                    <label className="border-3 border-dashed border-indigo-200 bg-indigo-50/50 p-8 rounded-2xl text-center cursor-pointer hover:bg-indigo-100 transition-all block">
+                      <input type="file" accept=".pdf" className="hidden" onChange={(e) => setEditalFile(e.target.files?.[0])} />
+                      <Upload size={32} className="mx-auto text-indigo-400 mb-2"/>
+                      <p className="font-bold text-slate-600">{editalFile ? editalFile.name : 'Clique para selecionar o PDF'}</p>
+                      {editalFile && <CheckCircle size={20} className="mx-auto mt-2 text-emerald-500"/>}
+                    </label>
+                  </div>
+                  
+                  {/* Botão Gerar Kit */}
+                  <button 
+                    onClick={processarDAMASimplificado} 
+                    disabled={!editalFile || !companies.find(c => c.id === damaEmpresa)?.timbradoNome || damaProcessing || !damaItemNumero || !damaItemValor}
+                    className="w-full bg-purple-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+                  >
+                    {damaProcessing ? (
+                      <><Loader2 className="animate-spin" size={24}/> GERANDO PROPOSTA...</>
+                    ) : (
+                      <><Zap size={24}/> GERAR KIT LICITAÇÃO</>
+                    )}
+                  </button>
+                  
+                  {/* Alerta se falta algo */}
+                  {(!companies.find(c => c.id === damaEmpresa)?.timbradoNome) && companies.filter(c => c.name).length > 0 && (
+                    <p className="text-sm text-orange-600 text-center">
+                      ⚠️ A empresa selecionada não tem timbrado. Clique em editar para adicionar.
+                    </p>
+                  )}
+                  
+                  {damaProcessing && (
+                    <div className="text-center text-sm text-slate-500">
+                      <p>Etapas: Análise IA → Cálculo Tributário → Injeção no Timbrado → ZIP</p>
+                      <p className="text-purple-600 font-bold mt-1">Aguarde, isto pode levar até 2 minutos...</p>
+                    </div>
+                  )}
+                </div>
+                
+                {/* Painel Direito - Instruções */}
+                <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-8 rounded-3xl shadow-xl text-white space-y-6">
+                  <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v65.0</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">1</div>
+                      <div>
+                        <p className="font-bold">Cadastre suas empresas</p>
+                        <p className="text-sm text-slate-400">Com todos os dados e o papel timbrado oficial (.docx)</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">2</div>
+                      <div>
+                        <p className="font-bold">Selecione a empresa e moeda</p>
+                        <p className="text-sm text-slate-400">Real (BRL) ou Dólar (USD)</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">3</div>
+                      <div>
+                        <p className="font-bold">Informe o item e valor</p>
+                        <p className="text-sm text-slate-400">Número do item que vai participar e seu preço</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">4</div>
+                      <div>
+                        <p className="font-bold">Suba o PDF do edital</p>
+                        <p className="text-sm text-slate-400">A IA vai analisar e gerar a proposta</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 bg-emerald-600 rounded-full flex items-center justify-center text-sm font-black">✓</div>
+                      <div>
+                        <p className="font-bold text-emerald-400">Kit completo gerado!</p>
+                        <p className="text-sm text-slate-400">Proposta comercial + declarações em ZIP</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Stats */}
+                  <div className="mt-8 pt-6 border-t border-slate-700">
+                    <p className="text-xs text-slate-500 uppercase font-bold mb-3">Documentos Gerados</p>
+                    <div className="grid grid-cols-2 gap-4 text-center">
+                      <div className="bg-slate-700/50 p-3 rounded-xl">
+                        <p className="text-2xl font-black text-purple-400">1</p>
+                        <p className="text-xs text-slate-400">Proposta Comercial</p>
+                      </div>
+                      <div className="bg-slate-700/50 p-3 rounded-xl">
+                        <p className="text-2xl font-black text-emerald-400">3</p>
+                        <p className="text-xs text-slate-400">Declarações</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
                       <Upload size={40} className="mx-auto text-indigo-400 mb-3"/>
                       <p className="font-bold text-slate-600">{editalFile ? editalFile.name : 'Clique ou arraste o PDF do Edital aqui'}</p>
                       {editalFile && <CheckCircle size={24} className="mx-auto mt-2 text-emerald-500"/>}
