@@ -554,14 +554,21 @@ export default function App() {
           zipId: zipId
         });
         
-        // v65.0: Download automático via link
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = zipFilename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        console.log('✅ [v65.0] Download automático iniciado:', zipFilename);
+        // v65.1: Download automático SEM manipular DOM (evita insertBefore error)
+        // Usar setTimeout para garantir que o estado foi atualizado antes
+        setTimeout(() => {
+          try {
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = blobUrl;
+            a.download = zipFilename;
+            // Usar click() direto sem appendChild
+            a.click();
+            console.log('✅ [v65.1] Download automático iniciado:', zipFilename);
+          } catch (e) {
+            console.error('Download automático falhou:', e);
+          }
+        }, 100);
         
         setDamaStep('success');
       } else {
@@ -576,9 +583,9 @@ export default function App() {
     }
   };
   
-  // Download do ZIP gerado (v65.0 - Fix Definitivo usando blob URL salvo)
+  // Download do ZIP gerado (v65.1 - Sem manipulação do DOM)
   const downloadDAMAZip = () => {
-    console.log('🔽 [v65.0] Iniciando download do ZIP...', { damaZipBlob, damaStats });
+    console.log('🔽 [v65.1] Iniciando download do ZIP...', { damaZipBlob, damaStats });
     
     if (!damaZipBlob) {
       alert('Nenhum arquivo ZIP disponível para download');
@@ -586,18 +593,18 @@ export default function App() {
     }
     
     try {
-      // v65.0: damaZipBlob agora é uma URL do blob
-      const link = document.createElement('a');
-      link.href = damaZipBlob;
-      link.download = damaStats?.zipFilename || `kit_licitacao_gsm_${Date.now()}.zip`;
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      console.log('✅ [v65.0] Download iniciado via blob URL');
+      // v65.1: Download sem appendChild (evita insertBefore error)
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = damaZipBlob;
+      a.download = damaStats?.zipFilename || `kit_licitacao_gsm_${Date.now()}.zip`;
+      a.click();
+      console.log('✅ [v65.1] Download iniciado via blob URL');
     } catch (error) {
       console.error('❌ Erro no download:', error);
-      alert('Erro ao baixar arquivo: ' + error.message);
+      // Fallback: abrir em nova aba
+      window.open(damaZipBlob, '_blank');
+    }
     }
   };
   
