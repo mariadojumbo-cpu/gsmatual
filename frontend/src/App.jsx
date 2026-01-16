@@ -1296,7 +1296,7 @@ export default function App() {
                 ) : (
                   <div className="bg-slate-900 text-white p-10 rounded-3xl flex flex-col justify-center relative overflow-hidden">
                     <Scale size={200} className="absolute -top-10 -right-10 opacity-5"/>
-                    <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v63.0</h3>
+                    <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v65.0</h3>
                     <p className="text-2xl font-bold leading-relaxed text-slate-300 mb-6">
                       Geração automática de propostas comerciais no papel timbrado da empresa selecionada.
                     </p>
