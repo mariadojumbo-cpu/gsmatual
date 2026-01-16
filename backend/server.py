@@ -4433,17 +4433,31 @@ async def processar_dama(
             empresa_data=empresa_data
         )
         
-        logger.info(f"✅ [DAMA v63.0] Kit gerado: {stats}")
+        logger.info(f"✅ [DAMA v65.0] Kit gerado: {stats}")
         
-        # Retornar ZIP diretamente
-        zip_buffer = io.BytesIO(zip_content)
-        zip_buffer.seek(0)
+        # v65.0: Salvar ZIP no disco para download confiável
+        import uuid
+        zip_id = str(uuid.uuid4())[:8]
+        zip_filename = f"kit_licitacao_{zip_id}.zip"
+        kits_dir = Path(__file__).parent / "uploads" / "kits"
+        kits_dir.mkdir(parents=True, exist_ok=True)
+        zip_path = kits_dir / zip_filename
         
+        with open(zip_path, "wb") as f:
+            f.write(zip_content)
+        
+        logger.info(f"📦 [DAMA v65.0] ZIP salvo: {zip_path} ({len(zip_content)/1024:.1f}KB)")
+        
+        # Retornar ZIP diretamente com headers corretos
         return Response(
-            content=zip_buffer.getvalue(),
+            content=zip_content,
             media_type="application/zip",
             headers={
-                "Content-Disposition": f"attachment; filename=kit_licitacao_gsm.zip"
+                "Content-Disposition": f"attachment; filename={zip_filename}",
+                "Content-Length": str(len(zip_content)),
+                "X-Zip-Id": zip_id,
+                "X-Zip-Filename": zip_filename,
+                "Access-Control-Expose-Headers": "Content-Disposition, X-Zip-Id, X-Zip-Filename"
             }
         )
         
@@ -4452,6 +4466,38 @@ async def processar_dama(
     except Exception as e:
         logger.error(f"❌ Erro no DAMA: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Erro ao processar documentos: {str(e)}")
+
+
+# v65.0: Endpoint para download de kit salvo
+@api_router.get("/dama/download/{zip_id}")
+async def download_kit_dama(zip_id: str):
+    """
+    📥 v65.0 - Download de kit DAMA salvo
+    """
+    try:
+        kits_dir = Path(__file__).parent / "uploads" / "kits"
+        
+        # Procurar arquivo pelo ID
+        for f in kits_dir.glob(f"kit_licitacao_{zip_id}*.zip"):
+            with open(f, "rb") as file:
+                content = file.read()
+            
+            return Response(
+                content=content,
+                media_type="application/zip",
+                headers={
+                    "Content-Disposition": f"attachment; filename={f.name}",
+                    "Content-Length": str(len(content))
+                }
+            )
+        
+        raise HTTPException(status_code=404, detail="Kit não encontrado")
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro no download: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @api_router.post("/dama/extrair-itens")
