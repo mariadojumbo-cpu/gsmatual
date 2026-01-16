@@ -305,10 +305,17 @@ export default function App() {
     ));
   };
   
-  // Processar DAMA - Chamar API (v61.0 com itens configurados)
+  // Processar DAMA - v63.0: Usa timbrado cadastrado na empresa
   const processarDAMA = async () => {
-    if (!editalFile || !timbradoFile) {
-      alert('Selecione os dois arquivos (PDF e DOCX)');
+    const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
+    
+    if (!editalFile) {
+      alert('Selecione o PDF do edital');
+      return;
+    }
+    
+    if (!empresaSelecionada?.timbrado && !empresaSelecionada?.timbradoNome) {
+      alert('A empresa selecionada não tem papel timbrado cadastrado. Vá em Configurações para cadastrar.');
       return;
     }
     
@@ -317,12 +324,21 @@ export default function App() {
     try {
       const formData = new FormData();
       formData.append('edital', editalFile);
-      formData.append('timbrado', timbradoFile);
+      
+      // v63.0: Usar timbrado cadastrado na empresa
+      if (empresaSelecionada.timbrado) {
+        // Se tem arquivo em memória, usa ele
+        formData.append('timbrado', empresaSelecionada.timbrado);
+      } else {
+        // Se não tem arquivo em memória, envia o nome para o backend buscar o padrão
+        formData.append('timbrado_nome', empresaSelecionada.timbradoNome || '');
+      }
+      
       formData.append('empresa_id', damaEmpresa);
       formData.append('custo_unitario', damaCusto.toString());
       formData.append('moeda', damaMoeda);
       
-      // v61.0: Enviar itens configurados
+      // v63.0: Enviar itens configurados
       if (damaItens.length > 0) {
         const itensParaEnviar = damaItens
           .filter(item => item.participar)
@@ -346,7 +362,6 @@ export default function App() {
       if (response.data.size > 0) {
         setDamaZipBlob(response.data);
         
-        const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
         const itensParticipando = damaItens.filter(i => i.participar).length;
         
         setDamaStats({
