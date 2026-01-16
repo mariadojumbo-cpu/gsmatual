@@ -591,53 +591,6 @@ export default function App() {
       alert('Erro ao baixar arquivo: ' + error.message);
     }
   };
-    
-    if (!damaZipBlob) {
-      alert('Nenhum arquivo ZIP disponível para download');
-      return;
-    }
-    
-    try {
-      // v65.0: Garantir que é um Blob válido com type correto
-      let blob;
-      if (damaZipBlob instanceof Blob) {
-        // Se já é Blob mas não tem type, criar novo com type correto
-        if (!damaZipBlob.type || damaZipBlob.type === '') {
-          blob = new Blob([damaZipBlob], { type: 'application/zip' });
-        } else {
-          blob = damaZipBlob;
-        }
-      } else {
-        blob = new Blob([damaZipBlob], { type: 'application/zip' });
-      }
-      
-      console.log('📦 Blob criado:', { size: blob.size, type: blob.type });
-      
-      // v65.0: Criar URL do objeto
-      const url = window.URL.createObjectURL(blob);
-      console.log('🔗 URL criada:', url);
-      
-      // v65.0: Técnica robusta de download
-      const filename = `kit_licitacao_gsm_${Date.now()}.zip`;
-      
-      // Tentar método 1: anchor tag com click programático
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.style.cssText = 'position:fixed;left:-9999px;top:-9999px;';
-      
-      document.body.appendChild(link);
-      
-      // v65.0: Usar setTimeout para garantir que o DOM foi atualizado
-      setTimeout(() => {
-        link.click();
-        console.log('✅ [v65.0] Click disparado no link:', filename);
-        
-        // Cleanup após um tempo maior para garantir o download
-        setTimeout(() => {
-          if (document.body.contains(link)) {
-            document.body.removeChild(link);
-          }
           window.URL.revokeObjectURL(url);
           console.log('🧹 Cleanup concluído');
         }, 1000);
