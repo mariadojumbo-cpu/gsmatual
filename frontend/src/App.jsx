@@ -58,7 +58,7 @@ export default function App() {
   const [precosAgregacoes, setPrecosAgregacoes] = useState(null);
   const [precosTotalResultados, setPrecosTotalResultados] = useState(0);
 
-  // Empresas v53.0 - 10 Slots Editáveis
+  // Empresas v63.0 - 10 Slots Editáveis com Timbrado
   const [companies, setCompanies] = useState([
     { 
       id: 'c1', 
@@ -68,17 +68,19 @@ export default function App() {
       address: 'Rua Domingos Dadalto, 127, Galpão 03, Rio Branco, Cariacica - ES',
       phone: '(11) 3164-4607',
       whatsapp: '(11) 99989-2696',
-      email: 'claudio@gruposmartmedical.com.br'
+      email: 'claudio@gruposmartmedical.com.br',
+      timbrado: null, // v63.0: Arquivo .docx do papel timbrado
+      timbradoNome: 'HC.docx'
     },
-    { id: 'c2', name: 'Smart Medical - Matriz SP', cnpj: '11.111.111/0001-11', ie: '', address: '', phone: '', whatsapp: '', email: '' },
-    { id: 'c3', name: 'Smart Medical - Filial SC', cnpj: '22.222.222/0001-22', ie: '', address: '', phone: '', whatsapp: '', email: '' },
-    { id: 'c4', name: 'GSM Distribuidora Eireli', cnpj: '33.333.333/0001-33', ie: '', address: '', phone: '', whatsapp: '', email: '' },
-    { id: 'c5', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
-    { id: 'c6', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
-    { id: 'c7', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
-    { id: 'c8', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
-    { id: 'c9', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' },
-    { id: 'c10', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '' }
+    { id: 'c2', name: 'Smart Medical - Matriz SP', cnpj: '11.111.111/0001-11', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' },
+    { id: 'c3', name: 'Smart Medical - Filial SC', cnpj: '22.222.222/0001-22', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' },
+    { id: 'c4', name: 'GSM Distribuidora Eireli', cnpj: '33.333.333/0001-33', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' },
+    { id: 'c5', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' },
+    { id: 'c6', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' },
+    { id: 'c7', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' },
+    { id: 'c8', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' },
+    { id: 'c9', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' },
+    { id: 'c10', name: '', cnpj: '', ie: '', address: '', phone: '', whatsapp: '', email: '', timbrado: null, timbradoNome: '' }
   ]);
   
   // Edição de empresa v53.0
