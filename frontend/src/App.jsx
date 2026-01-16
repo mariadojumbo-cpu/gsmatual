@@ -591,42 +591,6 @@ export default function App() {
       alert('Erro ao baixar arquivo: ' + error.message);
     }
   };
-          window.URL.revokeObjectURL(url);
-          console.log('🧹 Cleanup concluído');
-        }, 1000);
-      }, 100);
-      
-    } catch (error) {
-      console.error('❌ Erro no download:', error);
-      alert('Erro ao baixar arquivo: ' + error.message);
-    }
-  };
-  
-  // v65.0: Download automático após processar DAMA
-  const downloadZipAutomatico = (blobData, nomeArquivo) => {
-    try {
-      const blob = blobData instanceof Blob ? blobData : new Blob([blobData], { type: 'application/zip' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = nomeArquivo || `kit_licitacao_gsm_${Date.now()}.zip`;
-      link.style.cssText = 'position:fixed;left:-9999px;';
-      document.body.appendChild(link);
-      
-      setTimeout(() => {
-        link.click();
-        setTimeout(() => {
-          document.body.removeChild(link);
-          window.URL.revokeObjectURL(url);
-        }, 500);
-      }, 50);
-      
-      return true;
-    } catch (e) {
-      console.error('Download automático falhou:', e);
-      return false;
-    }
-  };
   
   // Função auxiliar para upload de timbrado da empresa (v63.0)
   const handleUploadTimbrado = (empresaId, file) => {
@@ -639,15 +603,21 @@ export default function App() {
     ));
   };
   
-  // Reset DAMA para nova proposta (v63.0)
+  // Reset DAMA para nova proposta (v65.0)
   const resetDAMA = () => {
     setDamaStep('upload');
     setDamaPasso(1);
     setEditalFile(null);
     setTimbradoFile(null);
+    // Limpar blob URL anterior
+    if (damaZipBlob && damaZipBlob.startsWith('blob:')) {
+      window.URL.revokeObjectURL(damaZipBlob);
+    }
     setDamaZipBlob(null);
     setDamaStats(null);
     setDamaCusto(0);
+    setDamaItemNumero('');
+    setDamaItemValor('');
     setDamaItens([]);
     setDamaItensExtraidos(false);
     setDamaMoeda('BRL');
