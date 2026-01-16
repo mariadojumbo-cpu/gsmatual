@@ -19,6 +19,10 @@ from io import StringIO
 # Limite de upload: 15MB para editais PDF
 MAX_UPLOAD_SIZE = 15 * 1024 * 1024  # 15MB
 
+# v63.0: Diretório para armazenar timbrados das empresas
+UPLOADS_DIR = Path(__file__).parent / "uploads" / "timbrados"
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+
 # Adicionar path para importar m\u00f3dulos locais
 sys.path.insert(0, str(Path(__file__).parent))
 
