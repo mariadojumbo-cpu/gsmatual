@@ -1,10 +1,17 @@
-# GSM - Buscador de Editais - PRD v63.0
+# GSM - Buscador de Editais - PRD v65.0
 
 ## Visão Geral
 Sistema de busca de licitações públicas com foco em medicamentos e saúde.
 Objetivo: Independência total de intermediários através de clonagem de fontes de dados.
 
-## Status: ✅ OPERACIONAL (v63.0)
+## Status: ✅ OPERACIONAL (v65.0)
+
+### Changelog v65.0 (16/01/2026)
+- ✅ **Fix Download ZIP v65.0** - Implementada técnica robusta com setTimeout e cleanup
+- ✅ **Download automático** - ZIP baixa automaticamente após processamento
+- ✅ **Indicador visual** - Mensagem confirmando que download deve iniciar
+- ✅ **Modelos oficiais** - Timbrados modelo_HC.docx e modelo_Vip.docx baixados e salvos
+- ✅ **Backend testado** - ZIP de 161KB gerado corretamente via curl (Content-Type: application/zip)
 
 ### Changelog v63.0 (16/01/2026)
 - ✅ **Fix crash "insertBefore"** - Keys únicas em todos os mapeamentos
@@ -15,17 +22,11 @@ Objetivo: Independência total de intermediários através de clonagem de fontes
   4. Configure itens e preços
 - ✅ **Cadastro de empresas com timbrado** - Campo de upload .docx na aba Configurações
 - ✅ **Indicador de timbrado** - Alerta laranja se empresa não tem template
-- ✅ **Fix download ZIP** - Blob com URL.createObjectURL funcional
 - ✅ **Backend v63.0 implementado:**
   - `POST /api/empresas/{id}/timbrado` - Upload de timbrado por empresa
   - `GET /api/empresas/{id}/timbrado` - Verificar se empresa tem timbrado
   - `/api/dama/process` modificado para usar timbrado cadastrado automaticamente
 - ✅ **13/13 testes passaram** - Backend e Frontend 100% funcionais
-
-### Changelog v61.0 (16/01/2026)
-- ✅ **Logo Grupo Smart Medical** implementado no header e footer
-- ✅ **Seletor de moeda** (R$ Real ou $ Dólar)
-- ✅ **Extração de itens** do edital via Gemini 2.5 Flash
 
 ## Arquitetura de Sincronização v59.0
 
