@@ -7,26 +7,40 @@ Objetivo: Independência total de intermediários através de clonagem de fontes
 ## Status: ✅ OPERACIONAL (v65.0)
 
 ### Changelog v65.0 (16/01/2026)
-- ✅ **Fix Download ZIP v65.0** - Implementada técnica robusta com setTimeout e cleanup
+- ✅ **NOVO FLUXO DAMA SIMPLIFICADO:**
+  - Modal de cadastro de empresas DENTRO da aba DAMA
+  - Lista de empresas com indicador de timbrado (✓ verde / ⚠ laranja)
+  - Botão "+ Nova Empresa" para cadastro rápido
+  - Campos manuais: Nº do Item + Valor Unitário
+  - Upload do papel timbrado (.docx) no cadastro da empresa
+- ✅ **Fix Download ZIP v65.0** - Técnica robusta com setTimeout e cleanup
 - ✅ **Download automático** - ZIP baixa automaticamente após processamento
-- ✅ **Indicador visual** - Mensagem confirmando que download deve iniciar
-- ✅ **Modelos oficiais** - Timbrados modelo_HC.docx e modelo_Vip.docx baixados e salvos
-- ✅ **Backend testado** - ZIP de 161KB gerado corretamente via curl (Content-Type: application/zip)
+- ✅ **Modelos oficiais** - modelo_HC.docx e modelo_Vip.docx cadastrados
+- ✅ **Backend testado** - ZIP de 161KB gerado corretamente
 
-### Changelog v63.0 (16/01/2026)
-- ✅ **Fix crash "insertBefore"** - Keys únicas em todos os mapeamentos
-- ✅ **Novo fluxo DAMA em 4 passos:**
-  1. Selecione a Empresa (com timbrado cadastrado)
-  2. Escolha a Moeda (Real ou Dólar)
-  3. Suba o PDF do Edital
-  4. Configure itens e preços
-- ✅ **Cadastro de empresas com timbrado** - Campo de upload .docx na aba Configurações
-- ✅ **Indicador de timbrado** - Alerta laranja se empresa não tem template
-- ✅ **Backend v63.0 implementado:**
-  - `POST /api/empresas/{id}/timbrado` - Upload de timbrado por empresa
-  - `GET /api/empresas/{id}/timbrado` - Verificar se empresa tem timbrado
-  - `/api/dama/process` modificado para usar timbrado cadastrado automaticamente
-- ✅ **13/13 testes passaram** - Backend e Frontend 100% funcionais
+### Fluxo DAMA v65.0 (4 Passos)
+
+1. **Empresa Proponente**
+   - Lista empresas cadastradas
+   - Botão "+ Nova Empresa" abre modal de cadastro
+   - No modal: Razão Social, CNPJ, IE, Endereço, Telefone, WhatsApp, Email
+   - Upload do Papel Timbrado (.docx) com tag `{{TEXTO_DAMA}}`
+
+2. **Moeda da Proposta**
+   - R$ Real (BRL) ou $ Dólar (USD)
+
+3. **Item e Valor**
+   - Campo para Nº do Item (ex: 1, 2, 15...)
+   - Campo para Valor Unitário
+
+4. **PDF do Edital**
+   - Upload do arquivo PDF
+   - Botão "GERAR KIT LICITAÇÃO"
+
+5. **Resultado**
+   - Download automático do ZIP
+   - Botão "Baixar ZIP" se necessário
+   - Stats: Empresa, Item, Valor, Moeda
 
 ## Arquitetura de Sincronização v59.0
 
