@@ -374,16 +374,15 @@ export default function App() {
       <header className="bg-[#0F172A] text-white p-6 sticky top-0 z-50 shadow-2xl border-b-4 border-blue-600">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-8">
-            <div className="bg-white p-2 rounded-2xl shadow-xl" style={{minWidth: '180px', minHeight: '60px'}}>
+            <div className="rounded-2xl shadow-xl overflow-hidden" style={{minWidth: '200px'}}>
               <img 
                 src="https://customer-assets.emergentagent.com/job_edital-seeker/artifacts/m5l6jiyo_LOGO-2-2048x828.png" 
                 alt="Grupo Smart Medical" 
-                className="h-14 w-auto object-contain"
+                className="h-16 w-auto object-contain"
                 style={{display: 'block'}}
               />
             </div>
             <div className="hidden lg:block">
-              <h1 className="text-2xl font-black uppercase italic text-indigo-400 tracking-tighter">Buscador GSM</h1>
               <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
                 <ShieldCheck size={16}/> v61.0 - Sistema Proprietário GSM Intelligence
               </p>
