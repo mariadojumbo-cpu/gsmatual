@@ -458,6 +458,102 @@ export default function App() {
     }
   };
   
+  // v65.0: Processar DAMA Simplificado (Item + Valor manual)
+  const processarDAMASimplificado = async () => {
+    const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
+    
+    if (!editalFile) {
+      alert('Selecione o PDF do edital');
+      return;
+    }
+    
+    if (!damaItemNumero || !damaItemValor) {
+      alert('Informe o número do item e o valor');
+      return;
+    }
+    
+    const temTimbradoEmMemoria = empresaSelecionada?.timbrado instanceof File;
+    const temTimbradoCadastrado = empresaSelecionada?.timbradoNome && empresaSelecionada.timbradoNome.length > 0;
+    
+    if (!temTimbradoEmMemoria && !temTimbradoCadastrado) {
+      alert('A empresa selecionada não tem papel timbrado cadastrado. Clique em editar para adicionar.');
+      return;
+    }
+    
+    setDamaProcessing(true);
+    
+    try {
+      const formData = new FormData();
+      formData.append('edital', editalFile);
+      
+      if (temTimbradoEmMemoria) {
+        formData.append('timbrado', empresaSelecionada.timbrado);
+      }
+      
+      formData.append('empresa_id', damaEmpresa);
+      formData.append('custo_unitario', '0');
+      formData.append('moeda', damaMoeda);
+      
+      // v65.0: Enviar item e valor manual
+      const itemConfig = [{
+        item: damaItemNumero,
+        descricao: `Item ${damaItemNumero}`,
+        quantidade: 1,
+        preco_unitario: parseFloat(damaItemValor) || 0,
+        unidade: 'UN',
+        participar: true
+      }];
+      formData.append('itens_config', JSON.stringify(itemConfig));
+      
+      console.log('🚀 [v65.0] Enviando DAMA simplificado:', {
+        empresa: empresaSelecionada?.name,
+        item: damaItemNumero,
+        valor: damaItemValor,
+        moeda: damaMoeda
+      });
+      
+      const response = await axios.post(`${API}/dama/process`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        responseType: 'blob',
+        timeout: 180000
+      });
+      
+      console.log('📦 [v65.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
+      
+      if (response.data.size > 0) {
+        const zipBlob = response.data;
+        setDamaZipBlob(zipBlob);
+        
+        const nomeArquivo = `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
+        
+        setDamaStats({
+          orgao: 'Processado com sucesso',
+          numero_processo: editalFile.name.replace('.pdf', ''),
+          itens_processados: `Item ${damaItemNumero}`,
+          empresa: empresaSelecionada?.name || 'Empresa não encontrada',
+          valor_unitario: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${parseFloat(damaItemValor).toFixed(2)}`,
+          moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar'
+        });
+        
+        // v65.0: Download automático
+        const downloadOk = downloadZipAutomatico(zipBlob, nomeArquivo);
+        if (downloadOk) {
+          console.log('✅ [v65.0] Download automático iniciado');
+        }
+        
+        setDamaStep('success');
+      } else {
+        throw new Error('ZIP vazio retornado pelo servidor');
+      }
+      
+    } catch (error) {
+      console.error('Erro no DAMA:', error);
+      alert('Erro ao processar DAMA: ' + (error.response?.data?.detail || error.message));
+    } finally {
+      setDamaProcessing(false);
+    }
+  };
+  
   // Download do ZIP gerado (v65.0 - Fix Definitivo)
   const downloadDAMAZip = () => {
     console.log('🔽 [v65.0] Iniciando download do ZIP...', { damaZipBlob });
