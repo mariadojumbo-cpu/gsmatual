@@ -223,9 +223,9 @@ class DAMAService:
                 empresa
             )
             
-            # 5. Gerar declarações obrigatórias
-            logger.info("📋 [DAMA] Etapa 5: Gerando declarações...")
-            declaracoes = self._gerar_declaracoes(empresa, dados_edital)
+            # 5. Gerar declarações obrigatórias (v65.1: usando timbrado)
+            logger.info("📋 [DAMA v65.1] Etapa 5: Gerando declarações com timbrado...")
+            declaracoes = self._gerar_declaracoes(empresa, dados_edital, docx_template_content)
             
             # 6. Montar ZIP
             logger.info("📦 [DAMA] Etapa 6: Montando ZIP...")
