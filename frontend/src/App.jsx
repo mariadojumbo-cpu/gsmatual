@@ -964,7 +964,7 @@ export default function App() {
               <div className="grid lg:grid-cols-2 gap-8">
                 <div className="bg-white p-10 rounded-3xl shadow-xl border border-slate-200 space-y-6">
                   <h2 className="text-2xl font-black text-slate-800 uppercase flex items-center gap-3">
-                    <Zap size={28} className="text-purple-600"/> DAMA IA v42.0 - Motor de Propostas
+                    <Zap size={28} className="text-purple-600"/> DAMA IA v61.0 - Motor de Propostas
                   </h2>
                   
                   {/* Seleção de Empresa */}
@@ -985,20 +985,19 @@ export default function App() {
                     </select>
                   </div>
                   
-                  {/* Campo de Custo */}
+                  {/* v61.0: Seleção de Moeda */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <DollarSign size={16}/> Custo Unitário (para cálculo de margem)
+                      <DollarSign size={16}/> Moeda da Proposta
                     </label>
-                    <input 
-                      type="number" 
-                      step="0.01"
-                      min="0"
-                      placeholder="R$ 0,00 (opcional)"
-                      value={damaCusto}
-                      onChange={(e) => setDamaCusto(parseFloat(e.target.value) || 0)}
-                      className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-lg focus:border-purple-500 outline-none"
-                    />
+                    <select 
+                      value={damaMoeda}
+                      onChange={(e) => setDamaMoeda(e.target.value)}
+                      className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-base focus:border-purple-500 outline-none"
+                    >
+                      <option value="BRL">🇧🇷 R$ Real (BRL)</option>
+                      <option value="USD">🇺🇸 $ Dólar (USD)</option>
+                    </select>
                   </div>
                   
                   {/* Upload PDF */}
@@ -1007,11 +1006,26 @@ export default function App() {
                       <FileArchive size={16}/> 1. PDF do Edital Oficial
                     </label>
                     <label className="border-3 border-dashed border-indigo-200 bg-indigo-50/50 p-10 rounded-2xl text-center cursor-pointer hover:bg-indigo-100 transition-all block">
-                      <input type="file" accept=".pdf" className="hidden" onChange={(e) => setEditalFile(e.target.files?.[0])} />
+                      <input type="file" accept=".pdf" className="hidden" onChange={(e) => { setEditalFile(e.target.files?.[0]); setDamaItensExtraidos(false); setDamaItens([]); }} />
                       <Upload size={40} className="mx-auto text-indigo-400 mb-3"/>
                       <p className="font-bold text-slate-600">{editalFile ? editalFile.name : 'Clique ou arraste o PDF aqui'}</p>
                       {editalFile && <CheckCircle size={24} className="mx-auto mt-2 text-emerald-500"/>}
                     </label>
+                    
+                    {/* v61.0: Botão Extrair Itens */}
+                    {editalFile && !damaItensExtraidos && (
+                      <button 
+                        onClick={extrairItensEdital}
+                        disabled={damaExtraindo}
+                        className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold uppercase flex items-center justify-center gap-2 hover:bg-indigo-700 disabled:bg-indigo-300"
+                      >
+                        {damaExtraindo ? (
+                          <><Loader2 size={18} className="animate-spin"/> Extraindo Itens...</>
+                        ) : (
+                          <><Package size={18}/> Extrair Itens do Edital</>
+                        )}
+                      </button>
+                    )}
                   </div>
                   
                   {/* Upload Word */}
