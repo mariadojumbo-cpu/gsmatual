@@ -1399,7 +1399,7 @@ export default function App() {
                       {companies.filter(c => c.name).length === 0 ? (
                         <div className="bg-orange-50 p-4 rounded-xl text-orange-700 text-sm">
                           <AlertTriangle size={16} className="inline mr-2"/>
-                          Nenhuma empresa cadastrada. Clique em "Nova Empresa" para começar.
+                          Nenhuma empresa cadastrada. Clique em &quot;Nova Empresa&quot; para começar.
                         </div>
                       ) : (
                         companies.filter(c => c.name).map(c => (
