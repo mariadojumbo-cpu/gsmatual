@@ -660,16 +660,25 @@ function AppContent() {
   const handleValorChange = (e) => {
     let value = e.target.value;
     
-    // Remove tudo exceto números e separadores
+    // Remove tudo exceto números, ponto e vírgula
     value = value.replace(/[^\d.,]/g, '');
     
-    // Converte para número
-    let numValue = value;
+    // Se estiver vazio, limpa
+    if (!value) {
+      setDamaItemValorRaw('');
+      setDamaItemValor('');
+      return;
+    }
+    
+    // Converte para número baseado na moeda
+    let numValue;
     if (damaMoeda === 'BRL') {
-      // Formato BR: 1.500,80 -> 1500.80
+      // Formato BR: usuário digita "1500,80" ou "1.500,80"
+      // Remove pontos (separador de milhar) e substitui vírgula por ponto
       numValue = value.replace(/\./g, '').replace(',', '.');
     } else {
-      // Formato US: 1,500.80 -> 1500.80
+      // Formato US: usuário digita "1500.80" ou "1,500.80"
+      // Remove vírgulas (separador de milhar)
       numValue = value.replace(/,/g, '');
     }
     
@@ -677,9 +686,6 @@ function AppContent() {
     if (!isNaN(numero)) {
       setDamaItemValorRaw(numero.toString());
       setDamaItemValor(formatarMoeda(numero, damaMoeda));
-    } else if (value === '') {
-      setDamaItemValorRaw('');
-      setDamaItemValor('');
     }
   };
   
