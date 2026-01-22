@@ -4477,14 +4477,14 @@ async def processar_dama(
         
         # Processar documentos com novo serviço
         zip_content, stats = await dama_service.processar_edital(
-            pdf_content=edital_content,
+            pdf_content=all_edital_content,
             docx_template_content=timbrado_content,
             empresa_id=empresa_id,
             custo_unitario=custo_unitario,
             empresa_data=empresa_data
         )
         
-        logger.info(f"✅ [DAMA v65.0] Kit gerado: {stats}")
+        logger.info(f"✅ [DAMA v66.0] Kit gerado: {stats}")
         
         # v65.0: Salvar ZIP no disco para download confiável
         import uuid
