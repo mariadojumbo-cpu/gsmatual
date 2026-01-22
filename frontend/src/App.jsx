@@ -1126,10 +1126,10 @@ function AppContent() {
               ))}
             </div>
           </div>
-        )}
+        </div>
 
         {/* ========== ABA RADARES ========== */}
-        {activeTab === 'radar' && (
+        <div id="tab-container-radar" style={{ display: activeTab === 'radar' ? 'block' : 'none' }}>
           <div className="space-y-8">
             <div className="flex justify-between items-center">
               <h2 className="text-3xl font-black text-slate-800 uppercase tracking-tight">Gestão de Radares (E-mail)</h2>
@@ -1150,7 +1150,7 @@ function AppContent() {
             </div>
             <div className="space-y-6">
               {meusRadares.map(radar => (
-                <div key={radar.id} className="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 relative overflow-hidden" data-testid={`radar-${radar.id}`}>
+                <div key={`radar-${radar.id}`} className="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 relative overflow-hidden" data-testid={`radar-${radar.id}`}>
                   <div className="absolute top-0 left-0 w-2 h-full bg-emerald-500"></div>
                   <div className="pl-4 grid md:grid-cols-2 gap-8">
                     <div className="space-y-4">
