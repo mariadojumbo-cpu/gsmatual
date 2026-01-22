@@ -21,6 +21,9 @@ export default function App() {
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [totalResults, setTotalResults] = useState(0);
+  
+  // v65.4: Ref para download seguro (evita insertBefore)
+  const downloadLinkRef = useRef(null);
 
   // Listas e Radares
   const [minhasListas, setMinhasListas] = useState([
