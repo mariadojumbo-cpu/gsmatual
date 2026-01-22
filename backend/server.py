@@ -4603,6 +4603,69 @@ async def extrair_itens_edital(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@api_router.post("/dama/extrair-itens-filtrado")
+async def extrair_itens_filtrado(
+    edital: List[UploadFile] = File(..., description="PDF(s) do edital"),
+    palavra_chave: str = Form(..., description="Palavra-chave para filtrar itens")
+):
+    """
+    🔍 DAMA v73.0 - Extrair itens do edital FILTRADOS por palavra-chave
+    
+    Usa Gemini para:
+    1. OCR do(s) PDF(s)
+    2. Identificar apenas itens que contenham a palavra-chave (Ex: "Canabidiol")
+    3. Retornar lista filtrada para o usuário precificar
+    """
+    try:
+        # Concatenar conteúdo de todos os PDFs
+        all_content = b''
+        filenames = []
+        
+        for ed in edital:
+            if not ed.filename.lower().endswith('.pdf'):
+                raise HTTPException(status_code=400, detail=f"O arquivo {ed.filename} deve ser PDF")
+            
+            content = await ed.read()
+            
+            if len(content) > MAX_UPLOAD_SIZE:
+                raise HTTPException(status_code=413, detail=f"Arquivo {ed.filename} muito grande (máx 15MB)")
+            
+            all_content += content
+            filenames.append(ed.filename)
+        
+        logger.info(f"🔍 [DAMA v73.0] Extraindo itens com filtro '{palavra_chave}' de: {', '.join(filenames)}")
+        
+        # Importar serviço DAMA
+        from services.dama_service import get_dama_service
+        
+        dama_service = get_dama_service()
+        
+        # Extrair itens usando OCR + Gemini COM filtro
+        itens = await dama_service.extrair_itens_filtrado(all_content, palavra_chave)
+        
+        logger.info(f"✅ [DAMA v73.0] Extraídos {len(itens)} itens com '{palavra_chave}'")
+        
+        return {
+            "status": "sucesso",
+            "itens": itens,
+            "total": len(itens),
+            "palavra_chave": palavra_chave,
+            "stats": {
+                "arquivos": filenames,
+                "itens_encontrados": len(itens),
+                "filtro_aplicado": palavra_chave
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Erro ao extrair itens filtrados: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
