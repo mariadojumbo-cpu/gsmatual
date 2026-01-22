@@ -545,7 +545,7 @@ export default function App() {
       }];
       formData.append('itens_config', JSON.stringify(itemConfig));
       
-      console.log('🚀 [v65.0] Enviando DAMA simplificado:', {
+      console.log('🚀 [v65.4] Enviando DAMA simplificado:', {
         empresa: empresaSelecionada?.name,
         item: damaItemNumero,
         valor: damaItemValor,
@@ -558,23 +558,19 @@ export default function App() {
         timeout: 180000
       });
       
-      console.log('📦 [v65.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
+      console.log('📦 [v65.4] Resposta DAMA:', { size: response.data.size, type: response.data.type });
       
-      // Pegar o ID do ZIP do header (se disponível)
-      const zipId = response.headers['x-zip-id'];
-      const zipFilename = response.headers['x-zip-filename'] || `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
+      const zipFilename = `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
       
       if (response.data.size > 0) {
-        // v65.0: Criar blob URL imediatamente e armazenar
+        // v65.4: Criar blob URL 
         const blob = new Blob([response.data], { type: 'application/zip' });
         const blobUrl = window.URL.createObjectURL(blob);
         
-        console.log('📦 [v65.0] Blob criado:', { size: blob.size, url: blobUrl });
+        console.log('📦 [v65.4] Blob criado:', { size: blob.size, url: blobUrl });
         
-        // Armazenar blob URL para download posterior
-        setDamaZipBlob(blobUrl);
-        
-        setDamaStats({
+        // v65.4: Atualizar estados PRIMEIRO
+        const stats = {
           orgao: 'Processado com sucesso',
           numero_processo: editalFile.name.replace('.pdf', ''),
           itens_processados: `Item ${damaItemNumero}`,
@@ -582,26 +578,18 @@ export default function App() {
           valor_unitario: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${parseFloat(damaItemValor).toFixed(2)}`,
           moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
           zipFilename: zipFilename,
-          zipId: zipId
-        });
+          blobUrl: blobUrl
+        };
         
-        // v65.1: Download automático SEM manipular DOM (evita insertBefore error)
-        // Usar setTimeout para garantir que o estado foi atualizado antes
-        setTimeout(() => {
-          try {
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = blobUrl;
-            a.download = zipFilename;
-            // Usar click() direto sem appendChild
-            a.click();
-            console.log('✅ [v65.1] Download automático iniciado:', zipFilename);
-          } catch (e) {
-            console.error('Download automático falhou:', e);
-          }
-        }, 100);
-        
+        setDamaZipBlob(blobUrl);
+        setDamaStats(stats);
         setDamaStep('success');
+        setDamaProcessing(false);
+        
+        // v65.4: Download via window.location (mais seguro, sem manipular DOM)
+        // O download será feito pelo botão na tela de sucesso
+        console.log('✅ [v65.4] Kit pronto para download');
+        
       } else {
         throw new Error('ZIP vazio retornado pelo servidor');
       }
@@ -609,7 +597,6 @@ export default function App() {
     } catch (error) {
       console.error('Erro no DAMA:', error);
       alert('Erro ao processar DAMA: ' + (error.response?.data?.detail || error.message));
-    } finally {
       setDamaProcessing(false);
     }
   };
