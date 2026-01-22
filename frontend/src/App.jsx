@@ -2039,15 +2039,6 @@ export default function App() {
           </span>
         </div>
       </footer>
-      
-      {/* v65.4: Link invisível para download seguro (evita insertBefore) */}
-      <a 
-        ref={downloadLinkRef} 
-        style={{ display: 'none' }} 
-        href="#"
-        download="kit_licitacao.zip"
-        aria-hidden="true"
-      >download</a>
     </div>
   );
 }
