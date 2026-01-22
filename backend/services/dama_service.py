@@ -196,26 +196,15 @@ class DAMAService:
             logger.info("📄 [DAMA] Etapa 1: OCR do PDF...")
             dados_edital = await self._extrair_dados_pdf(pdf_content)
             
-            # 2. Cálculo tributário
-            logger.info("💰 [DAMA] Etapa 2: Cálculo tributário...")
-            calculo = self._calcular_tributacao(
-                empresa.uf_origem,
-                dados_edital.uf_destino,
-                dados_edital.valor_referencia_total,
-                custo_unitario
-            )
-            
-            # 3. Gerar texto da proposta
-            logger.info("✍️ [DAMA] Etapa 3: Gerando proposta...")
-            texto_proposta = await self._gerar_texto_proposta(
+            # 2. Gerar texto da proposta (v73.1: sem cálculo tributário)
+            logger.info("✍️ [DAMA] Etapa 2: Gerando proposta...")
+            texto_proposta = await self._gerar_texto_proposta_simples(
                 dados_edital,
-                empresa,
-                calculo,
-                custo_unitario
+                empresa
             )
             
-            # 4. Injetar no template Word
-            logger.info("📝 [DAMA] Etapa 4: Injetando no template Word...")
+            # 3. Injetar no template Word
+            logger.info("📝 [DAMA] Etapa 3: Injetando no template Word...")
             proposta_docx = self._injetar_template(
                 docx_template_content,
                 texto_proposta,
@@ -223,12 +212,12 @@ class DAMAService:
                 empresa
             )
             
-            # 5. Gerar declarações obrigatórias (v65.1: usando timbrado)
-            logger.info("📋 [DAMA v65.1] Etapa 5: Gerando declarações com timbrado...")
+            # 4. Gerar declarações obrigatórias
+            logger.info("📋 [DAMA] Etapa 4: Gerando declarações...")
             declaracoes = self._gerar_declaracoes(empresa, dados_edital, docx_template_content)
             
-            # 6. Montar ZIP
-            logger.info("📦 [DAMA] Etapa 6: Montando ZIP...")
+            # 5. Montar ZIP
+            logger.info("📦 [DAMA] Etapa 5: Montando ZIP...")
             zip_content = self._montar_zip(proposta_docx, declaracoes, dados_edital)
             
             stats = {
@@ -236,9 +225,7 @@ class DAMAService:
                 'numero_processo': dados_edital.numero_processo,
                 'itens_processados': len(dados_edital.itens),
                 'valor_referencia': dados_edital.valor_referencia_total,
-                'empresa': empresa.nome,
-                'icms_aplicado': calculo['icms_percent'],
-                'margem_sugerida': calculo.get('margem_liquida', 0)
+                'empresa': empresa.nome
             }
             
             logger.info(f"✅ [DAMA] Processamento concluído! {stats}")
