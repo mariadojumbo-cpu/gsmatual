@@ -333,12 +333,12 @@ export default function App() {
     setEditCompanyForm({});
   };
 
-  // ==================== DAMA IA v61.0 ====================
+  // ==================== DAMA IA v65.5 ====================
   
-  // Extrair itens do edital PDF
+  // Extrair itens do edital PDF (usa primeiro arquivo se múltiplos)
   const extrairItensEdital = async () => {
-    if (!editalFile) {
-      alert('Selecione o PDF do edital primeiro');
+    if (!editalFiles || editalFiles.length === 0) {
+      alert('Selecione pelo menos um PDF do edital');
       return;
     }
     
@@ -346,7 +346,8 @@ export default function App() {
     
     try {
       const formData = new FormData();
-      formData.append('edital', editalFile);
+      // v65.5: Usar o primeiro arquivo para extração
+      formData.append('edital', editalFiles[0]);
       
       const response = await axios.post(`${API}/dama/extrair-itens`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -390,16 +391,16 @@ export default function App() {
     ));
   };
   
-  // Processar DAMA - v63.0: Usa timbrado cadastrado na empresa
+  // Processar DAMA - v65.5: Usa múltiplos PDFs e timbrado cadastrado
   const processarDAMA = async () => {
     const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
     
-    if (!editalFile) {
-      alert('Selecione o PDF do edital');
+    if (!editalFiles || editalFiles.length === 0) {
+      alert('Selecione pelo menos um PDF do edital');
       return;
     }
     
-    // v63.0: Verificar se empresa tem timbrado (em memória ou cadastrado)
+    // v65.5: Verificar se empresa tem timbrado
     const temTimbradoEmMemoria = empresaSelecionada?.timbrado instanceof File;
     const temTimbradoCadastrado = empresaSelecionada?.timbradoNome && empresaSelecionada.timbradoNome.length > 0;
     
@@ -412,10 +413,13 @@ export default function App() {
     
     try {
       const formData = new FormData();
-      formData.append('edital', editalFile);
       
-      // v63.0: Enviar timbrado APENAS se está em memória (ainda não salvo no backend)
-      // Se já está cadastrado, o backend vai buscar pelo empresa_id
+      // v65.5: Anexar múltiplos PDFs
+      editalFiles.forEach((file) => {
+        formData.append('edital', file);
+      });
+      
+      // v65.5: Enviar timbrado APENAS se está em memória
       if (temTimbradoEmMemoria) {
         formData.append('timbrado', empresaSelecionada.timbrado);
       }
