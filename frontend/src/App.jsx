@@ -2059,7 +2059,7 @@ function AppContent() {
               </div>
             </div>
           </div>
-        )}
+        </div>
       </main>
 
       {/* ========== FOOTER ========== */}
