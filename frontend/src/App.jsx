@@ -212,14 +212,17 @@ export default function App() {
     }
   };
 
-  // REGRA DE HIGIENE: Selecionar Radar/Lista limpa busca manual
+  // REGRA DE HIGIENE: Selecionar Radar/Lista atualiza busca
   const handleSelectRadar = (id, keywords) => {
     setSelectedRadarId(id);
-    setSearchTerm('');
     setSearchCity('');
     setSelectedUF('');
     if (keywords) {
+      // v65.1: Atualizar searchTerm ANTES de executar busca para highlight correto
+      setSearchTerm(keywords);
       executarBusca(keywords, '', '');
+    } else {
+      setSearchTerm('');
     }
   };
 
