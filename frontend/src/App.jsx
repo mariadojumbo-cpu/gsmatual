@@ -2035,7 +2035,7 @@ export default function App() {
             </div>
           </div>
           <span className="flex items-center gap-4 text-blue-600 bg-blue-50 px-8 py-4 rounded-full border-2 border-blue-100 font-black tracking-wider uppercase">
-            <BriefcaseBusiness size={24}/> v65.4 - Sistema Proprietário GSM
+            <BriefcaseBusiness size={24}/> v66.0 - Sistema Proprietário GSM
           </span>
         </div>
       </footer>
