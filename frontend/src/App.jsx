@@ -922,7 +922,7 @@ function AppContent() {
             </div>
             <div className="hidden lg:block">
               <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
-                <ShieldCheck size={16}/> v70.1 - Sistema Proprietário GSM Intelligence
+                <ShieldCheck size={16}/> v73.0 - Sistema Proprietário GSM Intelligence
               </p>
             </div>
           </div>
@@ -2336,7 +2336,7 @@ function AppContent() {
             </div>
           </div>
           <span className="flex items-center gap-4 text-blue-600 bg-blue-50 px-8 py-4 rounded-full border-2 border-blue-100 font-black tracking-wider uppercase">
-            <BriefcaseBusiness size={24}/> v70.1 - Sistema Proprietário GSM
+            <BriefcaseBusiness size={24}/> v73.0 - Sistema Proprietário GSM
           </span>
         </div>
       </footer>
