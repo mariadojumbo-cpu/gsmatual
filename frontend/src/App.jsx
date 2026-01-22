@@ -557,20 +557,23 @@ function AppContent() {
       formData.append('custo_unitario', '0');
       formData.append('moeda', damaMoeda);
       
+      // v70.1: Usar valor raw (numérico) para envio
+      const valorNumerico = parseFloat(damaItemValorRaw) || 0;
       const itemConfig = [{
         item: damaItemNumero,
         descricao: `Item ${damaItemNumero}`,
         quantidade: 1,
-        preco_unitario: parseFloat(damaItemValor) || 0,
+        preco_unitario: valorNumerico,
         unidade: 'UN',
         participar: true
       }];
       formData.append('itens_config', JSON.stringify(itemConfig));
       
-      console.log('🚀 [v66.0] Enviando DAMA simplificado:', {
+      console.log('🚀 [v70.1] Enviando DAMA simplificado:', {
         empresa: empresaSelecionada?.name,
         item: damaItemNumero,
-        valor: damaItemValor,
+        valor: valorNumerico,
+        valorFormatado: damaItemValor,
         moeda: damaMoeda,
         arquivos: editalFiles.length
       });
@@ -581,7 +584,7 @@ function AppContent() {
         timeout: 180000
       });
       
-      console.log('📦 [v66.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
+      console.log('📦 [v70.1] Resposta DAMA:', { size: response.data.size, type: response.data.type });
       
       const zipFilename = `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
       
@@ -589,22 +592,23 @@ function AppContent() {
         const blob = new Blob([response.data], { type: 'application/zip' });
         const blobUrl = window.URL.createObjectURL(blob);
         
-        console.log('📦 [v66.0] Blob criado:', { size: blob.size, url: blobUrl });
+        console.log('📦 [v70.1] Blob criado:', { size: blob.size, url: blobUrl });
         
         const nomesPdfs = editalFiles.map(f => f.name).join(', ');
+        // v70.1: Formatar valor para exibição
+        const valorExibicao = formatarMoeda(valorNumerico, damaMoeda);
         const stats = {
           orgao: 'Processado com sucesso',
           numero_processo: nomesPdfs,
           itens_processados: `Item ${damaItemNumero}`,
           empresa: empresaSelecionada?.name || 'Empresa não encontrada',
-          valor_unitario: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${parseFloat(damaItemValor).toFixed(2)}`,
+          valor_unitario: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${valorExibicao}`,
           moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
           zipFilename: zipFilename,
           arquivos: editalFiles.length
         };
         
-        // v66.0: Apenas atualiza estados - SEM download automático
-        // O usuário clicará no link visível na tela de sucesso
+        // v70.1: Apenas atualiza estados - SEM download automático
         setDamaZipBlob(blobUrl);
         setDamaStats(stats);
         setDamaStep('success');
