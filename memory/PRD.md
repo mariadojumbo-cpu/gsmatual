@@ -1,35 +1,36 @@
-# GSM - Buscador de Editais - PRD v70.1
+# GSM - Buscador de Editais - PRD v73.0
 
 ## Visão Geral
 Sistema de busca de licitações públicas com foco em medicamentos e saúde.
 Objetivo: Independência total de intermediários através de clonagem de fontes de dados.
 
-## Status: ✅ OPERACIONAL (v70.1)
+## Status: ✅ OPERACIONAL (v73.0)
 
-### Changelog v70.1 (22/01/2026)
-- ✅ **P0 FIX: Botão BAIXAR KIT proeminente:**
-  - Botão grande com gradiente verde e animação bounce
-  - Link direto `<a href={blob}>` - usuário clica para baixar
-  - Texto: "📥 BAIXAR KIT LICITAÇÃO .ZIP"
-  - Zero chamadas programáticas (.click())
-- ✅ **P1: Máscara de moeda automática:**
-  - BRL: 1500 → R$ 1.500,00 (formato pt-BR)
-  - USD: 1500 → $ 1,500.00 (formato en-US)
-  - Prefixo destacado em fundo roxo
-  - Estados separados: damaItemValorRaw (numérico) e damaItemValor (formatado)
-- ✅ **Botão "Visualizar Edital Subido":**
-  - Aparece após upload do PDF
-  - Abre PDF em nova aba
-  - Estilo azul claro
-- ✅ **Remoção de campos tributários:**
-  - Removido damaCusto
-  - Sem campos de ICMS/Margem
+### Changelog v73.0 (22/01/2026)
+- ✅ **P0 FIX: Bug monetário CORRIGIDO:**
+  - Campo de valor agora permite apagar todos os números
+  - handleValorChange aceita valor vazio sem bloquear
+  - Testado com Backspace, Ctrl+A+Delete, fill('')
+- ✅ **P0 FIX: Download funcional:**
+  - Botão é um link físico `<a href={blob} download="kit_licitacao.zip">`
+  - Zero chamadas programáticas .click()
+- ✅ **P1: Filtro por Palavra-Chave:**
+  - Campo "Palavra-Chave para Filtrar Itens"
+  - Botão "EXTRAIR ITENS" chama IA para filtrar
+  - Grid dinâmico de itens com checkbox + descrição + valor
+  - Endpoint `/api/dama/extrair-itens-filtrado` no backend
+- ✅ **Fallback Manual:**
+  - Seção "Ou Digite Manualmente" com Nº Item e Valor
 
-### Changelog v67.1 (22/01/2026)
-- ✅ **P0 FIX: Crash 'insertBefore' CORRIGIDO:**
-  - ErrorBoundary wrapper
-  - Containers estáticos com `display: block/none`
-  - Keys prefixadas em mapeamentos
+### Novo Fluxo DAMA v73.0
+1. Selecionar empresa com timbrado
+2. Escolher moeda (BRL/USD)
+3. Upload do(s) PDF(s) do edital
+4. Digitar palavra-chave (Ex: "Canabidiol")
+5. Clicar "EXTRAIR ITENS" → IA retorna apenas itens relacionados
+6. Preencher valores no grid OU usar entrada manual
+7. GERAR KIT LICITAÇÃO
+8. BAIXAR KIT .ZIP (link direto)
 
 ### Changelog v65.0 (16/01/2026)
 - ✅ **NOVO FLUXO DAMA SIMPLIFICADO:**
