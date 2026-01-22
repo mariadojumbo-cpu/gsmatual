@@ -1575,7 +1575,7 @@ function AppContent() {
               <div className="grid lg:grid-cols-2 gap-8">
                 <div className="bg-white p-10 rounded-3xl shadow-xl border border-slate-200 space-y-6">
                   <h2 className="text-2xl font-black text-slate-800 uppercase flex items-center gap-3">
-                    <Zap size={28} className="text-purple-600"/> DAMA IA v70.1 - Motor de Propostas
+                    <Zap size={28} className="text-purple-600"/> DAMA IA v73.0 - Motor de Propostas
                   </h2>
                   
                   {/* PASSO 1: Gerenciar Empresas */}
@@ -1666,49 +1666,11 @@ function AppContent() {
                     </select>
                   </div>
                   
-                  {/* PASSO 3: Número do Item e Valor */}
+                  {/* PASSO 3: Upload PDF do Edital */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <Hash size={16}/> 3. Item e Valor da Proposta
+                      <FileArchive size={16}/> 3. PDF(s) do Edital Oficial
                     </label>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs text-slate-400 font-bold">Nº do Item</label>
-                        <input 
-                          type="text"
-                          value={damaItemNumero}
-                          onChange={(e) => setDamaItemNumero(e.target.value)}
-                          className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
-                          placeholder="Ex: 1, 2, 15..."
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-slate-400 font-bold">Valor Unitário</label>
-                        <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-purple-600 text-lg bg-purple-100 px-2 py-1 rounded">
-                            {damaMoeda === 'BRL' ? 'R$' : '$'}
-                          </span>
-                          <input 
-                            type="text"
-                            value={damaItemValor}
-                            onChange={handleValorChange}
-                            className="w-full py-4 pl-16 pr-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
-                            placeholder={damaMoeda === 'BRL' ? '1.500,00' : '1,500.00'}
-                          />
-                        </div>
-                        <p className="text-xs text-slate-400 mt-1">
-                          {damaMoeda === 'BRL' ? 'Formato: 1.500,80' : 'Formato: 1,500.80'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* PASSO 4: Upload PDF do Edital */}
-                  <div className="space-y-3">
-                    <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <FileArchive size={16}/> 4. PDF(s) do Edital Oficial
-                    </label>
-                    <p className="text-xs text-slate-400">Você pode selecionar múltiplos arquivos PDF se o edital tiver várias partes</p>
                     <label className="border-3 border-dashed border-indigo-200 bg-indigo-50/50 p-6 rounded-2xl text-center cursor-pointer hover:bg-indigo-100 transition-all block">
                       <input 
                         type="file" 
@@ -1728,10 +1690,10 @@ function AppContent() {
                       </p>
                     </label>
                     
-                    {/* Lista de arquivos selecionados + Botão Visualizar */}
+                    {/* Lista de arquivos + Visualizar */}
                     {editalFiles.length > 0 && (
                       <div className="space-y-3">
-                        <div className="space-y-2 max-h-32 overflow-auto">
+                        <div className="space-y-2 max-h-24 overflow-auto">
                           {editalFiles.map((file, idx) => (
                             <div key={`pdf-${idx}-${file.name}-${file.size}`} className="flex items-center justify-between bg-white p-2 rounded-lg border">
                               <span className="text-sm text-slate-700 truncate flex-1">{file.name}</span>
@@ -1745,9 +1707,129 @@ function AppContent() {
                             </div>
                           ))}
                         </div>
-                        
-                        {/* v70.1: Botão Visualizar Edital */}
                         <button
+                          type="button"
+                          onClick={visualizarEdital}
+                          className="w-full bg-blue-100 text-blue-700 py-3 rounded-xl font-bold text-sm uppercase flex items-center justify-center gap-2 hover:bg-blue-200"
+                        >
+                          <Eye size={18}/> Visualizar Edital Subido
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* PASSO 4: Palavra-Chave para Extração */}
+                  <div className="space-y-3">
+                    <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
+                      <Search size={16}/> 4. Palavra-Chave para Filtrar Itens
+                    </label>
+                    <p className="text-xs text-slate-400">A IA vai extrair apenas os itens que contenham esse termo</p>
+                    <div className="flex gap-2">
+                      <input 
+                        type="text"
+                        value={damaPalavraChave}
+                        onChange={(e) => setDamaPalavraChave(e.target.value)}
+                        className="flex-grow py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
+                        placeholder="Ex: Canabidiol, Insulina..."
+                      />
+                      <button
+                        type="button"
+                        onClick={extrairItensPorPalavraChave}
+                        disabled={!editalFiles.length || !damaPalavraChave.trim() || damaExtraindo}
+                        className="bg-indigo-600 text-white px-6 py-4 rounded-xl font-bold uppercase flex items-center gap-2 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {damaExtraindo ? (
+                          <><Loader2 className="animate-spin" size={20}/> Extraindo...</>
+                        ) : (
+                          <><Radar size={20}/> Extrair Itens</>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  
+                  {/* GRID DE ITENS EXTRAÍDOS */}
+                  {damaItensGrid.length > 0 && (
+                    <div className="space-y-3">
+                      <label className="text-sm font-black text-emerald-600 uppercase flex items-center gap-2">
+                        <CheckCircle size={16}/> {damaItensGrid.length} Itens Encontrados
+                      </label>
+                      <div className="border-2 border-emerald-200 rounded-xl overflow-hidden">
+                        <table className="w-full text-sm">
+                          <thead className="bg-emerald-50">
+                            <tr>
+                              <th className="px-3 py-2 text-left font-bold text-slate-600">✓</th>
+                              <th className="px-3 py-2 text-left font-bold text-slate-600"># Item</th>
+                              <th className="px-3 py-2 text-left font-bold text-slate-600">Descrição</th>
+                              <th className="px-3 py-2 text-left font-bold text-slate-600">Valor ({damaMoeda === 'BRL' ? 'R$' : '$'})</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {damaItensGrid.map((item) => (
+                              <tr key={item.id} className="hover:bg-slate-50">
+                                <td className="px-3 py-2">
+                                  <input 
+                                    type="checkbox"
+                                    checked={item.selecionado}
+                                    onChange={(e) => setDamaItensGrid(prev => 
+                                      prev.map(i => i.id === item.id ? {...i, selecionado: e.target.checked} : i)
+                                    )}
+                                    className="accent-emerald-600 w-5 h-5"
+                                  />
+                                </td>
+                                <td className="px-3 py-2 font-bold text-slate-800">{item.numero}</td>
+                                <td className="px-3 py-2 text-slate-600 max-w-xs truncate">{item.descricao}</td>
+                                <td className="px-3 py-2">
+                                  <input 
+                                    type="text"
+                                    value={item.valor}
+                                    onChange={(e) => handleValorChange(e, item.id)}
+                                    className="w-28 py-2 px-3 bg-slate-50 border-2 border-slate-200 rounded-lg font-bold focus:border-emerald-500 outline-none"
+                                    placeholder="0,00"
+                                  />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* FALLBACK: Item Manual (quando não usa extração) */}
+                  {damaItensGrid.length === 0 && (
+                    <div className="space-y-3 bg-slate-50 p-4 rounded-xl">
+                      <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
+                        <Hash size={16}/> Ou Digite Manualmente
+                      </label>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-xs text-slate-400 font-bold">Nº do Item</label>
+                          <input 
+                            type="text"
+                            value={damaItemNumero}
+                            onChange={(e) => setDamaItemNumero(e.target.value)}
+                            className="w-full py-3 px-4 bg-white border-2 border-slate-200 rounded-xl font-bold focus:border-purple-500 outline-none"
+                            placeholder="Ex: 1, 2, 15..."
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-slate-400 font-bold">Valor Unitário</label>
+                          <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 font-black text-purple-600 bg-purple-100 px-2 py-1 rounded text-sm">
+                              {damaMoeda === 'BRL' ? 'R$' : '$'}
+                            </span>
+                            <input 
+                              type="text"
+                              value={damaItemValor}
+                              onChange={(e) => handleValorChange(e)}
+                              className="w-full py-3 pl-14 pr-4 bg-white border-2 border-slate-200 rounded-xl font-bold focus:border-purple-500 outline-none"
+                              placeholder={damaMoeda === 'BRL' ? '100,00' : '100.00'}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                           type="button"
                           onClick={visualizarEdital}
                           className="w-full bg-blue-100 text-blue-700 py-3 rounded-xl font-bold text-sm uppercase flex items-center justify-center gap-2 hover:bg-blue-200 transition-colors"
