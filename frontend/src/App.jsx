@@ -653,16 +653,6 @@ export default function App() {
       alert('Não foi possível baixar o arquivo. Tente clicar com botão direito e "Salvar link como..."');
     }
   };
-        // Fallback: window.open
-        window.open(damaZipBlob, '_blank');
-        console.log('✅ [v65.4] Download via window.open');
-      }
-    } catch (error) {
-      console.error('❌ Erro no download:', error);
-      // Último fallback
-      window.location.href = damaZipBlob;
-    }
-  };
   
   // Função auxiliar para upload de timbrado da empresa (v63.0)
   const handleUploadTimbrado = (empresaId, file) => {
@@ -675,11 +665,11 @@ export default function App() {
     ));
   };
   
-  // Reset DAMA para nova proposta (v65.0)
+  // Reset DAMA para nova proposta (v65.5)
   const resetDAMA = () => {
     setDamaStep('upload');
     setDamaPasso(1);
-    setEditalFile(null);
+    setEditalFiles([]); // v65.5: Array de PDFs
     setTimbradoFile(null);
     // Limpar blob URL anterior
     if (damaZipBlob && damaZipBlob.startsWith('blob:')) {
