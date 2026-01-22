@@ -348,6 +348,87 @@ REGRAS:
             except Exception:
                 pass
     
+    async def extrair_itens_filtrado(self, pdf_content: bytes, palavra_chave: str) -> List[Dict]:
+        """
+        v73.0: Extrai itens do edital FILTRADOS por palavra-chave.
+        
+        Usa Gemini para identificar apenas itens que contenham o termo especificado.
+        Ex: "Canabidiol" retorna apenas itens relacionados a canabidiol.
+        
+        Retorna lista de itens com campos para o usuário configurar:
+        - numero: número do item no edital
+        - descricao: descrição técnica
+        - quantidade: quantidade licitada
+        - unidade: unidade de medida
+        """
+        from emergentintegrations.llm.chat import LlmChat, UserMessage, FileContentWithMimeType
+        
+        # Salvar PDF temporariamente
+        with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as tmp:
+            tmp.write(pdf_content)
+            pdf_path = tmp.name
+        
+        try:
+            chat = LlmChat(
+                api_key=self.api_key,
+                session_id=f"dama-filtro-{datetime.now().timestamp()}",
+                system_message=f"""Você é um especialista em análise de editais de licitação.
+Sua tarefa é extrair APENAS os itens que contenham a palavra-chave: "{palavra_chave}"
+
+SEMPRE responda em formato JSON válido com a seguinte estrutura:
+{{
+    "itens": [
+        {{
+            "numero": "1",
+            "item": "1",
+            "descricao": "Descrição técnica completa do item",
+            "quantidade": 100,
+            "unidade": "UN"
+        }}
+    ]
+}}
+
+REGRAS IMPORTANTES:
+- Retorne APENAS itens que contenham "{palavra_chave}" (ou termos relacionados) na descrição
+- Se não encontrar nenhum item relacionado, retorne {{"itens": []}}
+- O campo "numero" e "item" devem ser o número do item no edital original
+- Mantenha a descrição técnica completa
+- Unidades comuns: UN, CX, FR, PCT, KG, L, ML, M, AMP, COMP, CP, FRA"""
+            ).with_model("gemini", "gemini-2.5-flash")
+            
+            pdf_file = FileContentWithMimeType(
+                file_path=pdf_path,
+                mime_type="application/pdf"
+            )
+            
+            response = await chat.send_message(UserMessage(
+                text=f"Extraia APENAS os itens que contenham '{palavra_chave}' ou termos relacionados deste edital de licitação. Responda em JSON.",
+                file_contents=[pdf_file]
+            ))
+            
+            import json
+            
+            response_text = response.strip()
+            if response_text.startswith('```'):
+                response_text = re.sub(r'^```json?\n?', '', response_text)
+                response_text = re.sub(r'\n?```$', '', response_text)
+            
+            dados = json.loads(response_text)
+            itens = dados.get('itens', [])
+            
+            logger.info(f"✅ [DAMA v73.0] Extraídos {len(itens)} itens com filtro '{palavra_chave}'")
+            
+            return itens
+            
+        except Exception as e:
+            logger.error(f"❌ [DAMA v73.0] Erro ao extrair itens filtrados: {e}")
+            return []
+        finally:
+            try:
+                os.unlink(pdf_path)
+            except Exception:
+                pass
+    
     async def _extrair_dados_pdf(self, pdf_content: bytes) -> DadosEdital:
         """
         Extrai dados do PDF usando Gemini 2.5 Flash.
