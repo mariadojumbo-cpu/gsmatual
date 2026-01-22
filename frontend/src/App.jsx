@@ -601,9 +601,9 @@ export default function App() {
     }
   };
   
-  // Download do ZIP gerado (v65.1 - Sem manipulação do DOM)
+  // Download do ZIP gerado (v65.4 - Usando ref para evitar insertBefore)
   const downloadDAMAZip = () => {
-    console.log('🔽 [v65.1] Iniciando download do ZIP...', { damaZipBlob, damaStats });
+    console.log('🔽 [v65.4] Iniciando download do ZIP...', { damaZipBlob, damaStats });
     
     if (!damaZipBlob) {
       alert('Nenhum arquivo ZIP disponível para download');
@@ -611,17 +611,21 @@ export default function App() {
     }
     
     try {
-      // v65.1: Download sem appendChild (evita insertBefore error)
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = damaZipBlob;
-      a.download = damaStats?.zipFilename || `kit_licitacao_gsm_${Date.now()}.zip`;
-      a.click();
-      console.log('✅ [v65.1] Download iniciado via blob URL');
+      // v65.4: Usar a ref se disponível, senão criar elemento temporário
+      if (downloadLinkRef.current) {
+        downloadLinkRef.current.href = damaZipBlob;
+        downloadLinkRef.current.download = damaStats?.zipFilename || `kit_licitacao_gsm_${Date.now()}.zip`;
+        downloadLinkRef.current.click();
+        console.log('✅ [v65.4] Download via ref');
+      } else {
+        // Fallback: window.open
+        window.open(damaZipBlob, '_blank');
+        console.log('✅ [v65.4] Download via window.open');
+      }
     } catch (error) {
       console.error('❌ Erro no download:', error);
-      // Fallback: abrir em nova aba
-      window.open(damaZipBlob, '_blank');
+      // Último fallback
+      window.location.href = damaZipBlob;
     }
   };
   
