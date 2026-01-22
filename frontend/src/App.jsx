@@ -791,8 +791,8 @@ function AppContent() {
 
       <main className="max-w-7xl mx-auto p-6 md:p-10 w-full flex-grow">
         
-        {/* ========== ABA PESQUISA ========== */}
-        {activeTab === 'search' && (
+        {/* v67.1: Containers estáticos com IDs para evitar insertBefore */}
+        <div id="tab-container-search" style={{ display: activeTab === 'search' ? 'block' : 'none' }}>
           <div className="space-y-8">
             
             {/* PAINEL DE FILTROS - 3 CAMPOS INDEPENDENTES (GSM STYLE) */}
