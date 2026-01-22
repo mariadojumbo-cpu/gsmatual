@@ -1562,23 +1562,53 @@ export default function App() {
                     </div>
                   </div>
                   
-                  {/* PASSO 4: Upload PDF do Edital */}
+                  {/* PASSO 4: Upload PDF do Edital (v65.5: Múltiplos PDFs) */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <FileArchive size={16}/> 4. PDF do Edital Oficial
+                      <FileArchive size={16}/> 4. PDF(s) do Edital Oficial
                     </label>
-                    <label className="border-3 border-dashed border-indigo-200 bg-indigo-50/50 p-8 rounded-2xl text-center cursor-pointer hover:bg-indigo-100 transition-all block">
-                      <input type="file" accept=".pdf" className="hidden" onChange={(e) => setEditalFile(e.target.files?.[0])} />
+                    <p className="text-xs text-slate-400">Você pode selecionar múltiplos arquivos PDF se o edital tiver várias partes</p>
+                    <label className="border-3 border-dashed border-indigo-200 bg-indigo-50/50 p-6 rounded-2xl text-center cursor-pointer hover:bg-indigo-100 transition-all block">
+                      <input 
+                        type="file" 
+                        accept=".pdf" 
+                        multiple
+                        className="hidden" 
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          setEditalFiles(prev => [...prev, ...files]);
+                        }} 
+                      />
                       <Upload size={32} className="mx-auto text-indigo-400 mb-2"/>
-                      <p className="font-bold text-slate-600">{editalFile ? editalFile.name : 'Clique para selecionar o PDF'}</p>
-                      {editalFile && <CheckCircle size={20} className="mx-auto mt-2 text-emerald-500"/>}
+                      <p className="font-bold text-slate-600">
+                        {editalFiles.length > 0 
+                          ? `${editalFiles.length} arquivo(s) selecionado(s)` 
+                          : 'Clique para selecionar PDF(s)'}
+                      </p>
                     </label>
+                    
+                    {/* Lista de arquivos selecionados */}
+                    {editalFiles.length > 0 && (
+                      <div className="space-y-2 max-h-32 overflow-auto">
+                        {editalFiles.map((file, idx) => (
+                          <div key={`pdf-${idx}-${file.name}`} className="flex items-center justify-between bg-white p-2 rounded-lg border">
+                            <span className="text-sm text-slate-700 truncate flex-1">{file.name}</span>
+                            <button 
+                              onClick={() => setEditalFiles(prev => prev.filter((_, i) => i !== idx))}
+                              className="text-red-500 hover:text-red-700 ml-2"
+                            >
+                              <X size={16}/>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   
                   {/* Botão Gerar Kit */}
                   <button 
                     onClick={processarDAMASimplificado} 
-                    disabled={!editalFile || !companies.find(c => c.id === damaEmpresa)?.timbradoNome || damaProcessing || !damaItemNumero || !damaItemValor}
+                    disabled={editalFiles.length === 0 || !companies.find(c => c.id === damaEmpresa)?.timbradoNome || damaProcessing || !damaItemNumero || !damaItemValor}
                     className="w-full bg-purple-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
                   >
                     {damaProcessing ? (
