@@ -522,6 +522,7 @@ function AppContent() {
   };
   
   // v66.0: Processamento DAMA sem download automático (evita crash insertBefore)
+  // v73.0: Processar DAMA - Suporta grid de itens OU entrada manual
   const processarDAMASimplificado = async () => {
     const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
     
@@ -530,9 +531,20 @@ function AppContent() {
       return;
     }
     
-    if (!damaItemNumero || !damaItemValor) {
-      alert('Informe o número do item e o valor');
-      return;
+    // v73.0: Validação condicional - grid OU entrada manual
+    if (damaItensGrid.length === 0) {
+      // Usando entrada manual
+      if (!damaItemNumero || !damaItemValorRaw) {
+        alert('Informe o número do item e o valor');
+        return;
+      }
+    } else {
+      // Usando grid de itens extraídos
+      const itensSelecionados = damaItensGrid.filter(i => i.selecionado && i.valorRaw);
+      if (itensSelecionados.length === 0) {
+        alert('Selecione pelo menos um item e preencha o valor');
+        return;
+      }
     }
     
     const temTimbradoEmMemoria = empresaSelecionada?.timbrado instanceof File;
