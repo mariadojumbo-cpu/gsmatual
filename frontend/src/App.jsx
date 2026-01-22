@@ -487,8 +487,9 @@ export default function App() {
   const processarDAMASimplificado = async () => {
     const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
     
-    if (!editalFile) {
-      alert('Selecione o PDF do edital');
+    // v65.5: Verificar se tem pelo menos um PDF
+    if (!editalFiles || editalFiles.length === 0) {
+      alert('Selecione pelo menos um PDF do edital');
       return;
     }
     
@@ -509,7 +510,11 @@ export default function App() {
     
     try {
       const formData = new FormData();
-      formData.append('edital', editalFile);
+      
+      // v65.5: Anexar múltiplos PDFs
+      editalFiles.forEach((file, index) => {
+        formData.append('edital', file);
+      });
       
       if (temTimbradoEmMemoria) {
         formData.append('timbrado', empresaSelecionada.timbrado);
