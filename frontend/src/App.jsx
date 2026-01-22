@@ -815,7 +815,7 @@ function AppContent() {
             </div>
             <div className="hidden lg:block">
               <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
-                <ShieldCheck size={16}/> v67.1 - Sistema Proprietário GSM Intelligence
+                <ShieldCheck size={16}/> v70.1 - Sistema Proprietário GSM Intelligence
               </p>
             </div>
           </div>
@@ -1468,7 +1468,7 @@ function AppContent() {
               <div className="grid lg:grid-cols-2 gap-8">
                 <div className="bg-white p-10 rounded-3xl shadow-xl border border-slate-200 space-y-6">
                   <h2 className="text-2xl font-black text-slate-800 uppercase flex items-center gap-3">
-                    <Zap size={28} className="text-purple-600"/> DAMA IA v67.1 - Motor de Propostas
+                    <Zap size={28} className="text-purple-600"/> DAMA IA v70.1 - Motor de Propostas
                   </h2>
                   
                   {/* PASSO 1: Gerenciar Empresas */}
@@ -1681,7 +1681,7 @@ function AppContent() {
                 
                 {/* Painel Direito - Instruções */}
                 <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-8 rounded-3xl shadow-xl text-white space-y-6">
-                  <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v67.1</h3>
+                  <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v70.1</h3>
                   <div className="space-y-4">
                     <div className="flex items-start gap-3">
                       <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">1</div>
@@ -2147,7 +2147,7 @@ function AppContent() {
             </div>
           </div>
           <span className="flex items-center gap-4 text-blue-600 bg-blue-50 px-8 py-4 rounded-full border-2 border-blue-100 font-black tracking-wider uppercase">
-            <BriefcaseBusiness size={24}/> v67.1 - Sistema Proprietário GSM
+            <BriefcaseBusiness size={24}/> v70.1 - Sistema Proprietário GSM
           </span>
         </div>
       </footer>
