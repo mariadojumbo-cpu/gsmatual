@@ -553,22 +553,24 @@ export default function App() {
       const zipFilename = `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
       
       if (response.data.size > 0) {
-        // v65.4: Criar blob URL 
+        // v65.5: Criar blob URL 
         const blob = new Blob([response.data], { type: 'application/zip' });
         const blobUrl = window.URL.createObjectURL(blob);
         
-        console.log('📦 [v65.4] Blob criado:', { size: blob.size, url: blobUrl });
+        console.log('📦 [v65.5] Blob criado:', { size: blob.size, url: blobUrl });
         
-        // v65.4: Atualizar estados PRIMEIRO
+        // v65.5: Atualizar estados PRIMEIRO
+        const nomesPdfs = editalFiles.map(f => f.name).join(', ');
         const stats = {
           orgao: 'Processado com sucesso',
-          numero_processo: editalFile.name.replace('.pdf', ''),
+          numero_processo: nomesPdfs,
           itens_processados: `Item ${damaItemNumero}`,
           empresa: empresaSelecionada?.name || 'Empresa não encontrada',
           valor_unitario: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${parseFloat(damaItemValor).toFixed(2)}`,
           moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
           zipFilename: zipFilename,
-          blobUrl: blobUrl
+          blobUrl: blobUrl,
+          arquivos: editalFiles.length
         };
         
         setDamaZipBlob(blobUrl);
@@ -576,9 +578,13 @@ export default function App() {
         setDamaStep('success');
         setDamaProcessing(false);
         
-        // v65.4: Download via window.location (mais seguro, sem manipular DOM)
-        // O download será feito pelo botão na tela de sucesso
-        console.log('✅ [v65.4] Kit pronto para download');
+        // v65.5: Iniciar download automaticamente usando a ref
+        if (downloadLinkRef.current) {
+          downloadLinkRef.current.href = blobUrl;
+          downloadLinkRef.current.download = zipFilename;
+          downloadLinkRef.current.click();
+          console.log('✅ [v65.5] Download automático via ref');
+        }
         
       } else {
         throw new Error('ZIP vazio retornado pelo servidor');
@@ -591,23 +597,62 @@ export default function App() {
     }
   };
   
-  // Download do ZIP gerado (v65.4 - Usando ref para evitar insertBefore)
+  // Download do ZIP gerado (v65.5 - Usando ref + fallbacks)
   const downloadDAMAZip = () => {
-    console.log('🔽 [v65.4] Iniciando download do ZIP...', { damaZipBlob, damaStats });
+    console.log('🔽 [v65.5] Iniciando download do ZIP...', { damaZipBlob, damaStats });
     
     if (!damaZipBlob) {
       alert('Nenhum arquivo ZIP disponível para download');
       return;
     }
     
+    const filename = damaStats?.zipFilename || `kit_licitacao_gsm_${Date.now()}.zip`;
+    
     try {
-      // v65.4: Usar a ref se disponível, senão criar elemento temporário
+      // Método 1: Usar a ref
       if (downloadLinkRef.current) {
         downloadLinkRef.current.href = damaZipBlob;
-        downloadLinkRef.current.download = damaStats?.zipFilename || `kit_licitacao_gsm_${Date.now()}.zip`;
+        downloadLinkRef.current.download = filename;
         downloadLinkRef.current.click();
-        console.log('✅ [v65.4] Download via ref');
-      } else {
+        console.log('✅ [v65.5] Download via ref');
+        return;
+      }
+    } catch (e) {
+      console.error('Ref falhou:', e);
+    }
+    
+    try {
+      // Método 2: Criar link com iframe trick
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      document.body.appendChild(iframe);
+      
+      const iframeDoc = iframe.contentWindow.document;
+      const link = iframeDoc.createElement('a');
+      link.href = damaZipBlob;
+      link.download = filename;
+      iframeDoc.body.appendChild(link);
+      link.click();
+      
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 1000);
+      
+      console.log('✅ [v65.5] Download via iframe');
+      return;
+    } catch (e) {
+      console.error('Iframe falhou:', e);
+    }
+    
+    // Método 3: window.open
+    try {
+      window.open(damaZipBlob, '_blank');
+      console.log('✅ [v65.5] Download via window.open');
+    } catch (e) {
+      console.error('Window.open falhou:', e);
+      alert('Não foi possível baixar o arquivo. Tente clicar com botão direito e "Salvar link como..."');
+    }
+  };
         // Fallback: window.open
         window.open(damaZipBlob, '_blank');
         console.log('✅ [v65.4] Download via window.open');
