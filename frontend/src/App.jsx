@@ -445,22 +445,20 @@ export default function App() {
         timeout: 180000
       });
       
-      console.log('📦 [v65.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
+      console.log('📦 [v65.4] Resposta DAMA:', { size: response.data.size, type: response.data.type });
       
       // Verificar se a resposta é um blob válido
       if (response.data.size > 0) {
-        // v65.0: Salvar blob e tentar download automático
         const zipBlob = response.data;
-        setDamaZipBlob(zipBlob);
-        
         const itensParticipando = damaItens.filter(i => i.participar).length;
         const nomeArquivo = `kit_licitacao_${editalFile.name.replace('.pdf', '')}_${Date.now()}.zip`;
         
-        // v65.0: Criar blob URL imediatamente
+        // v65.4: Criar blob URL 
         const blob = new Blob([zipBlob], { type: 'application/zip' });
         const blobUrl = window.URL.createObjectURL(blob);
-        setDamaZipBlob(blobUrl);
         
+        // v65.4: Atualizar estados
+        setDamaZipBlob(blobUrl);
         setDamaStats({
           orgao: 'Processado com sucesso',
           numero_processo: editalFile.name.replace('.pdf', ''),
@@ -470,22 +468,10 @@ export default function App() {
           moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
           zipFilename: nomeArquivo
         });
-        
-        // v65.1: Download automático SEM manipular DOM
-        setTimeout(() => {
-          try {
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = blobUrl;
-            a.download = nomeArquivo;
-            a.click();
-            console.log('✅ [v65.1] Download automático iniciado');
-          } catch (e) {
-            console.error('Download falhou:', e);
-          }
-        }, 100);
-        
         setDamaStep('success');
+        setDamaProcessing(false);
+        
+        console.log('✅ [v65.4] Kit pronto para download');
       } else {
         throw new Error('ZIP vazio retornado pelo servidor');
       }
@@ -493,12 +479,11 @@ export default function App() {
     } catch (error) {
       console.error('Erro no DAMA:', error);
       alert('Erro ao processar DAMA: ' + (error.response?.data?.detail || error.message));
-    } finally {
       setDamaProcessing(false);
     }
   };
   
-  // v65.1: Processar DAMA Simplificado (Item + Valor manual)
+  // v65.4: Processar DAMA Simplificado (Item + Valor manual)
   const processarDAMASimplificado = async () => {
     const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
     
