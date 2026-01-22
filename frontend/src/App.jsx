@@ -1830,21 +1830,18 @@ function AppContent() {
                       </div>
                     </div>
                   )}
-                          type="button"
-                          onClick={visualizarEdital}
-                          className="w-full bg-blue-100 text-blue-700 py-3 rounded-xl font-bold text-sm uppercase flex items-center justify-center gap-2 hover:bg-blue-200 transition-colors"
-                        >
-                          <Eye size={18}/> Visualizar Edital Subido
-                        </button>
-                      </div>
-                    )}
-                  </div>
                   
-                  {/* Botão Gerar Kit v70.1 */}
+                  {/* Botão Gerar Kit v73.0 */}
                   <button 
                     onClick={processarDAMASimplificado} 
-                    disabled={editalFiles.length === 0 || !companies.find(c => c.id === damaEmpresa)?.timbradoNome || damaProcessing || !damaItemNumero || !damaItemValorRaw}
-                    className="w-full bg-purple-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+                    disabled={
+                      editalFiles.length === 0 || 
+                      !companies.find(c => c.id === damaEmpresa)?.timbradoNome || 
+                      damaProcessing ||
+                      (damaItensGrid.length === 0 && (!damaItemNumero || !damaItemValorRaw)) ||
+                      (damaItensGrid.length > 0 && !damaItensGrid.some(i => i.selecionado && i.valorRaw))
+                    }
+                    className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:from-purple-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
                   >
                     {damaProcessing ? (
                       <><Loader2 className="animate-spin" size={24}/> GERANDO PROPOSTA...</>
