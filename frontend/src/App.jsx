@@ -1732,16 +1732,16 @@ function AppContent() {
                   {/* PASSO 4: Palavra-Chave para Extração */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
-                      <Search size={16}/> 4. Palavra-Chave para Filtrar Itens
+                      <Search size={16}/> 4. Palavra(s)-Chave para Filtrar Itens
                     </label>
-                    <p className="text-xs text-slate-400">A IA vai extrair apenas os itens que contenham esse termo</p>
+                    <p className="text-xs text-slate-400">Separe múltiplos termos por vírgula. A IA vai buscar itens que contenham qualquer um dos termos.</p>
                     <div className="flex gap-2">
                       <input 
                         type="text"
                         value={damaPalavraChave}
                         onChange={(e) => setDamaPalavraChave(e.target.value)}
                         className="flex-grow py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
-                        placeholder="Ex: Canabidiol, Insulina..."
+                        placeholder="Ex: Canabidiol, Insulina, Prolia"
                       />
                       <button
                         type="button"
