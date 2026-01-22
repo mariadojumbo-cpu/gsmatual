@@ -561,23 +561,46 @@ function AppContent() {
       formData.append('custo_unitario', '0');
       formData.append('moeda', damaMoeda);
       
-      // v70.1: Usar valor raw (numérico) para envio
-      const valorNumerico = parseFloat(damaItemValorRaw) || 0;
-      const itemConfig = [{
-        item: damaItemNumero,
-        descricao: `Item ${damaItemNumero}`,
-        quantidade: 1,
-        preco_unitario: valorNumerico,
-        unidade: 'UN',
-        participar: true
-      }];
-      formData.append('itens_config', JSON.stringify(itemConfig));
+      // v73.0: Usar itens do grid (extração por palavra-chave) ou item manual
+      let itemConfig;
+      let itensInfo;
       
-      console.log('🚀 [v70.1] Enviando DAMA simplificado:', {
+      if (damaItensGrid.length > 0) {
+        // Usar itens extraídos do grid
+        itemConfig = damaItensGrid
+          .filter(item => item.selecionado && item.valorRaw)
+          .map(item => ({
+            item: item.numero,
+            descricao: item.descricao,
+            quantidade: item.quantidade || 1,
+            preco_unitario: parseFloat(item.valorRaw) || 0,
+            unidade: item.unidade || 'UN',
+            participar: true
+          }));
+        itensInfo = itemConfig.map(i => `Item ${i.item}`).join(', ');
+      } else {
+        // Fallback: item manual
+        const valorNumerico = parseFloat(damaItemValorRaw) || 0;
+        itemConfig = [{
+          item: damaItemNumero,
+          descricao: `Item ${damaItemNumero}`,
+          quantidade: 1,
+          preco_unitario: valorNumerico,
+          unidade: 'UN',
+          participar: true
+        }];
+        itensInfo = `Item ${damaItemNumero}`;
+      }
+      
+      formData.append('itens_config', JSON.stringify(itemConfig));
+      if (damaPalavraChave) {
+        formData.append('palavra_chave', damaPalavraChave);
+      }
+      
+      console.log('🚀 [v73.0] Enviando DAMA:', {
         empresa: empresaSelecionada?.name,
-        item: damaItemNumero,
-        valor: valorNumerico,
-        valorFormatado: damaItemValor,
+        itens: itemConfig.length,
+        palavraChave: damaPalavraChave,
         moeda: damaMoeda,
         arquivos: editalFiles.length
       });
@@ -588,31 +611,33 @@ function AppContent() {
         timeout: 180000
       });
       
-      console.log('📦 [v70.1] Resposta DAMA:', { size: response.data.size, type: response.data.type });
+      console.log('📦 [v73.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
       
-      const zipFilename = `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
+      const zipFilename = `kit_licitacao_${damaPalavraChave || 'proposta'}_${Date.now()}.zip`;
       
       if (response.data.size > 0) {
         const blob = new Blob([response.data], { type: 'application/zip' });
         const blobUrl = window.URL.createObjectURL(blob);
         
-        console.log('📦 [v70.1] Blob criado:', { size: blob.size, url: blobUrl });
+        console.log('📦 [v73.0] Blob criado:', { size: blob.size, url: blobUrl });
         
         const nomesPdfs = editalFiles.map(f => f.name).join(', ');
-        // v70.1: Formatar valor para exibição
-        const valorExibicao = formatarMoeda(valorNumerico, damaMoeda);
+        const valorTotal = itemConfig.reduce((sum, i) => sum + (i.preco_unitario * i.quantidade), 0);
+        const valorExibicao = formatarMoeda(valorTotal, damaMoeda);
+        
         const stats = {
           orgao: 'Processado com sucesso',
           numero_processo: nomesPdfs,
-          itens_processados: `Item ${damaItemNumero}`,
+          itens_processados: itensInfo,
           empresa: empresaSelecionada?.name || 'Empresa não encontrada',
-          valor_unitario: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${valorExibicao}`,
+          valor_total: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${valorExibicao}`,
           moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
           zipFilename: zipFilename,
-          arquivos: editalFiles.length
+          arquivos: editalFiles.length,
+          palavraChave: damaPalavraChave || '-'
         };
         
-        // v70.1: Apenas atualiza estados - SEM download automático
+        // v73.0: Apenas atualiza estados - SEM download automático
         setDamaZipBlob(blobUrl);
         setDamaStats(stats);
         setDamaStep('success');
@@ -629,14 +654,12 @@ function AppContent() {
     }
   };
   
-  // v66.0: Função removida - download agora é feito via link direto na UI
-  // Mantida apenas para compatibilidade caso seja chamada de algum lugar
+  // v73.0: Função removida - download agora é feito via link direto na UI
   const downloadDAMAZip = () => {
-    // v66.0: Redireciona para o link direto (não faz mais nada programaticamente)
-    console.log('🔽 [v66.0] downloadDAMAZip chamada - usando link direto');
+    console.log('🔽 [v73.0] downloadDAMAZip - usando link direto');
   };
   
-  // Função auxiliar para upload de timbrado da empresa (v63.0)
+  // Função auxiliar para upload de timbrado da empresa
   const handleUploadTimbrado = (empresaId, file) => {
     if (!file) return;
     
