@@ -1654,33 +1654,25 @@ export default function App() {
                   </div>
                 )}
                 
-                {/* v65.5: Indicador de download */}
-                <div className="bg-emerald-100 p-4 rounded-xl text-emerald-700 text-sm font-medium flex items-center gap-2 max-w-md mx-auto">
-                  <CheckCircle size={20} />
-                  <span>Kit gerado com sucesso! Clique no botão para baixar.</span>
-                </div>
-                
-                {/* v65.5: Link direto para download (backup) */}
-                {damaZipBlob && (
-                  <div className="text-center">
-                    <a 
-                      href={damaZipBlob} 
-                      download={damaStats?.zipFilename || 'kit_licitacao.zip'}
-                      className="text-sm text-blue-600 underline hover:text-blue-800"
-                    >
-                      Se o botão não funcionar, clique aqui para baixar diretamente
-                    </a>
-                  </div>
-                )}
-                
+                {/* v66.0: Botão de download é agora um link direto */}
                 <div className="flex gap-4 justify-center">
-                  <button 
-                    onClick={downloadDAMAZip}
-                    data-testid="download-zip-btn"
-                    className="bg-emerald-600 text-white px-12 py-5 rounded-2xl font-black text-lg uppercase shadow-xl hover:bg-emerald-700 flex items-center gap-3"
-                  >
-                    <Download size={24}/> Baixar ZIP
-                  </button>
+                  {damaZipBlob ? (
+                    <a 
+                      href={damaZipBlob}
+                      download={damaStats?.zipFilename || 'kit_licitacao.zip'}
+                      data-testid="download-zip-btn"
+                      className="bg-emerald-600 text-white px-12 py-5 rounded-2xl font-black text-lg uppercase shadow-xl hover:bg-emerald-700 flex items-center gap-3 cursor-pointer"
+                    >
+                      <Download size={24}/> Baixar ZIP
+                    </a>
+                  ) : (
+                    <button 
+                      disabled
+                      className="bg-slate-400 text-white px-12 py-5 rounded-2xl font-black text-lg uppercase shadow-xl flex items-center gap-3 cursor-not-allowed"
+                    >
+                      <Download size={24}/> ZIP Indisponível
+                    </button>
+                  )}
                   <button 
                     onClick={resetDAMA} 
                     data-testid="nova-proposta-btn"
