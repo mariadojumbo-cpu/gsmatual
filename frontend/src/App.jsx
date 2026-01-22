@@ -1709,11 +1709,24 @@ export default function App() {
                   </div>
                 )}
                 
-                {/* v65.0: Indicador de download automático */}
+                {/* v65.5: Indicador de download */}
                 <div className="bg-emerald-100 p-4 rounded-xl text-emerald-700 text-sm font-medium flex items-center gap-2 max-w-md mx-auto">
                   <CheckCircle size={20} />
-                  <span>O download do ZIP deve iniciar automaticamente. Se não iniciou, clique no botão abaixo.</span>
+                  <span>Kit gerado com sucesso! Clique no botão para baixar.</span>
                 </div>
+                
+                {/* v65.5: Link direto para download (backup) */}
+                {damaZipBlob && (
+                  <div className="text-center">
+                    <a 
+                      href={damaZipBlob} 
+                      download={damaStats?.zipFilename || 'kit_licitacao.zip'}
+                      className="text-sm text-blue-600 underline hover:text-blue-800"
+                    >
+                      Se o botão não funcionar, clique aqui para baixar diretamente
+                    </a>
+                  </div>
+                )}
                 
                 <div className="flex gap-4 justify-center">
                   <button 
