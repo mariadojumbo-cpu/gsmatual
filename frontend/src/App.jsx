@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Search, ListChecks, Trash2, Plus, Mail, Download, Database, 
   Zap, ShieldCheck, TrendingUp, Activity, Globe, FileDown, Upload, 
@@ -21,9 +21,6 @@ export default function App() {
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [totalResults, setTotalResults] = useState(0);
-  
-  // v65.4: Ref para download seguro (evita insertBefore)
-  const downloadLinkRef = useRef(null);
 
   // Listas e Radares
   const [minhasListas, setMinhasListas] = useState([
