@@ -2018,8 +2018,6 @@ function AppContent() {
                 </div>
               </div>
             )}
-              </div>
-            )}
           </div>
         </div>
 
