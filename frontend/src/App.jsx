@@ -1016,8 +1016,8 @@ export default function App() {
                                   <span className="font-semibold text-slate-700">
                                     {highlightText(item.descricao, searchTerm)}
                                   </span>
-                                  <span className="ml-2 bg-yellow-400 text-black text-xs px-2 py-0.5 rounded-full font-black">
-                                    CONFIRMADO
+                                  <span className="ml-2 bg-emerald-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">
+                                    ✓ CONFIRMADO
                                   </span>
                                 </td>
                                 <td className="px-4 py-4 text-center text-slate-500">{item.exclusivo_mpe}</td>
