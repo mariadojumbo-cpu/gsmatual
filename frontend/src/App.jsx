@@ -1763,7 +1763,7 @@ function AppContent() {
                   {damaItensGrid.length > 0 && (
                     <div className="space-y-3">
                       <label className="text-sm font-black text-emerald-600 uppercase flex items-center gap-2">
-                        <CheckCircle size={16}/> {damaItensGrid.length} Itens Encontrados
+                        <CheckCircle size={16}/> {damaItensGrid.length} Itens Encontrados - Preencha os valores
                       </label>
                       <div className="border-2 border-emerald-200 rounded-xl overflow-hidden">
                         <table className="w-full text-sm">
@@ -1777,7 +1777,7 @@ function AppContent() {
                           </thead>
                           <tbody className="divide-y divide-slate-100">
                             {damaItensGrid.map((item) => (
-                              <tr key={item.id} className="hover:bg-slate-50">
+                              <tr key={item.id} className={`hover:bg-slate-50 ${item.selecionado && item.valorRaw ? 'bg-emerald-50' : ''}`}>
                                 <td className="px-3 py-2">
                                   <input 
                                     type="checkbox"
@@ -1789,21 +1789,27 @@ function AppContent() {
                                   />
                                 </td>
                                 <td className="px-3 py-2 font-bold text-slate-800">{item.numero}</td>
-                                <td className="px-3 py-2 text-slate-600 max-w-xs truncate">{item.descricao}</td>
+                                <td className="px-3 py-2 text-slate-600 max-w-xs truncate" title={item.descricao}>{item.descricao}</td>
                                 <td className="px-3 py-2">
-                                  <input 
-                                    type="text"
-                                    value={item.valor}
-                                    onChange={(e) => handleValorChange(e, item.id)}
-                                    className="w-28 py-2 px-3 bg-slate-50 border-2 border-slate-200 rounded-lg font-bold focus:border-emerald-500 outline-none"
-                                    placeholder="0,00"
-                                  />
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-xs font-bold text-purple-600">{damaMoeda === 'BRL' ? 'R$' : '$'}</span>
+                                    <input 
+                                      type="text"
+                                      value={item.valor}
+                                      onChange={(e) => handleValorChange(e, item.id)}
+                                      className={`w-28 py-2 px-3 border-2 rounded-lg font-bold outline-none ${item.valorRaw ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'} focus:border-emerald-500`}
+                                      placeholder={damaMoeda === 'BRL' ? '100,00' : '100.00'}
+                                    />
+                                  </div>
                                 </td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
+                      <p className="text-xs text-slate-500 text-center">
+                        💡 Preencha o valor dos itens que deseja participar e clique em GERAR KIT
+                      </p>
                     </div>
                   )}
                   
