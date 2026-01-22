@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Component } from 'react';
 import { 
   Search, ListChecks, Trash2, Plus, Mail, Download, Database, 
   Zap, ShieldCheck, TrendingUp, Activity, Globe, FileDown, Upload, 
@@ -11,7 +11,42 @@ import axios from 'axios';
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
-export default function App() {
+// v67.1: ErrorBoundary para capturar erros de DOM
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('ErrorBoundary caught:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-8 bg-red-50 border-2 border-red-200 rounded-xl text-center">
+          <AlertTriangle size={48} className="mx-auto text-red-500 mb-4"/>
+          <h3 className="text-lg font-bold text-red-700">Ocorreu um erro</h3>
+          <p className="text-sm text-red-600 mt-2">{this.state.error?.message || 'Erro desconhecido'}</p>
+          <button 
+            onClick={() => this.setState({ hasError: false, error: null })}
+            className="mt-4 px-6 py-2 bg-red-600 text-white rounded-lg font-bold"
+          >
+            Tentar Novamente
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AppContent() {
   const [activeTab, setActiveTab] = useState('search'); 
   const [searchTerm, setSearchTerm] = useState('');
   const [searchCity, setSearchCity] = useState('');
@@ -21,6 +56,9 @@ export default function App() {
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [totalResults, setTotalResults] = useState(0);
+  
+  // v67.1: URL do ZIP para download direto (gerada pelo backend)
+  const [damaZipUrl, setDamaZipUrl] = useState(null);
 
   // Listas e Radares
   const [minhasListas, setMinhasListas] = useState([
