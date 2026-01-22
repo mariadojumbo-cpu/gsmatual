@@ -1964,8 +1964,10 @@ function AppContent() {
             )}
             
             {damaStep === 'success' && (
-              <div className="bg-white p-16 rounded-3xl shadow-xl border-4 border-emerald-200 text-center space-y-8">
-                <CheckCircle size={100} className="mx-auto text-emerald-500 animate-pulse"/>
+              <div id="dama-success-screen" className="bg-white p-16 rounded-3xl shadow-xl border-4 border-emerald-200 text-center space-y-8">
+                <div className="text-emerald-500">
+                  <CheckCircle size={100} className="mx-auto"/>
+                </div>
                 <h3 className="text-4xl font-black text-slate-800 uppercase">Kit Licitação Pronto!</h3>
                 
                 {damaStats && (
@@ -1983,41 +1985,40 @@ function AppContent() {
                   </div>
                 )}
                 
-                {/* v73.0: BOTÃO PRINCIPAL DE DOWNLOAD - Link Físico */}
+                {/* v73.1: DOWNLOAD SIMPLIFICADO - Link puro sem animações */}
                 <div className="space-y-6">
-                  {damaZipBlob ? (
+                  {damaZipBlob && (
                     <a 
                       href={damaZipBlob}
                       download={damaStats?.zipFilename || 'kit_licitacao.zip'}
                       data-testid="download-zip-btn"
-                      className="inline-flex items-center justify-center gap-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white px-16 py-6 rounded-2xl font-black text-xl uppercase shadow-2xl hover:from-emerald-600 hover:to-emerald-700 transform hover:scale-105 transition-all animate-bounce"
-                      style={{ animationDuration: '2s' }}
+                      className="inline-block bg-emerald-600 text-white px-16 py-6 rounded-2xl font-black text-xl uppercase shadow-xl hover:bg-emerald-700"
                     >
-                      <Download size={32}/> 
-                      <span>📥 BAIXAR KIT LICITAÇÃO .ZIP</span>
+                      📥 BAIXAR KIT .ZIP
                     </a>
-                  ) : (
+                  )}
+                  
+                  {!damaZipBlob && (
                     <div className="bg-red-100 text-red-700 px-8 py-4 rounded-xl font-bold">
-                      <AlertTriangle size={24} className="inline mr-2"/>
                       ZIP não disponível. Tente gerar novamente.
                     </div>
                   )}
                   
-                  {/* Instruções */}
                   <p className="text-sm text-slate-500">
-                    Clique no botão verde acima para baixar o kit completo com proposta comercial e declarações
+                    Clique no botão verde para baixar o kit completo
                   </p>
                   
-                  {/* Botão secundário - Nova Proposta */}
                   <button 
                     type="button"
                     onClick={resetDAMA} 
                     data-testid="nova-proposta-btn"
-                    className="bg-slate-200 text-slate-600 px-12 py-4 rounded-xl font-bold uppercase hover:bg-slate-300 flex items-center gap-2 mx-auto"
+                    className="bg-slate-200 text-slate-600 px-12 py-4 rounded-xl font-bold uppercase hover:bg-slate-300"
                   >
-                    <RefreshCw size={20}/> Gerar Nova Proposta
+                    Nova Proposta
                   </button>
                 </div>
+              </div>
+            )}
               </div>
             )}
           </div>
