@@ -1740,13 +1740,13 @@ function AppContent() {
             
             {damaStep === 'success' && (
               <div className="bg-white p-16 rounded-3xl shadow-xl border-4 border-emerald-200 text-center space-y-8">
-                <CheckCircle size={80} className="mx-auto text-emerald-500"/>
+                <CheckCircle size={100} className="mx-auto text-emerald-500 animate-pulse"/>
                 <h3 className="text-4xl font-black text-slate-800 uppercase">Kit Licitação Pronto!</h3>
+                
                 {damaStats && (
                   <div className="bg-slate-50 p-6 rounded-2xl text-left max-w-md mx-auto">
-                    <p className="text-sm text-slate-600"><strong>Órgão:</strong> {damaStats.orgao}</p>
-                    <p className="text-sm text-slate-600"><strong>Processo:</strong> {damaStats.numero_processo}</p>
-                    <p className="text-sm text-slate-600"><strong>Itens:</strong> {damaStats.itens_processados}</p>
+                    <p className="text-sm text-slate-600"><strong>Arquivo(s):</strong> {damaStats.numero_processo}</p>
+                    <p className="text-sm text-slate-600"><strong>Item:</strong> {damaStats.itens_processados}</p>
                     <p className="text-sm text-slate-600"><strong>Empresa:</strong> {damaStats.empresa}</p>
                     {damaStats.valor_unitario && (
                       <p className="text-sm text-slate-600"><strong>Valor Unitário:</strong> {damaStats.valor_unitario}</p>
@@ -1755,31 +1755,39 @@ function AppContent() {
                   </div>
                 )}
                 
-                {/* v66.0: Botão de download é agora um link direto */}
-                <div className="flex gap-4 justify-center">
+                {/* v70.1: BOTÃO PRINCIPAL DE DOWNLOAD - PROEMINENTE */}
+                <div className="space-y-6">
                   {damaZipBlob ? (
                     <a 
                       href={damaZipBlob}
                       download={damaStats?.zipFilename || 'kit_licitacao.zip'}
                       data-testid="download-zip-btn"
-                      className="bg-emerald-600 text-white px-12 py-5 rounded-2xl font-black text-lg uppercase shadow-xl hover:bg-emerald-700 flex items-center gap-3 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white px-16 py-6 rounded-2xl font-black text-xl uppercase shadow-2xl hover:from-emerald-600 hover:to-emerald-700 transform hover:scale-105 transition-all animate-bounce"
+                      style={{ animationDuration: '2s' }}
                     >
-                      <Download size={24}/> Baixar ZIP
+                      <Download size={32}/> 
+                      <span>📥 BAIXAR KIT LICITAÇÃO .ZIP</span>
                     </a>
                   ) : (
-                    <button 
-                      disabled
-                      className="bg-slate-400 text-white px-12 py-5 rounded-2xl font-black text-lg uppercase shadow-xl flex items-center gap-3 cursor-not-allowed"
-                    >
-                      <Download size={24}/> ZIP Indisponível
-                    </button>
+                    <div className="bg-red-100 text-red-700 px-8 py-4 rounded-xl font-bold">
+                      <AlertTriangle size={24} className="inline mr-2"/>
+                      ZIP não disponível. Tente gerar novamente.
+                    </div>
                   )}
+                  
+                  {/* Instruções */}
+                  <p className="text-sm text-slate-500">
+                    Clique no botão acima para baixar o kit completo com proposta comercial e declarações
+                  </p>
+                  
+                  {/* Botão secundário - Nova Proposta */}
                   <button 
+                    type="button"
                     onClick={resetDAMA} 
                     data-testid="nova-proposta-btn"
-                    className="bg-slate-200 text-slate-600 px-12 py-5 rounded-2xl font-black text-lg uppercase hover:bg-slate-300 flex items-center gap-3"
+                    className="bg-slate-200 text-slate-600 px-12 py-4 rounded-xl font-bold uppercase hover:bg-slate-300 flex items-center gap-2 mx-auto"
                   >
-                    <X size={24}/> Nova Proposta
+                    <RefreshCw size={20}/> Gerar Nova Proposta
                   </button>
                 </div>
               </div>
