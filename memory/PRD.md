@@ -1,10 +1,23 @@
-# GSM - Buscador de Editais - PRD v66.0
+# GSM - Buscador de Editais - PRD v67.1
 
 ## Visão Geral
 Sistema de busca de licitações públicas com foco em medicamentos e saúde.
 Objetivo: Independência total de intermediários através de clonagem de fontes de dados.
 
-## Status: ✅ OPERACIONAL (v66.0)
+## Status: ✅ OPERACIONAL (v67.1)
+
+### Changelog v67.1 (22/01/2026)
+- ✅ **P0 FIX: Crash 'insertBefore' DEFINITIVAMENTE CORRIGIDO:**
+  - Implementado ErrorBoundary wrapper em todo o App
+  - Containers estáticos com IDs usando `display: block/none` em vez de renderização condicional
+  - Keys prefixadas em todos os mapeamentos (ex: `key={lista-${id}}`)
+  - Eliminado conflito de DOM durante troca de estados
+- ✅ **Campo de valor com prefixo de moeda dinâmico:**
+  - Prefixo R$ quando moeda = BRL
+  - Prefixo $ quando moeda = USD
+- ✅ **Download ZIP via link direto:**
+  - Botão "Baixar ZIP" é um `<a href={blobUrl}>` clicável diretamente
+  - Removidas todas as chamadas programáticas (.click())
 
 ### Changelog v66.0 (22/01/2026)
 - ✅ **P0 FIX: Crash 'insertBefore' CORRIGIDO:**
