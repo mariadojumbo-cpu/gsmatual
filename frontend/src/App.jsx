@@ -1932,16 +1932,19 @@ function AppContent() {
                 {damaStats && (
                   <div className="bg-slate-50 p-6 rounded-2xl text-left max-w-md mx-auto">
                     <p className="text-sm text-slate-600"><strong>Arquivo(s):</strong> {damaStats.numero_processo}</p>
-                    <p className="text-sm text-slate-600"><strong>Item:</strong> {damaStats.itens_processados}</p>
+                    <p className="text-sm text-slate-600"><strong>Itens:</strong> {damaStats.itens_processados}</p>
                     <p className="text-sm text-slate-600"><strong>Empresa:</strong> {damaStats.empresa}</p>
-                    {damaStats.valor_unitario && (
-                      <p className="text-sm text-slate-600"><strong>Valor Unitário:</strong> {damaStats.valor_unitario}</p>
+                    {damaStats.valor_total && (
+                      <p className="text-sm text-slate-600"><strong>Valor Total:</strong> {damaStats.valor_total}</p>
                     )}
                     <p className="text-sm text-slate-600"><strong>Moeda:</strong> {damaStats.moeda}</p>
+                    {damaStats.palavraChave && damaStats.palavraChave !== '-' && (
+                      <p className="text-sm text-slate-600"><strong>Filtro:</strong> {damaStats.palavraChave}</p>
+                    )}
                   </div>
                 )}
                 
-                {/* v70.1: BOTÃO PRINCIPAL DE DOWNLOAD - PROEMINENTE */}
+                {/* v73.0: BOTÃO PRINCIPAL DE DOWNLOAD - Link Físico */}
                 <div className="space-y-6">
                   {damaZipBlob ? (
                     <a 
@@ -1963,7 +1966,7 @@ function AppContent() {
                   
                   {/* Instruções */}
                   <p className="text-sm text-slate-500">
-                    Clique no botão acima para baixar o kit completo com proposta comercial e declarações
+                    Clique no botão verde acima para baixar o kit completo com proposta comercial e declarações
                   </p>
                   
                   {/* Botão secundário - Nova Proposta */}
