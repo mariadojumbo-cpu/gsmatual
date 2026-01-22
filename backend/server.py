@@ -4381,23 +4381,22 @@ async def processar_dama(
     itens_config: Optional[str] = Form(None, description="JSON com itens configurados")
 ):
     """
-    🎯 DAMA IA v66.0 - Motor de Inteligência para Licitações
+    🎯 DAMA IA v73.1 - Motor de Inteligência para Licitações
     
-    NOVA LÓGICA v66.0:
+    NOVA LÓGICA v73.1:
     - Suporta múltiplos arquivos PDF
     - Se empresa tem timbrado cadastrado, usa ele automaticamente
     - Se não tem, usa o arquivo enviado no request
     - Suporta configuração de itens (participação e preços)
+    - SEM cálculo tributário (removido para performance)
     
     Pipeline:
     1. OCR do(s) PDF(s) usando Gemini 2.5 Flash
     2. Extração de dados estruturados (órgão, itens, valores)
-    3. Cálculo tributário ICMS interestadual
-    4. Geração de proposta via IA
-    5. Injeção no template Word (tag {{TEXTO_DAMA}})
-    6. Fallback: Se não houver tag, adiciona ao final do documento
-    7. Geração de declarações obrigatórias
-    8. Retorno do ZIP com kit completo
+    3. Geração de proposta via IA
+    4. Injeção no template Word (tag {{TEXTO_DAMA}})
+    5. Geração de declarações obrigatórias
+    6. Retorno do ZIP com kit completo
     
     Limite de arquivo: 15MB por PDF
     """
