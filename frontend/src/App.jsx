@@ -660,36 +660,107 @@ function AppContent() {
     }
   };
   
-  // v70.1: Handler para input de valor com máscara
-  const handleValorChange = (e) => {
+  // v73.0: Handler para input de valor SEM formatação automática (permite edição fluida)
+  const handleValorChange = (e, itemId = null) => {
     let value = e.target.value;
     
-    // Remove tudo exceto números, ponto e vírgula
-    value = value.replace(/[^\d.,]/g, '');
-    
-    // Se estiver vazio, limpa
-    if (!value) {
-      setDamaItemValorRaw('');
-      setDamaItemValor('');
+    // Permitir campo vazio
+    if (value === '' || value === null || value === undefined) {
+      if (itemId) {
+        // Atualizar item no grid
+        setDamaItensGrid(prev => prev.map(item => 
+          item.id === itemId ? { ...item, valor: '', valorRaw: '' } : item
+        ));
+      } else {
+        setDamaItemValorRaw('');
+        setDamaItemValor('');
+      }
       return;
     }
     
-    // Converte para número baseado na moeda
+    // Aceitar apenas números, vírgula e ponto
+    value = value.replace(/[^\d.,]/g, '');
+    
+    // Converter para número
     let numValue;
     if (damaMoeda === 'BRL') {
-      // Formato BR: usuário digita "1500,80" ou "1.500,80"
-      // Remove pontos (separador de milhar) e substitui vírgula por ponto
       numValue = value.replace(/\./g, '').replace(',', '.');
     } else {
-      // Formato US: usuário digita "1500.80" ou "1,500.80"
-      // Remove vírgulas (separador de milhar)
       numValue = value.replace(/,/g, '');
     }
     
     const numero = parseFloat(numValue);
-    if (!isNaN(numero)) {
-      setDamaItemValorRaw(numero.toString());
-      setDamaItemValor(formatarMoeda(numero, damaMoeda));
+    
+    if (itemId) {
+      // Atualizar item no grid
+      setDamaItensGrid(prev => prev.map(item => 
+        item.id === itemId 
+          ? { ...item, valor: value, valorRaw: !isNaN(numero) ? numero.toString() : '' } 
+          : item
+      ));
+    } else {
+      // Campo único
+      if (!isNaN(numero)) {
+        setDamaItemValorRaw(numero.toString());
+        setDamaItemValor(value); // v73.0: Não formata automaticamente, deixa o usuário digitar livremente
+      } else {
+        setDamaItemValorRaw('');
+        setDamaItemValor(value);
+      }
+    }
+  };
+  
+  // v73.0: Extrair itens do edital por palavra-chave usando Gemini
+  const extrairItensPorPalavraChave = async () => {
+    if (!damaPalavraChave.trim()) {
+      alert('Digite uma palavra-chave para filtrar (Ex: Canabidiol)');
+      return;
+    }
+    
+    if (editalFiles.length === 0) {
+      alert('Faça upload do PDF do edital primeiro');
+      return;
+    }
+    
+    setDamaExtraindo(true);
+    
+    try {
+      const formData = new FormData();
+      editalFiles.forEach(file => formData.append('edital', file));
+      formData.append('palavra_chave', damaPalavraChave);
+      
+      const response = await axios.post(`${API}/dama/extrair-itens-filtrado`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 120000
+      });
+      
+      console.log('📋 [v73.0] Itens extraídos:', response.data);
+      
+      if (response.data.itens && response.data.itens.length > 0) {
+        // Mapear itens para o grid com IDs únicos
+        const itensComId = response.data.itens.map((item, idx) => ({
+          id: `item-${Date.now()}-${idx}`,
+          numero: item.numero || item.item || (idx + 1).toString(),
+          descricao: item.descricao || '',
+          quantidade: item.quantidade || 1,
+          unidade: item.unidade || 'UN',
+          valor: '',
+          valorRaw: '',
+          selecionado: true
+        }));
+        
+        setDamaItensGrid(itensComId);
+        setDamaItensExtraidos(true);
+        alert(`✅ ${itensComId.length} item(ns) encontrado(s) com "${damaPalavraChave}"`);
+      } else {
+        alert(`Nenhum item encontrado com a palavra-chave "${damaPalavraChave}". Tente outro termo.`);
+      }
+      
+    } catch (error) {
+      console.error('Erro ao extrair itens:', error);
+      alert('Erro ao extrair itens: ' + (error.response?.data?.detail || error.message));
+    } finally {
+      setDamaExtraindo(false);
     }
   };
   
