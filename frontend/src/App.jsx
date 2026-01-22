@@ -488,10 +488,10 @@ export default function App() {
   };
   
   // v65.4: Processar DAMA Simplificado (Item + Valor manual)
+  // v66.0: Processamento DAMA sem download automático (evita crash insertBefore)
   const processarDAMASimplificado = async () => {
     const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
     
-    // v65.5: Verificar se tem pelo menos um PDF
     if (!editalFiles || editalFiles.length === 0) {
       alert('Selecione pelo menos um PDF do edital');
       return;
@@ -515,8 +515,8 @@ export default function App() {
     try {
       const formData = new FormData();
       
-      // v65.5: Anexar múltiplos PDFs
-      editalFiles.forEach((file, index) => {
+      // Anexar múltiplos PDFs
+      editalFiles.forEach((file) => {
         formData.append('edital', file);
       });
       
@@ -528,7 +528,6 @@ export default function App() {
       formData.append('custo_unitario', '0');
       formData.append('moeda', damaMoeda);
       
-      // v65.0: Enviar item e valor manual
       const itemConfig = [{
         item: damaItemNumero,
         descricao: `Item ${damaItemNumero}`,
@@ -539,11 +538,12 @@ export default function App() {
       }];
       formData.append('itens_config', JSON.stringify(itemConfig));
       
-      console.log('🚀 [v65.4] Enviando DAMA simplificado:', {
+      console.log('🚀 [v66.0] Enviando DAMA simplificado:', {
         empresa: empresaSelecionada?.name,
         item: damaItemNumero,
         valor: damaItemValor,
-        moeda: damaMoeda
+        moeda: damaMoeda,
+        arquivos: editalFiles.length
       });
       
       const response = await axios.post(`${API}/dama/process`, formData, {
@@ -552,18 +552,16 @@ export default function App() {
         timeout: 180000
       });
       
-      console.log('📦 [v65.4] Resposta DAMA:', { size: response.data.size, type: response.data.type });
+      console.log('📦 [v66.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
       
       const zipFilename = `kit_licitacao_item${damaItemNumero}_${Date.now()}.zip`;
       
       if (response.data.size > 0) {
-        // v65.5: Criar blob URL 
         const blob = new Blob([response.data], { type: 'application/zip' });
         const blobUrl = window.URL.createObjectURL(blob);
         
-        console.log('📦 [v65.5] Blob criado:', { size: blob.size, url: blobUrl });
+        console.log('📦 [v66.0] Blob criado:', { size: blob.size, url: blobUrl });
         
-        // v65.5: Atualizar estados PRIMEIRO
         const nomesPdfs = editalFiles.map(f => f.name).join(', ');
         const stats = {
           orgao: 'Processado com sucesso',
@@ -573,22 +571,15 @@ export default function App() {
           valor_unitario: `${damaMoeda === 'BRL' ? 'R$' : '$'} ${parseFloat(damaItemValor).toFixed(2)}`,
           moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
           zipFilename: zipFilename,
-          blobUrl: blobUrl,
           arquivos: editalFiles.length
         };
         
+        // v66.0: Apenas atualiza estados - SEM download automático
+        // O usuário clicará no link visível na tela de sucesso
         setDamaZipBlob(blobUrl);
         setDamaStats(stats);
         setDamaStep('success');
         setDamaProcessing(false);
-        
-        // v65.5: Iniciar download automaticamente usando a ref
-        if (downloadLinkRef.current) {
-          downloadLinkRef.current.href = blobUrl;
-          downloadLinkRef.current.download = zipFilename;
-          downloadLinkRef.current.click();
-          console.log('✅ [v65.5] Download automático via ref');
-        }
         
       } else {
         throw new Error('ZIP vazio retornado pelo servidor');
@@ -601,61 +592,11 @@ export default function App() {
     }
   };
   
-  // Download do ZIP gerado (v65.5 - Usando ref + fallbacks)
+  // v66.0: Função removida - download agora é feito via link direto na UI
+  // Mantida apenas para compatibilidade caso seja chamada de algum lugar
   const downloadDAMAZip = () => {
-    console.log('🔽 [v65.5] Iniciando download do ZIP...', { damaZipBlob, damaStats });
-    
-    if (!damaZipBlob) {
-      alert('Nenhum arquivo ZIP disponível para download');
-      return;
-    }
-    
-    const filename = damaStats?.zipFilename || `kit_licitacao_gsm_${Date.now()}.zip`;
-    
-    try {
-      // Método 1: Usar a ref
-      if (downloadLinkRef.current) {
-        downloadLinkRef.current.href = damaZipBlob;
-        downloadLinkRef.current.download = filename;
-        downloadLinkRef.current.click();
-        console.log('✅ [v65.5] Download via ref');
-        return;
-      }
-    } catch (e) {
-      console.error('Ref falhou:', e);
-    }
-    
-    try {
-      // Método 2: Criar link com iframe trick
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      document.body.appendChild(iframe);
-      
-      const iframeDoc = iframe.contentWindow.document;
-      const link = iframeDoc.createElement('a');
-      link.href = damaZipBlob;
-      link.download = filename;
-      iframeDoc.body.appendChild(link);
-      link.click();
-      
-      setTimeout(() => {
-        document.body.removeChild(iframe);
-      }, 1000);
-      
-      console.log('✅ [v65.5] Download via iframe');
-      return;
-    } catch (e) {
-      console.error('Iframe falhou:', e);
-    }
-    
-    // Método 3: window.open
-    try {
-      window.open(damaZipBlob, '_blank');
-      console.log('✅ [v65.5] Download via window.open');
-    } catch (e) {
-      console.error('Window.open falhou:', e);
-      alert('Não foi possível baixar o arquivo. Tente clicar com botão direito e "Salvar link como..."');
-    }
+    // v66.0: Redireciona para o link direto (não faz mais nada programaticamente)
+    console.log('🔽 [v66.0] downloadDAMAZip chamada - usando link direto');
   };
   
   // Função auxiliar para upload de timbrado da empresa (v63.0)
