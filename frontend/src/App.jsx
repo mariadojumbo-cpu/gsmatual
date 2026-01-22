@@ -639,11 +639,60 @@ function AppContent() {
     ));
   };
   
-  // Reset DAMA para nova proposta (v65.5)
+  // v70.1: Formatação de moeda com máscara automática
+  const formatarMoeda = (valor, moeda) => {
+    if (!valor && valor !== 0) return '';
+    const numero = parseFloat(valor);
+    if (isNaN(numero)) return '';
+    
+    if (moeda === 'BRL') {
+      return numero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } else {
+      return numero.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+  };
+  
+  // v70.1: Handler para input de valor com máscara
+  const handleValorChange = (e) => {
+    let value = e.target.value;
+    
+    // Remove tudo exceto números e separadores
+    value = value.replace(/[^\d.,]/g, '');
+    
+    // Converte para número
+    let numValue = value;
+    if (damaMoeda === 'BRL') {
+      // Formato BR: 1.500,80 -> 1500.80
+      numValue = value.replace(/\./g, '').replace(',', '.');
+    } else {
+      // Formato US: 1,500.80 -> 1500.80
+      numValue = value.replace(/,/g, '');
+    }
+    
+    const numero = parseFloat(numValue);
+    if (!isNaN(numero)) {
+      setDamaItemValorRaw(numero.toString());
+      setDamaItemValor(formatarMoeda(numero, damaMoeda));
+    } else if (value === '') {
+      setDamaItemValorRaw('');
+      setDamaItemValor('');
+    }
+  };
+  
+  // v70.1: Visualizar PDF do edital
+  const visualizarEdital = () => {
+    if (editalFiles.length > 0) {
+      const file = editalFiles[0];
+      const url = URL.createObjectURL(file);
+      window.open(url, '_blank');
+    }
+  };
+  
+  // Reset DAMA para nova proposta v70.1
   const resetDAMA = () => {
     setDamaStep('upload');
     setDamaPasso(1);
-    setEditalFiles([]); // v65.5: Array de PDFs
+    setEditalFiles([]);
     setTimbradoFile(null);
     // Limpar blob URL anterior
     if (damaZipBlob && damaZipBlob.startsWith('blob:')) {
@@ -651,12 +700,13 @@ function AppContent() {
     }
     setDamaZipBlob(null);
     setDamaStats(null);
-    setDamaCusto(0);
     setDamaItemNumero('');
     setDamaItemValor('');
+    setDamaItemValorRaw('');
     setDamaItens([]);
     setDamaItensExtraidos(false);
     setDamaMoeda('BRL');
+    setShowPdfPreview(false);
   };
 
   // ==================== CENTRAL DE PREÇOS v43.0 ====================
