@@ -1247,10 +1247,10 @@ function AppContent() {
               ))}
             </div>
           </div>
-        )}
+        </div>
 
         {/* ========== ABA DAMA IA v65.0 - FLUXO SIMPLIFICADO ========== */}
-        {activeTab === 'dama' && (
+        <div id="tab-container-dama" style={{ display: activeTab === 'dama' ? 'block' : 'none' }}>
           <div className="space-y-8">
             
             {/* Modal de Cadastro de Empresas */}
