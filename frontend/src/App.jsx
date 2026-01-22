@@ -1041,10 +1041,10 @@ function AppContent() {
               )}
             </div>
           </div>
-        )}
+        </div>
 
         {/* ========== ABA MINHAS LISTAS v53.0 - EDITÁVEL ========== */}
-        {activeTab === 'lists' && (
+        <div id="tab-container-lists" style={{ display: activeTab === 'lists' ? 'block' : 'none' }}>
           <div className="space-y-8">
             <div className="flex justify-between items-center">
               <h2 className="text-3xl font-black text-slate-800 uppercase tracking-tight">Minhas Listas / Atalhos</h2>
@@ -1066,7 +1066,7 @@ function AppContent() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {minhasListas.map(list => (
-                <div key={list.id} className="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 relative overflow-hidden group" data-testid={`lista-${list.id}`}>
+                <div key={`lista-${list.id}`} className="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 relative overflow-hidden group" data-testid={`lista-${list.id}`}>
                   <div className="absolute top-0 left-0 w-2 h-full bg-indigo-500 group-hover:w-3 transition-all"></div>
                   <div className="pl-4 space-y-4">
                     <input 
