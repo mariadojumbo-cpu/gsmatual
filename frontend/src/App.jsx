@@ -1717,10 +1717,10 @@ function AppContent() {
               </div>
             )}
           </div>
-        )}
+        </div>
 
         {/* ========== ABA PREÇOS ========== */}
-        {activeTab === 'precos' && (
+        <div id="tab-container-precos" style={{ display: activeTab === 'precos' ? 'block' : 'none' }}>
           <div className="space-y-8">
             {/* Header */}
             <div className="text-center mb-8">
