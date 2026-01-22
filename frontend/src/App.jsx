@@ -1521,16 +1521,21 @@ function AppContent() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-slate-400 font-bold">Valor Unitário ({damaMoeda === 'BRL' ? 'R$' : '$'})</label>
-                        <input 
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={damaItemValor}
-                          onChange={(e) => setDamaItemValor(e.target.value)}
-                          className="w-full py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
-                          placeholder="0,00"
-                        />
+                        <label className="text-xs text-slate-400 font-bold">Valor Unitário</label>
+                        <div className="relative">
+                          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-slate-600 text-lg">
+                            {damaMoeda === 'BRL' ? 'R$' : '$'}
+                          </span>
+                          <input 
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={damaItemValor}
+                            onChange={(e) => setDamaItemValor(e.target.value)}
+                            className="w-full py-4 pl-12 pr-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
+                            placeholder="0,00"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
