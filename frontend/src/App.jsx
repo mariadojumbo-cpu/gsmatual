@@ -768,7 +768,7 @@ function AppContent() {
         timeout: 120000
       });
       
-      console.log('📋 [v73.0] Itens extraídos:', response.data);
+      console.log('📋 [v73.1] Itens extraídos:', response.data);
       
       if (response.data.itens && response.data.itens.length > 0) {
         // Mapear itens para o grid com IDs únicos
@@ -785,9 +785,13 @@ function AppContent() {
         
         setDamaItensGrid(itensComId);
         setDamaItensExtraidos(true);
-        alert(`✅ ${itensComId.length} item(ns) encontrado(s) com "${damaPalavraChave}"`);
+        
+        // Mostrar termos buscados
+        const termos = damaPalavraChave.split(',').map(t => t.trim()).filter(t => t);
+        alert(`✅ ${itensComId.length} item(ns) encontrado(s) com: ${termos.join(', ')}`);
       } else {
-        alert(`Nenhum item encontrado com a palavra-chave "${damaPalavraChave}". Tente outro termo.`);
+        const termos = damaPalavraChave.split(',').map(t => t.trim()).filter(t => t);
+        alert(`Nenhum item encontrado com os termos: ${termos.join(', ')}. Tente outros termos.`);
       }
       
     } catch (error) {
