@@ -2073,3 +2073,12 @@ function AppContent() {
     </div>
   );
 }
+
+// v67.1: App com ErrorBoundary wrapper
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
+  );
+}
