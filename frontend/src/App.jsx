@@ -719,13 +719,9 @@ export default function App() {
       
       if (termos.length === 0) return text;
       
-      // Criar regex que busca palavras que CONTÊM qualquer um dos termos
-      // Usar \w* para pegar a palavra inteira que contém o termo
+      // v65.3: Criar regex mais simples - só destacar a parte que contém o termo
       const escapedTermos = termos.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-      
-      // v65.3: Match parcial - palavra que contém o termo
-      // Ex: "canab" vai dar match em "canabidiol", "canabinoides", etc.
-      const regex = new RegExp(`(\\S*(?:${escapedTermos.join('|')})\\S*)`, 'gi');
+      const regex = new RegExp(`(${escapedTermos.join('|')})`, 'gi');
       
       // Dividir o texto
       const parts = textStr.split(regex);
@@ -738,11 +734,11 @@ export default function App() {
           {parts.map((part, i) => {
             if (!part) return null;
             
-            // Verificar se esta parte contém algum dos termos buscados
+            // Verificar se esta parte É um dos termos buscados (match exato parcial)
             const partLower = part.toLowerCase();
-            const contemTermo = termos.some(termo => partLower.includes(termo));
+            const isMatch = termos.some(termo => partLower === termo);
             
-            if (contemTermo) {
+            if (isMatch) {
               return <mark key={`hl-${i}`} className="bg-yellow-300 px-1 font-bold">{part}</mark>;
             }
             return <span key={`txt-${i}`}>{part}</span>;
