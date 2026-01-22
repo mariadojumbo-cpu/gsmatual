@@ -1001,7 +1001,7 @@ function AppContent() {
                           </thead>
                           <tbody className="divide-y divide-slate-100">
                             {bid.itens.map((item, idx) => (
-                              <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                              <tr key={`${bid.id}-item-${item.numero}-${idx}`} className="hover:bg-slate-50 transition-colors">
                                 <td className="px-4 py-4 text-slate-500 font-semibold">{item.grupo}</td>
                                 <td className="px-4 py-4 text-blue-600 font-black">#{item.numero}</td>
                                 <td className="px-4 py-4">
