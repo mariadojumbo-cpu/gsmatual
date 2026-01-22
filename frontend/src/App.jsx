@@ -1898,7 +1898,7 @@ function AppContent() {
                   
                   {damaProcessing && (
                     <div className="text-center text-sm text-slate-500">
-                      <p>Etapas: Análise IA → Cálculo Tributário → Injeção no Timbrado → ZIP</p>
+                      <p>Etapas: Análise IA → Geração de Proposta → Injeção no Timbrado → ZIP</p>
                       <p className="text-purple-600 font-bold mt-1">Aguarde, isto pode levar até 2 minutos...</p>
                     </div>
                   )}
