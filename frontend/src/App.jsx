@@ -502,7 +502,6 @@ function AppContent() {
           numero_processo: nomesPdfs,
           itens_processados: itensParticipando > 0 ? itensParticipando : '-',
           empresa: empresaSelecionada?.name || 'Empresa não encontrada',
-          icms_aplicado: '-',
           moeda: damaMoeda === 'BRL' ? 'R$ Real' : '$ Dólar',
           zipFilename: nomeArquivo
         });
