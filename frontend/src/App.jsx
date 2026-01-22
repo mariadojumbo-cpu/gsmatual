@@ -773,7 +773,7 @@ function AppContent() {
     }
   };
   
-  // Reset DAMA para nova proposta v70.1
+  // Reset DAMA para nova proposta v73.0
   const resetDAMA = () => {
     setDamaStep('upload');
     setDamaPasso(1);
@@ -792,6 +792,9 @@ function AppContent() {
     setDamaItensExtraidos(false);
     setDamaMoeda('BRL');
     setShowPdfPreview(false);
+    // v73.0: Reset dos novos estados
+    setDamaPalavraChave('');
+    setDamaItensGrid([]);
   };
 
   // ==================== CENTRAL DE PREÇOS v43.0 ====================
