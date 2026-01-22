@@ -1574,24 +1574,25 @@ function AppContent() {
                       <div>
                         <label className="text-xs text-slate-400 font-bold">Valor Unitário</label>
                         <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-slate-600 text-lg">
+                          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-purple-600 text-lg bg-purple-100 px-2 py-1 rounded">
                             {damaMoeda === 'BRL' ? 'R$' : '$'}
                           </span>
                           <input 
-                            type="number"
-                            step="0.01"
-                            min="0"
+                            type="text"
                             value={damaItemValor}
-                            onChange={(e) => setDamaItemValor(e.target.value)}
-                            className="w-full py-4 pl-12 pr-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
-                            placeholder="0,00"
+                            onChange={handleValorChange}
+                            className="w-full py-4 pl-16 pr-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-purple-500 outline-none"
+                            placeholder={damaMoeda === 'BRL' ? '1.500,00' : '1,500.00'}
                           />
                         </div>
+                        <p className="text-xs text-slate-400 mt-1">
+                          {damaMoeda === 'BRL' ? 'Formato: 1.500,80' : 'Formato: 1,500.80'}
+                        </p>
                       </div>
                     </div>
                   </div>
                   
-                  {/* PASSO 4: Upload PDF do Edital (v65.5: Múltiplos PDFs) */}
+                  {/* PASSO 4: Upload PDF do Edital */}
                   <div className="space-y-3">
                     <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2">
                       <FileArchive size={16}/> 4. PDF(s) do Edital Oficial
@@ -1616,20 +1617,32 @@ function AppContent() {
                       </p>
                     </label>
                     
-                    {/* Lista de arquivos selecionados */}
+                    {/* Lista de arquivos selecionados + Botão Visualizar */}
                     {editalFiles.length > 0 && (
-                      <div className="space-y-2 max-h-32 overflow-auto">
-                        {editalFiles.map((file, idx) => (
-                          <div key={`pdf-${idx}-${file.name}`} className="flex items-center justify-between bg-white p-2 rounded-lg border">
-                            <span className="text-sm text-slate-700 truncate flex-1">{file.name}</span>
-                            <button 
-                              onClick={() => setEditalFiles(prev => prev.filter((_, i) => i !== idx))}
-                              className="text-red-500 hover:text-red-700 ml-2"
-                            >
-                              <X size={16}/>
-                            </button>
-                          </div>
-                        ))}
+                      <div className="space-y-3">
+                        <div className="space-y-2 max-h-32 overflow-auto">
+                          {editalFiles.map((file, idx) => (
+                            <div key={`pdf-${idx}-${file.name}-${file.size}`} className="flex items-center justify-between bg-white p-2 rounded-lg border">
+                              <span className="text-sm text-slate-700 truncate flex-1">{file.name}</span>
+                              <button 
+                                type="button"
+                                onClick={() => setEditalFiles(prev => prev.filter((_, i) => i !== idx))}
+                                className="text-red-500 hover:text-red-700 ml-2"
+                              >
+                                <X size={16}/>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                        
+                        {/* v70.1: Botão Visualizar Edital */}
+                        <button
+                          type="button"
+                          onClick={visualizarEdital}
+                          className="w-full bg-blue-100 text-blue-700 py-3 rounded-xl font-bold text-sm uppercase flex items-center justify-center gap-2 hover:bg-blue-200 transition-colors"
+                        >
+                          <Eye size={18}/> Visualizar Edital Subido
+                        </button>
                       </div>
                     )}
                   </div>
