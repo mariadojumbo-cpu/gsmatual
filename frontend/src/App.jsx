@@ -2358,7 +2358,7 @@ function AppContent() {
                   <h4 className="font-black text-amber-800 uppercase text-sm">Empresas para DAMA IA</h4>
                   <p className="text-amber-700 text-sm mt-1">
                     As empresas cadastradas aqui serão usadas na geração de propostas comerciais do módulo DAMA IA. 
-                    Certifique-se de que CNPJ, Inscrição Estadual e endereço estejam corretos para cálculo tributário.
+                    Certifique-se de que CNPJ, Inscrição Estadual e endereço estejam corretos.
                   </p>
                 </div>
               </div>
