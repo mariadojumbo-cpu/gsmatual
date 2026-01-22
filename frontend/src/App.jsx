@@ -1865,43 +1865,43 @@ function AppContent() {
                   )}
                 </div>
                 
-                {/* Painel Direito - Instruções */}
+                {/* Painel Direito - Instruções v73.0 */}
                 <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-8 rounded-3xl shadow-xl text-white space-y-6">
-                  <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v70.1</h3>
+                  <h3 className="text-sm font-black text-purple-400 uppercase tracking-widest mb-4">Motor de Inteligência v73.0</h3>
                   <div className="space-y-4">
                     <div className="flex items-start gap-3">
                       <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">1</div>
                       <div>
                         <p className="font-bold">Cadastre suas empresas</p>
-                        <p className="text-sm text-slate-400">Com todos os dados e o papel timbrado oficial (.docx)</p>
+                        <p className="text-sm text-slate-400">Com papel timbrado (.docx) contendo {{'{{'}}TEXTO_DAMA{{'}}'}}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
                       <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">2</div>
                       <div>
-                        <p className="font-bold">Selecione a empresa e moeda</p>
-                        <p className="text-sm text-slate-400">Real (BRL) ou Dólar (USD)</p>
+                        <p className="font-bold">Suba o PDF do edital</p>
+                        <p className="text-sm text-slate-400">Use o botão &quot;Visualizar&quot; para conferir</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">3</div>
+                      <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center text-sm font-black">3</div>
                       <div>
-                        <p className="font-bold">Informe o item e valor</p>
-                        <p className="text-sm text-slate-400">Número do item que vai participar e seu preço</p>
+                        <p className="font-bold text-indigo-300">Digite a Palavra-Chave</p>
+                        <p className="text-sm text-slate-400">Ex: &quot;Canabidiol&quot; - A IA filtra os itens</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
                       <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">4</div>
                       <div>
-                        <p className="font-bold">Suba o PDF do edital</p>
-                        <p className="text-sm text-slate-400">A IA vai analisar e gerar a proposta</p>
+                        <p className="font-bold">Preencha os valores</p>
+                        <p className="text-sm text-slate-400">No grid de itens encontrados pela IA</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
                       <div className="w-8 h-8 bg-emerald-600 rounded-full flex items-center justify-center text-sm font-black">✓</div>
                       <div>
                         <p className="font-bold text-emerald-400">Kit completo gerado!</p>
-                        <p className="text-sm text-slate-400">Proposta comercial + declarações em ZIP</p>
+                        <p className="text-sm text-slate-400">Proposta + declarações injetadas no timbrado</p>
                       </div>
                     </div>
                   </div>
