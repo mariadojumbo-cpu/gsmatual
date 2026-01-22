@@ -38,8 +38,8 @@ export default function App() {
     {id: 'r2', name: 'Claudio', keywords: 'prolia'}
   ]);
 
-  // DAMA IA v65.0 - Fluxo Simplificado
-  const [editalFile, setEditalFile] = useState(null);
+  // DAMA IA v65.5 - Fluxo Simplificado
+  const [editalFiles, setEditalFiles] = useState([]); // v65.5: Array de PDFs
   const [timbradoFile, setTimbradoFile] = useState(null);
   const [damaEmpresa, setDamaEmpresa] = useState('c1');
   const [damaCusto, setDamaCusto] = useState(0);
@@ -47,7 +47,7 @@ export default function App() {
   const [damaZipBlob, setDamaZipBlob] = useState(null);
   const [damaStats, setDamaStats] = useState(null);
   
-  // DAMA v65.0 - Fluxo Simplificado (Número do Item + Valor)
+  // DAMA v65.5 - Fluxo Simplificado (Número do Item + Valor)
   const [damaItens, setDamaItens] = useState([]);
   const [damaMoeda, setDamaMoeda] = useState('BRL'); // BRL ou USD
   const [damaExtraindo, setDamaExtraindo] = useState(false);
