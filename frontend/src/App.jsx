@@ -459,7 +459,7 @@ function AppContent() {
       }
       
       formData.append('empresa_id', damaEmpresa);
-      formData.append('custo_unitario', damaCusto.toString());
+      formData.append('custo_unitario', '0'); // v70.1: Removido campo de custo
       formData.append('moeda', damaMoeda);
       
       if (damaItens.length > 0) {
