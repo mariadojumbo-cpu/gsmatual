@@ -703,22 +703,24 @@ export default function App() {
     }
   };
 
-  // Highlight com <mark> amarelo (v65.1 - Fix precisão)
+  // Highlight com <mark> amarelo (v65.2 - Suporte a múltiplos termos)
   const highlightText = (text, highlight) => {
     if (!text) return '';
     if (!highlight || !highlight.trim()) return text;
     
     try {
       const textStr = String(text);
-      const searchStr = highlight.trim().toLowerCase();
       
-      // Escapar caracteres especiais de regex
-      const escapedSearch = searchStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // v65.2: Dividir por vírgula para suportar múltiplos termos
+      const termos = highlight.split(',').map(t => t.trim().toLowerCase()).filter(t => t.length > 2);
       
-      // Criar regex para encontrar o termo (case insensitive)
-      const regex = new RegExp(`(${escapedSearch})`, 'gi');
+      if (termos.length === 0) return text;
       
-      // Dividir o texto mantendo os separadores
+      // Criar regex que busca qualquer um dos termos
+      const escapedTermos = termos.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const regex = new RegExp(`(${escapedTermos.join('|')})`, 'gi');
+      
+      // Dividir o texto
       const parts = textStr.split(regex);
       
       // Se não encontrou nada, retornar texto original
@@ -727,8 +729,11 @@ export default function App() {
       return (
         <span>
           {parts.map((part, i) => {
-            // Verificar se esta parte corresponde EXATAMENTE ao termo buscado
-            if (part.toLowerCase() === searchStr) {
+            // Verificar se esta parte corresponde a algum dos termos buscados
+            const partLower = part.toLowerCase();
+            const isMatch = termos.some(termo => partLower === termo);
+            
+            if (isMatch) {
               return <mark key={`hl-${i}`} className="bg-yellow-300 px-1 font-bold">{part}</mark>;
             }
             return <span key={`txt-${i}`}>{part}</span>;
