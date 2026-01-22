@@ -1873,7 +1873,7 @@ function AppContent() {
                       <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-sm font-black">1</div>
                       <div>
                         <p className="font-bold">Cadastre suas empresas</p>
-                        <p className="text-sm text-slate-400">Com papel timbrado (.docx) contendo {{'{{'}}TEXTO_DAMA{{'}}'}}</p>
+                        <p className="text-sm text-slate-400">Com papel timbrado (.docx) contendo {'{{TEXTO_DAMA}}'}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
