@@ -355,12 +355,17 @@ REGRAS:
             tmp.write(pdf_content)
             pdf_path = tmp.name
         
+        # v73.1: Processar múltiplos termos separados por vírgula
+        termos = [t.strip() for t in palavra_chave.split(',') if t.strip()]
+        termos_str = ', '.join(termos)
+        termos_lista = ' OU '.join([f'"{t}"' for t in termos])
+        
         try:
             chat = LlmChat(
                 api_key=self.api_key,
                 session_id=f"dama-filtro-{datetime.now().timestamp()}",
                 system_message=f"""Você é um especialista em análise de editais de licitação.
-Sua tarefa é extrair APENAS os itens que contenham a palavra-chave: "{palavra_chave}"
+Sua tarefa é extrair APENAS os itens que contenham QUALQUER UMA das palavras-chave: {termos_lista}
 
 SEMPRE responda em formato JSON válido com a seguinte estrutura:
 {{
@@ -376,8 +381,9 @@ SEMPRE responda em formato JSON válido com a seguinte estrutura:
 }}
 
 REGRAS IMPORTANTES:
-- Retorne APENAS itens que contenham "{palavra_chave}" (ou termos relacionados) na descrição
-- Se não encontrar nenhum item relacionado, retorne {{"itens": []}}
+- Retorne itens que contenham QUALQUER UM dos termos: {termos_str}
+- Se um item contiver "Canabidiol" OU "Insulina" OU qualquer outro termo da lista, inclua-o
+- Se não encontrar nenhum item relacionado a nenhum dos termos, retorne {{"itens": []}}
 - O campo "numero" e "item" devem ser o número do item no edital original
 - Mantenha a descrição técnica completa
 - Unidades comuns: UN, CX, FR, PCT, KG, L, ML, M, AMP, COMP, CP, FRA"""
@@ -389,7 +395,7 @@ REGRAS IMPORTANTES:
             )
             
             response = await chat.send_message(UserMessage(
-                text=f"Extraia APENAS os itens que contenham '{palavra_chave}' ou termos relacionados deste edital de licitação. Responda em JSON.",
+                text=f"Extraia TODOS os itens que contenham QUALQUER UM destes termos: {termos_lista}. Responda em JSON.",
                 file_contents=[pdf_file]
             ))
             
@@ -403,12 +409,12 @@ REGRAS IMPORTANTES:
             dados = json.loads(response_text)
             itens = dados.get('itens', [])
             
-            logger.info(f"✅ [DAMA v73.0] Extraídos {len(itens)} itens com filtro '{palavra_chave}'")
+            logger.info(f"✅ [DAMA v73.1] Extraídos {len(itens)} itens com filtro: {termos_str}")
             
             return itens
             
         except Exception as e:
-            logger.error(f"❌ [DAMA v73.0] Erro ao extrair itens filtrados: {e}")
+            logger.error(f"❌ [DAMA v73.1] Erro ao extrair itens filtrados: {e}")
             return []
         finally:
             try:
