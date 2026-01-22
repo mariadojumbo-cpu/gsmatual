@@ -1852,12 +1852,12 @@ function AppContent() {
                   {/* Botão Gerar Kit v73.0 */}
                   <button 
                     onClick={() => {
-                      console.log('🔍 [DEBUG] Estado do DAMA ao clicar:', {
+                      console.log('🔍 [DEBUG] Estado ao clicar GERAR:', {
                         editalFiles: editalFiles.length,
                         empresa: damaEmpresa,
                         timbrado: companies.find(c => c.id === damaEmpresa)?.timbradoNome,
-                        damaProcessing,
                         gridLength: damaItensGrid.length,
+                        itensProntos: damaItensGrid.filter(i => i.selecionado && i.valorRaw).length,
                         gridItens: damaItensGrid.map(i => ({ id: i.id, sel: i.selecionado, valor: i.valor, valorRaw: i.valorRaw })),
                         itemManual: { numero: damaItemNumero, valorRaw: damaItemValorRaw }
                       });
@@ -1868,7 +1868,7 @@ function AppContent() {
                       !companies.find(c => c.id === damaEmpresa)?.timbradoNome || 
                       damaProcessing ||
                       (damaItensGrid.length === 0 && (!damaItemNumero || !damaItemValorRaw)) ||
-                      (damaItensGrid.length > 0 && !damaItensGrid.some(i => i.selecionado && i.valorRaw))
+                      (damaItensGrid.length > 0 && damaItensGrid.filter(i => i.selecionado && i.valorRaw).length === 0)
                     }
                     className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:from-purple-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
                   >
@@ -1879,10 +1879,13 @@ function AppContent() {
                     )}
                   </button>
                   
-                  {/* v73.0: Debug info */}
+                  {/* v73.0: Status info */}
                   {damaItensGrid.length > 0 && (
-                    <div className="text-xs text-slate-400 text-center">
-                      {damaItensGrid.filter(i => i.selecionado && i.valorRaw).length} item(ns) pronto(s) para gerar
+                    <div className={`text-sm text-center p-2 rounded-lg ${damaItensGrid.filter(i => i.selecionado && i.valorRaw).length > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
+                      {damaItensGrid.filter(i => i.selecionado && i.valorRaw).length > 0 
+                        ? `✅ ${damaItensGrid.filter(i => i.selecionado && i.valorRaw).length} item(ns) pronto(s) para gerar`
+                        : '⚠️ Preencha o valor de pelo menos um item selecionado'
+                      }
                     </div>
                   )}
                   
