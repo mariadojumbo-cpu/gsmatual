@@ -618,6 +618,68 @@ NÃO inclua cabeçalho ou rodapé (serão mantidos do template do cliente).
         
         return response
     
+    async def _gerar_texto_proposta_simples(
+        self,
+        dados: DadosEdital,
+        empresa: EmpresaGSM
+    ) -> str:
+        """
+        v73.1: Gera o texto da proposta comercial SEM cálculo tributário.
+        """
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        # Formatar itens para o prompt
+        itens_texto = "\n".join([
+            f"- Item {it.get('numero', i+1)}: {it.get('descricao', 'Item')} | "
+            f"Qtd: {it.get('quantidade', 0)} {it.get('unidade', 'UN')} | "
+            f"Preço Unit: R$ {it.get('preco_unitario', 0):,.2f}"
+            for i, it in enumerate(dados.itens)
+        ])
+        
+        prompt = f"""Gere uma proposta comercial profissional para licitação pública.
+
+DADOS DO EDITAL:
+- Órgão: {dados.orgao}
+- Processo: {dados.numero_processo}
+- Modalidade: {dados.modalidade}
+- Objeto: {dados.objeto}
+- Data de Abertura: {dados.data_abertura}
+- UF Destino: {dados.uf_destino}
+
+ITENS COTADOS:
+{itens_texto}
+
+DADOS DA EMPRESA PROPONENTE:
+- Razão Social: {empresa.nome}
+- CNPJ: {empresa.cnpj}
+- Endereço: {empresa.endereco}
+- Inscrição Estadual: {empresa.inscricao_estadual}
+- Telefone: {empresa.telefone}
+- E-mail: {empresa.email}
+
+Gere uma proposta comercial completa incluindo:
+1. Identificação do processo licitatório
+2. Apresentação da empresa proponente
+3. Tabela de itens com os preços informados
+4. Condições de pagamento (conforme edital)
+5. Prazo de entrega
+6. Validade da proposta (60 dias)
+7. Declaração de conhecimento e concordância com o edital
+
+FORMATO: Texto corrido em linguagem formal de licitação, pronto para inserir em documento Word.
+NÃO inclua cabeçalho ou rodapé (serão mantidos do template do cliente).
+"""
+        
+        chat = LlmChat(
+            api_key=self.api_key,
+            session_id=f"dama-proposta-{datetime.now().timestamp()}",
+            system_message="Você é um especialista em elaboração de propostas comerciais para licitações públicas no Brasil. Gere textos profissionais, formais e completos."
+        ).with_model("gemini", "gemini-2.5-flash")
+        
+        response = await chat.send_message(UserMessage(text=prompt))
+        
+        return response
+    
     def _injetar_template(
         self,
         template_content: bytes,
