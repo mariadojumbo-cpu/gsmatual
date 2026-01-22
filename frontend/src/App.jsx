@@ -1833,7 +1833,18 @@ function AppContent() {
                   
                   {/* Botão Gerar Kit v73.0 */}
                   <button 
-                    onClick={processarDAMASimplificado} 
+                    onClick={() => {
+                      console.log('🔍 [DEBUG] Estado do DAMA ao clicar:', {
+                        editalFiles: editalFiles.length,
+                        empresa: damaEmpresa,
+                        timbrado: companies.find(c => c.id === damaEmpresa)?.timbradoNome,
+                        damaProcessing,
+                        gridLength: damaItensGrid.length,
+                        gridItens: damaItensGrid.map(i => ({ id: i.id, sel: i.selecionado, valor: i.valor, valorRaw: i.valorRaw })),
+                        itemManual: { numero: damaItemNumero, valorRaw: damaItemValorRaw }
+                      });
+                      processarDAMASimplificado();
+                    }} 
                     disabled={
                       editalFiles.length === 0 || 
                       !companies.find(c => c.id === damaEmpresa)?.timbradoNome || 
@@ -1849,6 +1860,13 @@ function AppContent() {
                       <><Zap size={24}/> GERAR KIT LICITAÇÃO</>
                     )}
                   </button>
+                  
+                  {/* v73.0: Debug info */}
+                  {damaItensGrid.length > 0 && (
+                    <div className="text-xs text-slate-400 text-center">
+                      {damaItensGrid.filter(i => i.selecionado && i.valorRaw).length} item(ns) pronto(s) para gerar
+                    </div>
+                  )}
                   
                   {/* Alerta se falta algo */}
                   {(!companies.find(c => c.id === damaEmpresa)?.timbradoNome) && companies.filter(c => c.name).length > 0 && (
