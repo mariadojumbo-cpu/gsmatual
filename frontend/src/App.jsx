@@ -73,7 +73,7 @@ function AppContent() {
     {id: 'r2', name: 'Claudio', keywords: 'prolia'}
   ]);
 
-  // DAMA IA v70.1 - Fluxo Simplificado
+  // DAMA IA v73.0 - Fluxo com Extração por Palavra-Chave
   const [editalFiles, setEditalFiles] = useState([]); // Array de PDFs
   const [timbradoFile, setTimbradoFile] = useState(null);
   const [damaEmpresa, setDamaEmpresa] = useState('c1');
@@ -81,17 +81,21 @@ function AppContent() {
   const [damaZipBlob, setDamaZipBlob] = useState(null);
   const [damaStats, setDamaStats] = useState(null);
   
-  // DAMA v70.1 - Fluxo Simplificado (Número do Item + Valor)
-  const [damaItens, setDamaItens] = useState([]);
+  // DAMA v73.0 - Extração por Palavra-Chave
+  const [damaItens, setDamaItens] = useState([]); // Itens extraídos pela IA
   const [damaMoeda, setDamaMoeda] = useState('BRL'); // BRL ou USD
   const [damaExtraindo, setDamaExtraindo] = useState(false);
   const [damaItensExtraidos, setDamaItensExtraidos] = useState(false);
   const [damaPasso, setDamaPasso] = useState(1);
-  const [damaItemNumero, setDamaItemNumero] = useState(''); // Número do item manual
+  const [damaItemNumero, setDamaItemNumero] = useState(''); // Número do item manual (fallback)
   const [damaItemValor, setDamaItemValor] = useState(''); // Valor formatado
   const [damaItemValorRaw, setDamaItemValorRaw] = useState(''); // Valor numérico puro
   const [showEmpresaModal, setShowEmpresaModal] = useState(false); // Modal de cadastro
-  const [showPdfPreview, setShowPdfPreview] = useState(false); // v70.1: Visualizar PDF
+  const [showPdfPreview, setShowPdfPreview] = useState(false); // Visualizar PDF
+  
+  // v73.0: Filtro por Palavra-Chave
+  const [damaPalavraChave, setDamaPalavraChave] = useState(''); // Ex: "Canabidiol"
+  const [damaItensGrid, setDamaItensGrid] = useState([]); // Grid de itens filtrados pela IA
 
   // Central de Preços v43.0
   const [precosTermo, setPrecosTermo] = useState('');
