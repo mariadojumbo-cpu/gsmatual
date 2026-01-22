@@ -1647,10 +1647,10 @@ function AppContent() {
                     )}
                   </div>
                   
-                  {/* Botão Gerar Kit */}
+                  {/* Botão Gerar Kit v70.1 */}
                   <button 
                     onClick={processarDAMASimplificado} 
-                    disabled={editalFiles.length === 0 || !companies.find(c => c.id === damaEmpresa)?.timbradoNome || damaProcessing || !damaItemNumero || !damaItemValor}
+                    disabled={editalFiles.length === 0 || !companies.find(c => c.id === damaEmpresa)?.timbradoNome || damaProcessing || !damaItemNumero || !damaItemValorRaw}
                     className="w-full bg-purple-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
                   >
                     {damaProcessing ? (
