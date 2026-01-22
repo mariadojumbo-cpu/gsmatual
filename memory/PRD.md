@@ -1,10 +1,21 @@
-# GSM - Buscador de Editais - PRD v65.0
+# GSM - Buscador de Editais - PRD v66.0
 
 ## Visão Geral
 Sistema de busca de licitações públicas com foco em medicamentos e saúde.
 Objetivo: Independência total de intermediários através de clonagem de fontes de dados.
 
-## Status: ✅ OPERACIONAL (v65.0)
+## Status: ✅ OPERACIONAL (v66.0)
+
+### Changelog v66.0 (22/01/2026)
+- ✅ **P0 FIX: Crash 'insertBefore' CORRIGIDO:**
+  - Removido download programático (.click()) que causava conflito com React
+  - Botão "Baixar ZIP" agora é um link `<a href={blobUrl}>` clicável diretamente
+  - Removido useRef e downloadLinkRef desnecessários
+  - Tela de sucesso exibe sem erros no console
+- ✅ **Multi-PDF Upload:**
+  - Frontend e backend agora suportam múltiplos PDFs
+  - Endpoint aceita `List[UploadFile]` para múltiplos arquivos
+  - UI exibe lista de arquivos selecionados com botão remover
 
 ### Changelog v65.0 (16/01/2026)
 - ✅ **NOVO FLUXO DAMA SIMPLIFICADO:**
@@ -18,7 +29,7 @@ Objetivo: Independência total de intermediários através de clonagem de fontes
 - ✅ **Modelos oficiais** - modelo_HC.docx e modelo_Vip.docx cadastrados
 - ✅ **Backend testado** - ZIP de 161KB gerado corretamente
 
-### Fluxo DAMA v65.0 (4 Passos)
+### Fluxo DAMA v66.0 (4 Passos)
 
 1. **Empresa Proponente**
    - Lista empresas cadastradas
@@ -33,13 +44,13 @@ Objetivo: Independência total de intermediários através de clonagem de fontes
    - Campo para Nº do Item (ex: 1, 2, 15...)
    - Campo para Valor Unitário
 
-4. **PDF do Edital**
-   - Upload do arquivo PDF
+4. **PDF(s) do Edital**
+   - Upload de um ou múltiplos arquivos PDF
    - Botão "GERAR KIT LICITAÇÃO"
 
 5. **Resultado**
-   - Download automático do ZIP
-   - Botão "Baixar ZIP" se necessário
+   - Tela de sucesso sem erros
+   - Link "Baixar ZIP" clicável diretamente (não mais um botão)
    - Stats: Empresa, Item, Valor, Moeda
 
 ## Arquitetura de Sincronização v59.0
