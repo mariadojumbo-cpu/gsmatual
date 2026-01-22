@@ -389,6 +389,7 @@ export default function App() {
   };
   
   // Processar DAMA - v65.5: Usa múltiplos PDFs e timbrado cadastrado
+  // Função legada - mantida para compatibilidade
   const processarDAMA = async () => {
     const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
     
@@ -397,7 +398,6 @@ export default function App() {
       return;
     }
     
-    // v65.5: Verificar se empresa tem timbrado
     const temTimbradoEmMemoria = empresaSelecionada?.timbrado instanceof File;
     const temTimbradoCadastrado = empresaSelecionada?.timbradoNome && empresaSelecionada.timbradoNome.length > 0;
     
@@ -411,22 +411,18 @@ export default function App() {
     try {
       const formData = new FormData();
       
-      // v65.5: Anexar múltiplos PDFs
       editalFiles.forEach((file) => {
         formData.append('edital', file);
       });
       
-      // v65.5: Enviar timbrado APENAS se está em memória
       if (temTimbradoEmMemoria) {
         formData.append('timbrado', empresaSelecionada.timbrado);
       }
-      // Se não tem em memória mas tem cadastrado, backend vai usar o salvo
       
       formData.append('empresa_id', damaEmpresa);
       formData.append('custo_unitario', damaCusto.toString());
       formData.append('moeda', damaMoeda);
       
-      // v63.0: Enviar itens configurados
       if (damaItens.length > 0) {
         const itensParaEnviar = damaItens
           .filter(item => item.participar)
@@ -446,23 +442,21 @@ export default function App() {
         timeout: 180000
       });
       
-      console.log('📦 [v65.4] Resposta DAMA:', { size: response.data.size, type: response.data.type });
+      console.log('📦 [v66.0] Resposta DAMA:', { size: response.data.size, type: response.data.type });
       
-      // Verificar se a resposta é um blob válido
       if (response.data.size > 0) {
         const zipBlob = response.data;
         const itensParticipando = damaItens.filter(i => i.participar).length;
-        const nomeArquivo = `kit_licitacao_${editalFile.name.replace('.pdf', '')}_${Date.now()}.zip`;
+        const nomesPdfs = editalFiles.map(f => f.name).join(', ');
+        const nomeArquivo = `kit_licitacao_${Date.now()}.zip`;
         
-        // v65.4: Criar blob URL 
         const blob = new Blob([zipBlob], { type: 'application/zip' });
         const blobUrl = window.URL.createObjectURL(blob);
         
-        // v65.4: Atualizar estados
         setDamaZipBlob(blobUrl);
         setDamaStats({
           orgao: 'Processado com sucesso',
-          numero_processo: editalFile.name.replace('.pdf', ''),
+          numero_processo: nomesPdfs,
           itens_processados: itensParticipando > 0 ? itensParticipando : '-',
           empresa: empresaSelecionada?.name || 'Empresa não encontrada',
           icms_aplicado: '-',
@@ -472,7 +466,7 @@ export default function App() {
         setDamaStep('success');
         setDamaProcessing(false);
         
-        console.log('✅ [v65.4] Kit pronto para download');
+        console.log('✅ [v66.0] Kit pronto para download');
       } else {
         throw new Error('ZIP vazio retornado pelo servidor');
       }
@@ -484,7 +478,6 @@ export default function App() {
     }
   };
   
-  // v65.4: Processar DAMA Simplificado (Item + Valor manual)
   // v66.0: Processamento DAMA sem download automático (evita crash insertBefore)
   const processarDAMASimplificado = async () => {
     const empresaSelecionada = companies.find(c => c.id === damaEmpresa);
