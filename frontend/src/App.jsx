@@ -1865,10 +1865,10 @@ function AppContent() {
               </div>
             )}
           </div>
-        )}
+        </div>
 
         {/* ========== ABA CONFIGURAÇÕES v53.0 ========== */}
-        {activeTab === 'settings' && (
+        <div id="tab-container-settings" style={{ display: activeTab === 'settings' ? 'block' : 'none' }}>
           <div className="space-y-8">
             <div className="text-center mb-10">
               <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight">Configurações</h2>
@@ -1878,7 +1878,7 @@ function AppContent() {
             {/* Lista de 10 Empresas */}
             <div className="grid gap-4">
               {companies.map((company, idx) => (
-                <div key={company.id} className="bg-white p-6 rounded-2xl shadow-md border-2 border-slate-100 hover:border-indigo-300 transition-all">
+                <div key={`company-${company.id}`} className="bg-white p-6 rounded-2xl shadow-md border-2 border-slate-100 hover:border-indigo-300 transition-all">
                   {editingCompanyId === company.id ? (
                     // MODO EDIÇÃO
                     <div className="space-y-4">
