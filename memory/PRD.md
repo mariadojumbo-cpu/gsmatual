@@ -1,34 +1,35 @@
-# GSM - Buscador de Editais - PRD v67.1
+# GSM - Buscador de Editais - PRD v70.1
 
 ## Visão Geral
 Sistema de busca de licitações públicas com foco em medicamentos e saúde.
 Objetivo: Independência total de intermediários através de clonagem de fontes de dados.
 
-## Status: ✅ OPERACIONAL (v67.1)
+## Status: ✅ OPERACIONAL (v70.1)
+
+### Changelog v70.1 (22/01/2026)
+- ✅ **P0 FIX: Botão BAIXAR KIT proeminente:**
+  - Botão grande com gradiente verde e animação bounce
+  - Link direto `<a href={blob}>` - usuário clica para baixar
+  - Texto: "📥 BAIXAR KIT LICITAÇÃO .ZIP"
+  - Zero chamadas programáticas (.click())
+- ✅ **P1: Máscara de moeda automática:**
+  - BRL: 1500 → R$ 1.500,00 (formato pt-BR)
+  - USD: 1500 → $ 1,500.00 (formato en-US)
+  - Prefixo destacado em fundo roxo
+  - Estados separados: damaItemValorRaw (numérico) e damaItemValor (formatado)
+- ✅ **Botão "Visualizar Edital Subido":**
+  - Aparece após upload do PDF
+  - Abre PDF em nova aba
+  - Estilo azul claro
+- ✅ **Remoção de campos tributários:**
+  - Removido damaCusto
+  - Sem campos de ICMS/Margem
 
 ### Changelog v67.1 (22/01/2026)
-- ✅ **P0 FIX: Crash 'insertBefore' DEFINITIVAMENTE CORRIGIDO:**
-  - Implementado ErrorBoundary wrapper em todo o App
-  - Containers estáticos com IDs usando `display: block/none` em vez de renderização condicional
-  - Keys prefixadas em todos os mapeamentos (ex: `key={lista-${id}}`)
-  - Eliminado conflito de DOM durante troca de estados
-- ✅ **Campo de valor com prefixo de moeda dinâmico:**
-  - Prefixo R$ quando moeda = BRL
-  - Prefixo $ quando moeda = USD
-- ✅ **Download ZIP via link direto:**
-  - Botão "Baixar ZIP" é um `<a href={blobUrl}>` clicável diretamente
-  - Removidas todas as chamadas programáticas (.click())
-
-### Changelog v66.0 (22/01/2026)
 - ✅ **P0 FIX: Crash 'insertBefore' CORRIGIDO:**
-  - Removido download programático (.click()) que causava conflito com React
-  - Botão "Baixar ZIP" agora é um link `<a href={blobUrl}>` clicável diretamente
-  - Removido useRef e downloadLinkRef desnecessários
-  - Tela de sucesso exibe sem erros no console
-- ✅ **Multi-PDF Upload:**
-  - Frontend e backend agora suportam múltiplos PDFs
-  - Endpoint aceita `List[UploadFile]` para múltiplos arquivos
-  - UI exibe lista de arquivos selecionados com botão remover
+  - ErrorBoundary wrapper
+  - Containers estáticos com `display: block/none`
+  - Keys prefixadas em mapeamentos
 
 ### Changelog v65.0 (16/01/2026)
 - ✅ **NOVO FLUXO DAMA SIMPLIFICADO:**
