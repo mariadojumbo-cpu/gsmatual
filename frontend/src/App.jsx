@@ -703,7 +703,7 @@ export default function App() {
     }
   };
 
-  // Highlight com <mark> amarelo (v65.2 - Suporte a múltiplos termos)
+  // Highlight com <mark> amarelo (v65.3 - Match parcial correto)
   const highlightText = (text, highlight) => {
     if (!text) return '';
     if (!highlight || !highlight.trim()) return text;
@@ -711,14 +711,21 @@ export default function App() {
     try {
       const textStr = String(text);
       
-      // v65.2: Dividir por vírgula para suportar múltiplos termos
-      const termos = highlight.split(',').map(t => t.trim().toLowerCase()).filter(t => t.length > 2);
+      // v65.3: Dividir por vírgula para suportar múltiplos termos
+      // Filtrar termos com pelo menos 3 caracteres para evitar matches falsos
+      const termos = highlight.split(',')
+        .map(t => t.trim().toLowerCase())
+        .filter(t => t.length >= 3);
       
       if (termos.length === 0) return text;
       
-      // Criar regex que busca qualquer um dos termos
+      // Criar regex que busca palavras que CONTÊM qualquer um dos termos
+      // Usar \w* para pegar a palavra inteira que contém o termo
       const escapedTermos = termos.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-      const regex = new RegExp(`(${escapedTermos.join('|')})`, 'gi');
+      
+      // v65.3: Match parcial - palavra que contém o termo
+      // Ex: "canab" vai dar match em "canabidiol", "canabinoides", etc.
+      const regex = new RegExp(`(\\S*(?:${escapedTermos.join('|')})\\S*)`, 'gi');
       
       // Dividir o texto
       const parts = textStr.split(regex);
@@ -729,11 +736,13 @@ export default function App() {
       return (
         <span>
           {parts.map((part, i) => {
-            // Verificar se esta parte corresponde a algum dos termos buscados
-            const partLower = part.toLowerCase();
-            const isMatch = termos.some(termo => partLower === termo);
+            if (!part) return null;
             
-            if (isMatch) {
+            // Verificar se esta parte contém algum dos termos buscados
+            const partLower = part.toLowerCase();
+            const contemTermo = termos.some(termo => partLower.includes(termo));
+            
+            if (contemTermo) {
               return <mark key={`hl-${i}`} className="bg-yellow-300 px-1 font-bold">{part}</mark>;
             }
             return <span key={`txt-${i}`}>{part}</span>;
