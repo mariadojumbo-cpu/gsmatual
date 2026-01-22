@@ -4373,7 +4373,7 @@ import tempfile
 import zipfile
 @api_router.post("/dama/process")
 async def processar_dama(
-    edital: UploadFile = File(..., description="PDF do edital (máx 15MB)"),
+    edital: List[UploadFile] = File(..., description="PDF(s) do edital (máx 15MB cada)"),
     timbrado: Optional[UploadFile] = File(None, description="DOCX do timbrado (opcional se empresa já tem cadastrado)"),
     empresa_id: str = Form(default="c1", description="ID da empresa GSM"),
     custo_unitario: float = Form(default=0.0, description="Custo unitário para cálculo de margem"),
@@ -4381,15 +4381,16 @@ async def processar_dama(
     itens_config: Optional[str] = Form(None, description="JSON com itens configurados")
 ):
     """
-    🎯 DAMA IA v63.0 - Motor de Inteligência para Licitações
+    🎯 DAMA IA v66.0 - Motor de Inteligência para Licitações
     
-    NOVA LÓGICA v63.0:
+    NOVA LÓGICA v66.0:
+    - Suporta múltiplos arquivos PDF
     - Se empresa tem timbrado cadastrado, usa ele automaticamente
     - Se não tem, usa o arquivo enviado no request
     - Suporta configuração de itens (participação e preços)
     
     Pipeline:
-    1. OCR do PDF usando Gemini 2.5 Flash
+    1. OCR do(s) PDF(s) usando Gemini 2.5 Flash
     2. Extração de dados estruturados (órgão, itens, valores)
     3. Cálculo tributário ICMS interestadual
     4. Geração de proposta via IA
@@ -4398,24 +4399,29 @@ async def processar_dama(
     7. Geração de declarações obrigatórias
     8. Retorno do ZIP com kit completo
     
-    Limite de arquivo: 15MB para editais PDF
+    Limite de arquivo: 15MB por PDF
     """
     try:
-        # Validar tipos de arquivo
-        if not edital.filename.lower().endswith('.pdf'):
-            raise HTTPException(status_code=400, detail="O arquivo do edital deve ser PDF")
+        # v66.0: Processar lista de arquivos PDF
+        all_edital_content = b''
+        filenames = []
         
-        # Ler conteúdo do edital
-        edital_content = await edital.read()
+        for ed in edital:
+            if not ed.filename.lower().endswith('.pdf'):
+                raise HTTPException(status_code=400, detail=f"O arquivo {ed.filename} deve ser PDF")
+            
+            content = await ed.read()
+            
+            if len(content) > MAX_UPLOAD_SIZE:
+                raise HTTPException(
+                    status_code=413, 
+                    detail=f"Arquivo {ed.filename} muito grande. Máximo: 15MB. Atual: {len(content) / (1024*1024):.1f}MB"
+                )
+            
+            all_edital_content += content
+            filenames.append(ed.filename)
         
-        # Validar tamanho do arquivo (15MB)
-        if len(edital_content) > MAX_UPLOAD_SIZE:
-            raise HTTPException(
-                status_code=413, 
-                detail=f"Arquivo do edital muito grande. Máximo: 15MB. Atual: {len(edital_content) / (1024*1024):.1f}MB"
-            )
-        
-        logger.info(f"🚀 [DAMA v63.0] Processando edital: {edital.filename} ({len(edital_content)/1024:.1f}KB) | Empresa: {empresa_id}")
+        logger.info(f"🚀 [DAMA v66.0] Processando {len(filenames)} PDF(s): {', '.join(filenames)} ({len(all_edital_content)/1024:.1f}KB total) | Empresa: {empresa_id}")
         
         # v63.0: Buscar empresa e verificar timbrado cadastrado
         empresa_doc = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
