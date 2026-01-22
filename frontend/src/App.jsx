@@ -700,23 +700,42 @@ export default function App() {
     }
   };
 
-  // Highlight com <mark> amarelo
+  // Highlight com <mark> amarelo (v65.1 - Fix precisão)
   const highlightText = (text, highlight) => {
     if (!text) return '';
     if (!highlight || !highlight.trim()) return text;
+    
     try {
-      const escapedHighlight = highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const parts = String(text).split(new RegExp(`(${escapedHighlight})`, 'gi'));
+      const textStr = String(text);
+      const searchStr = highlight.trim().toLowerCase();
+      
+      // Escapar caracteres especiais de regex
+      const escapedSearch = searchStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      
+      // Criar regex para encontrar o termo (case insensitive)
+      const regex = new RegExp(`(${escapedSearch})`, 'gi');
+      
+      // Dividir o texto mantendo os separadores
+      const parts = textStr.split(regex);
+      
+      // Se não encontrou nada, retornar texto original
+      if (parts.length === 1) return text;
+      
       return (
         <span>
-          {parts.map((part, i) => 
-            part.toLowerCase() === highlight.toLowerCase() 
-              ? <mark key={i} className="bg-yellow-300 px-1 font-bold">{part}</mark> 
-              : part
-          )}
+          {parts.map((part, i) => {
+            // Verificar se esta parte corresponde EXATAMENTE ao termo buscado
+            if (part.toLowerCase() === searchStr) {
+              return <mark key={`hl-${i}`} className="bg-yellow-300 px-1 font-bold">{part}</mark>;
+            }
+            return <span key={`txt-${i}`}>{part}</span>;
+          })}
         </span>
       );
-    } catch { return text; }
+    } catch (e) { 
+      console.error('Erro no highlight:', e);
+      return text; 
+    }
   };
 
   return (
