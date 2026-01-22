@@ -88,6 +88,23 @@ Clone da API Effecti que alimenta o banco local com dados de 22 portais.
 - `POST /api/empresas/{id}/timbrado` - Upload de timbrado
 - `GET /api/empresas/{id}/timbrado` - Verificar timbrado
 
+## Próximas Tarefas
+
+### P1 - Tabela Interativa de Itens com OCR
+- Após upload do PDF, usar OCR para extrair itens do edital
+- Exibir tabela com checkbox para selecionar itens
+- Permitir input de preço por item selecionado
+
+### P2 - Scrapers Independentes
+- Desenvolver scrapers para 22 portais (PNCP, ComprasNet, BLL, BNC, etc.)
+- Substituir solução temporária de clonagem de dados
+
+### Backlog
+- Dashboard Comparativo (P6)
+- Preencher campo `ncm_detectados` nos resultados
+- Implementar cache Redis para otimização
+- Refatorar App.jsx (2000+ linhas) em componentes menores
+
 ## Schema GSM v57.0
 
 ### Card de Resultado
