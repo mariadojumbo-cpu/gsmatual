@@ -183,8 +183,9 @@ class EffectiProxyService:
                 # Calcular total de páginas (15 por página)
                 total_pages = (total // 15) + 1
                 
-                # Buscar as demais páginas (máximo 50 páginas = 750 avisos)
-                max_pages = min(total_pages, 50)
+                # Carregar TODAS as páginas (clone completo do Effecti)
+                max_pages = total_pages
+                logger.info(f"Effecti proxy: carregando {max_pages} paginas ({total} avisos)...")
                 
                 for pg in range(1, max_pages):
                     try:
