@@ -1,12 +1,12 @@
 """
-CLONE EFFECTI v59.0 - Espelhamento Total da API Effecti
+CLONE AGREGADOR v59.0 - Espelhamento Total da API Agregador
 ========================================================
 
-OBJETIVO: Clonar TODOS os dados da API Effecti para o MongoDB local.
+OBJETIVO: Clonar TODOS os dados da API Agregador para o MongoDB local.
 O sistema deve retornar 950+ resultados como o parceiro.
 
 ESTRATÉGIA:
-1. Login na API Effecti
+1. Login na API Agregador
 2. Buscar TODAS as licitações disponíveis (sem filtros)
 3. Salvar no editais_gsm com schema GSM v57.0
 4. Repetir para múltiplas páginas até esgotar
@@ -29,12 +29,12 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 logger = logging.getLogger(__name__)
 
 
-class CloneEffectiService:
+class CloneAgregadorService:
     """
-    Serviço de clonagem da API Effecti para o MongoDB local.
+    Serviço de clonagem da API Agregador para o MongoDB local.
     """
     
-    BASE_URL = "https://mdw.minha.effecti.com.br"
+    BASE_URL = "https://mdw.minha.agregador.com.br"
     
     def __init__(self, db: AsyncIOMotorDatabase):
         self.db = db
@@ -47,7 +47,7 @@ class CloneEffectiService:
         self.password = 'Mj@08080808'
     
     async def _login(self, session: aiohttp.ClientSession) -> bool:
-        """Realiza login no Effecti."""
+        """Realiza login no Agregador."""
         try:
             url = f"{self.BASE_URL}/users/login"
             payload = {
@@ -65,12 +65,12 @@ class CloneEffectiService:
                     data = await response.json()
                     if data.get("token"):
                         self.token = data.get("token")
-                        logger.info(f"✅ [CLONE-EFFECTI] Login OK")
+                        logger.info(f"✅ [CLONE-AGREGADOR] Login OK")
                         return True
-                logger.error(f"❌ [CLONE-EFFECTI] Login falhou: HTTP {response.status}")
+                logger.error(f"❌ [CLONE-AGREGADOR] Login falhou: HTTP {response.status}")
                 return False
         except Exception as e:
-            logger.error(f"❌ [CLONE-EFFECTI] Erro no login: {e}")
+            logger.error(f"❌ [CLONE-AGREGADOR] Erro no login: {e}")
             return False
     
     def _get_headers(self) -> Dict:
@@ -83,7 +83,7 @@ class CloneEffectiService:
     
     async def clonar_tudo(self, max_paginas: int = 50) -> Dict:
         """
-        Clona TODOS os dados da API Effecti.
+        Clona TODOS os dados da API Agregador.
         
         Returns:
             Dict com estatísticas da clonagem
@@ -134,7 +134,7 @@ class CloneEffectiService:
                             
                             if total_records is None:
                                 total_records = data.get('recordsTotal', 0)
-                                logger.info(f"📊 [CLONE-EFFECTI] Total no Effecti: {total_records}")
+                                logger.info(f"📊 [CLONE-AGREGADOR] Total no Agregador: {total_records}")
                             
                             avisos = data.get('data', [])
                             if not avisos:
@@ -164,29 +164,29 @@ class CloneEffectiService:
                         continue
                 
         except Exception as e:
-            logger.error(f"❌ [CLONE-EFFECTI] Erro geral: {e}")
+            logger.error(f"❌ [CLONE-AGREGADOR] Erro geral: {e}")
             stats["erro"] = str(e)
         
         stats["fim"] = datetime.now(timezone.utc).isoformat()
         stats["total_editais_gsm"] = await self.collection.count_documents({})
         
-        logger.info(f"✅ [CLONE-EFFECTI] Concluído: {stats['total_clonados']} clonados, {stats['total_editais_gsm']} total no banco")
+        logger.info(f"✅ [CLONE-AGREGADOR] Concluído: {stats['total_clonados']} clonados, {stats['total_editais_gsm']} total no banco")
         
         return stats
     
     async def _salvar_aviso(self, aviso: Dict) -> str:
         """
-        Salva um aviso do Effecti no schema GSM v57.0.
+        Salva um aviso do Agregador no schema GSM v57.0.
         """
         try:
             aviso_id = str(aviso.get('id', ''))
-            id_gsm = hashlib.md5(f"EFFECTI-{aviso_id}".encode()).hexdigest()
+            id_gsm = hashlib.md5(f"AGREGADOR-{aviso_id}".encode()).hexdigest()
             
             # Extrair dados
             objeto = aviso.get('objeto', '') or ''
             uasg = str(aviso.get('uasg', '') or '')
             uasg_nome = aviso.get('uasgNome', '') or ''
-            portal_nome = aviso.get('portalNome', 'Effecti') or 'Effecti'
+            portal_nome = aviso.get('portalNome', 'Agregador') or 'Agregador'
             uf_completo = aviso.get('uf', '') or ''
             pregao = aviso.get('pregao', '') or ''
             url = aviso.get('url', '') or ''
@@ -236,12 +236,12 @@ class CloneEffectiService:
                 "id_externo": aviso_id,
                 "numero_controle_pncp": "",
                 
-                # Fonte (PADRÃO EFFECTI)
-                "fonte_origem": "EFFECTI",
+                # Fonte (PADRÃO AGREGADOR)
+                "fonte_origem": "AGREGADOR",
                 "fonte": portal_nome,
                 "portal_captura": portal_nome,
                 
-                # Órgão (PADRÃO EFFECTI)
+                # Órgão (PADRÃO AGREGADOR)
                 "dados_orgao": {
                     "uasg": uasg,
                     "cnpj": "",
@@ -262,13 +262,13 @@ class CloneEffectiService:
                 "modalidade": aviso.get('tipo', 'Pregão Eletrônico'),
                 "status": "ABERTA",
                 
-                # Datas (PADRÃO EFFECTI)
+                # Datas (PADRÃO AGREGADOR)
                 "data_publicacao": data_pub.isoformat() if data_pub else None,
                 "data_abertura": data_final.isoformat() if data_final else None,
                 "data_inicial": data_inicial.isoformat() if data_inicial else None,
                 "data_final": data_final.isoformat() if data_final else None,
                 
-                # Links (PADRÃO EFFECTI)
+                # Links (PADRÃO AGREGADOR)
                 "link_documento": url,
                 "link_origem": url,
                 "link_portal": url,
@@ -277,14 +277,14 @@ class CloneEffectiService:
                 "numero_processo": pregao,
                 "numero_licitacao": pregao,
                 
-                # TABELA DE ITENS (6 colunas - PADRÃO EFFECTI)
+                # TABELA DE ITENS (6 colunas - PADRÃO AGREGADOR)
                 "itens_clonados": itens_formatados,
                 
                 # Metadados
                 "sincronizado_em": datetime.now(timezone.utc),
                 "atualizado_em": datetime.now(timezone.utc),
                 "is_saude": self._is_saude(objeto),
-                "is_clone_effecti": True
+                "is_clone_agregador": True
             }
             
             result = await self.collection.update_one(
@@ -368,8 +368,8 @@ class CloneEffectiService:
 # Singleton
 _clone_service = None
 
-def get_clone_effecti_service(db: AsyncIOMotorDatabase) -> CloneEffectiService:
+def get_clone_agregador_service(db: AsyncIOMotorDatabase) -> CloneAgregadorService:
     global _clone_service
     if _clone_service is None:
-        _clone_service = CloneEffectiService(db)
+        _clone_service = CloneAgregadorService(db)
     return _clone_service
