@@ -1090,7 +1090,8 @@ async def search_unified(
             raise HTTPException(status_code=400, detail="Termo de busca muito curto")
         
         from services.motor_busca_unificado import MotorBuscaUnificado
-        motor = MotorBuscaUnificado(db)
+        effecti_proxy = _effecti_proxy_instance if '_effecti_proxy_instance' in globals() else None
+        motor = MotorBuscaUnificado(db, effecti_proxy=effecti_proxy)
         
         resultado = await motor.buscar(
             termo=q.strip(),
