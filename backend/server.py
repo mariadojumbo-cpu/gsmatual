@@ -1068,6 +1068,65 @@ async def search_local(
         raise HTTPException(status_code=500, detail=f"Erro na busca local: {str(e)}")
 
 
+
+@api_router.get("/search/unified")
+async def search_unified(
+    q: str = Query(None, description="Termo de busca"),
+    apenas_saude: bool = Query(False, description="Filtrar apenas saúde"),
+    uf: str = Query(None, description="Filtro por UF"),
+    modalidade: str = Query(None, description="Filtro por modalidade"),
+    limit: int = Query(50, ge=1, le=200, description="Máximo de resultados"),
+    page: int = Query(1, ge=1, description="Página")
+):
+    """
+    v74.0: Busca UNIFICADA em tempo real.
+    Combina PNCP (tempo real) + cache local (outros portais).
+    """
+    import time
+    inicio = time.time()
+    
+    try:
+        if not q or len(q.strip()) < 2:
+            raise HTTPException(status_code=400, detail="Termo de busca muito curto")
+        
+        from services.motor_busca_unificado import MotorBuscaUnificado
+        motor = MotorBuscaUnificado(db)
+        
+        resultado = await motor.buscar(
+            termo=q.strip(),
+            pagina=page,
+            apenas_saude=apenas_saude,
+            uf=uf,
+            modalidade=modalidade,
+            limit=limit
+        )
+        
+        tempo_ms = (time.time() - inicio) * 1000
+        
+        return {
+            "termo": q,
+            "total": resultado.get('total', 0),
+            "resultados": resultado.get('resultados', []),
+            "fontes": resultado.get('fontes', {}),
+            "pagination": {
+                "page": page,
+                "per_page": limit,
+                "total_items": resultado.get('total', 0)
+            },
+            "performance": {
+                "tempo_ms": round(tempo_ms, 2),
+                "fonte": "PNCP Tempo Real + Cache Local"
+            }
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro busca unificada: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
 # ==================== ROTAS DE NORMALIZAÇÃO ====================
 
 @api_router.post("/normalize/backfill")
