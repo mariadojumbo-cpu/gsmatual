@@ -304,6 +304,31 @@ class MotorSincronizacaoGSM:
             logger.debug(f"Erro ao salvar: {e}")
             return "erro"
     
+    def _extrair_link_pdf(self, aviso: Dict) -> Optional[str]:
+        """Extrai link direto para PDF do edital a partir dos anexos."""
+        anexos = aviso.get('anexo', []) or []
+        if not anexos:
+            return None
+        
+        for anexo in anexos:
+            nome = (anexo.get('nome', '') or '').lower()
+            url_anexo = anexo.get('url', '')
+            if url_anexo and ('edital' in nome):
+                return url_anexo
+        
+        for anexo in anexos:
+            nome = (anexo.get('nome', '') or '').lower()
+            url_anexo = anexo.get('url', '')
+            if url_anexo and ('.pdf' in nome or '.zip' in nome):
+                return url_anexo
+        
+        for anexo in anexos:
+            url_anexo = anexo.get('url', '')
+            if url_anexo:
+                return url_anexo
+        
+        return None
+    
     def _extrair_uf(self, uf_completo: str) -> str:
         if not uf_completo:
             return ''
