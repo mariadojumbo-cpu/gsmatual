@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional, Callable, Any, Tuple
-from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter, MinasGeraisCsvImporter, GoiasCsvImporter, EspiritoSantoCsvImporter, MatoGrossoSulCsvImporter, PNCPApiOficial, EffectiClient
+from scrapers import CearaScraper, EspiritoSantoScraper, SaoPauloScraper, RioDeJaneiroScraper, RioGrandeDoSulScraper, SantaCatarinaScraper, ParanaCsvImporter, BahiaCsvImporter, PernambucoCsvImporter, SaoPauloTceCsvImporter, MinasGeraisCsvImporter, GoiasCsvImporter, EspiritoSantoCsvImporter, MatoGrossoSulCsvImporter, PNCPApiOficial, AgregadorClient
 from scrapers.pncp_client import PNCPClient
 from scrapers.comprasnet_client import ComprasNetClient
 from scrapers.bec_sp_client import BECSpClient
@@ -66,7 +66,7 @@ class ScraperService:
         self.pncp_api_oficial = PNCPApiOficial()  # NOVO: API oficial de dados abertos
         self.comprasnet_client = ComprasNetClient()
         self.bec_sp_client = BECSpClient()  # Agregador regional SP
-        self.effecti_client = EffectiClient()  # NOVO: Effecti (22 portais incluindo Licitações-e)
+        self.agregador_client = AgregadorClient()  # Agregador (22 portais incluindo Licitações-e)
         
         # Scrapers estaduais individuais
         self.mg_scraper = MinasGeraisScraper()  # Minas Gerais Playwright (backup)
