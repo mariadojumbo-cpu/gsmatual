@@ -181,7 +181,7 @@ class BuscaServiceV2:
         expandir_termos: bool = True,
         incluir_historico: bool = False,
         periodo_dias: int = 90,
-        # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO EFFECTI)
+        # 🎯 CLASSIFICAÇÃO DE OPORTUNIDADES V3 (PADRÃO GSM)
         incluir_ativas: bool = True,
         incluir_futuras: bool = False,
         incluir_encerradas: bool = False,
@@ -194,7 +194,7 @@ class BuscaServiceV2:
         """
         Busca editais com alto recall, filtro temporal e CLASSIFICAÇÃO DE OPORTUNIDADES
         
-        🎯 PADRÃO EFFECTI - CLASSIFICAÇÃO DE OPORTUNIDADES:
+        🎯 PADRÃO GSM - CLASSIFICAÇÃO DE OPORTUNIDADES:
         - Por DEFAULT retorna APENAS oportunidades ATIVAS (acionáveis agora)
         - FUTURAS e ENCERRADAS só aparecem se explicitamente solicitadas
         
@@ -597,7 +597,7 @@ class BuscaServiceV2:
         Esta é a fonte PRINCIPAL de dados do sistema independente.
         Populada pelo IngestaoMassivaService com dados multi-fonte.
         
-        SCHEMA GSM v57.0 (PADRÃO EFFECTI):
+        SCHEMA GSM v57.0:
         - UASG em destaque (azul)
         - Portal de Origem (ComprasNet, PNCP, BLL, etc)
         - Tabela de Itens com 6 colunas: Grupo, Item, Descrição, ME/EPP, QTD, Valor Total
@@ -656,18 +656,18 @@ class BuscaServiceV2:
                     'id_gsm': doc.get('id_gsm'),
                     'numero_controle_pncp': doc.get('numero_controle_pncp', ''),
                     
-                    # Dados do órgão (PADRÃO EFFECTI)
+                    # Dados do órgão
                     'objeto': doc.get('objeto', ''),
                     'orgao': doc.get('orgao') or dados_orgao.get('nome', ''),
                     'estado': doc.get('uf') or dados_orgao.get('uf', ''),
                     'uf': doc.get('uf') or dados_orgao.get('uf', ''),
                     'municipio': doc.get('municipio') or dados_orgao.get('municipio', ''),
                     
-                    # UASG em destaque (PADRÃO EFFECTI)
+                    # UASG em destaque
                     'uasg': dados_orgao.get('uasg', '') or doc.get('uasg', ''),
                     'cnpj': dados_orgao.get('cnpj', ''),
                     
-                    # Portal de captura (PADRÃO EFFECTI)
+                    # Portal de captura
                     'portal_captura': doc.get('portal_captura') or doc.get('fonte') or 'PNCP',
                     'fonte': doc.get('fonte_origem', 'GSM_LOCAL'),
                     
@@ -678,7 +678,7 @@ class BuscaServiceV2:
                     # Valores
                     'valor_estimado': doc.get('valor_estimado'),
                     
-                    # Datas (PADRÃO EFFECTI)
+                    # Datas
                     'data_publicacao': doc.get('data_publicacao'),
                     'data_abertura': doc.get('data_abertura') or doc.get('data_final'),
                     'data_inicial': doc.get('data_inicial') or doc.get('data_publicacao'),
@@ -693,7 +693,7 @@ class BuscaServiceV2:
                     'numero_processo': doc.get('numero_processo', ''),
                     'numero_licitacao': doc.get('numero_licitacao', ''),
                     
-                    # TABELA DE ITENS (6 colunas - PADRÃO EFFECTI)
+                    # TABELA DE ITENS (6 colunas)
                     # Campos: grupo, item, descricao, me_epp, quantidade, valor_total
                     'itens_edital': doc.get('itens_clonados', []),
                     
