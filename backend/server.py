@@ -4346,9 +4346,7 @@ async def executar_clone_massivo(
 @api_router.get("/sync/volume")
 async def verificar_volume():
     """
-    📊 v55.0: Verificar volume de dados no sistema
-    
-    Compara volume entre collections para garantir paridade.
+    Verificar volume de dados no sistema
     """
     try:
         clone_service = get_clone_massivo_service(db)
@@ -4361,7 +4359,181 @@ async def verificar_volume():
         }
         
     except Exception as e:
-        logger.error(f"❌ [VOLUME] Erro: {str(e)}")
+        logger.error(f"Erro volume: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/sync/batch-import")
+async def batch_import_avisos(data: dict):
+    """
+    v74.0: Import direto de dados da API do Agregador.
+    Aceita array de avisos no formato original da API.
+    """
+    try:
+        avisos = data.get("avisos", [])
+        if not avisos:
+            raise HTTPException(status_code=400, detail="Campo 'avisos' vazio")
+        
+        collection = db.editais_gsm
+        imported = 0
+        updated = 0
+        errors = 0
+        
+        for aviso in avisos:
+            try:
+                aviso_id = str(aviso.get('id', ''))
+                if not aviso_id:
+                    errors += 1
+                    continue
+                
+                import hashlib
+                id_gsm = hashlib.md5(f"AGREGADOR-{aviso_id}".encode()).hexdigest()
+                
+                # Extrair dados
+                portal_nome = aviso.get('portalNome', '') or ''
+                uasg_nome = aviso.get('uasgNome', '') or ''
+                uasg = str(aviso.get('uasg', ''))
+                uf_completo = aviso.get('uf', '') or ''
+                municipio = aviso.get('municipio') or aviso.get('orgaoDetalhe', {}).get('municipio', '') if isinstance(aviso.get('orgaoDetalhe'), dict) else ''
+                objeto = (aviso.get('objeto', '') or '').upper()
+                pregao = aviso.get('pregao', '') or ''
+                url = aviso.get('url', '') or ''
+                
+                # Extrair UF sigla
+                UF_MAP = {
+                    "Acre": "AC", "Alagoas": "AL", "Amapá": "AP", "Amazonas": "AM",
+                    "Bahia": "BA", "Ceará": "CE", "Distrito Federal": "DF",
+                    "Espírito Santo": "ES", "Goiás": "GO", "Maranhão": "MA",
+                    "Mato Grosso": "MT", "Mato Grosso do Sul": "MS", "Minas Gerais": "MG",
+                    "Pará": "PA", "Paraíba": "PB", "Paraná": "PR", "Pernambuco": "PE",
+                    "Piauí": "PI", "Rio de Janeiro": "RJ", "Rio Grande do Norte": "RN",
+                    "Rio Grande do Sul": "RS", "Rondônia": "RO", "Roraima": "RR",
+                    "Santa Catarina": "SC", "São Paulo": "SP", "Sergipe": "SE", "Tocantins": "TO"
+                }
+                uf_sigla = UF_MAP.get(uf_completo, uf_completo[:2] if uf_completo else '')
+                
+                # Extrair link PDF dos anexos
+                link_pdf = None
+                anexos_raw = aviso.get('anexo', []) or []
+                for a in anexos_raw:
+                    nome = (a.get('nome', '') or '').lower()
+                    a_url = a.get('url', '')
+                    if a_url and 'edital' in nome:
+                        link_pdf = a_url
+                        break
+                if not link_pdf:
+                    for a in anexos_raw:
+                        nome = (a.get('nome', '') or '').lower()
+                        a_url = a.get('url', '')
+                        if a_url and ('.pdf' in nome or '.zip' in nome):
+                            link_pdf = a_url
+                            break
+                if not link_pdf:
+                    for a in anexos_raw:
+                        a_url = a.get('url', '')
+                        if a_url:
+                            link_pdf = a_url
+                            break
+                
+                # Formatar itens com todos os campos
+                itens_formatados = []
+                for item in (aviso.get('item', []) or []):
+                    itens_formatados.append({
+                        "grupo": str(item.get('grupo', '')),
+                        "numero": str(item.get('numero', '')) if item.get('numero') else '',
+                        "descricao": item.get('descricao', ''),
+                        "exclusivo_me_epp": item.get('exclusivoMeEpp', -1),
+                        "quantidade": str(item.get('quantidade', '')),
+                        "unidade": item.get('unidade', ''),
+                        "decreto_7174": item.get('decreto7174', 0),
+                        "valor_total": item.get('valorTotal'),
+                        "valor_unitario": item.get('valorUnitario')
+                    })
+                
+                # Formatar anexos
+                anexos_formatados = [
+                    {"nome": a.get('nome', ''), "url": a.get('url', ''), "codigo": a.get('codigo')}
+                    for a in anexos_raw if a.get('url')
+                ]
+                
+                # Detectar saúde
+                termos_saude = ['medicamento', 'farmac', 'hospital', 'saude', 'saúde', 'insulina', 'canabidiol', 'seringas', 'luvas', 'medicamentos', 'injetável', 'comprimido', 'droga', 'remédio', 'cirurg', 'ortopéd', 'prótese', 'laborat', 'diagnóst', 'vacina']
+                is_saude = any(t in objeto.lower() for t in termos_saude)
+                
+                doc = {
+                    "id_gsm": id_gsm,
+                    "id_externo": aviso_id,
+                    "numero_controle_pncp": "",
+                    "fonte_origem": "AGREGADOR",
+                    "fonte": portal_nome,
+                    "portal_captura": portal_nome,
+                    "dados_orgao": {
+                        "uasg": uasg,
+                        "cnpj": "",
+                        "nome": uasg_nome,
+                        "uf": uf_sigla,
+                        "municipio": municipio or ''
+                    },
+                    "objeto": objeto,
+                    "orgao": uasg_nome,
+                    "estado": uf_sigla,
+                    "uf": uf_sigla,
+                    "municipio": municipio or '',
+                    "uasg": uasg,
+                    "modalidade": aviso.get('tipo', 'Pregão Eletrônico'),
+                    "status": "ABERTA",
+                    "data_publicacao": aviso.get('dataPublicacao'),
+                    "data_abertura": aviso.get('dataFinal'),
+                    "data_inicial": aviso.get('dataInicial'),
+                    "data_final": aviso.get('dataFinal'),
+                    "link_documento": link_pdf or url,
+                    "link_pdf": link_pdf,
+                    "link_origem": url,
+                    "link_portal": url,
+                    "anexos": anexos_formatados,
+                    "numero_processo": pregao,
+                    "numero_licitacao": pregao,
+                    "itens_clonados": itens_formatados,
+                    "valor_total_estimado": aviso.get('valorTotalEstimado'),
+                    "is_srp": aviso.get('isSrp', False),
+                    "exclusivo_me_epp": aviso.get('exclusivoMeEpp', -1),
+                    "palavras_chave": aviso.get('palavrasChave', []),
+                    "sincronizado_em": datetime.now(timezone.utc),
+                    "atualizado_em": datetime.now(timezone.utc),
+                    "is_saude": is_saude,
+                    "is_clone_agregador": True
+                }
+                
+                result = await collection.update_one(
+                    {"id_gsm": id_gsm},
+                    {"$set": doc},
+                    upsert=True
+                )
+                
+                if result.upserted_id:
+                    imported += 1
+                elif result.modified_count > 0:
+                    updated += 1
+                    
+            except Exception as item_err:
+                errors += 1
+                logger.error(f"Erro importando aviso {aviso.get('id', '?')}: {item_err}")
+        
+        total = await collection.count_documents({})
+        
+        return {
+            "status": "sucesso",
+            "importados": imported,
+            "atualizados": updated,
+            "erros": errors,
+            "total_avisos_recebidos": len(avisos),
+            "total_editais_gsm": total
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro batch-import: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
