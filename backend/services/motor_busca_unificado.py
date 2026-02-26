@@ -68,6 +68,9 @@ class MotorBuscaUnificado:
         # Deduplica por numero_controle_pncp ou link
         resultados = self._deduplicar(resultados)
         
+        # REGRA EFFECTI: Filtrar apenas editais com data futura (data_final >= hoje)
+        resultados = self._filtrar_data_futura(resultados)
+        
         # Aplicar filtros
         if apenas_saude:
             resultados = [r for r in resultados if r.get('is_saude')]
