@@ -1,0 +1,198 @@
+"""
+Motor de Busca Unificado GSM v74.0
+====================================
+Busca em TEMPO REAL nos portais de licitações.
+
+Quando o operador pesquisa, o GSM:
+1. Busca em tempo real no PNCP (cobre PNCP + ComprasNet)
+2. Busca no cache local (dados já importados de outros portais)
+3. Combina e deduplica resultados
+4. Retorna dados frescos sempre
+
+Este motor torna o GSM independente de qualquer terceiro.
+"""
+
+import asyncio
+import logging
+from typing import List, Dict, Optional
+from motor.motor_asyncio import AsyncIOMotorDatabase
+
+from scrapers.pncp_search_client import PNCPSearchClient
+
+logger = logging.getLogger(__name__)
+
+
+class MotorBuscaUnificado:
+    """
+    Motor de busca que combina fontes em tempo real com cache local.
+    """
+    
+    def __init__(self, db: AsyncIOMotorDatabase):
+        self.db = db
+        self.pncp_client = PNCPSearchClient()
+    
+    async def buscar(
+        self,
+        termo: str,
+        pagina: int = 1,
+        apenas_saude: bool = False,
+        apenas_abertas: bool = False,
+        uf: str = None,
+        modalidade: str = None,
+        limit: int = 50
+    ) -> Dict:
+        """
+        Busca unificada em tempo real + cache local.
+        """
+        # Buscar em paralelo: PNCP (tempo real) + Cache local
+        pncp_task = self._buscar_pncp(termo, pagina)
+        local_task = self._buscar_local(termo, pagina, limit)
+        
+        pncp_result, local_result = await asyncio.gather(
+            pncp_task, local_task, return_exceptions=True
+        )
+        
+        # Processar resultados
+        resultados = []
+        total_pncp = 0
+        total_local = 0
+        
+        if isinstance(pncp_result, dict):
+            resultados.extend(pncp_result.get('resultados', []))
+            total_pncp = pncp_result.get('total', 0)
+        
+        if isinstance(local_result, dict):
+            resultados.extend(local_result.get('resultados', []))
+            total_local = local_result.get('total', 0)
+        
+        # Deduplica por numero_controle_pncp ou link
+        resultados = self._deduplicar(resultados)
+        
+        # Aplicar filtros
+        if apenas_saude:
+            resultados = [r for r in resultados if r.get('is_saude')]
+        if apenas_abertas:
+            resultados = [r for r in resultados if r.get('status') == 'ABERTA']
+        if uf:
+            resultados = [r for r in resultados if r.get('uf', '').upper() == uf.upper()]
+        if modalidade:
+            resultados = [r for r in resultados if modalidade.lower() in (r.get('modalidade', '') or '').lower()]
+        
+        # Ordenar por data (mais recentes primeiro)
+        resultados.sort(key=lambda x: x.get('data_publicacao', '') or '', reverse=True)
+        
+        # Limitar
+        resultados_paginados = resultados[:limit]
+        
+        return {
+            'resultados': resultados_paginados,
+            'total': max(total_pncp, total_local + total_pncp),
+            'total_pncp': total_pncp,
+            'total_local': total_local,
+            'pagina': pagina,
+            'fontes': {
+                'pncp_tempo_real': total_pncp,
+                'cache_local': total_local
+            }
+        }
+    
+    async def _buscar_pncp(self, termo: str, pagina: int) -> Dict:
+        """Busca em tempo real no PNCP."""
+        try:
+            return await self.pncp_client.buscar(
+                termo=termo,
+                pagina=pagina,
+                tipos_documento="edital"
+            )
+        except Exception as e:
+            logger.error(f"Erro busca PNCP: {e}")
+            return {'resultados': [], 'total': 0}
+    
+    async def _buscar_local(self, termo: str, pagina: int, limit: int) -> Dict:
+        """Busca no cache local (editais_gsm) para portais que não são PNCP."""
+        try:
+            collection = self.db.editais_gsm
+            
+            # Regex para busca no objeto
+            termos = [t.strip() for t in termo.split(',') if t.strip()]
+            regex_parts = [f"(?=.*{t})" for t in termos]
+            regex_pattern = ''.join(regex_parts) if len(termos) > 1 else termos[0] if termos else termo
+            
+            filtro = {
+                'objeto': {'$regex': regex_pattern, '$options': 'i'},
+                # Excluir PNCP do cache local (já vem em tempo real)
+                'portal_captura': {'$not': {'$regex': 'PNCP', '$options': 'i'}}
+            }
+            
+            total = await collection.count_documents(filtro)
+            skip = (pagina - 1) * limit
+            
+            cursor = collection.find(
+                filtro,
+                {'_id': 0}
+            ).sort('data_publicacao', -1).skip(skip).limit(limit)
+            
+            docs = await cursor.to_list(length=limit)
+            
+            resultados = []
+            for doc in docs:
+                # Extrair melhor link disponível
+                link = doc.get('link_pdf') or doc.get('link_documento') or doc.get('link_portal') or doc.get('link_origem', '')
+                
+                resultados.append({
+                    'id': doc.get('id_gsm', ''),
+                    'id_gsm': doc.get('id_gsm', ''),
+                    'id_externo': doc.get('id_externo', ''),
+                    'fonte': doc.get('portal_captura', '') or doc.get('fonte', ''),
+                    'fonte_origem': doc.get('fonte_origem', 'CACHE_LOCAL'),
+                    'portal_captura': doc.get('portal_captura', ''),
+                    'objeto': doc.get('objeto', ''),
+                    'orgao': doc.get('orgao', ''),
+                    'dados_orgao': doc.get('dados_orgao', {}),
+                    'estado': doc.get('uf', ''),
+                    'uf': doc.get('uf', ''),
+                    'municipio': doc.get('municipio', ''),
+                    'uasg': doc.get('uasg', ''),
+                    'modalidade': doc.get('modalidade', ''),
+                    'status': doc.get('status', 'ABERTA'),
+                    'data_publicacao': doc.get('data_publicacao', ''),
+                    'data_abertura': doc.get('data_abertura', ''),
+                    'data_inicial': doc.get('data_inicial', ''),
+                    'data_final': doc.get('data_final', ''),
+                    'link_documento': link,
+                    'link_portal': doc.get('link_portal', ''),
+                    'link_origem': doc.get('link_origem', ''),
+                    'link_edital': link,
+                    'numero_processo': doc.get('numero_processo', ''),
+                    'numero_licitacao': doc.get('numero_licitacao', ''),
+                    'itens_clonados': doc.get('itens_clonados', []),
+                    'anexos': doc.get('anexos', []),
+                    'is_saude': doc.get('is_saude', False),
+                    'valor_total_estimado': doc.get('valor_total_estimado'),
+                    'link_status': 'VALIDO'
+                })
+            
+            return {
+                'resultados': resultados,
+                'total': total
+            }
+        
+        except Exception as e:
+            logger.error(f"Erro busca local: {e}")
+            return {'resultados': [], 'total': 0}
+    
+    def _deduplicar(self, resultados: List[Dict]) -> List[Dict]:
+        """Remove duplicatas baseado no numero_controle_pncp ou link."""
+        vistos = set()
+        unicos = []
+        
+        for r in resultados:
+            # Chave de deduplicação
+            chave = r.get('numero_controle_pncp') or r.get('link_documento') or r.get('id_gsm', '')
+            if chave and chave not in vistos:
+                vistos.add(chave)
+                unicos.append(r)
+            elif not chave:
+                unicos.append(r)
+        
+        return unicos
