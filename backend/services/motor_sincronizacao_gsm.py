@@ -1,16 +1,16 @@
 """
-MOTOR DE SINCRONIZAÇÃO GSM v59.0
+MOTOR DE SINCRONIZAÇÃO GSM v74.0
 ================================
 
-CLONE DO MOTOR EFFECTI - Alimentação Automática de Dados
+Motor de Alimentação Automática de Dados via Agregador
 
-Este serviço espelha o mecanismo de alimentação do Effecti:
-1. Conecta na API Effecti a cada 15 minutos
+Este serviço sincroniza dados de editais via API do Agregador:
+1. Conecta na API do Agregador a cada 15 minutos
 2. Busca TODOS os novos editais
 3. Salva no MongoDB local (editais_gsm)
 4. O sistema fica sempre atualizado com dados frescos
 
-FONTES ALIMENTADAS VIA EFFECTI:
+PORTAIS ALIMENTADOS VIA AGREGADOR:
 - ComprasNet Federal
 - PNCP (Portal Nacional de Contratações Públicas)
 - BNC (Bolsa Nacional de Compras)
@@ -36,11 +36,11 @@ logger = logging.getLogger(__name__)
 
 class MotorSincronizacaoGSM:
     """
-    Motor de sincronização que clona a alimentação do Effecti.
+    Motor de sincronização via API do Agregador.
     Roda automaticamente a cada 15 minutos via APScheduler.
     """
     
-    BASE_URL = "https://mdw.minha.effecti.com.br"
+    BASE_URL = "https://mdw.minha.agregador.com.br"
     
     def __init__(self, db: AsyncIOMotorDatabase):
         self.db = db
@@ -48,7 +48,7 @@ class MotorSincronizacaoGSM:
         self.token = None
         self.timeout = aiohttp.ClientTimeout(total=120)
         
-        # Credenciais Effecti
+        # Credenciais Agregador
         self.username = 'claudio@gruposmartmedical.com.br'
         self.password = 'Mj@08080808'
         
@@ -57,7 +57,7 @@ class MotorSincronizacaoGSM:
         self.total_sync_hoje = 0
     
     async def _login(self, session: aiohttp.ClientSession) -> bool:
-        """Login na API Effecti."""
+        """Login na API do Agregador."""
         try:
             url = f"{self.BASE_URL}/users/login"
             payload = {"username": self.username, "password": self.password}
