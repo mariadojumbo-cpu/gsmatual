@@ -142,7 +142,7 @@ class EffectiProxyService:
                     "distribuidores": False,
                     "id": "",
                     "deserto": False,
-                    "ordem": [{"orderBy": "dataInicial"}, {"order": "asc"}],
+                    "ordem": [{"orderBy": "dataFinal"}, {"order": "desc"}],
                     "tipo": []
                 }
                 
