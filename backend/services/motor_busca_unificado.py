@@ -139,8 +139,10 @@ class MotorBuscaUnificado:
             
             resultados = []
             for doc in docs:
-                # Extrair melhor link disponível
-                link = doc.get('link_pdf') or doc.get('link_documento') or doc.get('link_portal') or doc.get('link_origem', '')
+                # link_portal = página do portal do órgão (como o Effecti faz)
+                # link_documento = link direto do PDF/anexo (para quando quiser baixar direto)
+                link_portal = doc.get('link_portal', '') or doc.get('link_origem', '')
+                link_pdf = doc.get('link_pdf') or ''
                 
                 resultados.append({
                     'id': doc.get('id_gsm', ''),
@@ -162,10 +164,10 @@ class MotorBuscaUnificado:
                     'data_abertura': doc.get('data_abertura', ''),
                     'data_inicial': doc.get('data_inicial', ''),
                     'data_final': doc.get('data_final', ''),
-                    'link_documento': link,
-                    'link_portal': doc.get('link_portal', ''),
-                    'link_origem': doc.get('link_origem', ''),
-                    'link_edital': link,
+                    'link_documento': link_pdf or link_portal,
+                    'link_portal': link_portal,
+                    'link_origem': link_portal,
+                    'link_edital': link_portal,
                     'numero_processo': doc.get('numero_processo', ''),
                     'numero_licitacao': doc.get('numero_licitacao', ''),
                     'itens_clonados': doc.get('itens_clonados', []),
