@@ -199,3 +199,45 @@ class MotorBuscaUnificado:
                 unicos.append(r)
         
         return unicos
+    
+    def _filtrar_data_futura(self, resultados: List[Dict]) -> List[Dict]:
+        """
+        REGRA EFFECTI: Só exibir editais com data_final >= hoje.
+        Editais expirados não aparecem nos resultados.
+        """
+        from datetime import datetime, timezone
+        hoje = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+        
+        filtrados = []
+        for r in resultados:
+            data_final = r.get('data_final') or r.get('data_abertura') or ''
+            
+            if not data_final:
+                # Sem data final = incluir (pode ser edital aberto sem prazo)
+                filtrados.append(r)
+                continue
+            
+            try:
+                # Normalizar formatos de data
+                df = str(data_final)
+                
+                # Formato DD/MM/YYYY HH:MM:SS
+                if '/' in df:
+                    parts = df.split(' ')[0].split('/')
+                    if len(parts) == 3:
+                        df_norm = f"{parts[2]}-{parts[1]}-{parts[0]}"
+                    else:
+                        df_norm = df
+                # Formato ISO: YYYY-MM-DD...
+                elif 'T' in df or '-' in df:
+                    df_norm = df[:10]
+                else:
+                    df_norm = df
+                
+                if df_norm >= hoje:
+                    filtrados.append(r)
+            except Exception:
+                # Em caso de erro no parse, incluir
+                filtrados.append(r)
+        
+        return filtrados
