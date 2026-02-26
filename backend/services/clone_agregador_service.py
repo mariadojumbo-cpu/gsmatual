@@ -230,6 +230,9 @@ class CloneAgregadorService:
                     "valor_total": None
                 })
             
+            # Extrair link PDF dos anexos (campo crucial para download direto)
+            link_pdf = self._extrair_link_pdf(aviso)
+            
             # Documento no schema GSM v57.0
             doc = {
                 "id_gsm": id_gsm,
@@ -268,10 +271,18 @@ class CloneAgregadorService:
                 "data_inicial": data_inicial.isoformat() if data_inicial else None,
                 "data_final": data_final.isoformat() if data_final else None,
                 
-                # Links (PADRÃO AGREGADOR)
-                "link_documento": url,
+                # Links (PADRÃO AGREGADOR - com PDF dos anexos)
+                "link_documento": link_pdf or url,
+                "link_pdf": link_pdf,
                 "link_origem": url,
                 "link_portal": url,
+                
+                # Anexos originais (para referência completa)
+                "anexos": [
+                    {"nome": a.get('nome', ''), "url": a.get('url', '')}
+                    for a in (aviso.get('anexo', []) or [])
+                    if a.get('url')
+                ],
                 
                 # Identificação
                 "numero_processo": pregao,
@@ -353,6 +364,34 @@ class CloneAgregadorService:
             return None
         except:
             return None
+    
+    def _extrair_link_pdf(self, aviso: Dict) -> Optional[str]:
+        """Extrai link direto para PDF do edital a partir dos anexos."""
+        anexos = aviso.get('anexo', []) or []
+        if not anexos:
+            return None
+        
+        # Prioridade 1: Anexo com 'edital' no nome
+        for anexo in anexos:
+            nome = (anexo.get('nome', '') or '').lower()
+            url_anexo = anexo.get('url', '')
+            if url_anexo and ('edital' in nome):
+                return url_anexo
+        
+        # Prioridade 2: Qualquer PDF
+        for anexo in anexos:
+            nome = (anexo.get('nome', '') or '').lower()
+            url_anexo = anexo.get('url', '')
+            if url_anexo and ('.pdf' in nome or '.zip' in nome):
+                return url_anexo
+        
+        # Prioridade 3: Primeiro anexo disponível
+        for anexo in anexos:
+            url_anexo = anexo.get('url', '')
+            if url_anexo:
+                return url_anexo
+        
+        return None
     
     def _is_saude(self, objeto: str) -> bool:
         """Verifica se é edital de saúde."""
