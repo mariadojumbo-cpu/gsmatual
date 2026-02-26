@@ -89,7 +89,7 @@ class MotorBuscaUnificado:
         
         return {
             'resultados': resultados_paginados,
-            'total': max(total_pncp, total_local + total_pncp),
+            'total': len(resultados),
             'total_pncp': total_pncp,
             'total_local': total_local,
             'pagina': pagina,
