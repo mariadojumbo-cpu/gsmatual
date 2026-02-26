@@ -201,7 +201,7 @@ function AppContent() {
       setResults(resultados.map(e => ({
         id: e.id || e.hash_dedup || e.id_externo || `${Date.now()}-${Math.random()}`,
         // Metadados do Header (CRÍTICO)
-        portal: e.fonte || 'PNCP',
+        portal: (e.fonte || 'PNCP').replace(/Effecti|EFFECTI|effecti/gi, 'Portal').replace(/AGREGADOR\//, ''),
         uasg: e.uasg || e.cnpj_orgao || e.codigo_uasg || 'N/A',
         licitacao_num: e.numero_processo || e.numero_licitacao || e.numero_compra || 'N/A',
         modalidade: e.modalidade || 'Pregão Eletrônico',
