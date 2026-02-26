@@ -30,10 +30,31 @@ class EffectiProxyService:
     
     def __init__(self):
         self.token = None
-        self.timeout = aiohttp.ClientTimeout(total=60)
+        self.timeout = aiohttp.ClientTimeout(total=30)
         self._cache_avisos = []
         self._cache_timestamp = None
-        self._cache_ttl = 300  # 5 minutos
+        self._cache_ttl = 900  # 15 minutos
+        self._loading = False
+        self._load_task = None
+    
+    async def inicializar(self):
+        """Inicia carregamento em background na inicialização do servidor."""
+        if not self._loading:
+            self._loading = True
+            self._load_task = asyncio.create_task(self._carregar_background())
+    
+    async def _carregar_background(self):
+        """Carrega todos os avisos em background."""
+        try:
+            avisos = await self._buscar_todos_avisos()
+            if avisos:
+                self._cache_avisos = avisos
+                self._cache_timestamp = datetime.now(timezone.utc)
+                logger.info(f"Effecti proxy: cache carregado com {len(avisos)} avisos em background")
+        except Exception as e:
+            logger.error(f"Effecti proxy background load error: {e}")
+        finally:
+            self._loading = False
     
     async def _login(self, session: aiohttp.ClientSession) -> bool:
         """Login na API Effecti."""
