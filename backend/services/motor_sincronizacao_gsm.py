@@ -88,7 +88,7 @@ class MotorSincronizacaoGSM:
     
     async def sincronizar(self) -> Dict:
         """
-        Executa sincronização com o Effecti.
+        Executa sincronização com o Agregador.
         
         Este método deve ser chamado pelo APScheduler a cada 15 minutos.
         Busca todos os editais disponíveis e salva no banco local.
@@ -101,13 +101,13 @@ class MotorSincronizacaoGSM:
             "erros": 0
         }
         
-        logger.info("🔄 [MOTOR-GSM] Iniciando sincronização com Effecti...")
+        logger.info("🔄 [MOTOR-GSM] Iniciando sincronização com o Agregador...")
         
         try:
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
                 # Login
                 if not await self._login(session):
-                    stats["erro"] = "Falha no login Effecti"
+                    stats["erro"] = "Falha no login Agregador"
                     return stats
                 
                 # Buscar todas as páginas
