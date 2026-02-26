@@ -1,5 +1,5 @@
 """
-LinkResolverService V2 - Validação Real de Links (Padrão Effecti)
+LinkResolverService V2 - Validação Real de Links (Padrão GSM)
 ===================================================================
 
 🔐 DIRETRIZ OBRIGATÓRIA
@@ -37,7 +37,7 @@ class LinkResolverServiceV2:
     """
     Serviço de resolução e validação de links de editais - V2
     
-    VALIDAÇÃO ESTRITA conforme Padrão Effecti:
+    VALIDAÇÃO ESTRITA conforme Padrão GSM:
     - Verifica se URL é acessível (HTTP 200)
     - Detecta páginas de busca/genéricas
     - Valida se conteúdo é relevante
@@ -99,7 +99,7 @@ class LinkResolverServiceV2:
     
     def resolver_link(self, edital: Dict) -> Dict[str, Optional[str]]:
         """
-        🔗 Resolve o melhor link disponível para um edital (Padrão Effecti)
+        🔗 Resolve o melhor link disponível para um edital (Padrão GSM)
         
         REGRA CRÍTICA:
         - Links de BUSCA (?q=) NÃO são válidos

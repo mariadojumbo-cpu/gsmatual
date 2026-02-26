@@ -1,5 +1,5 @@
 """
-Serviço de Extração e Matching de Itens - Padrão Effecti
+Serviço de Extração e Matching de Itens - Padrão GSM
 =========================================================
 
 🎯 OBJETIVO:
@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 logger = logging.getLogger(__name__)
 
 # =====================================================================
-# CAMPOS OBRIGATÓRIOS DE ITEM (PADRÃO EFFECTI)
+# CAMPOS OBRIGATÓRIOS DE ITEM (PADRÃO GSM)
 # =====================================================================
 CAMPOS_OBRIGATORIOS_ITEM = [
     "numero_item",
@@ -572,7 +572,7 @@ class ItemExtractorService:
         Args:
             editais: Lista de editais
             termos_busca: Termos buscados
-            filtrar_sem_match: Se True, remove editais sem match (Padrão Effecti)
+            filtrar_sem_match: Se True, remove editais sem match (Padrão GSM)
             
         Returns:
             Editais enriquecidos (e opcionalmente filtrados)

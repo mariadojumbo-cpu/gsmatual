@@ -2,9 +2,9 @@
 PNCP Resolver Service - Resolução de Links PNCP até Arquivos
 ==============================================================
 
-🎯 OBJETIVO: Replicar EXATAMENTE o comportamento do Effecti
+🎯 OBJETIVO: Replicar EXATAMENTE o comportamento do Agregador
 
-O Effecti usa PNCP como fonte, mas NÃO usa links genéricos SPA.
+O Agregador usa PNCP como fonte, mas NÃO usa links genéricos SPA.
 Ele resolve cada edital até encontrar os arquivos (PDFs) para download.
 
 FLUXO:
@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 class PNCPResolverService:
     """
     Serviço para resolver links PNCP até a página final com arquivos.
-    Replica o comportamento do Effecti.
+    Replica o comportamento do Agregador.
     """
     
     # Base URL da API PNCP
@@ -128,7 +128,7 @@ class PNCPResolverService:
         # 1. Buscar arquivos
         url_arquivos = f"{self.PNCP_API_BASE}/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos"
         
-        # 2. Buscar itens REAIS do edital (CRÍTICO - Padrão Effecti)
+        # 2. Buscar itens REAIS do edital (CRÍTICO - Padrão GSM)
         url_itens = f"{self.PNCP_API_BASE}/orgaos/{cnpj}/compras/{ano}/{sequencial}/itens"
         
         arquivos = []
@@ -140,7 +140,7 @@ class PNCPResolverService:
                 if resp.status == 200:
                     arquivos = await resp.json()
             
-            # Buscar itens REAIS (OBRIGATÓRIO - Padrão Effecti)
+            # Buscar itens REAIS (OBRIGATÓRIO - Padrão GSM)
             async with session.get(url_itens) as resp:
                 if resp.status == 200:
                     itens_api = await resp.json()
@@ -288,7 +288,7 @@ class PNCPResolverService:
         """
         Resolve um edital PNCP até seus arquivos E itens REAIS.
         
-        🎯 PADRÃO EFFECTI:
+        🎯 PADRÃO GSM:
         - Extrai itens REAIS do edital via API PNCP
         - NÃO inventa ou infere itens
         - Mantém descrição, quantidade e valores fiéis ao edital
@@ -330,7 +330,7 @@ class PNCPResolverService:
             if resultado.get('arquivos'):
                 edital['arquivos_disponiveis'] = resultado['arquivos']  # Já classificados com tipo_documento
             
-            # ✅ ITENS REAIS DO EDITAL (PADRÃO EFFECTI)
+            # ✅ ITENS REAIS DO EDITAL (PADRÃO GSM)
             # NUNCA inventar ou inferir itens - usar apenas os da API PNCP
             if resultado.get('itens_reais'):
                 edital['itens_edital'] = resultado['itens_reais']  # Itens REAIS do edital

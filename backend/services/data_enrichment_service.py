@@ -3,7 +3,7 @@ Serviço de Enriquecimento de Dados - GSM Buscador de Editais
 ============================================================
 
 Este módulo implementa a inteligência de negócios da Smart Medical,
-transformando dados brutos de qualquer fonte (PNCP, Effecti, Scrapers)
+transformando dados brutos de qualquer fonte (PNCP, Agregador, Scrapers)
 em registros enriquecidos com:
 
 1. Cálculo de Iminência (dias/horas até a abertura)
@@ -11,7 +11,7 @@ em registros enriquecidos com:
 3. Score de Relevância (priorização automática)
 4. Normalização de dados (formatos padronizados)
 
-Este módulo substitui a necessidade de usar o Effecti como
+Este módulo substitui a necessidade de usar o Agregador como
 "processador de dados", tornando o sistema GSM completamente autossuficiente.
 """
 

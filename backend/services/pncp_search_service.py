@@ -5,7 +5,7 @@ PNCP Search Service - Busca Direta na API PNCP
 🎯 OBJETIVO: Buscar editais diretamente na API PNCP e resolver até arquivos
 
 Este serviço é usado quando os dados locais não são suficientes.
-Replica o comportamento do Effecti de buscar no PNCP e resolver links.
+Replica o comportamento do Agregador de buscar no PNCP e resolver links.
 """
 
 import asyncio
@@ -175,7 +175,7 @@ class PNCPSearchService:
         """
         Busca editais na API PNCP e resolve links até arquivos.
         
-        Esta é a função principal que replica o comportamento do Effecti:
+        Esta é a função principal que replica o comportamento do Agregador:
         1. Busca no PNCP
         2. Resolve cada edital até seus arquivos E itens REAIS
         3. Filtra itens que correspondem ao termo de busca
@@ -216,7 +216,7 @@ class PNCPSearchService:
             objeto = (edital.get('objeto') or '').lower()
             tem_match_objeto = any(t in objeto for t in termos)
             
-            # ✅ MATCHING DE ITENS REAIS COM O TERMO (PADRÃO EFFECTI)
+            # ✅ MATCHING DE ITENS REAIS COM O TERMO (PADRÃO GSM)
             itens_edital = edital.get('itens_edital', [])
             itens_correspondentes = []
             tem_match_itens = False

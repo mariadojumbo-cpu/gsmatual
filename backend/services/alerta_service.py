@@ -168,7 +168,7 @@ class AlertaService:
         editais = resultado.get("resultados", [])
         
         # =====================================================================
-        # 🔒 FILTRO RIGOROSO (PADRÃO EFFECTI) - SEM EXCEÇÕES
+        # 🔒 FILTRO RIGOROSO (PADRÃO GSM) - SEM EXCEÇÕES
         # =====================================================================
         # REGRA: Somente editais com linkSistemaOrigem funcional
         # Links PNCP SPA, genéricos ou que exijam navegação manual são EXCLUÍDOS
@@ -234,7 +234,7 @@ class AlertaService:
     
     def _filtrar_links_funcionais_rigoroso(self, editais: List[Dict]) -> List[Dict]:
         """
-        🔒 FILTRO RIGOROSO (PADRÃO EFFECTI) - SEM EXCEÇÕES
+        🔒 FILTRO RIGOROSO (PADRÃO GSM) - SEM EXCEÇÕES
         
         REGRA ABSOLUTA:
         - Somente editais com link_sistema_origem funcional são aceitos

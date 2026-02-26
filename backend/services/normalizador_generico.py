@@ -286,7 +286,7 @@ class NormalizadorGenerico:
             tags = raw_doc.get('tags', [])
             is_saude = raw_doc.get('is_saude', False)
             
-            # 🔗 RESOLUÇÃO DE LINKS V2 (Padrão Effecti - VALIDAÇÃO REAL)
+            # 🔗 RESOLUÇÃO DE LINKS V2 (Padrão GSM - VALIDAÇÃO REAL)
             from services.link_resolver_service_v2 import get_link_resolver_v2
             link_resolver = get_link_resolver_v2()
             

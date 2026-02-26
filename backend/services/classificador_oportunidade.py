@@ -1,5 +1,5 @@
 """
-Classificador de Oportunidades - Padrão Effecti V3
+Classificador de Oportunidades - Padrão GSM V3
 ====================================================
 
 🎯 OBJETIVO:
@@ -31,7 +31,7 @@ Classificar como ATIVA toda oportunidade ACIONÁVEL HOJE, independente da modali
 
 🚫 ERRO ANTERIOR (V2):
 Credenciamentos vigentes eram excluídos do default, fazendo com que buscas por
-"canabidiol", "insulina" retornassem zero resultados - comportamento oposto ao Effecti.
+"canabidiol", "insulina" retornassem zero resultados - comportamento oposto ao Agregador.
 """
 
 from datetime import datetime, timezone, timedelta
@@ -63,7 +63,7 @@ class TipoModalidade(str, Enum):
 
 class ClassificadorOportunidade:
     """
-    Classificador de oportunidades V3 - Padrão Effecti
+    Classificador de oportunidades V3 - Padrão GSM
     
     🎯 CONCEITO PRINCIPAL:
     ATIVA = Oportunidade acionável AGORA, independente da modalidade
@@ -71,7 +71,7 @@ class ClassificadorOportunidade:
     Credenciamentos vigentes são incluídos no default porque:
     - Permitem adesão imediata
     - São a principal fonte de oportunidades no mercado de saúde
-    - Effecti mostra credenciamentos como oportunidades ativas
+    - Agregador mostra credenciamentos como oportunidades ativas
     """
     
     # Limite em dias para considerar ATIVA (modalidades competitivas)

@@ -1,8 +1,8 @@
 """
-FONTES DIRETAS GSM v59.0 - Independência Total do Effecti
+FONTES DIRETAS GSM v59.0 - Independência Total do Agregador
 =========================================================
 
-Este módulo acessa DIRETAMENTE as mesmas fontes que o Effecti usa,
+Este módulo acessa DIRETAMENTE as mesmas fontes que o Agregador usa,
 eliminando a dependência do intermediário.
 
 PORTAIS MAPEADOS (22 total):

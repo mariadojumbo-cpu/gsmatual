@@ -414,7 +414,7 @@ class LinkResolverService:
         
         return edital
     
-    def formatar_numero_effecti(self, edital: Dict) -> str:
+    def formatar_numero_agregador(self, edital: Dict) -> str:
         """
         Formata número no padrão Portal.
         

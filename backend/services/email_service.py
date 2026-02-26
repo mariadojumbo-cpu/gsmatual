@@ -259,7 +259,7 @@ class EmailService:
         """
         Gera HTML de um card de edital.
         
-        🔗 PADRÃO EFFECTI - INFORMAÇÕES OBRIGATÓRIAS EM DESTAQUE:
+        🔗 PADRÃO GSM - INFORMAÇÕES OBRIGATÓRIAS EM DESTAQUE:
         1. ✅ NÚMERO DO PROCESSO/EDITAL - Em destaque no topo
         2. ✅ DATA DE ABERTURA/SESSÃO - Caixa destacada
         3. ✅ ITEM Nº CORRESPONDENTE - Cards individuais com número
