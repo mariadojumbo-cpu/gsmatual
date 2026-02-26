@@ -277,12 +277,36 @@ function AppContent() {
     if (val !== '') setSelectedRadarId(null);
   };
 
-  // ==================== DOWNLOAD SEGURO v53.0 ====================
-  // Fallback para link_portal se binário falhar
+  // ==================== DOWNLOAD SEGURO v73.1 ====================
+  // Prioriza link_documento (PDF direto) se disponível
   const handleSafeDownload = async (bid) => {
-    const safeUrl = bid.link_portal || bid.link_origem || bid.link_edital;
-    if (safeUrl && safeUrl !== '#') {
-      window.open(safeUrl, '_blank');
+    // Prioridade: 1) link_documento (PDF direto), 2) link_portal, 3) link_origem
+    const pdfUrl = bid.link_documento || bid.link_portal || bid.link_origem || bid.link_edital;
+    
+    if (pdfUrl && pdfUrl !== '#') {
+      // Se for um link direto para PDF, tentar download
+      if (pdfUrl.toLowerCase().endsWith('.pdf') || pdfUrl.includes('/anexo/') || pdfUrl.includes('/documento/')) {
+        try {
+          // Tentar download direto via fetch
+          const response = await fetch(pdfUrl, { mode: 'cors' });
+          if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `edital_${bid.numero_processo || 'documento'}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            return;
+          }
+        } catch (e) {
+          console.log('Download direto falhou, abrindo em nova aba...');
+        }
+      }
+      // Fallback: abrir em nova aba
+      window.open(pdfUrl, '_blank');
     } else {
       alert('Link do edital não disponível. Consulte o portal oficial do órgão.');
     }
