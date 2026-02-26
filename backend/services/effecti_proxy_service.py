@@ -13,6 +13,7 @@ Quando o operador busca "canabidiol", o GSM:
 Este proxy será substituído por scrapers independentes no futuro.
 """
 
+import asyncio
 import aiohttp
 import logging
 import hashlib
