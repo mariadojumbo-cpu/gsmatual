@@ -94,14 +94,22 @@ class MotorBuscaUnificado:
         return {
             'resultados': resultados_paginados,
             'total': len(resultados),
+            'total_effecti': total_effecti,
             'total_pncp': total_pncp,
-            'total_local': total_local,
             'pagina': pagina,
             'fontes': {
-                'pncp_tempo_real': total_pncp,
-                'cache_local': total_local
+                'effecti_proxy': total_effecti,
+                'pncp_tempo_real': total_pncp
             }
         }
+    
+    async def _buscar_effecti(self, termo: str, limit: int) -> Dict:
+        """Busca via proxy Effecti (22+ portais)."""
+        try:
+            return await self.effecti_proxy.buscar(termo=termo, limit=limit)
+        except Exception as e:
+            logger.error(f"Erro busca Effecti: {e}")
+            return {'resultados': [], 'total': 0}
     
     async def _buscar_pncp(self, termo: str, pagina: int) -> Dict:
         """Busca em tempo real no PNCP."""
