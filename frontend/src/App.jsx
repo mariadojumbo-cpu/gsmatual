@@ -216,16 +216,20 @@ function AppContent() {
         data_abertura: e.data_abertura ? new Date(e.data_abertura).toLocaleString('pt-BR') : '-',
         data_final: e.data_encerramento ? new Date(e.data_encerramento).toLocaleString('pt-BR') : '-',
         // Valores
-        valor_total: e.valor_total ? `R$ ${Number(e.valor_total).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'A definir',
+        valor_total: (e.valor_total || e.valor_total_estimado) ? `R$ ${Number(e.valor_total || e.valor_total_estimado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'A definir',
         valor_estimado: e.valor_estimado ? `R$ ${Number(e.valor_estimado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : null,
         // Link - Priorizar link direto do documento/PDF
-        link_portal: e.link_documento || e.link_edital || e.link_pncp || e.url || '#',
-        link_documento: e.link_documento || null, // Link direto para PDF
-        link_origem: e.link_origem || e.url || '#',
+        link_portal: e.link_documento || e.link_edital || e.link_portal || e.link_pncp || e.url || '#',
+        link_documento: e.link_documento || e.link_edital || null,
+        link_origem: e.link_origem || e.link_portal || e.url || '#',
         // Status
-        status: e.status_oportunidade || 'ATIVA',
-        id_gsm: e.id_externo || e.hash_dedup || '-',
+        status: e.status_oportunidade || e.status || 'ATIVA',
+        situacao: e.situacao || '',
+        id_gsm: e.id_externo || e.id_gsm || e.hash_dedup || '-',
         perfil_busca: termo || 'Busca Direta',
+        fonte_origem: e.fonte_origem || '',
+        // Anexos do edital
+        anexos: e.anexos || [],
         // TABELA DE ITENS (O MAIS CRÍTICO)
         itens: (e.itens_correspondentes || e.itens || []).length > 0 
           ? (e.itens_correspondentes || e.itens || []).map((it, idx) => ({
