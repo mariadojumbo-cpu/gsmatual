@@ -173,10 +173,10 @@ class MotorSincronizacaoGSM:
         return stats
     
     async def _salvar_aviso(self, aviso: Dict) -> str:
-        """Salva um aviso do Effecti no schema GSM."""
+        """Salva um aviso do Agregador no schema GSM."""
         try:
             aviso_id = str(aviso.get('id', ''))
-            id_gsm = hashlib.md5(f"EFFECTI-{aviso_id}".encode()).hexdigest()
+            id_gsm = hashlib.md5(f"AGREGADOR-{aviso_id}".encode()).hexdigest()
             
             # Verificar se já existe e é recente (não atualizar se < 1 hora)
             existente = await self.collection.find_one({"id_gsm": id_gsm}, {"atualizado_em": 1})
@@ -190,7 +190,7 @@ class MotorSincronizacaoGSM:
             objeto = aviso.get('objeto', '') or ''
             uasg = str(aviso.get('uasg', '') or '')
             uasg_nome = aviso.get('uasgNome', '') or ''
-            portal_nome = aviso.get('portalNome', 'Effecti') or 'Effecti'
+            portal_nome = aviso.get('portalNome', 'Agregador') or 'Agregador'
             uf_completo = aviso.get('uf', '') or ''
             pregao = aviso.get('pregao', '') or ''
             url = aviso.get('url', '') or ''
@@ -238,7 +238,7 @@ class MotorSincronizacaoGSM:
                 "id_externo": aviso_id,
                 "numero_controle_pncp": "",
                 
-                "fonte_origem": "EFFECTI",
+                "fonte_origem": "AGREGADOR",
                 "fonte": portal_nome,
                 "portal_captura": portal_nome,
                 
@@ -265,9 +265,17 @@ class MotorSincronizacaoGSM:
                 "data_inicial": data_inicial.isoformat() if data_inicial else None,
                 "data_final": data_final.isoformat() if data_final else None,
                 
-                "link_documento": url,
+                "link_documento": self._extrair_link_pdf(aviso) or url,
+                "link_pdf": self._extrair_link_pdf(aviso),
                 "link_origem": url,
                 "link_portal": url,
+                
+                # Anexos originais
+                "anexos": [
+                    {"nome": a.get('nome', ''), "url": a.get('url', '')}
+                    for a in (aviso.get('anexo', []) or [])
+                    if a.get('url')
+                ],
                 
                 "numero_processo": pregao,
                 "numero_licitacao": pregao,
@@ -277,7 +285,7 @@ class MotorSincronizacaoGSM:
                 "sincronizado_em": datetime.now(timezone.utc),
                 "atualizado_em": datetime.now(timezone.utc),
                 "is_saude": self._is_saude(objeto),
-                "is_clone_effecti": True
+                "is_clone_agregador": True
             }
             
             result = await self.collection.update_one(
