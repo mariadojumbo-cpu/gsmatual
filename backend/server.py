@@ -5048,6 +5048,21 @@ async def startup_scheduler():
         logger.error(f"❌ Erro ao inicializar scheduler: {str(e)}")
 
 
+
+@app.on_event("startup")
+async def startup_effecti_proxy():
+    """Inicia carregamento do cache Effecti em background."""
+    try:
+        from services.effecti_proxy_service import EffectiProxyService
+        global _effecti_proxy_instance
+        _effecti_proxy_instance = EffectiProxyService()
+        await _effecti_proxy_instance.inicializar()
+        logger.info("Effecti proxy: carregamento em background iniciado")
+    except Exception as e:
+        logger.error(f"Effecti proxy startup error: {e}")
+
+
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     # Encerrar scheduler
