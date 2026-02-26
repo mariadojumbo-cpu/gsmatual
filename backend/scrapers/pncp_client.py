@@ -18,7 +18,7 @@ class PNCPClient:
     - Navegação dupla para links diretos de PDF
     - Zero dados mockados
     
-    Baseado nas melhores práticas de agregadores profissionais (Effecti, eLicitacao)
+    Baseado nas melhores práticas de agregadores profissionais (Portal, eLicitacao)
     """
     
     def __init__(self):

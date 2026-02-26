@@ -37,9 +37,9 @@ class Licitacao(BaseModel):
     link_origem: str  # URL do portal de origem (página de detalhes)
     link_documento: Optional[str] = None  # Link DIRETO para PDF/ZIP do edital
     
-    # Campos adicionais (novos - inspirados em Effecti/eLicitacao)
+    # Campos adicionais (novos - inspirados em Portal/eLicitacao)
     fonte_nome: Optional[str] = Field(None, description="Nome da fonte (ex: TCE Rio Grande do Sul, PNCP)")
-    fonte_id: Optional[str] = Field(None, description="ID no sistema de origem (ex: ID Effecti)")
+    fonte_id: Optional[str] = Field(None, description="ID no sistema de origem (ex: ID Portal)")
     numero_pregao: Optional[str] = Field(None, description="Número do pregão formatado (ex: 15/2025)")
     uasg: Optional[str] = Field(None, description="Código UASG ou CNPJ do órgão")
     esfera: Optional[str] = Field(None, description="Esfera administrativa (Estadual/Municipal/Federal)")
@@ -107,7 +107,7 @@ class SearchQuery(BaseModel):
     apenas_futuras: bool = False  # Filtrar apenas licitações futuras
     lista_id: Optional[str] = None  # Filtrar por lista customizada
     
-    # Novos filtros avançados (inspirados em Effecti/eLicitacao)
+    # Novos filtros avançados (inspirados em Portal/eLicitacao)
     status_filtro: Optional[str] = Field(None, description="Filtrar por status: Ativa, Encerrada, Todas")
     modalidade_filtro: Optional[List[str]] = Field(None, description="Filtrar por modalidade: Pregão, Concorrência, Cotação, etc")
     esfera_filtro: Optional[str] = Field(None, description="Filtrar por esfera: Estadual, Municipal, Federal")

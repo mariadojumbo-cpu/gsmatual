@@ -2,7 +2,7 @@
 LinkResolverService - Resolução de Links de Editais
 ====================================================
 
-🔐 DIRETRIZ OBRIGATÓRIA (Padrão Effecti)
+🔐 DIRETRIZ OBRIGATÓRIA (Padrão Portal)
 
 Este serviço centraliza TODA a lógica de resolução de links de editais,
 garantindo que o usuário SEMPRE consiga acessar o processo real.
@@ -17,7 +17,7 @@ Prioridade de Resolução (OBRIGATÓRIA):
 3. PDF do edital ou aviso
 4. Fallback documentado (portal do órgão com orientação)
 
-Baseado no padrão Effecti - Sistema de referência para licitações.
+Baseado no padrão Portal - Sistema de referência para licitações.
 
 Autor: GSM Buscador de Editais
 Data: 2025-12-18
@@ -98,7 +98,7 @@ class LinkResolverService:
     
     def resolver_link(self, edital: Dict) -> Dict[str, Optional[str]]:
         """
-        🔗 Resolve o melhor link disponível para um edital (Padrão Effecti)
+        🔗 Resolve o melhor link disponível para um edital (Padrão Portal)
         
         REGRA CRÍTICA:
         - Links de BUSCA (?q=) NÃO são válidos
@@ -170,7 +170,7 @@ class LinkResolverService:
     
     def _validar_url_estrita(self, url: str) -> bool:
         """
-        Validação ESTRITA de URL (Padrão Effecti)
+        Validação ESTRITA de URL (Padrão Portal)
         
         REJEITA:
         - URLs de busca (?q=, ?search=, etc)
@@ -217,7 +217,7 @@ class LinkResolverService:
     
     def _resolver_pncp(self, edital: Dict) -> Optional[str]:
         """
-        🔗 Constrói URL DIRETA do PNCP para o edital (Padrão Effecti)
+        🔗 Constrói URL DIRETA do PNCP para o edital (Padrão Portal)
         
         REGRA CRÍTICA: 
         - URLs de BUSCA (?q=) NÃO são válidas
@@ -416,7 +416,7 @@ class LinkResolverService:
     
     def formatar_numero_effecti(self, edital: Dict) -> str:
         """
-        Formata número no padrão Effecti.
+        Formata número no padrão Portal.
         
         Formato: {Portal} - {Número}/{Ano} - {UASG}
         Exemplo: CN - 90029/2025 - 160143
@@ -425,7 +425,7 @@ class LinkResolverService:
             edital: Dict do edital
             
         Returns:
-            String formatada no padrão Effecti
+            String formatada no padrão Portal
         """
         fonte = (edital.get('fonte') or 'OUTRO').upper()
         numero = edital.get('numero_processo') or edital.get('numero_pregao') or ''

@@ -13,7 +13,7 @@ complementando o PNCP (que continua sendo o backbone).
 
 🔒 DIRETRIZES OBRIGATÓRIAS:
 - Filtro temporal DEFAULT (90 dias ou abertura futura)
-- Padrão Effecti (links diretos, sem ?q= ou datasets)
+- Padrão Portal (links diretos, sem ?q= ou datasets)
 - Somente processos abertos/futuros
 
 🏛️ PORTAIS PRIORITÁRIOS:
@@ -98,7 +98,7 @@ class PortaisMunicipaisSP:
     1. Buscar editais no PNCP filtrados por CNPJ do município
     2. Verificar se há link direto no portal municipal
     3. Aplicar filtro temporal obrigatório
-    4. Garantir links no padrão Effecti
+    4. Garantir links no padrão Portal
     """
     
     def __init__(self):
@@ -262,7 +262,7 @@ class PortaisMunicipaisSP:
         🔒 P4 - Estratégia corrigida:
         1. Buscar via endpoint /publicacao com filtro UF=SP
         2. Filtrar por CNPJ ou nome do município
-        3. Garantir links válidos no padrão Effecti
+        3. Garantir links válidos no padrão Portal
         
         Args:
             cnpj: CNPJ do órgão municipal
@@ -356,7 +356,7 @@ class PortaisMunicipaisSP:
         """
         Normaliza edital do PNCP para formato canônico
         
-        🔒 PADRÃO EFFECTI: 
+        🔒 PADRÃO PORTAL: 
         - Usar linkSistemaOrigem quando disponível
         - Construir link PNCP direto como fallback
         - NUNCA usar links de busca (?q=)
@@ -375,7 +375,7 @@ class PortaisMunicipaisSP:
             data_pub = item.get("dataPublicacaoPncp")
             data_abertura = item.get("dataAberturaProposta")
             
-            # 🔒 LINK NO PADRÃO EFFECTI
+            # 🔒 LINK NO PADRÃO PORTAL
             link_sistema = item.get("linkSistemaOrigem")
             link_pncp = None
             
@@ -387,7 +387,7 @@ class PortaisMunicipaisSP:
             link_final = None
             link_status = "INVALIDO"
             
-            if link_sistema and self._validar_link_effecti(link_sistema):
+            if link_sistema and self._validar_link_portal(link_sistema):
                 link_final = link_sistema
                 link_status = "VALIDO"
             elif link_pncp:
@@ -432,9 +432,9 @@ class PortaisMunicipaisSP:
             logger.error(f"❌ Erro ao normalizar edital PNCP: {str(e)}")
             return None
     
-    def _validar_link_effecti(self, url: str) -> bool:
+    def _validar_link_portal(self, url: str) -> bool:
         """
-        Valida se link segue PADRÃO EFFECTI
+        Valida se link segue PADRÃO PORTAL
         
         🚫 PROIBIDO:
         - ?q= (busca genérica)
@@ -520,7 +520,7 @@ class PortaisMunicipaisSP:
         Estratégia:
         1. Buscar via endpoint /publicacao com UF=SP
         2. Filtrar por esfera Municipal no resultado
-        3. Validar links no padrão Effecti
+        3. Validar links no padrão Portal
         
         Returns:
             Lista de editais municipais de SP

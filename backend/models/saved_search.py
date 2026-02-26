@@ -20,7 +20,7 @@ class SavedSearchFilters(BaseModel):
     categorias_saude: List[str] = []  # ["hospitalar", "medicamentos", "laboratorio"]
     esfera_filtro: Optional[str] = None  # "Federal", "Estadual", "Municipal"
     status_filtro: Optional[str] = None  # "Ativa", "Encerrada"
-    fontes: List[str] = []  # ["PNCP-OFICIAL", "EFFECTI", "SP-TCE"]
+    fontes: List[str] = []  # ["PNCP-OFICIAL", "PORTAL", "SP-TCE"]
 
 
 class SavedSearchCreate(BaseModel):
