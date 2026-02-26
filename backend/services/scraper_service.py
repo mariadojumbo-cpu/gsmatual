@@ -225,10 +225,10 @@ class ScraperService:
         tasks = []
         
         if incluir_agregadores:
-            # EFFECTI (22 portais) - precisa login
+            # Agregador (22 portais) - precisa login
             tasks.append(self._executar_scraper_async(
-                'EFFECTI',
-                self.effecti_client.buscar_licitacoes(
+                'AGREGADOR',
+                self.agregador_client.buscar_licitacoes(
                     termo_busca=medicamento,
                     apenas_futuras=apenas_futuras,
                     limit=limit_por_fonte
