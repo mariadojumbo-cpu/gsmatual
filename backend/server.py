@@ -4099,23 +4099,23 @@ async def popular_base_local(
 
 from services.clone_massivo_service import get_clone_massivo_service
 from services.ingestao_massiva_service import get_ingestao_massiva_service
-from services.clone_effecti_service import get_clone_effecti_service
+from services.clone_agregador_service import get_clone_agregador_service
 
 
-@api_router.post("/clone/effecti")
-async def clonar_effecti(
+@api_router.post("/clone/agregador")
+async def clonar_agregador(
     max_paginas: int = Query(default=100, description="Máximo de páginas a processar")
 ):
     """
-    🚀 v59.0: CLONE EFFECTI - Espelhamento Total
+    🚀 v59.0: CLONE AGREGADOR - Espelhamento Total
     
-    Clona TODOS os dados da API Effecti para o MongoDB local.
+    Clona TODOS os dados da API Agregador para o MongoDB local.
     OBJETIVO: Igualar o volume de 950+ resultados do parceiro.
     """
     try:
-        clone_service = get_clone_effecti_service(db)
+        clone_service = get_clone_agregador_service(db)
         
-        logger.info(f"🚀 [CLONE-EFFECTI] Iniciando clonagem massiva...")
+        logger.info(f"🚀 [CLONE-AGREGADOR] Iniciando clonagem massiva...")
         
         stats = await clone_service.clonar_tudo(max_paginas=max_paginas)
         
@@ -4126,7 +4126,7 @@ async def clonar_effecti(
         }
         
     except Exception as e:
-        logger.error(f"❌ [CLONE-EFFECTI] Erro: {str(e)}")
+        logger.error(f"❌ [CLONE-AGREGADOR] Erro: {str(e)}")
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
@@ -4135,7 +4135,7 @@ async def clonar_effecti(
 @api_router.post("/motor/sincronizar")
 async def forcar_sincronizacao():
     """
-    🔄 v59.0: Força sincronização imediata com Effecti
+    🔄 v59.0: Força sincronização imediata com Agregador
     
     Executa o motor de sincronização manualmente (normalmente roda a cada 15 min).
     """
@@ -4181,7 +4181,7 @@ async def status_motor():
 @api_router.post("/fontes-diretas/sincronizar")
 async def sincronizar_fontes_diretas():
     """
-    🌐 v59.0: Sincronização direta com portais (sem Effecti)
+    🌐 v59.0: Sincronização direta com portais (sem Agregador)
     
     Acessa diretamente:
     - PNCP (pncp.gov.br)

@@ -534,11 +534,11 @@ async def job_processar_radares_24h():
         await _registrar_worker_log('radares_24h', 'erro', {'erro': str(e)})
 
 
-async def job_sincronizar_effecti():
+async def job_sincronizar_agregador():
     """
-    🔄 v59.0: Job de sincronização com API Effecti
+    🔄 v59.0: Job de sincronização com API Agregador
     
-    MOTOR DE ALIMENTAÇÃO CLONE DO EFFECTI
+    MOTOR DE ALIMENTAÇÃO CLONE DO AGREGADOR
     
     Executa a cada 15 minutos para buscar dados FRESCOS de:
     - ComprasNet Federal
@@ -552,14 +552,14 @@ async def job_sincronizar_effecti():
     
     Todos os dados são salvos na collection editais_gsm.
     """
-    logger.info("🔄 [MOTOR-EFFECTI] Iniciando sincronização com Effecti...")
+    logger.info("🔄 [MOTOR-AGREGADOR] Iniciando sincronização com Agregador...")
     
     try:
-        await _registrar_worker_log('sync_effecti', 'inicio', {})
+        await _registrar_worker_log('sync_agregador', 'inicio', {})
         
         if _db is None:
             logger.warning("⚠️ Database não inicializado")
-            await _registrar_worker_log('sync_effecti', 'erro', {'motivo': 'Database não inicializado'})
+            await _registrar_worker_log('sync_agregador', 'erro', {'motivo': 'Database não inicializado'})
             return
         
         from services.motor_sincronizacao_gsm import get_motor_sincronizacao
@@ -567,17 +567,17 @@ async def job_sincronizar_effecti():
         motor = get_motor_sincronizacao(_db)
         stats = await motor.sincronizar()
         
-        logger.info(f"✅ [MOTOR-EFFECTI] Sync concluída: {stats.get('novos', 0)} novos, {stats.get('total_banco', 0)} total")
+        logger.info(f"✅ [MOTOR-AGREGADOR] Sync concluída: {stats.get('novos', 0)} novos, {stats.get('total_banco', 0)} total")
         
-        await _registrar_worker_log('sync_effecti', 'sucesso', {
+        await _registrar_worker_log('sync_agregador', 'sucesso', {
             'novos': stats.get('novos', 0),
             'atualizados': stats.get('atualizados', 0),
             'total_banco': stats.get('total_banco', 0)
         })
         
     except Exception as e:
-        logger.error(f"❌ [MOTOR-EFFECTI] Erro na sincronização: {str(e)}")
-        await _registrar_worker_log('sync_effecti', 'erro', {'erro': str(e)})
+        logger.error(f"❌ [MOTOR-AGREGADOR] Erro na sincronização: {str(e)}")
+        await _registrar_worker_log('sync_agregador', 'erro', {'erro': str(e)})
 
 
 async def job_sincronizar_fontes_diretas():
@@ -717,15 +717,15 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         _scheduler = AsyncIOScheduler(timezone="America/Sao_Paulo")
         
         # =====================================================================
-        # 🔄 v59.0: MOTOR EFFECTI (PRIORIDADE MÁXIMA - a cada 15 min)
+        # 🔄 v59.0: MOTOR AGREGADOR (PRIORIDADE MÁXIMA - a cada 15 min)
         # =====================================================================
-        # Este job clona os dados da API Effecti para o banco local
+        # Este job clona os dados da API Agregador para o banco local
         # Mantém o banco sempre atualizado com dados frescos
         _scheduler.add_job(
-            job_sincronizar_effecti,
+            job_sincronizar_agregador,
             trigger=IntervalTrigger(minutes=15),
-            id="sync_effecti_motor",
-            name="🔄 Motor Effecti → MongoDB Local",
+            id="sync_agregador_motor",
+            name="🔄 Motor Agregador → MongoDB Local",
             replace_existing=True,
             max_instances=1
         )
