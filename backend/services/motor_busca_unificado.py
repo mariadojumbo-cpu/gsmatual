@@ -30,10 +30,10 @@ class MotorBuscaUnificado:
     2. PNCP API (tempo real - portal oficial)
     """
     
-    def __init__(self, db: AsyncIOMotorDatabase):
+    def __init__(self, db: AsyncIOMotorDatabase, effecti_proxy: EffectiProxyService = None):
         self.db = db
         self.pncp_client = PNCPSearchClient()
-        self.effecti_proxy = EffectiProxyService()
+        self.effecti_proxy = effecti_proxy or EffectiProxyService()
     
     async def buscar(
         self,
