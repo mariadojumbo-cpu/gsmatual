@@ -193,16 +193,16 @@ function AppContent() {
       if (uf) params.append('estados', uf);
       params.append('limit', '50');
       
-      const res = await axios.get(`${API}/search/local?${params.toString()}`);
+      const res = await axios.get(`${API}/search/unified?${params.toString()}`);
       const resultados = res.data.resultados || [];
       setTotalResults(res.data.total || resultados.length);
       
       // Mapear para formato GSM/tender-finder-10
       setResults(resultados.map(e => ({
-        id: e.id || e.hash_dedup || e.id_externo || `${Date.now()}-${Math.random()}`,
-        // Metadados do Header (CRÍTICO)
+        id: e.id || e.id_gsm || e.hash_dedup || e.id_externo || `${Date.now()}-${Math.random()}`,
+        // Metadados do Header
         portal: (e.portal_captura || e.fonte || 'PNCP').replace(/AGREGADOR\//g, ''),
-        uasg: e.uasg || e.cnpj_orgao || e.codigo_uasg || 'N/A',
+        uasg: e.uasg || e.dados_orgao?.cnpj || e.cnpj_orgao || e.codigo_uasg || 'N/A',
         licitacao_num: e.numero_processo || e.numero_licitacao || e.numero_compra || 'N/A',
         modalidade: e.modalidade || 'Pregão Eletrônico',
         // Órgão e Local (Hierarquia: CIDADE - UF / ÓRGÃO)
