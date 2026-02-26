@@ -1,13 +1,13 @@
 """
-Effecti Client - Integração Real com a Plataforma Effecti
+Agregador Client - Integração Real com a Plataforma Agregador
 =========================================================
 
-Este cliente acessa a API do Effecti para buscar licitações de múltiplos portais,
+Este cliente acessa a API do Agregador para buscar licitações de múltiplos portais,
 incluindo Licitações-e (Banco do Brasil), que é inacessível diretamente.
 
-API Documentação: /app/docs/EFFECTI_API_REFERENCE.md
+API Documentação: /app/docs/AGREGADOR_API_REFERENCE.md
 
-PORTAIS COBERTOS PELO EFFECTI (22 total):
+PORTAIS COBERTOS PELO AGREGADOR (22 total):
 - Licitações-e (Banco do Brasil) ← PRINCIPAL ALVO
 - ComprasNet Federal
 - PNCP
@@ -17,7 +17,7 @@ PORTAIS COBERTOS PELO EFFECTI (22 total):
 
 CREDENCIAIS:
 - As credenciais devem ser configuradas via variáveis de ambiente:
-  EFFECTI_USERNAME e EFFECTI_PASSWORD
+  AGREGADOR_USERNAME e AGREGADOR_PASSWORD
 - OU usar as credenciais hardcoded para desenvolvimento (NÃO recomendado em produção)
 """
 
@@ -32,15 +32,15 @@ import uuid
 logger = logging.getLogger(__name__)
 
 
-class EffectiClient:
+class AgregadorClient:
     """
-    Cliente oficial para a API do Effecti.
+    Cliente oficial para a API do Agregador.
     Permite acesso a múltiplos portais de licitação via uma única interface.
     """
     
-    BASE_URL = "https://mdw.minha.effecti.com.br"
+    BASE_URL = "https://mdw.minha.agregador.com.br"
     
-    # IDs dos portais conhecidos no Effecti
+    # IDs dos portais conhecidos no Agregador
     PORTAL_IDS = {
         "licitacoes_e": None,  # Será descoberto dinamicamente
         "comprasnet": 1,
@@ -60,19 +60,19 @@ class EffectiClient:
     }
     
     def __init__(self):
-        self.fonte = "EFFECTI"
+        self.fonte = "AGREGADOR"
         self.token = None
         self.refresh_token = None
         self.timeout = aiohttp.ClientTimeout(total=60)
         self.portais_disponiveis = []
         
         # Credenciais - preferir variáveis de ambiente
-        self.username = os.environ.get('EFFECTI_USERNAME', 'claudio@gruposmartmedical.com.br')
-        self.password = os.environ.get('EFFECTI_PASSWORD', 'Mj@08080808')
+        self.username = os.environ.get('AGREGADOR_USERNAME', 'claudio@gruposmartmedical.com.br')
+        self.password = os.environ.get('AGREGADOR_PASSWORD', 'Mj@08080808')
     
     async def _login(self, session: aiohttp.ClientSession) -> bool:
         """
-        Realiza login no Effecti e obtém token JWT.
+        Realiza login no Agregador e obtém token JWT.
         
         Returns:
             bool: True se login bem sucedido, False caso contrário
@@ -95,23 +95,23 @@ class EffectiClient:
                     if data.get("status") == "success" or data.get("token"):
                         self.token = data.get("token")
                         self.refresh_token = data.get("refreshToken")
-                        logger.info(f"✅ [EFFECTI] Login bem sucedido. Dias restantes: {data.get('daysRemaining', 'N/A')}")
+                        logger.info(f"✅ [AGREGADOR] Login bem sucedido. Dias restantes: {data.get('daysRemaining', 'N/A')}")
                         return True
                     else:
-                        logger.error(f"❌ [EFFECTI] Login falhou: {data.get('message', 'Erro desconhecido')}")
+                        logger.error(f"❌ [AGREGADOR] Login falhou: {data.get('message', 'Erro desconhecido')}")
                         return False
                 else:
                     text = await response.text()
-                    logger.error(f"❌ [EFFECTI] Login HTTP {response.status}: {text[:200]}")
+                    logger.error(f"❌ [AGREGADOR] Login HTTP {response.status}: {text[:200]}")
                     return False
                     
         except Exception as e:
-            logger.error(f"❌ [EFFECTI] Erro no login: {str(e)}")
+            logger.error(f"❌ [AGREGADOR] Erro no login: {str(e)}")
             return False
     
     async def _obter_portais(self, session: aiohttp.ClientSession) -> List[Dict]:
         """
-        Obtém lista de portais disponíveis no Effecti.
+        Obtém lista de portais disponíveis no Agregador.
         Usado para descobrir o ID do Licitações-e.
         """
         try:
@@ -124,7 +124,7 @@ class EffectiClient:
                     self.portais_disponiveis = portais
                     
                     # Logar portais encontrados
-                    logger.info(f"📋 [EFFECTI] {len(portais)} portais disponíveis:")
+                    logger.info(f"📋 [AGREGADOR] {len(portais)} portais disponíveis:")
                     for portal in portais[:10]:  # Mostrar apenas os 10 primeiros
                         logger.info(f"   - ID {portal.get('id')}: {portal.get('name')}")
                     
@@ -133,15 +133,15 @@ class EffectiClient:
                         nome = portal.get('name', '').lower()
                         if 'licitações-e' in nome or 'licitacoes-e' in nome or 'banco do brasil' in nome:
                             self.PORTAL_IDS['licitacoes_e'] = portal.get('id')
-                            logger.info(f"🎯 [EFFECTI] Portal Licitações-e encontrado: ID {portal.get('id')}")
+                            logger.info(f"🎯 [AGREGADOR] Portal Licitações-e encontrado: ID {portal.get('id')}")
                     
                     return portais
                 else:
-                    logger.warning(f"⚠️ [EFFECTI] Não foi possível obter portais: HTTP {response.status}")
+                    logger.warning(f"⚠️ [AGREGADOR] Não foi possível obter portais: HTTP {response.status}")
                     return []
                     
         except Exception as e:
-            logger.error(f"❌ [EFFECTI] Erro ao obter portais: {str(e)}")
+            logger.error(f"❌ [AGREGADOR] Erro ao obter portais: {str(e)}")
             return []
     
     def _get_auth_headers(self) -> Dict[str, str]:
@@ -162,7 +162,7 @@ class EffectiClient:
         pagina: int = 0
     ) -> List[Dict]:
         """
-        Busca licitações no Effecti.
+        Busca licitações no Agregador.
         
         Args:
             termo_busca: Termo para filtrar no objeto da licitação
@@ -180,7 +180,7 @@ class EffectiClient:
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
                 # 1. Login
                 if not await self._login(session):
-                    logger.error("❌ [EFFECTI] Falha no login, não é possível buscar licitações")
+                    logger.error("❌ [AGREGADOR] Falha no login, não é possível buscar licitações")
                     return []
                 
                 # 2. Obter lista de portais (para descobrir IDs)
@@ -205,7 +205,7 @@ class EffectiClient:
                     "tipo": []  # Todas as modalidades
                 }
                 
-                logger.info(f"🔍 [EFFECTI] Buscando licitações... (página {pagina})")
+                logger.info(f"🔍 [AGREGADOR] Buscando licitações... (página {pagina})")
                 
                 async with session.post(url, json=payload, headers=headers) as response:
                     if response.status == 200:
@@ -215,7 +215,7 @@ class EffectiClient:
                         filtered_records = data.get('recordsFiltered', 0)
                         avisos = data.get('data', [])
                         
-                        logger.info(f"📊 [EFFECTI] Total: {total_records}, Filtrados: {filtered_records}, Página: {len(avisos)}")
+                        logger.info(f"📊 [AGREGADOR] Total: {total_records}, Filtrados: {filtered_records}, Página: {len(avisos)}")
                         
                         # 4. Processar cada aviso
                         for aviso in avisos:
@@ -256,25 +256,25 @@ class EffectiClient:
                                     break
                                     
                             except Exception as e:
-                                logger.warning(f"⚠️ [EFFECTI] Erro ao mapear aviso: {str(e)}")
+                                logger.warning(f"⚠️ [AGREGADOR] Erro ao mapear aviso: {str(e)}")
                                 continue
                         
-                        logger.info(f"✅ [EFFECTI] {len(resultados)} licitações processadas")
+                        logger.info(f"✅ [AGREGADOR] {len(resultados)} licitações processadas")
                         
                     else:
                         text = await response.text()
-                        logger.error(f"❌ [EFFECTI] Erro HTTP {response.status}: {text[:200]}")
+                        logger.error(f"❌ [AGREGADOR] Erro HTTP {response.status}: {text[:200]}")
         
         except Exception as e:
-            logger.error(f"❌ [EFFECTI] Erro na busca: {str(e)}")
+            logger.error(f"❌ [AGREGADOR] Erro na busca: {str(e)}")
         
         return resultados
     
     def _mapear_aviso(self, aviso: Dict) -> Optional[Dict]:
         """
-        Mapeia um aviso do Effecti para o formato padronizado GSM.
+        Mapeia um aviso do Agregador para o formato padronizado GSM.
         
-        Campos do Effecti (descobertos via engenharia reversa):
+        Campos do Agregador (descobertos via engenharia reversa):
         - id, refer, objeto, portal, portalNome, pregao, uasgNome
         - url, dataEnvioEmail, dataInicial, dataFinal, dataPublicacao
         - uasg, orgao (pode ser None), uf (nome completo), tipo, isSrp, iminencia (boolean!)
@@ -288,7 +288,7 @@ class EffectiClient:
             data_final = self._parse_date(aviso.get('dataFinal'))
             data_publicacao = self._parse_date(aviso.get('dataPublicacao'))
             
-            # Calcular iminência em DIAS (o Effecti retorna boolean, precisamos calcular)
+            # Calcular iminência em DIAS (o Agregador retorna boolean, precisamos calcular)
             iminencia_dias = None
             if data_final:
                 delta = (data_final - datetime.now()).days
@@ -297,7 +297,7 @@ class EffectiClient:
             # Determinar status
             status = self._determinar_status(data_final, iminencia_dias)
             
-            # Extrair estado (UF) - o Effecti retorna nome completo
+            # Extrair estado (UF) - o Agregador retorna nome completo
             uf_completo = aviso.get('uf', '')
             uf_sigla = self._extrair_uf_sigla(uf_completo)
             
@@ -325,8 +325,8 @@ class EffectiClient:
             licitacao = {
                 "id": str(uuid.uuid4()),
                 "fonte_id": str(aviso.get('id', '')),
-                "fonte": f"EFFECTI/{aviso.get('portalNome', 'Desconhecido')}",
-                "fonte_nome": aviso.get('portalNome', 'Effecti'),
+                "fonte": f"AGREGADOR/{aviso.get('portalNome', 'Desconhecido')}",
+                "fonte_nome": aviso.get('portalNome', 'Agregador'),
                 "medicamento": (aviso.get('objeto') or '')[:100],
                 "objeto": aviso.get('objeto') or '',
                 "estado": uf_sigla,
@@ -355,7 +355,7 @@ class EffectiClient:
             return licitacao
             
         except Exception as e:
-            logger.warning(f"⚠️ [EFFECTI] Erro ao mapear aviso {aviso.get('id')}: {str(e)}")
+            logger.warning(f"⚠️ [AGREGADOR] Erro ao mapear aviso {aviso.get('id')}: {str(e)}")
             return None
     
     def _extrair_uf_sigla(self, uf_completo: str) -> str:
@@ -387,7 +387,7 @@ class EffectiClient:
             # Formato ISO comum
             if 'T' in date_str:
                 return datetime.fromisoformat(date_str.replace('Z', ''))
-            # Formato DD/MM/YYYY HH:MM:SS (formato do Effecti)
+            # Formato DD/MM/YYYY HH:MM:SS (formato do Agregador)
             elif '/' in date_str and ':' in date_str:
                 return datetime.strptime(date_str, '%d/%m/%Y %H:%M:%S')
             # Formato DD/MM/YYYY
@@ -475,7 +475,7 @@ class EffectiClient:
         limit: int = 50
     ) -> List[Dict]:
         """
-        Busca específica no portal Licitações-e (Banco do Brasil) via Effecti.
+        Busca específica no portal Licitações-e (Banco do Brasil) via Agregador.
         
         Este é o método principal para acessar o Licitações-e, que está bloqueado
         para acesso direto por Cloudflare.
@@ -488,7 +488,7 @@ class EffectiClient:
         Returns:
             Lista de licitações do Licitações-e
         """
-        logger.info("🏦 [EFFECTI] Buscando no portal Licitações-e (Banco do Brasil)...")
+        logger.info("🏦 [AGREGADOR] Buscando no portal Licitações-e (Banco do Brasil)...")
         
         return await self.buscar_licitacoes(
             termo_busca=termo_busca,
@@ -499,16 +499,16 @@ class EffectiClient:
 
 
 # Instância singleton para uso no scraper_service
-effecti_client = EffectiClient()
+agregador_client = AgregadorClient()
 
 
 # Função de teste
-async def test_effecti():
+async def test_agregador():
     """Função de teste para validar a integração."""
-    client = EffectiClient()
+    client = AgregadorClient()
     
     print("=" * 60)
-    print("🧪 TESTE DE INTEGRAÇÃO EFFECTI")
+    print("🧪 TESTE DE INTEGRAÇÃO AGREGADOR")
     print("=" * 60)
     
     # Teste 1: Busca geral
@@ -542,4 +542,4 @@ async def test_effecti():
 
 
 if __name__ == "__main__":
-    asyncio.run(test_effecti())
+    asyncio.run(test_agregador())
