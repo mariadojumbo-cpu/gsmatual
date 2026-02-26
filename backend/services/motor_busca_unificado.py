@@ -48,26 +48,26 @@ class MotorBuscaUnificado:
         """
         Busca unificada em tempo real + cache local.
         """
-        # Buscar em paralelo: PNCP (tempo real) + Cache local
+        # Buscar em paralelo: Effecti (22+ portais) + PNCP (API pública)
+        effecti_task = self._buscar_effecti(termo, limit)
         pncp_task = self._buscar_pncp(termo, pagina)
-        local_task = self._buscar_local(termo, pagina, limit)
         
-        pncp_result, local_result = await asyncio.gather(
-            pncp_task, local_task, return_exceptions=True
+        effecti_result, pncp_result = await asyncio.gather(
+            effecti_task, pncp_task, return_exceptions=True
         )
         
         # Processar resultados
         resultados = []
+        total_effecti = 0
         total_pncp = 0
-        total_local = 0
+        
+        if isinstance(effecti_result, dict):
+            resultados.extend(effecti_result.get('resultados', []))
+            total_effecti = effecti_result.get('total', 0)
         
         if isinstance(pncp_result, dict):
             resultados.extend(pncp_result.get('resultados', []))
             total_pncp = pncp_result.get('total', 0)
-        
-        if isinstance(local_result, dict):
-            resultados.extend(local_result.get('resultados', []))
-            total_local = local_result.get('total', 0)
         
         # Deduplica por numero_controle_pncp ou link
         resultados = self._deduplicar(resultados)
