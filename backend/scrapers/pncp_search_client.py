@@ -28,7 +28,7 @@ class PNCPSearchClient:
     """
     
     SEARCH_URL = "https://pncp.gov.br/api/search/"
-    PNCP_BASE = "https://pncp.gov.br"
+    PNCP_BASE = "https://pncp.gov.br/app"
     
     def __init__(self):
         self.timeout = aiohttp.ClientTimeout(total=30)
