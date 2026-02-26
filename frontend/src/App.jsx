@@ -281,9 +281,12 @@ function AppContent() {
     if (val !== '') setSelectedRadarId(null);
   };
 
-  // v74.0: Extrair melhor link disponível para download direto
+  // v74.1: Link para PÁGINA DO PORTAL (como o Effecti faz)
+  // O botão abre a página do portal onde o edital está publicado
+  // O usuário baixa o PDF diretamente do portal do órgão
   const getBidDownloadUrl = (bid) => {
-    return bid.link_documento || bid.link_portal || bid.link_origem || bid.link_edital || '#';
+    // Prioridade: 1) Página do portal (link_portal/link_origem), 2) link_edital, 3) link_documento
+    return bid.link_portal || bid.link_origem || bid.link_edital || bid.link_documento || '#';
   };
 
   // ==================== GESTÃO DE EMPRESAS v53.0 ====================
