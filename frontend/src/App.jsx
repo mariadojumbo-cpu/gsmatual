@@ -1194,14 +1194,24 @@ function AppContent() {
                         </table>
                       </div>
                       
-                      {/* BOTÃO DOWNLOAD v53.0 - Fallback Seguro */}
-                      <button 
-                        onClick={() => handleSafeDownload(bid)} 
-                        className="w-full flex items-center justify-center gap-3 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-lg active:scale-98"
-                      >
-                        <Download size={20}/> 
-                        BAIXAR EDITAL OFICIAL (PDF/ZIP)
-                      </button>
+                      {/* BOTÃO DOWNLOAD v74.0 - Link Direto (sem .click() programático) */}
+                      {getBidDownloadUrl(bid) !== '#' ? (
+                        <a 
+                          href={getBidDownloadUrl(bid)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`download-edital-${bid.id}`}
+                          className="w-full flex items-center justify-center gap-3 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-lg active:scale-98 no-underline"
+                        >
+                          <Download size={20}/> 
+                          BAIXAR EDITAL OFICIAL (PDF/ZIP)
+                        </a>
+                      ) : (
+                        <div className="w-full flex items-center justify-center gap-3 bg-slate-400 text-white py-4 rounded-xl font-black text-sm cursor-not-allowed">
+                          <Download size={20}/> 
+                          EDITAL INDISPONÍVEL
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))
