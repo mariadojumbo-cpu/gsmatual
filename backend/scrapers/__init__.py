@@ -15,13 +15,10 @@ from .mato_grosso_sul_csv_importer import MatoGrossoSulCsvImporter
 from .pncp_api_oficial import PNCPApiOficial
 from .agregador_client import AgregadorClient
 
-# Alias para compatibilidade (remover após migração completa)
-EffectiClient = AgregadorClient
-
 __all__ = [
     'CearaScraper', 'EspiritoSantoScraper', 'SaoPauloScraper', 'RioDeJaneiroScraper', 
     'RioGrandeDoSulScraper', 'SantaCatarinaScraper', 'ParanaCsvImporter', 'BahiaCsvImporter', 
     'PernambucoCsvImporter', 'SaoPauloTceCsvImporter', 'MinasGeraisCsvImporter', 
     'GoiasCsvImporter', 'EspiritoSantoCsvImporter', 'MatoGrossoSulCsvImporter', 
-    'PNCPApiOficial', 'AgregadorClient', 'EffectiClient'
+    'PNCPApiOficial', 'AgregadorClient'
 ]
