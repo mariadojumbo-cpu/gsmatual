@@ -218,8 +218,9 @@ function AppContent() {
         // Valores
         valor_total: (e.valor_total || e.valor_total_estimado) ? `R$ ${Number(e.valor_total || e.valor_total_estimado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'A definir',
         valor_estimado: e.valor_estimado ? `R$ ${Number(e.valor_estimado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : null,
-        // Link - Priorizar link direto do documento/PDF
-        link_portal: e.link_documento || e.link_edital || e.link_portal || e.link_pncp || e.url || '#',
+        // Link - PÁGINA DO PORTAL (como o Effecti faz)
+        // O botão "Baixar Edital" abre a página do portal do órgão
+        link_portal: e.link_portal || e.link_origem || e.link_edital || e.link_documento || e.url || '#',
         link_documento: e.link_documento || e.link_edital || null,
         link_origem: e.link_origem || e.link_portal || e.url || '#',
         // Status
