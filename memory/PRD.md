@@ -11,6 +11,12 @@ Construir "GSM - Buscador de Editais", clone funcional do Effecti com identidade
 
 ## Implementado
 
+### v74.3 - Fix Radares + Data Final (26/02/2026)
+- **Fix Radares Multi-Termo**: Motor passa limit=500 ao Effecti Proxy (era 50, causando perda de resultados)
+- **Fix PNCP Multi-Termo**: PNCP busca apenas primeiro termo quando query tem vírgulas (API não suporta multi-termo)
+- **Fix Data Final Frontend**: Campo `data_final` agora usa fallback `e.data_encerramento || e.data_final`
+- **Resultado**: Radar "Canabidiol" retorna 28 resultados (era 2-3), highlight amarelo funciona
+
 ### v74.2 - Clone Funcional Completo (26/02/2026)
 - **Effecti Proxy Service**: Carrega 5.820 avisos em background, busca por keyword local
 - **Motor Busca Unificado**: Combina Effecti (22+ portais) + PNCP (API pública)
@@ -39,7 +45,7 @@ PNCP, ComprasNet, BLL Compras, BNC, Licitar Digital, Compras Públicas, BBMNet, 
 - Dashboard Comparativo
 - Detalhes itens/arquivos via PNCP API
 - Cache Redis
-- Refatorar App.jsx
+- Refatorar App.jsx (2.400+ linhas → componentes menores)
 
 ## Endpoints
 - `GET /api/search/unified` - Busca Effecti + PNCP
