@@ -684,10 +684,11 @@ class BuscaServiceV2:
                     'data_inicial': doc.get('data_inicial') or doc.get('data_publicacao'),
                     'data_final': doc.get('data_final') or doc.get('data_abertura'),
                     
-                    # Links
-                    'link_origem': doc.get('link_documento') or doc.get('link_portal') or doc.get('link_origem'),
+                    # Links (incluindo PDF dos anexos)
+                    'link_origem': doc.get('link_documento') or doc.get('link_pdf') or doc.get('link_portal') or doc.get('link_origem'),
                     'link_portal': doc.get('link_portal') or doc.get('link_documento'),
-                    'link_edital': doc.get('link_documento') or doc.get('link_edital'),
+                    'link_edital': doc.get('link_pdf') or doc.get('link_documento') or doc.get('link_edital'),
+                    'link_documento': doc.get('link_pdf') or doc.get('link_documento'),
                     
                     # Identificação da licitação
                     'numero_processo': doc.get('numero_processo', ''),
