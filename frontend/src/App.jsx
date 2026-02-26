@@ -218,8 +218,10 @@ function AppContent() {
         // Valores
         valor_total: e.valor_total ? `R$ ${Number(e.valor_total).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'A definir',
         valor_estimado: e.valor_estimado ? `R$ ${Number(e.valor_estimado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : null,
-        // Link
-        link_portal: e.link_edital || e.link_pncp || e.url || '#',
+        // Link - Priorizar link direto do documento/PDF
+        link_portal: e.link_documento || e.link_edital || e.link_pncp || e.url || '#',
+        link_documento: e.link_documento || null, // Link direto para PDF
+        link_origem: e.link_origem || e.url || '#',
         // Status
         status: e.status_oportunidade || 'ATIVA',
         id_gsm: e.id_externo || e.hash_dedup || '-',
