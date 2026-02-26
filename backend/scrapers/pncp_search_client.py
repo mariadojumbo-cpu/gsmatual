@@ -42,7 +42,7 @@ class PNCPSearchClient:
         termo: str,
         pagina: int = 1,
         tipos_documento: str = "edital",
-        status: str = "todos"
+        status: str = "recebendo_proposta"
     ) -> Dict:
         """
         Busca em tempo real no PNCP por palavra-chave.
@@ -51,7 +51,7 @@ class PNCPSearchClient:
             termo: Palavra-chave (ex: "insulina", "canabidiol")
             pagina: Número da página
             tipos_documento: "edital", "ata", "contrato" ou "todos"
-            status: "aberto", "encerrado" ou "todos"
+            status: "recebendo_proposta" (apenas ativos), "todos" (todos)
         
         Returns:
             Dict com 'resultados' e 'total'
