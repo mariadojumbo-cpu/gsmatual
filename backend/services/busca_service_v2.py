@@ -669,7 +669,7 @@ class BuscaServiceV2:
                     
                     # Portal de captura
                     'portal_captura': doc.get('portal_captura') or doc.get('fonte') or 'PNCP',
-                    'fonte': doc.get('fonte_origem', 'GSM_LOCAL'),
+                    'fonte': doc.get('portal_captura') or doc.get('fonte') or doc.get('fonte_origem', 'GSM_LOCAL'),
                     
                     # Classificação
                     'modalidade': doc.get('modalidade', 'Pregão Eletrônico'),
