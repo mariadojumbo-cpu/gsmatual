@@ -214,7 +214,7 @@ function AppContent() {
         // Datas
         data_publicacao: e.data_publicacao ? new Date(e.data_publicacao).toLocaleDateString('pt-BR') : '-',
         data_abertura: e.data_abertura ? new Date(e.data_abertura).toLocaleString('pt-BR') : '-',
-        data_final: e.data_encerramento ? new Date(e.data_encerramento).toLocaleString('pt-BR') : '-',
+        data_final: (e.data_encerramento || e.data_final) ? new Date(e.data_encerramento || e.data_final).toLocaleString('pt-BR') : '-',
         // Valores
         valor_total: (e.valor_total || e.valor_total_estimado) ? `R$ ${Number(e.valor_total || e.valor_total_estimado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'A definir',
         valor_estimado: e.valor_estimado ? `R$ ${Number(e.valor_estimado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : null,
