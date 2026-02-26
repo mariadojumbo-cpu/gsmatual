@@ -49,8 +49,11 @@ class MotorBuscaUnificado:
         Busca unificada em tempo real + cache local.
         """
         # Buscar em paralelo: Effecti (22+ portais) + PNCP (API pública)
-        effecti_task = self._buscar_effecti(termo, limit)
-        pncp_task = self._buscar_pncp(termo, pagina)
+        # Effecti: buscar com limite alto interno (proxy filtra por data, mas motor re-filtra)
+        effecti_task = self._buscar_effecti(termo, limit=500)
+        # PNCP: se termo tem vírgulas, buscar apenas primeiro termo (API não suporta multi-termo)
+        primeiro_termo = termo.split(',')[0].strip() if ',' in termo else termo
+        pncp_task = self._buscar_pncp(primeiro_termo, pagina)
         
         effecti_result, pncp_result = await asyncio.gather(
             effecti_task, pncp_task, return_exceptions=True
