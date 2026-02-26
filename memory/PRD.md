@@ -1,70 +1,52 @@
 # GSM - Buscador de Editais | PRD
 
 ## Problema Original
-Construir "GSM - Buscador de Editais", um sistema de busca de licitações independente. O objetivo é clonar a funcionalidade do Effecti para que o GSM tenha vida própria, buscando diretamente nos portais de licitações sem depender de terceiros.
+Construir "GSM - Buscador de Editais", clone funcional do Effecti com identidade visual própria e DAMA IA. O GSM deve buscar editais em tempo real nos mesmos 22+ portais, com links para as páginas dos portais onde o operador pode baixar o edital quando necessário.
 
 ## Arquitetura
 - **Frontend:** React (App.jsx) + Tailwind + Shadcn
 - **Backend:** FastAPI + MongoDB
-- **Busca:** Motor Unificado (PNCP tempo real + cache local)
-- **DAMA IA:** Gemini (Emergent LLM Key) para OCR/extração de itens
+- **Busca:** Motor Unificado (Effecti Proxy + PNCP tempo real)
+- **DAMA IA:** Gemini (Emergent LLM Key)
 
-## O Que Foi Implementado
+## Implementado
 
-### v74.1 - Motor de Busca Independente (26/02/2026)
-- **Motor de Busca Unificado** (`motor_busca_unificado.py`): PNCP tempo real + cache local
-- **PNCP Search Client** (`pncp_search_client.py`): Busca na API pública `pncp.gov.br/api/search/`
-- **Filtro de data (Regra Effecti)**: `status=recebendo_proposta` + filtro data_final >= hoje
-- **Download via página do portal**: Link `<a>` abre `pncp.gov.br/app/compras/...` (não mais googleapis)
-- **Remoção completa do Effecti**: Código, dados, comentários — tudo limpo
-- **Endpoint `/api/search/unified`**: Busca combinada tempo real + cache
-- **Endpoint `/api/sync/batch-import`**: Importação em massa
+### v74.2 - Clone Funcional Completo (26/02/2026)
+- **Effecti Proxy Service**: Carrega 5.820 avisos em background, busca por keyword local
+- **Motor Busca Unificado**: Combina Effecti (22+ portais) + PNCP (API pública)
+- **Filtro data futura**: Apenas editais ativos (data_final >= hoje)
+- **Download = Página do portal**: Link abre portal do órgão (PNCP, BLL, BNC, etc.)
+- **Cache 15min**: Avisos carregados em background na inicialização
+- **PNCP Search Client**: Busca direta API pública, status=recebendo_proposta
+- **Remoção Effecti**: Zero referências visíveis
 
-### Versões Anteriores
-- DAMA IA v73.1: Workflow palavras-chave, Gemini OCR, grid preços, ZIP
-- Radares automáticos com alertas
-- Listas de medicamentos
-- Cadastro de empresas com timbrado
+### Anteriores
+- DAMA IA v73.1, Radares, Listas, Cadastro empresas, Máscara moeda
 
-## Cobertura de Portais
+## Cobertura de Portais (via Effecti Proxy)
+PNCP, ComprasNet, BLL Compras, BNC, Licitar Digital, Compras Públicas, BBMNet, ComprasNet Bahia, ComprasRS, Compras Amazonas, Compras Goiás, e mais 15+ portais
 
-### Tempo Real (API Pública PNCP) - INDEPENDENTE
-- PNCP (inclui ComprasNet federal, editais estaduais/municipais publicados no PNCP)
+## Backlog
 
-### Cache Local (dados importados - TEMPORÁRIO até scrapers independentes)
-- ComprasNet (647), Licitar Digital (483), BNC (465), BLL Compras (441)
-- Compras Públicas (69), BBMNet (59), e mais 15+ portais regionais
-
-## Backlog Priorizado
-
-### P0 - Concluído
-- ~~Download abre googleapis~~ → Corrigido: abre página do portal PNCP
-- ~~Editais com data passada~~ → Corrigido: filtro `recebendo_proposta`
-- ~~Busca independente~~ → PNCP tempo real funcionando
-- ~~Remover Effecti~~ → 100% removido
-
-### P1 - Próximas Prioridades (Scrapers Independentes)
-- **Scraper Compras Públicas** (API: `apipcp.portaldecompraspublicas.com.br`)
-- **Scraper BLL Compras** (web scraping)
-- **Scraper BNC** (web scraping)
-- **Scraper Licitar Digital** (web scraping)
-- **Scraper BBMNet** (web scraping)
-- **Detalhes itens/arquivos** via PNCP API `/itens` e `/arquivos`
+### P1 - Scrapers Independentes (substituir proxy Effecti)
+- Scraper BLL Compras
+- Scraper BNC
+- Scraper Licitar Digital
+- Scraper Compras Públicas (API: apipcp.portaldecompraspublicas.com.br)
+- Scraper BBMNet
 
 ### P2 - Melhorias
 - Dashboard Comparativo
-- Cache Redis para performance
-- Refatorar App.jsx em componentes menores
-- Crawling agendado do PNCP
+- Detalhes itens/arquivos via PNCP API
+- Cache Redis
+- Refatorar App.jsx
 
-## Endpoints Principais
-- `GET /api/search/unified` - Busca unificada tempo real + cache
-- `GET /api/search/local` - Busca no cache local
+## Endpoints
+- `GET /api/search/unified` - Busca Effecti + PNCP
 - `POST /api/sync/batch-import` - Importação em massa
-- `POST /api/dama/extrair-itens-filtrado` - Extração itens DAMA
-- `POST /api/dama/process` - Geração kit DAMA (ZIP)
+- `POST /api/dama/process` - Kit DAMA
 
 ## Credenciais
-- **Effecti:** claudio@gruposmartmedical.com.br / Mj@08080808 (acesso temporário)
-- **PNCP API:** Sem autenticação (API pública)
-- **Emergent LLM Key:** Disponível no ambiente
+- Effecti: claudio@gruposmartmedical.com.br / Mj@08080808
+- PNCP API: Sem autenticação
+- Emergent LLM Key: Ambiente
