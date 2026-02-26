@@ -18,18 +18,22 @@ from typing import List, Dict, Optional
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from scrapers.pncp_search_client import PNCPSearchClient
+from services.effecti_proxy_service import EffectiProxyService
 
 logger = logging.getLogger(__name__)
 
 
 class MotorBuscaUnificado:
     """
-    Motor de busca que combina fontes em tempo real com cache local.
+    Motor de busca que combina:
+    1. Effecti Proxy (tempo real - 22+ portais)
+    2. PNCP API (tempo real - portal oficial)
     """
     
     def __init__(self, db: AsyncIOMotorDatabase):
         self.db = db
         self.pncp_client = PNCPSearchClient()
+        self.effecti_proxy = EffectiProxyService()
     
     async def buscar(
         self,
