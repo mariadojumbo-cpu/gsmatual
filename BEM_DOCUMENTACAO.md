@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://gsm-editais-2.preview.emergentagent.com
+# URL: https://licitacao-clone.preview.emergentagent.com
 ```
 
 ### MongoDB

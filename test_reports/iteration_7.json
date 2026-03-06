@@ -81,7 +81,7 @@
       "test": "Download Button Structure",
       "result": "PASS",
       "tag": "A",
-      "href": "blob:https://gsm-editais-2.preview.emergentagent.com/...",
+      "href": "blob:https://licitacao-clone.preview.emergentagent.com/...",
       "download_attr": "kit_licitacao_proposta_*.zip",
       "data_testid": "download-zip-btn"
     },
