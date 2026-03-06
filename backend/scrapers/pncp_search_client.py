@@ -42,19 +42,19 @@ class PNCPSearchClient:
         termo: str,
         pagina: int = 1,
         tipos_documento: str = "edital",
-        status: str = "recebendo_proposta"
+        status: str = "recebendo_proposta",
+        max_paginas: int = 5
     ) -> Dict:
         """
         Busca em tempo real no PNCP por palavra-chave.
+        Pagina automaticamente para capturar mais resultados.
         
         Args:
             termo: Palavra-chave (ex: "insulina", "canabidiol")
-            pagina: Número da página
+            pagina: Página inicial
             tipos_documento: "edital", "ata", "contrato" ou "todos"
             status: "recebendo_proposta" (apenas ativos), "todos" (todos)
-        
-        Returns:
-            Dict com 'resultados' e 'total'
+            max_paginas: Máximo de páginas para buscar (10 itens/página)
         """
         resultados = []
         total = 0
@@ -70,6 +70,7 @@ class PNCPSearchClient:
                 params['status'] = status
             
             async with aiohttp.ClientSession(timeout=self.timeout, headers=self.headers) as session:
+                # Primeira página
                 async with session.get(self.SEARCH_URL, params=params) as resp:
                     if resp.status == 200:
                         data = await resp.json()
@@ -80,6 +81,24 @@ class PNCPSearchClient:
                             resultado = self._mapear_resultado(item, termo)
                             if resultado:
                                 resultados.append(resultado)
+                        
+                        # Paginar para buscar mais resultados
+                        total_paginas = min(max_paginas, (total // 10) + 1)
+                        for pg in range(pagina + 1, pagina + total_paginas):
+                            try:
+                                params['pagina'] = pg
+                                async with session.get(self.SEARCH_URL, params=params) as resp_pg:
+                                    if resp_pg.status == 200:
+                                        data_pg = await resp_pg.json()
+                                        items_pg = data_pg.get('items', [])
+                                        if not items_pg:
+                                            break
+                                        for item in items_pg:
+                                            resultado = self._mapear_resultado(item, termo)
+                                            if resultado:
+                                                resultados.append(resultado)
+                            except Exception:
+                                break
                     else:
                         logger.error(f"PNCP search error: {resp.status}")
         
@@ -117,6 +136,10 @@ class PNCPSearchClient:
             data_inicio = item.get('data_inicio_vigencia', '')
             data_fim = item.get('data_fim_vigencia', '')
             
+            # Portal de origem - PNCP é agregador nacional, mostrar esfera + UF
+            esfera = item.get('esfera_nome', '') or ''
+            portal_nome = f"PNCP ({uf})" if uf else 'PNCP'
+            
             return {
                 'id': id_gsm,
                 'id_gsm': id_gsm,
@@ -124,7 +147,7 @@ class PNCPSearchClient:
                 'numero_controle_pncp': numero_pncp,
                 'fonte': 'PNCP',
                 'fonte_origem': 'PNCP_TEMPO_REAL',
-                'portal_captura': 'PNCP',
+                'portal_captura': portal_nome,
                 'objeto': objeto.upper(),
                 'orgao': unidade or orgao,
                 'dados_orgao': {

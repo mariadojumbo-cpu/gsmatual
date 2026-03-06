@@ -126,19 +126,11 @@ class EffectiProxyService:
             return {'resultados': [], 'total': 0, 'fonte': 'EFFECTI_PROXY'}
     
     async def _obter_avisos_cache(self) -> List[Dict]:
-        """Obtém avisos com cache de 5 minutos."""
-        now = datetime.now(timezone.utc)
-        
-        if (self._cache_avisos and self._cache_timestamp and 
-            (now - self._cache_timestamp).seconds < self._cache_ttl):
+        """Obtém avisos do cache. Retorna vazio se cache não estiver pronto."""
+        if self._cache_avisos:
             return self._cache_avisos
-        
-        avisos = await self._buscar_todos_avisos()
-        if avisos:
-            self._cache_avisos = avisos
-            self._cache_timestamp = now
-        
-        return self._cache_avisos or avisos
+        # Cache não pronto (carregando em background) - retorna vazio
+        return []
     
     async def _buscar_todos_avisos(self) -> List[Dict]:
         """Busca TODOS os avisos da API Effecti (todas as páginas)."""
