@@ -97,6 +97,9 @@ class PNCPSearchClient:
         """Mapeia resultado da API PNCP para o schema GSM."""
         try:
             item_url = item.get('item_url', '')
+            # Fix: Converter /compras/ para /editais/ (página com PDFs para download)
+            if item_url and '/compras/' in item_url:
+                item_url = item_url.replace('/compras/', '/editais/')
             link_pncp = f"{self.PNCP_BASE}{item_url}" if item_url else ''
             
             objeto = item.get('description', '') or item.get('title', '')

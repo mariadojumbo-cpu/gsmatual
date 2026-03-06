@@ -226,6 +226,9 @@ class EffectiProxyService:
             
             # URL DO PORTAL (a regra do Effecti - é isso que o botão "Edital" usa)
             url_portal = aviso.get('url', '') or ''
+            # Fix: Converter /compras/ para /editais/ em URLs PNCP (página com PDFs)
+            if 'pncp.gov.br/app/compras/' in url_portal:
+                url_portal = url_portal.replace('/app/compras/', '/app/editais/')
             
             # Extrair link PDF dos anexos (para download direto, se disponível)
             link_pdf = None

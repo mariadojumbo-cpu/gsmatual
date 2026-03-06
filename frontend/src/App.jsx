@@ -223,6 +223,8 @@ function AppContent() {
         link_portal: e.link_portal || e.link_origem || e.link_edital || e.link_documento || e.url || '#',
         link_documento: e.link_documento || e.link_edital || null,
         link_origem: e.link_origem || e.link_portal || e.url || '#',
+        // PDF direto (quando disponível via Google Cloud Storage)
+        link_pdf: e.link_pdf || null,
         // Status
         status: e.status_oportunidade || e.status || 'ATIVA',
         situacao: e.situacao || '',
@@ -286,8 +288,15 @@ function AppContent() {
   // O botão abre a página do portal onde o edital está publicado
   // O usuário baixa o PDF diretamente do portal do órgão
   const getBidDownloadUrl = (bid) => {
-    // Prioridade: 1) Página do portal (link_portal/link_origem), 2) link_edital, 3) link_documento
-    return bid.link_portal || bid.link_origem || bid.link_edital || bid.link_documento || '#';
+    // Prioridade: 1) PDF direto, 2) Página do portal com editais
+    // Se tem link_pdf direto (Google Cloud Storage), usar ele
+    if (bid.link_pdf && bid.link_pdf !== '#') return bid.link_pdf;
+    // Senão, usar link do portal - convertendo /compras/ para /editais/ no PNCP
+    let url = bid.link_portal || bid.link_origem || bid.link_edital || bid.link_documento || '#';
+    if (url.includes('pncp.gov.br/app/compras/')) {
+      url = url.replace('/app/compras/', '/app/editais/');
+    }
+    return url;
   };
 
   // ==================== GESTÃO DE EMPRESAS v53.0 ====================
@@ -1431,6 +1440,20 @@ function AppContent() {
                         }}
                       >
                         Salvar Radar
+                      </button>
+                      <button 
+                        data-testid={`radar-pesquisar-${radar.id}`}
+                        className="w-full bg-indigo-600 text-white py-4 rounded-xl font-black uppercase text-sm hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
+                        onClick={() => {
+                          if (radar.terms) {
+                            handleSelectRadar(radar.id, radar.terms);
+                            setActiveTab('search');
+                          } else {
+                            alert('Cadastre os termos de busca antes de pesquisar');
+                          }
+                        }}
+                      >
+                        <Search size={16}/> Pesquisar Editais
                       </button>
                     </div>
                   </div>
