@@ -1090,8 +1090,7 @@ async def search_unified(
             raise HTTPException(status_code=400, detail="Termo de busca muito curto")
         
         from services.motor_busca_unificado import MotorBuscaUnificado
-        effecti_proxy = _effecti_proxy_instance if '_effecti_proxy_instance' in globals() else None
-        motor = MotorBuscaUnificado(db, effecti_proxy=effecti_proxy)
+        motor = MotorBuscaUnificado(db)
         
         resultado = await motor.buscar(
             termo=q.strip(),
@@ -1126,6 +1125,25 @@ async def search_unified(
         logger.error(f"Erro busca unificada: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+
+
+# ==================== STATUS DO CLONE ====================
+
+@api_router.get("/clone/status")
+async def clone_status():
+    """Status dos editais clonados no MongoDB."""
+    total = await db['editais_clone'].count_documents({})
+    sample = await db['editais_clone'].find_one({}, {'_id': 0, 'objeto': 1, 'portal_captura': 1, 'importado_em': 1})
+    portais = await db['editais_clone'].aggregate([
+        {'$group': {'_id': '$portal_base', 'count': {'$sum': 1}}},
+        {'$sort': {'count': -1}}
+    ]).to_list(length=50)
+    return {
+        'total_editais': total,
+        'portais': {p['_id']: p['count'] for p in portais if p['_id']},
+        'sample': sample,
+        'independente': True
+    }
 
 
 # ==================== ROTAS DE NORMALIZAÇÃO ====================
@@ -5051,16 +5069,13 @@ async def startup_scheduler():
 
 
 @app.on_event("startup")
-async def startup_effecti_proxy():
-    """Inicia carregamento do cache Effecti em background."""
+async def startup_clone_status():
+    """Verifica status dos editais clonados no MongoDB."""
     try:
-        from services.effecti_proxy_service import EffectiProxyService
-        global _effecti_proxy_instance
-        _effecti_proxy_instance = EffectiProxyService()
-        await _effecti_proxy_instance.inicializar()
-        logger.info("Effecti proxy: carregamento em background iniciado")
+        count = await db['editais_clone'].count_documents({})
+        logger.info(f"MongoDB independente: {count} editais clonados disponíveis")
     except Exception as e:
-        logger.error(f"Effecti proxy startup error: {e}")
+        logger.error(f"Erro verificar clone: {e}")
 
 
 

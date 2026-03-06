@@ -26,11 +26,9 @@ class MotorBuscaUnificado:
     
     COLLECTION = "editais_clone"
     
-    def __init__(self, db: AsyncIOMotorDatabase, effecti_proxy=None):
+    def __init__(self, db: AsyncIOMotorDatabase):
         self.db = db
         self.pncp_client = PNCPSearchClient()
-        # Effecti mantido como opcional temporário (será removido)
-        self.effecti_proxy = effecti_proxy
     
     async def buscar(
         self,
@@ -56,10 +54,6 @@ class MotorBuscaUnificado:
         for i, t in enumerate(termos_lista[:3]):
             tasks[f'pncp_{i}'] = self._buscar_pncp(t, pagina)
         
-        # 3. Effecti (OPCIONAL temporário)
-        if self.effecti_proxy:
-            tasks['effecti'] = self._buscar_effecti(termo, limit=500)
-        
         # Executar em paralelo
         task_keys = list(tasks.keys())
         results = await asyncio.gather(*tasks.values(), return_exceptions=True)
@@ -67,7 +61,6 @@ class MotorBuscaUnificado:
         resultados = []
         total_mongodb = 0
         total_pncp = 0
-        total_effecti = 0
         
         for i, key in enumerate(task_keys):
             result = results[i]
@@ -77,8 +70,6 @@ class MotorBuscaUnificado:
                     total_mongodb = result.get('total', 0)
                 elif key.startswith('pncp'):
                     total_pncp += result.get('total', 0)
-                elif key == 'effecti':
-                    total_effecti = result.get('total', 0)
         
         # Deduplica + filtra data futura
         resultados = self._deduplicar(resultados)
@@ -97,8 +88,7 @@ class MotorBuscaUnificado:
             'pagina': pagina,
             'fontes': {
                 'mongodb_proprio': total_mongodb,
-                'pncp_tempo_real': total_pncp,
-                'effecti_proxy': total_effecti
+                'pncp_tempo_real': total_pncp
             }
         }
     
@@ -144,16 +134,6 @@ class MotorBuscaUnificado:
             )
         except Exception as e:
             logger.error(f"Erro busca PNCP: {e}")
-            return {'resultados': [], 'total': 0}
-    
-    async def _buscar_effecti(self, termo: str, limit: int) -> Dict:
-        """Effecti proxy (TEMPORÁRIO)."""
-        try:
-            if not self.effecti_proxy:
-                return {'resultados': [], 'total': 0}
-            return await self.effecti_proxy.buscar(termo=termo, limit=limit)
-        except Exception as e:
-            logger.error(f"Erro busca Effecti: {e}")
             return {'resultados': [], 'total': 0}
     
     def _deduplicar(self, resultados: List[Dict]) -> List[Dict]:

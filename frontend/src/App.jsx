@@ -105,6 +105,9 @@ function AppContent() {
   const [precosAgregacoes, setPrecosAgregacoes] = useState(null);
   const [precosTotalResultados, setPrecosTotalResultados] = useState(0);
 
+  // Ver Itens - controle de expansão
+  const [expandedItens, setExpandedItens] = useState({});
+
   // Empresas v63.0 - 10 Slots Editáveis com Timbrado
   const [companies, setCompanies] = useState([
     { 
@@ -233,9 +236,10 @@ function AppContent() {
         fonte_origem: e.fonte_origem || '',
         // Anexos do edital
         anexos: e.anexos || [],
-        // TABELA DE ITENS (O MAIS CRÍTICO)
-        itens: (e.itens_correspondentes || e.itens || []).length > 0 
-          ? (e.itens_correspondentes || e.itens || []).map((it, idx) => ({
+        // ITENS DO EDITAL
+        itens_texto: typeof e.itens === 'string' && e.itens.length > 5 ? e.itens : null,
+        itens: Array.isArray(e.itens_correspondentes) && e.itens_correspondentes.length > 0
+          ? e.itens_correspondentes.map((it, idx) => ({
               grupo: it.grupo || '1',
               numero: it.numero_item || String(idx + 1),
               descricao: it.descricao || it.nome || 'Item',
@@ -245,16 +249,7 @@ function AppContent() {
               valor_unitario: it.valor_unitario ? `R$ ${Number(it.valor_unitario).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-',
               valor_total: it.valor_total ? `R$ ${Number(it.valor_total).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'
             }))
-          : [{
-              grupo: '1',
-              numero: '1',
-              descricao: e.medicamento || e.objeto?.substring(0, 150) || 'Item principal',
-              exclusivo_mpe: 'Não',
-              quantidade: '-',
-              unidade: 'UN',
-              valor_unitario: '-',
-              valor_total: e.valor_total ? `R$ ${Number(e.valor_total).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'
-            }]
+          : []
       })));
     } catch (err) {
       console.error('Erro na busca:', err);
@@ -1176,40 +1171,54 @@ function AppContent() {
                         </div>
                       </div>
                       
-                      {/* TABELA DE ITENS - O MAIS CRÍTICO (GSM STYLE) */}
-                      <div className="border border-slate-200 rounded-xl overflow-hidden mb-6">
-                        <table className="w-full text-sm">
-                          <thead className="bg-slate-100">
-                            <tr className="text-xs font-black text-slate-500 uppercase tracking-wider">
-                              <th className="px-4 py-3 text-left">Grupo</th>
-                              <th className="px-4 py-3 text-left">Item</th>
-                              <th className="px-4 py-3 text-left">Descrição Técnica</th>
-                              <th className="px-4 py-3 text-center">ME/EPP</th>
-                              <th className="px-4 py-3 text-right">Qtd</th>
-                              <th className="px-4 py-3 text-right">Valor Total</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {bid.itens.map((item, idx) => (
-                              <tr key={`${bid.id}-item-${item.numero}-${idx}`} className="hover:bg-slate-50 transition-colors">
-                                <td className="px-4 py-4 text-slate-500 font-semibold">{item.grupo}</td>
-                                <td className="px-4 py-4 text-blue-600 font-black">#{item.numero}</td>
-                                <td className="px-4 py-4">
-                                  <span className="font-semibold text-slate-700">
-                                    {highlightText(item.descricao, searchTerm)}
-                                  </span>
-                                  <span className="ml-2 bg-emerald-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">
-                                    ✓ CONFIRMADO
-                                  </span>
-                                </td>
-                                <td className="px-4 py-4 text-center text-slate-500">{item.exclusivo_mpe}</td>
-                                <td className="px-4 py-4 text-right font-bold text-slate-700">{item.quantidade} {item.unidade}</td>
-                                <td className="px-4 py-4 text-right font-black text-slate-800">{item.valor_total}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      {/* VER ITENS - Botão colapsável */}
+                      {(bid.itens_texto || bid.itens.length > 0) && (
+                        <div className="mb-6">
+                          <button
+                            data-testid={`ver-itens-btn-${bid.id}`}
+                            onClick={() => setExpandedItens(prev => ({...prev, [bid.id]: !prev[bid.id]}))}
+                            className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 rounded-lg font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-200"
+                          >
+                            <Package size={16}/>
+                            {expandedItens[bid.id] ? 'Ocultar Itens' : 'Ver Itens'}
+                            <ChevronRight size={14} className={`transition-transform ${expandedItens[bid.id] ? 'rotate-90' : ''}`}/>
+                          </button>
+                          
+                          {expandedItens[bid.id] && (
+                            <div className="mt-3 border border-slate-200 rounded-xl overflow-hidden">
+                              {bid.itens.length > 0 ? (
+                                <table className="w-full text-sm">
+                                  <thead className="bg-slate-100">
+                                    <tr className="text-xs font-black text-slate-500 uppercase tracking-wider">
+                                      <th className="px-4 py-3 text-left">Item</th>
+                                      <th className="px-4 py-3 text-left">Descricao</th>
+                                      <th className="px-4 py-3 text-right">Qtd</th>
+                                      <th className="px-4 py-3 text-right">Valor</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {bid.itens.map((item, idx) => (
+                                      <tr key={`${bid.id}-item-${idx}`} className="hover:bg-slate-50">
+                                        <td className="px-4 py-3 text-blue-600 font-black">#{item.numero}</td>
+                                        <td className="px-4 py-3 font-semibold text-slate-700">{highlightText(item.descricao, searchTerm)}</td>
+                                        <td className="px-4 py-3 text-right font-bold">{item.quantidade} {item.unidade}</td>
+                                        <td className="px-4 py-3 text-right font-black">{item.valor_total}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              ) : bid.itens_texto ? (
+                                <div className="p-4 bg-slate-50 max-h-64 overflow-y-auto">
+                                  <p className="text-xs font-bold text-slate-400 uppercase mb-2">Itens do Edital:</p>
+                                  <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                                    {highlightText(bid.itens_texto, searchTerm)}
+                                  </div>
+                                </div>
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
+                      )}
                       
                       {/* BOTÃO DOWNLOAD v74.0 - Link Direto (sem .click() programático) */}
                       {getBidDownloadUrl(bid) !== '#' ? (
