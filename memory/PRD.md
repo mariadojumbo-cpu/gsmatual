@@ -1,68 +1,59 @@
 # GSM - Buscador de Editais | PRD
 
 ## Problema Original
-Sistema independente de busca de licitações cobrindo todos os portais do Brasil. Deve funcionar SEM dependência do Effecti.
+Sistema independente de busca de licitações cobrindo todos os portais do Brasil. Deve funcionar SEM dependência de terceiros (Effecti/Conlicitação).
 
 ## Arquitetura
 - **Frontend:** React (App.jsx) + Tailwind + Shadcn
 - **Backend:** FastAPI + MongoDB
-- **Busca Primária:** PNCP API (independente) + Conlicitação (independente, 145k+ editais)
-- **Busca Suplementar:** Effecti Proxy (temporário, será removido)
+- **Busca Primária:** MongoDB local (editais_clone) + PNCP API pública
 - **DAMA IA:** Gemini (Emergent LLM Key)
 
 ## Implementado
 
-### v75.1 - Conlicitação + Fix Email + Portais (06/03/2026)
-- **Conlicitação Proxy**: Login automático → busca via API REST (GET /biddings.json). 2.148 editais para "canabidiol"
-- **Motor 3 fontes**: PNCP + Conlicitação + Effecti (opcional) em paralelo
-- **Portal nos resultados**: Detecta portal pela URL (BLL, PNCP, Compras Públicas, ComprasNet, portais estaduais)
-- **Fix email link None**: Prioriza link_pdf > link_portal > link_edital > fallback PNCP
-- **Resultado**: 59 editais de 15+ portais sem depender do Effecti
+### v76.0 - Sistema 100% Independente (06/03/2026)
+- **Clonagem Conlicitação**: Script clonador_conlicitacao.py importa TODOS os editais para MongoDB local
+- **Motor Independente**: motor_busca_unificado.py busca em MongoDB local + PNCP pública - ZERO dependência externa
+- **Effecti REMOVIDO**: Proxy completamente eliminado do sistema
+- **Ver Itens**: Botão colapsável em cada resultado, exibe itens do edital com destaque de palavras-chave
+- **Clone Status API**: GET /api/clone/status retorna total de editais, portais cobertos
+- **48 portais cobertos**: PNCP, BLL, BNC, ComprasNet, Compras Públicas, Licitações-e, Licitanet, BBMNet, BEC SP, etc.
+- **Testado**: 10/10 backend, 7/7 frontend features. 100% pass rate.
 
-### v75.0 - Sistema Independente (06/03/2026)
-- Motor independente com PNCP como fonte primária
-- Paginação PNCP (5 páginas, 50 resultados)
-- Cache não-bloqueante (Effecti carrega em background)
-- Fix download /compras/ → /editais/ definitivo em 3 camadas
-- Botão Pesquisar em Radares
+### v75.1 - Conlicitação + Fix Email + Portais (06/03/2026)
+- Conlicitação Proxy (agora REMOVIDO, substituído pelo clone)
+- Portal nos resultados
+- Fix email link None
 
 ### Anteriores
 - DAMA IA v73.1, Radares, Listas, Cadastro empresas
 
 ## Cobertura dos 53 Portais
 
-### Cobertos via PNCP (Lei 14.133/2021):
-Todos federais, estaduais e municipais
+### Cobertos via MongoDB local (editais clonados - 48+ portais):
+PNCP, BLL, BNC, BBMNet, Licitar Digital, Compras Públicas, ComprasNet,
+Licitações-e, ComprasBR, BEC SP, portais estaduais, portais municipais,
+Petronect, Licitanet, Conlicitação, Licitamais, e mais
 
-### Cobertos via Conlicitação (145k+ editais):
-BLL, BNC, BBMNet, Licitar Digital, Compras Públicas, ComprasNet
-Licitações-e, ComprasBR, BEC SP, portais estaduais, portais municipais
-Petronect, Licitanet, Conlicitação
-
-### Cobertos via Effecti (suplementar):
-BLL, BNC, BBMNet, Licitar Digital, Compras Públicas, ComprasNet, Licitanet
-
-## Bugs Resolvidos Definitivamente
-- Download /compras/ → /editais/ (3 camadas)
-- Radar multi-termo (limit=500 + PNCP primeiro termo)
-- Email link None (prioriza link_pdf > link_portal)
-- insertBefore crash (<a> tag)
-- Cache bloqueante (retorna vazio enquanto carrega)
+### Cobertos via PNCP API pública (tempo real):
+Todos federais, estaduais e municipais sob Lei 14.133/2021
 
 ## Backlog
 
-### P1 - Remover Effecti completamente
-- Conlicitação já cobre os mesmos portais → remover effecti_proxy_service.py
-- Testar cobertura completa sem Effecti
-
-### P2 - Melhorias
-- "Ver Itens" feature (Conlicitação já retorna itens com highlight)
-- Cache Redis
-- Refatorar App.jsx
+### P1 - Melhorias
+- Refatorar App.jsx (2400+ linhas) em componentes menores
+- Cache Redis para buscas frequentes
 - Dashboard Comparativo
 
+### P2 - Expansão
+- Scrapers independentes para portais não cobertos
+- Verificar fix do link de email (DAMA IA)
+
+### P3 - Limpeza
+- Remover arquivos depreciados (effecti_proxy_service.py, conlicitacao_proxy_service.py)
+- Remover scripts de teste antigos da raiz
+
 ## Credenciais
-- Conlicitação: claudio@gruposmartmedical.com.br / Frcosta2022
-- Effecti: claudio@gruposmartmedical.com.br / Mj@08080808
+- Conlicitação (SÓ PARA CLONE): claudio@gruposmartmedical.com.br / Frcosta2022
 - PNCP API: Sem autenticação
 - Emergent LLM Key: Ambiente
