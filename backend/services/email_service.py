@@ -431,17 +431,28 @@ class EmailService:
             '''
         
         # =====================================================================
-        # 🔗 LINK DO EDITAL
+        # 🔗 LINK DO EDITAL - v75.1: Fix link None + priorizar PDF/portal
         # =====================================================================
-        link_sistema = edital.get('link_sistema_origem', '')
-        link_edital = edital.get('link_edital', '')
+        link_sistema = edital.get('link_sistema_origem') or ''
+        link_edital = edital.get('link_edital') or ''
+        link_portal = edital.get('link_portal') or ''
+        link_pdf = edital.get('link_pdf') or ''
         
-        if link_sistema and link_sistema.strip():
-            link = link_sistema if link_sistema.startswith('http') else f'https://{link_sistema}'
-        elif link_edital and link_edital.strip():
-            link = link_edital if link_edital.startswith('http') else f'https://{link_edital}'
+        # Prioridade: PDF direto > link_portal > link_sistema > link_edital > fallback PNCP
+        if link_pdf and link_pdf.startswith('http'):
+            link = link_pdf
+        elif link_portal and link_portal.startswith('http'):
+            link = link_portal
+            if 'pncp.gov.br/app/compras/' in link:
+                link = link.replace('/app/compras/', '/app/editais/')
+        elif link_sistema and link_sistema.startswith('http'):
+            link = link_sistema
+        elif link_edital and link_edital.startswith('http'):
+            link = link_edital
         else:
-            link = f'https://pncp.gov.br/app/editais?q={numero_processo}'
+            # Fallback: busca no PNCP com termo seguro
+            termo_busca = numero_processo if numero_processo and numero_processo != 'None' else edital.get('objeto', '')[:40]
+            link = f'https://pncp.gov.br/app/editais?q={termo_busca}'
         
         # Cores baseadas no status
         status_color = "#22c55e" if status == "ATIVA" else "#f59e0b" if status == "FUTURA" else "#6b7280"

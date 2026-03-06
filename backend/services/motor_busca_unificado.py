@@ -24,6 +24,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from datetime import datetime, timezone
 
 from scrapers.pncp_search_client import PNCPSearchClient
+from services.conlicitacao_proxy_service import ConlicitacaoProxyService
 
 logger = logging.getLogger(__name__)
 
@@ -32,12 +33,14 @@ class MotorBuscaUnificado:
     """
     Motor de busca independente.
     Primário: PNCP (cobre todos os portais brasileiros por lei)
-    Opcional: Effecti proxy (temporário, para dados de portais privados)
+    Secundário: Conlicitação (145k+ editais, portais privados)
+    Opcional: Effecti proxy (temporário)
     """
     
     def __init__(self, db: AsyncIOMotorDatabase, effecti_proxy=None):
         self.db = db
         self.pncp_client = PNCPSearchClient()
+        self.conlicitacao = ConlicitacaoProxyService()
         self.effecti_proxy = effecti_proxy
     
     async def buscar(
@@ -60,10 +63,12 @@ class MotorBuscaUnificado:
         tasks = {}
         
         # PNCP: buscar cada termo individualmente e combinar (para multi-termo)
-        # Limitar a 3 termos para não sobrecarregar a API
         termos_pncp = termos_lista[:3]
         for i, t in enumerate(termos_pncp):
             tasks[f'pncp_{i}'] = self._buscar_pncp(t, pagina)
+        
+        # Conlicitação: fonte independente (145k+ editais)
+        tasks['conlicitacao'] = self._buscar_conlicitacao(termo, limit)
         
         # Effecti proxy (OPCIONAL - quando disponível)
         if self.effecti_proxy:
@@ -78,6 +83,7 @@ class MotorBuscaUnificado:
         resultados = []
         total_pncp = 0
         total_effecti = 0
+        total_conlicitacao = 0
         
         for i, key in enumerate(task_keys):
             result = results[i]
@@ -87,6 +93,8 @@ class MotorBuscaUnificado:
                     total_pncp += result.get('total', 0)
                 elif key == 'effecti':
                     total_effecti = result.get('total', 0)
+                elif key == 'conlicitacao':
+                    total_conlicitacao = result.get('total', 0)
         
         # Deduplica
         resultados = self._deduplicar(resultados)
@@ -116,6 +124,7 @@ class MotorBuscaUnificado:
             'pagina': pagina,
             'fontes': {
                 'pncp_tempo_real': total_pncp,
+                'conlicitacao': total_conlicitacao,
                 'effecti_proxy': total_effecti
             },
             'independente': self.effecti_proxy is None
@@ -142,6 +151,14 @@ class MotorBuscaUnificado:
             )
         except Exception as e:
             logger.error(f"Erro busca PNCP: {e}")
+            return {'resultados': [], 'total': 0}
+    
+    async def _buscar_conlicitacao(self, termo: str, limit: int) -> Dict:
+        """Busca via Conlicitação (145k+ editais, portais privados)."""
+        try:
+            return await self.conlicitacao.buscar(termo=termo, limit=limit)
+        except Exception as e:
+            logger.error(f"Erro busca Conlicitação: {e}")
             return {'resultados': [], 'total': 0}
     
     def _deduplicar(self, resultados: List[Dict]) -> List[Dict]:
