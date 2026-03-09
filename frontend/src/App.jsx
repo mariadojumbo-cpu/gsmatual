@@ -1159,9 +1159,9 @@ function AppContent() {
                         </div>
                         <div className="bg-red-50 p-4 rounded-xl border border-red-100">
                           <p className="text-xs font-bold text-red-400 uppercase mb-1 flex items-center gap-1">
-                            <Clock size={12}/> Abertura / Limite
+                            <Clock size={12}/> Prazo Limite
                           </p>
-                          <p className="text-sm font-black text-red-600">{bid.data_abertura}</p>
+                          <p className="text-sm font-black text-red-600">{bid.data_final !== '-' ? bid.data_final : bid.data_abertura}</p>
                         </div>
                         <div className="bg-slate-50 p-4 rounded-xl">
                           <p className="text-xs font-bold text-slate-400 uppercase mb-1">ID GSM</p>
