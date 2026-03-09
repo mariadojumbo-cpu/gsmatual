@@ -78,35 +78,48 @@ class DesabastecimentoService:
             chat = LlmChat(
                 api_key=api_key,
                 session_id=f"anvisa-{datetime.now().strftime('%Y%m%d%H%M')}",
-                system_message="""Você é um especialista em regulação farmacêutica brasileira.
-Analise os alertas da ANVISA e para CADA um, extraia:
-1. medicamento: nome do medicamento afetado (ou "Diversos" se vários)
-2. situacao: resumo curto (ex: "interrupção de fabricação", "risco de falta", "descontinuação")
-3. risco: ALTO, MEDIO ou BAIXO
-4. oportunidade: "Importação", "Licitação provável" ou "Monitorar"
+                system_message="""Você é um especialista em regulação farmacêutica brasileira e mercado de saúde pública.
 
-Responda APENAS em JSON array. Exemplo:
-[{"medicamento":"Enoxaparina","situacao":"interrupção de fabricação","risco":"ALTO","oportunidade":"Importação"}]"""
+Sua tarefa: analisar alertas da ANVISA e extrair EXATAMENTE o nome do PRINCÍPIO ATIVO ou PRODUTO ESPECÍFICO afetado.
+
+Para CADA alerta, retorne:
+1. medicamento: O NOME EXATO do princípio ativo, substância ou produto médico-hospitalar afetado.
+   - Ex: "Enoxaparina Sódica", "Cúrcuma", "Luvas Cirúrgicas Mucambo", "Sutura de Nylon MaxBraid"
+   - Se for um produto/marca específica, use o nome comercial + princípio ativo se mencionado
+   - NUNCA use "N/A", "Diversos" ou "Medicamentos". Sempre extraia o nome mais específico possível do título/descrição.
+   - Se for sobre um TIPO de produto (ex: "canetas emagrecedoras"), use o tipo + contexto (ex: "Canetas Emagrecedoras (Semaglutida/Tirzepatida)")
+2. situacao: resumo curto do que está acontecendo (máximo 8 palavras)
+3. risco: ALTO, MEDIO ou BAIXO baseado em:
+   - ALTO: desabastecimento confirmado, suspensão de fabricação, recolhimento obrigatório, proibição
+   - MEDIO: alerta de segurança, recolhimento preventivo, irregularidade detectada
+   - BAIXO: informativo, consulta pública, mudança regulatória
+4. oportunidade: classificar como:
+   - "Importação" → produto em falta/descontinuado que pode ser importado (desabastecimento, descontinuação, interrupção)
+   - "Licitação provável" → produto recolhido/proibido que órgãos públicos precisarão substituir via licitação
+   - "Monitorar" → apenas informativo, sem ação imediata necessária
+
+Responda APENAS em JSON array puro, sem markdown. Exemplo:
+[{"medicamento":"Enoxaparina Sódica","situacao":"interrupção de fabricação","risco":"ALTO","oportunidade":"Importação"},{"medicamento":"Luvas Cirúrgicas Mucambo","situacao":"suspensão por rotulagem","risco":"MEDIO","oportunidade":"Licitação provável"}]"""
             ).with_model("gemini", "gemini-2.5-flash")
 
-            # Montar texto dos alertas
+            # Montar texto dos alertas COM descrição para contexto
             textos = []
-            for i, a in enumerate(alertas[:20]):  # Max 20 por vez
-                textos.append(f"{i+1}. [{a.get('tipo_alerta','')}] {a['titulo']}")
+            for i, a in enumerate(alertas[:20]):
+                desc = a.get('descricao', '')
+                desc_part = f" | {desc}" if desc else ''
+                textos.append(f"{i+1}. [{a.get('tipo_alerta','')}] {a['titulo']}{desc_part}")
 
-            prompt = f"Analise estes {len(textos)} alertas ANVISA:\n\n" + "\n".join(textos)
+            prompt = f"Analise estes {len(textos)} alertas ANVISA e extraia o nome EXATO do medicamento/produto afetado:\n\n" + "\n".join(textos)
 
             response = await chat.send_message(UserMessage(text=prompt))
 
             # Parse JSON da resposta
             import json
-            # Extrair JSON do texto
             json_match = response
             if '```json' in response:
                 json_match = response.split('```json')[1].split('```')[0]
             elif '```' in response:
                 json_match = response.split('```')[1].split('```')[0]
-            # Tentar encontrar array
             start = json_match.find('[')
             end = json_match.rfind(']') + 1
             if start >= 0 and end > start:
@@ -119,12 +132,17 @@ Responda APENAS em JSON array. Exemplo:
             resultado = []
             for i, alerta in enumerate(alertas[:20]):
                 ia = dados_ia[i] if i < len(dados_ia) else {}
+                med_name = ia.get('medicamento', '') or ''
+                # Fallback: nunca retornar nome vazio/genérico
+                if not med_name or med_name in ('N/A', 'Diversos', 'Medicamentos', '-'):
+                    med_name = self._extrair_medicamento(alerta['titulo'])
                 resultado.append({
                     'titulo': alerta['titulo'],
                     'link': alerta.get('link', ''),
                     'tipo_alerta': alerta.get('tipo_alerta', ''),
                     'fonte': alerta.get('fonte', ''),
-                    'medicamento': ia.get('medicamento', self._extrair_medicamento(alerta['titulo'])),
+                    'descricao': alerta.get('descricao', ''),
+                    'medicamento': med_name,
                     'situacao': ia.get('situacao', alerta.get('palavra_chave', '')),
                     'risco': ia.get('risco', 'MEDIO'),
                     'oportunidade': ia.get('oportunidade', 'Monitorar'),
@@ -142,23 +160,33 @@ Responda APENAS em JSON array. Exemplo:
         resultado = []
         for alerta in alertas:
             titulo_lower = alerta['titulo'].lower()
+            desc_lower = alerta.get('descricao', '').lower()
+            texto = f"{titulo_lower} {desc_lower}"
             medicamento = self._extrair_medicamento(alerta['titulo'])
 
-            if 'interrupção' in titulo_lower or 'descontinua' in titulo_lower:
-                situacao = 'interrupção de fabricação'
+            if any(p in texto for p in ['interrupção', 'descontinua', 'falta', 'desabastecimento', 'indisponibilidade']):
+                situacao = 'interrupção/falta'
                 risco = 'ALTO'
                 oportunidade = 'Importação'
-            elif 'falta' in titulo_lower or 'desabastecimento' in titulo_lower:
-                situacao = 'risco de falta'
+            elif 'importação excepcional' in texto:
+                situacao = 'importação excepcional autorizada'
+                risco = 'ALTO'
+                oportunidade = 'Importação'
+            elif any(p in texto for p in ['recolhimento', 'recall', 'proíbe', 'proibição', 'interdição', 'apreensão']):
+                situacao = 'recolhimento/proibição'
                 risco = 'ALTO'
                 oportunidade = 'Licitação provável'
-            elif 'importação excepcional' in titulo_lower:
-                situacao = 'importação excepcional autorizada'
+            elif any(p in texto for p in ['suspensão', 'suspenso', 'suspende']):
+                situacao = 'suspensão'
                 risco = 'MEDIO'
-                oportunidade = 'Importação'
+                oportunidade = 'Licitação provável'
+            elif any(p in texto for p in ['alerta', 'farmacovigilância', 'risco']):
+                situacao = 'alerta sanitário'
+                risco = 'MEDIO'
+                oportunidade = 'Monitorar'
             else:
                 situacao = alerta.get('palavra_chave', 'alerta')
-                risco = 'MEDIO'
+                risco = 'BAIXO'
                 oportunidade = 'Monitorar'
 
             resultado.append({
@@ -166,6 +194,7 @@ Responda APENAS em JSON array. Exemplo:
                 'link': alerta.get('link', ''),
                 'tipo_alerta': alerta.get('tipo_alerta', ''),
                 'fonte': alerta.get('fonte', ''),
+                'descricao': alerta.get('descricao', ''),
                 'medicamento': medicamento,
                 'situacao': situacao,
                 'risco': risco,
@@ -177,19 +206,37 @@ Responda APENAS em JSON array. Exemplo:
 
     @staticmethod
     def _extrair_medicamento(titulo: str) -> str:
-        """Tenta extrair nome do medicamento do título."""
+        """Tenta extrair nome do medicamento/produto do título."""
         import re
-        # Padrões comuns: "Descontinuação: NomeMed", "falta de NomeMed"
+        # Padrões comuns de títulos ANVISA
         patterns = [
+            # "Descontinuação: NomeMed"
             r'[Dd]escontinuação[:\s]+(.+?)(?:\s*[-–]|\s*$)',
+            # "falta de NomeMed"
             r'falta de (.+?)(?:\s*[-–]|\s*no|\s*$)',
+            # "interrupção.*de NomeMed"
             r'interrupção.*?de (.+?)(?:\s*[-–]|\s*$)',
+            # "Anvisa suspende PRODUTO"
+            r'[Aa]nvisa\s+(?:suspende|proíbe|interdita|recolhe|apreende|determina.*?recolhimento de)\s+(.+?)(?:\s*$)',
+            # "recolhimento de PRODUTO"
+            r'recolhimento\s+de\s+(?:lote\s+de\s+)?(.+?)(?:\s*$)',
+            # "Determinado o recolhimento de PRODUTO da marca X"
+            r'[Dd]eterminado.*?recolhimento de\s+(?:lote\s+de\s+)?(.+?)(?:\s*$)',
+            # "alerta para risco de X por PRODUTO"
+            r'alerta para.*?(?:por|de)\s+(.+?)(?:\s*$)',
         ]
         for p in patterns:
             match = re.search(p, titulo)
             if match:
-                return match.group(1).strip()[:60]
-        return titulo[:60]
+                result = match.group(1).strip()
+                # Limpar prefixos desnecessários
+                for prefix in ['produtos e interdita ', 'produtos ', 'medidas contra ']:
+                    if result.lower().startswith(prefix):
+                        result = result[len(prefix):]
+                return result[:80]
+        # Fallback: usar o título sem prefixo "Anvisa..."
+        clean = re.sub(r'^(?:Anvisa|ANVISA)\s+\w+\s+', '', titulo)
+        return clean[:80]
 
     async def listar_alertas(self, limit: int = 50) -> List[Dict]:
         """Lista alertas do banco, mais recentes primeiro."""

@@ -114,6 +114,9 @@ function AppContent() {
   const [anvisaStats, setAnvisaStats] = useState(null);
   const [anvisaLoading, setAnvisaLoading] = useState(false);
   const [anvisaAtualizando, setAnvisaAtualizando] = useState(false);
+  const [anvisaCruzamento, setAnvisaCruzamento] = useState(null);
+  const [anvisaCruzando, setAnvisaCruzando] = useState(false);
+  const [anvisaExpandido, setAnvisaExpandido] = useState(null); // idx do alerta expandido
 
   // Empresas v63.0 - 10 Slots Editáveis com Timbrado
   const [companies, setCompanies] = useState([
@@ -910,10 +913,31 @@ function AppContent() {
     try {
       await axios.post(`${API}/anvisa/atualizar`);
       await carregarAnvisa();
+      toast.success('ANVISA atualizada com sucesso!');
     } catch (err) {
       console.error('Erro ao atualizar ANVISA:', err);
+      toast.error('Erro ao atualizar ANVISA');
     } finally {
       setAnvisaAtualizando(false);
+    }
+  };
+
+  const cruzarLicitacoes = async () => {
+    setAnvisaCruzando(true);
+    try {
+      const res = await axios.post(`${API}/anvisa/cruzar-licitacoes`);
+      setAnvisaCruzamento(res.data);
+      const total = res.data.resumo?.medicamentos_com_licitacao || 0;
+      if (total > 0) {
+        toast.success(`${total} medicamento(s) com licitações encontradas!`);
+      } else {
+        toast.info('Nenhuma licitação encontrada para os medicamentos em alerta');
+      }
+    } catch (err) {
+      console.error('Erro ao cruzar licitações:', err);
+      toast.error('Erro ao buscar licitações');
+    } finally {
+      setAnvisaCruzando(false);
     }
   };
 
@@ -2340,8 +2364,17 @@ function AppContent() {
               </div>
             )}
 
-            {/* Botão atualizar */}
-            <div className="flex justify-end">
+            {/* Botões de ação */}
+            <div className="flex justify-end gap-3">
+              <button
+                data-testid="anvisa-cruzar-btn"
+                onClick={cruzarLicitacoes}
+                disabled={anvisaCruzando || anvisaAlertas.length === 0}
+                className="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all disabled:opacity-50"
+              >
+                {anvisaCruzando ? <Loader2 size={18} className="animate-spin"/> : <Zap size={18}/>}
+                {anvisaCruzando ? 'Cruzando...' : 'Cruzar com Licitações'}
+              </button>
               <button
                 data-testid="anvisa-atualizar-btn"
                 onClick={atualizarAnvisa}
@@ -2352,6 +2385,71 @@ function AppContent() {
                 {anvisaAtualizando ? 'Atualizando ANVISA...' : 'Atualizar Agora'}
               </button>
             </div>
+
+            {/* ===== OPORTUNIDADES DETECTADAS (Cruzamento ANVISA ↔ Licitações) ===== */}
+            {anvisaCruzamento && anvisaCruzamento.resumo?.medicamentos_com_licitacao > 0 && (
+              <div data-testid="anvisa-oportunidades" className="bg-gradient-to-r from-emerald-50 to-blue-50 rounded-2xl shadow-xl border-2 border-emerald-200 p-6">
+                <h3 className="text-lg font-black text-emerald-800 uppercase tracking-tight flex items-center gap-2 mb-4">
+                  <Zap size={22} className="text-emerald-600"/> OPORTUNIDADES DETECTADAS
+                  <span className="ml-2 px-3 py-1 bg-emerald-600 text-white rounded-full text-xs font-black">
+                    {anvisaCruzamento.resumo.medicamentos_com_licitacao} medicamento(s)
+                  </span>
+                  <span className="ml-1 px-3 py-1 bg-blue-600 text-white rounded-full text-xs font-black">
+                    {anvisaCruzamento.resumo.total_licitacoes_encontradas} licitação(ões)
+                  </span>
+                </h3>
+                <div className="grid gap-4">
+                  {Object.values(anvisaCruzamento.cruzamento)
+                    .filter(c => c.licitacoes_encontradas > 0)
+                    .map((cruz, ci) => (
+                    <div key={ci} data-testid={`oportunidade-${ci}`} className="bg-white rounded-xl p-5 border border-emerald-200 shadow-sm">
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <p className="font-black text-slate-800 text-base">{cruz.medicamento}</p>
+                          <p className="text-xs text-slate-500">{cruz.situacao} | Risco: <span className={cruz.risco === 'ALTO' ? 'text-red-600 font-bold' : 'text-amber-600 font-bold'}>{cruz.risco}</span></p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                            cruz.oportunidade === 'Importação' ? 'bg-blue-100 text-blue-700 border border-blue-300' :
+                            'bg-emerald-100 text-emerald-700 border border-emerald-300'
+                          }`}>{cruz.oportunidade}</span>
+                          <span className="px-3 py-1 bg-emerald-600 text-white rounded-full text-xs font-black">
+                            {cruz.licitacoes_encontradas} licitação(ões)
+                          </span>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        {cruz.licitacoes.map((lic, li) => (
+                          <div key={li} className="flex items-center justify-between bg-slate-50 rounded-lg p-3 border border-slate-100">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-bold text-slate-700 truncate">{lic.objeto || lic.titulo || 'Sem título'}</p>
+                              <p className="text-xs text-slate-400 mt-0.5">
+                                {lic.orgao && <span>{lic.orgao} </span>}
+                                {lic.uf && <span>| {lic.uf} </span>}
+                                {lic.modalidade && <span>| {lic.modalidade} </span>}
+                                {lic.data_publicacao && <span>| {lic.data_publicacao.split('T')[0]}</span>}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => {
+                                if (lic.cnpj && lic.ano && lic.sequencial) {
+                                  window.open(`${API}/editais/download/${lic.cnpj}/${lic.ano}/${lic.sequencial}`, '_blank');
+                                } else if (lic.link) {
+                                  window.open(lic.link, '_blank');
+                                }
+                              }}
+                              className="ml-3 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition-all flex-shrink-0"
+                            >
+                              <FileDown size={12} className="inline mr-1"/> Edital
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Tabela de alertas */}
             {anvisaLoading ? (
@@ -2364,107 +2462,178 @@ function AppContent() {
                 <table className="w-full text-sm">
                   <thead className="bg-slate-800 text-white">
                     <tr className="text-xs font-black uppercase tracking-wider">
-                      <th className="px-5 py-4 text-left">Medicamento</th>
-                      <th className="px-5 py-4 text-left">Situação</th>
-                      <th className="px-5 py-4 text-center">Tipo</th>
-                      <th className="px-5 py-4 text-center">Risco</th>
-                      <th className="px-5 py-4 text-center">Oportunidade</th>
-                      <th className="px-5 py-4 text-center">Ação</th>
+                      <th className="px-4 py-4 text-left">Medicamento / Produto</th>
+                      <th className="px-4 py-4 text-left">Situação</th>
+                      <th className="px-4 py-4 text-center">Tipo</th>
+                      <th className="px-4 py-4 text-center">Risco</th>
+                      <th className="px-4 py-4 text-center">Oportunidade</th>
+                      <th className="px-4 py-4 text-center">Licitações</th>
+                      <th className="px-4 py-4 text-center">Ação</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {anvisaAlertas.map((alerta, idx) => (
-                      <tr key={idx} data-testid={`anvisa-alerta-${idx}`} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-5 py-4">
-                          <p className="font-black text-slate-800">{alerta.medicamento}</p>
-                          {alerta.link && (
-                            <a href={alerta.link} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-500 hover:underline">
-                              Ver fonte
-                            </a>
+                    {anvisaAlertas.map((alerta, idx) => {
+                      const cruzData = anvisaCruzamento?.cruzamento?.[alerta.medicamento];
+                      const temLicitacao = cruzData && cruzData.licitacoes_encontradas > 0;
+                      const expandido = anvisaExpandido === idx;
+                      return (
+                        <React.Fragment key={idx}>
+                          <tr data-testid={`anvisa-alerta-${idx}`} className={`hover:bg-slate-50 transition-colors ${expandido ? 'bg-blue-50' : ''}`}>
+                            <td className="px-4 py-4">
+                              <p className="font-black text-slate-800 text-sm">{alerta.medicamento}</p>
+                              {alerta.descricao && (
+                                <p className="text-xs text-slate-400 mt-0.5 truncate max-w-xs" title={alerta.descricao}>{alerta.descricao}</p>
+                              )}
+                              {alerta.link && (
+                                <a href={alerta.link} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-500 hover:underline">
+                                  Ver fonte ANVISA
+                                </a>
+                              )}
+                            </td>
+                            <td className="px-4 py-4">
+                              <p className="font-semibold text-slate-600 text-xs">{alerta.situacao}</p>
+                            </td>
+                            <td className="px-4 py-4 text-center">
+                              <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                                alerta.tipo_alerta === 'alerta' ? 'bg-red-100 text-red-700' :
+                                alerta.tipo_alerta === 'comunicado' ? 'bg-amber-100 text-amber-700' :
+                                alerta.tipo_alerta === 'importacao' ? 'bg-blue-100 text-blue-700' :
+                                alerta.tipo_alerta === 'desabastecimento' ? 'bg-red-100 text-red-700' :
+                                'bg-slate-100 text-slate-700'
+                              }`}>
+                                {alerta.tipo_alerta}
+                              </span>
+                            </td>
+                            <td className="px-4 py-4 text-center">
+                              <span className={`px-3 py-1 rounded-full text-xs font-black uppercase ${
+                                alerta.risco === 'ALTO' ? 'bg-red-500 text-white' :
+                                alerta.risco === 'MEDIO' ? 'bg-amber-500 text-white' :
+                                'bg-green-500 text-white'
+                              }`}>
+                                {alerta.risco}
+                              </span>
+                            </td>
+                            <td className="px-4 py-4 text-center">
+                              <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                alerta.oportunidade === 'Importação' ? 'bg-blue-100 text-blue-700 border border-blue-300' :
+                                alerta.oportunidade === 'Licitação provável' ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' :
+                                'bg-slate-100 text-slate-600 border border-slate-300'
+                              }`}>
+                                {alerta.oportunidade}
+                              </span>
+                            </td>
+                            <td className="px-4 py-4 text-center">
+                              {temLicitacao ? (
+                                <button
+                                  data-testid={`anvisa-licitacoes-${idx}`}
+                                  onClick={() => setAnvisaExpandido(expandido ? null : idx)}
+                                  className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-black hover:bg-emerald-700 transition-all animate-pulse hover:animate-none"
+                                >
+                                  <FileText size={12} className="inline mr-1"/>
+                                  {cruzData.licitacoes_encontradas}
+                                </button>
+                              ) : anvisaCruzamento ? (
+                                <span className="text-xs text-slate-300 font-bold">—</span>
+                              ) : (
+                                <span className="text-xs text-slate-300">...</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-4 text-center">
+                              <div className="flex flex-col gap-1">
+                                <button
+                                  data-testid={`anvisa-buscar-${idx}`}
+                                  onClick={() => {
+                                    const med = alerta.medicamento;
+                                    if (med && med !== 'Diversos' && med !== 'N/A') {
+                                      setSearchTerm(med);
+                                      setActiveTab('search');
+                                      executarBusca(med, '', '');
+                                    }
+                                  }}
+                                  className="px-3 py-2 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold hover:bg-indigo-200 transition-all"
+                                >
+                                  <Search size={14} className="inline mr-1"/> Buscar
+                                </button>
+                                <button
+                                  data-testid={`anvisa-monitorar-${idx}`}
+                                  onClick={() => {
+                                    const med = alerta.medicamento;
+                                    if (!med || med === 'Diversos' || med === 'N/A') {
+                                      toast.warning('Medicamento não identificado para monitoramento');
+                                      return;
+                                    }
+                                    const existingList = minhasListas[0];
+                                    if (existingList) {
+                                      const currentKeywords = existingList.keywords || '';
+                                      if (currentKeywords.toLowerCase().includes(med.toLowerCase())) {
+                                        toast.info(`"${med}" já está sendo monitorado`);
+                                        return;
+                                      }
+                                      const newKeywords = currentKeywords ? `${currentKeywords}, ${med}` : med;
+                                      const updatedListas = [...minhasListas];
+                                      updatedListas[0] = { ...updatedListas[0], keywords: newKeywords };
+                                      setMinhasListas(updatedListas);
+                                      toast.success(`"${med}" adicionado ao monitor "${existingList.name}"`);
+                                    } else {
+                                      setMinhasListas(prev => [...prev, { id: Date.now(), name: 'Monitor ANVISA', keywords: med }]);
+                                      toast.success(`Monitor criado com "${med}"`);
+                                    }
+                                  }}
+                                  className="px-3 py-2 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold hover:bg-emerald-200 transition-all"
+                                >
+                                  <Plus size={14} className="inline mr-1"/> Monitorar
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                          {/* Linha expandida com licitações */}
+                          {expandido && temLicitacao && (
+                            <tr data-testid={`anvisa-licitacoes-expand-${idx}`}>
+                              <td colSpan={7} className="px-4 py-4 bg-blue-50 border-l-4 border-emerald-500">
+                                <div className="mb-2">
+                                  <p className="text-xs font-black text-emerald-700 uppercase">
+                                    Licitações encontradas para "{alerta.medicamento}" ({cruzData.licitacoes_encontradas})
+                                  </p>
+                                </div>
+                                <div className="space-y-2">
+                                  {cruzData.licitacoes.map((lic, li) => (
+                                    <div key={li} className="flex items-center justify-between bg-white rounded-lg p-3 border border-slate-200 shadow-sm">
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-xs font-bold text-slate-700 truncate">{lic.objeto || lic.titulo || 'Sem título'}</p>
+                                        <p className="text-xs text-slate-400 mt-0.5">
+                                          {lic.orgao && <span>{lic.orgao} </span>}
+                                          {lic.uf && <span>| {lic.uf} </span>}
+                                          {lic.municipio && <span>| {lic.municipio} </span>}
+                                          {lic.modalidade && <span>| {lic.modalidade} </span>}
+                                          {lic.data_publicacao && <span>| {lic.data_publicacao.split('T')[0]}</span>}
+                                          {lic.prazo_limite && <span> | Prazo: {lic.prazo_limite.split('T')[0]}</span>}
+                                        </p>
+                                      </div>
+                                      <div className="flex gap-2 ml-3 flex-shrink-0">
+                                        {(lic.cnpj && lic.ano && lic.sequencial) && (
+                                          <button
+                                            onClick={() => window.open(`${API}/editais/download/${lic.cnpj}/${lic.ano}/${lic.sequencial}`, '_blank')}
+                                            className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition-all"
+                                          >
+                                            <Download size={12} className="inline mr-1"/> PDF
+                                          </button>
+                                        )}
+                                        {lic.link && (
+                                          <a href={lic.link} target="_blank" rel="noopener noreferrer"
+                                            className="px-3 py-1.5 bg-slate-600 text-white rounded-lg text-xs font-bold hover:bg-slate-700 transition-all inline-flex items-center">
+                                            <Globe size={12} className="mr-1"/> Portal
+                                          </a>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </td>
+                            </tr>
                           )}
-                        </td>
-                        <td className="px-5 py-4">
-                          <p className="font-semibold text-slate-600 text-xs">{alerta.situacao}</p>
-                          <p className="text-xs text-slate-400 mt-1 truncate max-w-xs" title={alerta.titulo}>{alerta.titulo}</p>
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                            alerta.tipo_alerta === 'alerta' ? 'bg-red-100 text-red-700' :
-                            alerta.tipo_alerta === 'comunicado' ? 'bg-amber-100 text-amber-700' :
-                            alerta.tipo_alerta === 'importacao' ? 'bg-blue-100 text-blue-700' :
-                            'bg-slate-100 text-slate-700'
-                          }`}>
-                            {alerta.tipo_alerta}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <span className={`px-3 py-1 rounded-full text-xs font-black uppercase ${
-                            alerta.risco === 'ALTO' ? 'bg-red-500 text-white' :
-                            alerta.risco === 'MEDIO' ? 'bg-amber-500 text-white' :
-                            'bg-green-500 text-white'
-                          }`}>
-                            {alerta.risco}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                            alerta.oportunidade === 'Importação' ? 'bg-blue-100 text-blue-700 border border-blue-300' :
-                            alerta.oportunidade === 'Licitação provável' ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' :
-                            'bg-slate-100 text-slate-600 border border-slate-300'
-                          }`}>
-                            {alerta.oportunidade}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <div className="flex flex-col gap-1">
-                            <button
-                              data-testid={`anvisa-buscar-${idx}`}
-                              onClick={() => {
-                                const med = alerta.medicamento;
-                                if (med && med !== 'Diversos' && med !== 'N/A') {
-                                  setSearchTerm(med);
-                                  setActiveTab('search');
-                                  executarBusca(med, '', '');
-                                }
-                              }}
-                              className="px-3 py-2 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold hover:bg-indigo-200 transition-all"
-                            >
-                              <Search size={14} className="inline mr-1"/> Buscar
-                            </button>
-                            <button
-                              data-testid={`anvisa-monitorar-${idx}`}
-                              onClick={() => {
-                                const med = alerta.medicamento;
-                                if (!med || med === 'Diversos' || med === 'N/A') {
-                                  toast.warning('Medicamento não identificado para monitoramento');
-                                  return;
-                                }
-                                // Add to first existing lista or create keyword search
-                                const existingList = minhasListas[0];
-                                if (existingList) {
-                                  const currentKeywords = existingList.keywords || '';
-                                  if (currentKeywords.toLowerCase().includes(med.toLowerCase())) {
-                                    toast.info(`"${med}" já está sendo monitorado`);
-                                    return;
-                                  }
-                                  const newKeywords = currentKeywords ? `${currentKeywords}, ${med}` : med;
-                                  const updatedListas = [...minhasListas];
-                                  updatedListas[0] = { ...updatedListas[0], keywords: newKeywords };
-                                  setMinhasListas(updatedListas);
-                                  toast.success(`"${med}" adicionado ao monitor "${existingList.name}"`);
-                                } else {
-                                  setMinhasListas(prev => [...prev, { id: Date.now(), name: 'Monitor ANVISA', keywords: med }]);
-                                  toast.success(`Monitor criado com "${med}"`);
-                                }
-                              }}
-                              className="px-3 py-2 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold hover:bg-emerald-200 transition-all"
-                            >
-                              <Plus size={14} className="inline mr-1"/> Monitorar
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

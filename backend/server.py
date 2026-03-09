@@ -1253,6 +1253,88 @@ async def stats_anvisa():
     return await svc.estatisticas()
 
 
+
+@api_router.post("/anvisa/cruzar-licitacoes")
+async def cruzar_anvisa_licitacoes():
+    """
+    Cruza alertas ANVISA com licitações do PNCP.
+    Para cada medicamento com oportunidade (Importação/Licitação provável),
+    busca licitações ativas no PNCP e retorna o cruzamento.
+    """
+    import asyncio
+    from services.desabastecimento_service import DesabastecimentoService
+    from services.motor_independente import MotorBuscaIndependente
+
+    svc = DesabastecimentoService(db)
+    alertas = await svc.listar_alertas(limit=50)
+
+    # Coletar nomes únicos de medicamentos com oportunidade real
+    medicamentos_buscar = {}
+    for a in alertas:
+        med = a.get('medicamento', '')
+        if not med or med in ('N/A', 'Diversos', '-'):
+            continue
+        oport = a.get('oportunidade', '')
+        risco = a.get('risco', '')
+        # Priorizar medicamentos com oportunidade real ou risco alto
+        if oport in ('Importação', 'Licitação provável') or risco == 'ALTO':
+            if med not in medicamentos_buscar:
+                medicamentos_buscar[med] = {
+                    'oportunidade': oport,
+                    'risco': risco,
+                    'situacao': a.get('situacao', '')
+                }
+
+    motor = MotorBuscaIndependente()
+    cruzamento = {}
+
+    # Buscar licitações para cada medicamento (max 8 em paralelo)
+    async def buscar_med(nome, info):
+        try:
+            # Usar termo simplificado para busca no PNCP
+            termo = nome.split('(')[0].strip()[:50]
+            resultado = await motor.buscar(termo=termo, limit=10)
+            lics = resultado.get('resultados', [])
+            return nome, {
+                'medicamento': nome,
+                'oportunidade': info['oportunidade'],
+                'risco': info['risco'],
+                'situacao': info['situacao'],
+                'licitacoes_encontradas': len(lics),
+                'licitacoes': lics[:5]  # Max 5 por medicamento
+            }
+        except Exception as e:
+            logger.error(f"Cruzamento ANVISA-PNCP '{nome}': {e}")
+            return nome, {
+                'medicamento': nome,
+                'oportunidade': info['oportunidade'],
+                'risco': info['risco'],
+                'situacao': info['situacao'],
+                'licitacoes_encontradas': 0,
+                'licitacoes': []
+            }
+
+    tasks = [buscar_med(nome, info) for nome, info in list(medicamentos_buscar.items())[:8]]
+    results = await asyncio.gather(*tasks)
+
+    for nome, data in results:
+        cruzamento[nome] = data
+
+    # Estatísticas do cruzamento
+    total_com_licitacao = sum(1 for v in cruzamento.values() if v['licitacoes_encontradas'] > 0)
+    total_licitacoes = sum(v['licitacoes_encontradas'] for v in cruzamento.values())
+
+    return {
+        'cruzamento': cruzamento,
+        'resumo': {
+            'medicamentos_analisados': len(cruzamento),
+            'medicamentos_com_licitacao': total_com_licitacao,
+            'total_licitacoes_encontradas': total_licitacoes
+        }
+    }
+
+
+
 @api_router.get("/editais/pdf/{id_externo}")
 async def download_edital_pdf(id_externo: str):
     """Serve PDF do edital - local ou redireciona para portal original."""
