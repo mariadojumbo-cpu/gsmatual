@@ -1,37 +1,62 @@
 # GSM - Buscador de Editais | PRD
 
-## Problema Original
-Sistema de busca de licitações 100% INDEPENDENTE. Clona o MÉTODO de busca para acessar portais diretamente. PDFs servidos pelo nosso próprio backend (proxy do PNCP). ZERO dependência de terceiros.
+## Problem Statement
+Build "GSM - Buscador de Editais," a tender-finding application that is 100% data-independent. The system replicates multi-portal search capability and direct PDF downloads without relying on third-party credentials. Includes a "Janela ANVISA" module for monitoring drug shortage alerts from ANVISA.
 
-## Arquitetura (v78.1)
-- **Frontend:** React (App.jsx) + Tailwind + Shadcn
-- **Backend:** FastAPI (server.py)
-- **Motor de Busca:** `motor_independente.py`
-  - PNCP API (pncp.gov.br) — fonte principal
-  - Compras.gov.br API — complementar
-- **Download PDF:** Nosso backend baixa do PNCP e serve ao usuário
-  - Endpoint: `/api/editais/download/{cnpj}/{ano}/{seq}`
-  - Sem aba em branco — download direto na mesma página
-- **Ver Itens:** API PNCP sob demanda
-- **DAMA IA:** Gemini (Emergent LLM Key)
+## Architecture
+- **Frontend**: React (single-page App.jsx) with Tailwind CSS, Shadcn UI, Lucide icons
+- **Backend**: FastAPI + MongoDB (motor async driver)
+- **Search Engine**: PNCP + Compras.gov.br APIs (100% independent)
+- **ANVISA Module**: BeautifulSoup scraper + Gemini AI analysis + APScheduler
 
-## Implementado
+## Core Features Implemented
+1. **Independent Search Engine** - Live searches via PNCP/Compras.gov.br
+2. **PDF Download Proxy** - Backend proxy for PNCP document downloads
+3. **Tender Items Viewer** - On-demand item fetching from PNCP
+4. **ANVISA Radar de Desabastecimento** - Drug shortage monitoring (scraper + AI + dashboard)
+5. **Listas & Radares** - Custom medication lists and email alert radars
+6. **Data Enrichment** - Health tags, relevance scoring, urgency classification
 
-### v78.1 - Download Proxy (09/03/2026)
-- Proxy de download: nosso backend baixa PDF do PNCP e serve ao usuário
-- Sem aba em branco — atributo `download` no link
-- 3 links reportados pelo usuário: todos baixam com sucesso (277KB, 34KB, 372KB)
+## What's Been Implemented
 
-### v78.0 - Motor Independente (09/03/2026)
-- Motor usa APENAS APIs públicas do governo (PNCP + Compras.gov.br)
-- Itens carregados sob demanda via PNCP API
-- Ver Itens com tabela e keyword highlighting
+### Session March 9, 2026 (Current)
+- **FIXED**: ANVISA scraper rewritten with correct HTML selectors for gov.br/anvisa news page
+  - Properly parses `ul.noticias > li > div.conteudo` structure
+  - Extracts: title, link, date, description, category, tags
+  - Multi-page scraping (3 pages for wider coverage)
+  - Keyword-based filtering for drug shortage relevance
+- **IMPLEMENTED**: "Adicionar ao Monitor" button on ANVISA dashboard
+  - Two action buttons per alert: "Buscar" (search tenders) and "Monitorar" (add to list)
+  - Toast notifications via Sonner for user feedback
+- **CLEANED**: Removed obsolete files (motor_busca_gsm.py, motor_busca_unificado.py)
+- **FIXED**: Bug in "Buscar" button (handleSearch → executarBusca)
+- **Testing**: 100% pass rate (12/12 backend, 9/9 frontend tests)
 
-## Backlog
-### P1
-- Refatorar App.jsx em componentes menores
-- Limpar arquivos depreciados
+### Previous Sessions
+- Achieved 100% independence from third-party platforms (Conlicitação removed)
+- PDF download proxy for PNCP documents
+- Date filtering for active/recent tenders
+- Correct date display on result cards
+- Loading states on download buttons
 
-### P2
-- Dashboard comparativo
-- Cache para buscas frequentes
+## Key API Endpoints
+- `GET /api/search/unified` - Main search (PNCP + Compras.gov.br)
+- `GET /api/editais/download/{cnpj}/{ano}/{seq}` - PDF proxy
+- `GET /api/editais/itens/{cnpj}/{ano}/{seq}` - Tender items
+- `GET /api/anvisa/alertas` - ANVISA alerts list
+- `POST /api/anvisa/atualizar` - Trigger ANVISA scraper
+- `GET /api/anvisa/stats` - ANVISA statistics
+
+## Backlog (Prioritized)
+### P1 - High Priority
+- Refactor App.jsx (~2700 lines) into smaller components
+- Expand scraper coverage to additional government portals
+
+### P2 - Medium Priority
+- Comparative Dashboard for tender prices
+- Improve Gemini analysis to better classify importação/licitação opportunities
+
+### P3 - Future
+- User authentication system
+- Historical price analysis
+- PDF content extraction and indexing
