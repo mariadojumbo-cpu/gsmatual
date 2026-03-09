@@ -1148,7 +1148,48 @@ async def clone_status():
     }
 
 
-# ==================== DOWNLOAD DE EDITAIS (100% INDEPENDENTE) ====================
+# ==================== DOWNLOAD DE EDITAIS (PROXY PNCP) ====================
+
+@api_router.get("/editais/download/{cnpj}/{ano}/{seq}")
+async def download_edital_pncp(cnpj: str, ano: str, seq: str, doc: int = Query(1)):
+    """Baixa o PDF/ZIP do edital direto do PNCP e serve ao usuário."""
+    import aiohttp
+    
+    url = f"https://pncp.gov.br/pncp-api/v1/orgaos/{cnpj}/compras/{ano}/{seq}/arquivos/{doc}"
+    
+    try:
+        timeout = aiohttp.ClientTimeout(total=30)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(url) as resp:
+                if resp.status != 200:
+                    raise HTTPException(status_code=404, detail="Arquivo não encontrado no PNCP")
+                
+                content = await resp.read()
+                
+                # Extrair nome do arquivo do header
+                cd = resp.headers.get('Content-Disposition', '')
+                filename = f"edital_{cnpj}_{ano}_{seq}.pdf"
+                if 'filename=' in cd:
+                    import urllib.parse
+                    fname = cd.split('filename=')[-1].strip('"').strip("'")
+                    filename = urllib.parse.unquote(fname)
+                
+                content_type = resp.headers.get('Content-Type', 'application/octet-stream')
+                
+                return Response(
+                    content=content,
+                    media_type=content_type,
+                    headers={
+                        'Content-Disposition': f'attachment; filename="{filename}"',
+                        'Content-Length': str(len(content))
+                    }
+                )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro download PNCP {cnpj}/{ano}/{seq}: {e}")
+        raise HTTPException(status_code=500, detail="Erro ao baixar do PNCP")
+
 
 @api_router.get("/editais/arquivos/{cnpj}/{ano}/{seq}")
 async def listar_arquivos_edital(cnpj: str, ano: str, seq: str):

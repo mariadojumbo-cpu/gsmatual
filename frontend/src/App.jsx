@@ -288,9 +288,9 @@ function AppContent() {
   // O botão abre a página do portal onde o edital está publicado
   // O usuário baixa o PDF diretamente do portal do órgão
   const getBidDownloadUrl = (bid) => {
-    // link_pdf agora aponta direto para PNCP API (download do governo)
+    // Download via nosso proxy (baixa do PNCP e serve direto)
+    if (bid.link_pdf && bid.link_pdf.startsWith('/api/')) return `${API}${bid.link_pdf.replace('/api', '')}`;
     if (bid.link_pdf && bid.link_pdf.startsWith('http')) return bid.link_pdf;
-    // Fallback: página do edital no PNCP
     let url = bid.link_portal || bid.link_edital || bid.link_origem || bid.link_documento || '#';
     if (url.includes('pncp.gov.br/app/compras/')) {
       url = url.replace('/app/compras/', '/app/editais/');
@@ -1248,8 +1248,7 @@ function AppContent() {
                       {getBidDownloadUrl(bid) !== '#' ? (
                         <a 
                           href={getBidDownloadUrl(bid)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          download
                           data-testid={`download-edital-${bid.id}`}
                           className="w-full flex items-center justify-center gap-3 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-lg active:scale-98 no-underline"
                         >

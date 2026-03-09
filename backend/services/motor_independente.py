@@ -136,8 +136,8 @@ class MotorBuscaIndependente:
             # URL da página do edital no PNCP (com botão de download)
             link_pagina = f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{seq}" if (cnpj and ano and seq) else ''
 
-            # URL de DOWNLOAD DIRETO do PDF via API PNCP (sem autenticação!)
-            link_download = f"{PNCP_API}/orgaos/{cnpj}/compras/{ano}/{seq}/arquivos/1" if (cnpj and ano and seq) else ''
+            # Download via NOSSO proxy (evita aba em branco)
+            link_download = f"/api/editais/download/{cnpj}/{ano}/{seq}" if (cnpj and ano and seq) else ''
 
             id_gsm = hashlib.md5(f"PNCP-{numero_pncp}".encode()).hexdigest() if numero_pncp else ''
 
@@ -208,7 +208,7 @@ class MotorBuscaIndependente:
             uf = item.get('sigla_uf', '')
 
             link_pagina = f"https://pncp.gov.br/app/editais/{cnpj}/{ano}/{seq}" if (cnpj and ano and seq) else ''
-            link_download = f"{PNCP_API}/orgaos/{cnpj}/compras/{ano}/{seq}/arquivos/1" if (cnpj and ano and seq) else ''
+            link_download = f"/api/editais/download/{cnpj}/{ano}/{seq}" if (cnpj and ano and seq) else ''
 
             id_gsm = hashlib.md5(f"CGOV-{cnpj}-{ano}-{seq}".encode()).hexdigest()
 
