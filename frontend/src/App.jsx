@@ -5,9 +5,10 @@ import {
   FileArchive, X, Scale, Settings, Building, ChevronRight, MapPin, 
   Hash, Tag, Clock, CheckCircle, RefreshCw, User, PenTool, Radar, 
   BriefcaseBusiness, Star, Eye, Calendar, FileText, Package, DollarSign,
-  AlertCircle, Loader2, AlertTriangle, Edit2
+  AlertCircle, Loader2, AlertTriangle, Edit2, Pill, Shield
 } from 'lucide-react';
 import axios from 'axios';
+import { Toaster, toast } from 'sonner';
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -107,6 +108,12 @@ function AppContent() {
 
   // Ver Itens - controle de expansão
   const [expandedItens, setExpandedItens] = useState({});
+
+  // Janela ANVISA - Radar de Desabastecimento
+  const [anvisaAlertas, setAnvisaAlertas] = useState([]);
+  const [anvisaStats, setAnvisaStats] = useState(null);
+  const [anvisaLoading, setAnvisaLoading] = useState(false);
+  const [anvisaAtualizando, setAnvisaAtualizando] = useState(false);
 
   // Empresas v63.0 - 10 Slots Editáveis com Timbrado
   const [companies, setCompanies] = useState([
@@ -884,6 +891,32 @@ function AppContent() {
     }
   };
 
+  // ==================== JANELA ANVISA ====================
+  const carregarAnvisa = async () => {
+    setAnvisaLoading(true);
+    try {
+      const res = await axios.get(`${API}/anvisa/alertas`);
+      setAnvisaAlertas(res.data.alertas || []);
+      setAnvisaStats(res.data.estatisticas || null);
+    } catch (err) {
+      console.error('Erro ao carregar ANVISA:', err);
+    } finally {
+      setAnvisaLoading(false);
+    }
+  };
+
+  const atualizarAnvisa = async () => {
+    setAnvisaAtualizando(true);
+    try {
+      await axios.post(`${API}/anvisa/atualizar`);
+      await carregarAnvisa();
+    } catch (err) {
+      console.error('Erro ao atualizar ANVISA:', err);
+    } finally {
+      setAnvisaAtualizando(false);
+    }
+  };
+
   // Highlight com <mark> amarelo (v65.3 - Match parcial correto)
   const highlightText = (text, highlight) => {
     if (!text) return '';
@@ -934,6 +967,7 @@ function AppContent() {
 
   return (
     <div className="min-h-screen bg-[#F1F5F9] font-sans text-slate-900 flex flex-col">
+      <Toaster position="top-right" richColors />
       
       {/* ========== HEADER PRINCIPAL ========== */}
       <header className="bg-[#0F172A] text-white p-6 sticky top-0 z-50 shadow-2xl border-b-4 border-blue-600">
@@ -967,6 +1001,9 @@ function AppContent() {
             </button>
             <button onClick={() => setActiveTab('precos')} className={`px-5 py-3 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-all ${activeTab === 'precos' ? 'bg-amber-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}>
               <TrendingUp size={20}/> Preços
+            </button>
+            <button onClick={() => { setActiveTab('anvisa'); if (anvisaAlertas.length === 0) carregarAnvisa(); }} data-testid="tab-anvisa" className={`px-5 py-3 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-all ${activeTab === 'anvisa' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}>
+              <Pill size={20}/> Janela ANVISA
             </button>
             <button onClick={() => setActiveTab('dama')} className={`px-5 py-3 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-all ${activeTab === 'dama' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}>
               <Zap size={20}/> DAMA IA
@@ -2262,6 +2299,180 @@ function AppContent() {
                 <TrendingUp size={48} className="mx-auto mb-4 opacity-50"/>
                 <p className="font-black uppercase tracking-wider text-sm">Digite um medicamento e clique em Pesquisar</p>
                 <p className="text-xs mt-2">Ex: Insulina, Canabidiol, Prolia, Denosumabe</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ========== ABA JANELA ANVISA - RADAR DE DESABASTECIMENTO ========== */}
+        <div id="tab-container-anvisa" data-testid="anvisa-dashboard" style={{ display: activeTab === 'anvisa' ? 'block' : 'none' }}>
+          <div className="space-y-8">
+            <div className="text-center mb-6">
+              <h2 className="text-3xl font-black text-slate-800 uppercase tracking-tight flex items-center justify-center gap-3">
+                <Shield size={32} className="text-red-500"/> RADAR DE DESABASTECIMENTO
+              </h2>
+              <p className="text-slate-500 text-base font-medium uppercase tracking-wider mt-1">Monitor Automático ANVISA - Medicamentos em Risco no Brasil</p>
+            </div>
+
+            {/* Stats Cards */}
+            {anvisaStats && (
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div className="bg-white p-5 rounded-2xl shadow border border-slate-200 text-center">
+                  <p className="text-3xl font-black text-slate-800">{anvisaStats.total_alertas}</p>
+                  <p className="text-xs font-bold text-slate-400 uppercase mt-1">Total Alertas</p>
+                </div>
+                <div className="bg-red-50 p-5 rounded-2xl shadow border border-red-200 text-center">
+                  <p className="text-3xl font-black text-red-600">{anvisaStats.risco_alto}</p>
+                  <p className="text-xs font-bold text-red-400 uppercase mt-1">Risco Alto</p>
+                </div>
+                <div className="bg-amber-50 p-5 rounded-2xl shadow border border-amber-200 text-center">
+                  <p className="text-3xl font-black text-amber-600">{anvisaStats.risco_medio}</p>
+                  <p className="text-xs font-bold text-amber-400 uppercase mt-1">Risco Médio</p>
+                </div>
+                <div className="bg-blue-50 p-5 rounded-2xl shadow border border-blue-200 text-center">
+                  <p className="text-3xl font-black text-blue-600">{anvisaStats.oportunidades_importacao}</p>
+                  <p className="text-xs font-bold text-blue-400 uppercase mt-1">Importação</p>
+                </div>
+                <div className="bg-emerald-50 p-5 rounded-2xl shadow border border-emerald-200 text-center">
+                  <p className="text-3xl font-black text-emerald-600">{anvisaStats.oportunidades_licitacao}</p>
+                  <p className="text-xs font-bold text-emerald-400 uppercase mt-1">Licitação</p>
+                </div>
+              </div>
+            )}
+
+            {/* Botão atualizar */}
+            <div className="flex justify-end">
+              <button
+                data-testid="anvisa-atualizar-btn"
+                onClick={atualizarAnvisa}
+                disabled={anvisaAtualizando}
+                className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-xl font-bold text-sm hover:bg-red-700 transition-all disabled:opacity-50"
+              >
+                {anvisaAtualizando ? <Loader2 size={18} className="animate-spin"/> : <RefreshCw size={18}/>}
+                {anvisaAtualizando ? 'Atualizando ANVISA...' : 'Atualizar Agora'}
+              </button>
+            </div>
+
+            {/* Tabela de alertas */}
+            {anvisaLoading ? (
+              <div className="text-center py-16">
+                <Loader2 size={40} className="animate-spin text-red-500 mx-auto mb-4"/>
+                <p className="text-slate-500 font-bold">Carregando alertas ANVISA...</p>
+              </div>
+            ) : anvisaAlertas.length > 0 ? (
+              <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-800 text-white">
+                    <tr className="text-xs font-black uppercase tracking-wider">
+                      <th className="px-5 py-4 text-left">Medicamento</th>
+                      <th className="px-5 py-4 text-left">Situação</th>
+                      <th className="px-5 py-4 text-center">Tipo</th>
+                      <th className="px-5 py-4 text-center">Risco</th>
+                      <th className="px-5 py-4 text-center">Oportunidade</th>
+                      <th className="px-5 py-4 text-center">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {anvisaAlertas.map((alerta, idx) => (
+                      <tr key={idx} data-testid={`anvisa-alerta-${idx}`} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-5 py-4">
+                          <p className="font-black text-slate-800">{alerta.medicamento}</p>
+                          {alerta.link && (
+                            <a href={alerta.link} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-500 hover:underline">
+                              Ver fonte
+                            </a>
+                          )}
+                        </td>
+                        <td className="px-5 py-4">
+                          <p className="font-semibold text-slate-600 text-xs">{alerta.situacao}</p>
+                          <p className="text-xs text-slate-400 mt-1 truncate max-w-xs" title={alerta.titulo}>{alerta.titulo}</p>
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                            alerta.tipo_alerta === 'alerta' ? 'bg-red-100 text-red-700' :
+                            alerta.tipo_alerta === 'comunicado' ? 'bg-amber-100 text-amber-700' :
+                            alerta.tipo_alerta === 'importacao' ? 'bg-blue-100 text-blue-700' :
+                            'bg-slate-100 text-slate-700'
+                          }`}>
+                            {alerta.tipo_alerta}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          <span className={`px-3 py-1 rounded-full text-xs font-black uppercase ${
+                            alerta.risco === 'ALTO' ? 'bg-red-500 text-white' :
+                            alerta.risco === 'MEDIO' ? 'bg-amber-500 text-white' :
+                            'bg-green-500 text-white'
+                          }`}>
+                            {alerta.risco}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                            alerta.oportunidade === 'Importação' ? 'bg-blue-100 text-blue-700 border border-blue-300' :
+                            alerta.oportunidade === 'Licitação provável' ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' :
+                            'bg-slate-100 text-slate-600 border border-slate-300'
+                          }`}>
+                            {alerta.oportunidade}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          <div className="flex flex-col gap-1">
+                            <button
+                              data-testid={`anvisa-buscar-${idx}`}
+                              onClick={() => {
+                                const med = alerta.medicamento;
+                                if (med && med !== 'Diversos' && med !== 'N/A') {
+                                  setSearchTerm(med);
+                                  setActiveTab('search');
+                                  executarBusca(med, '', '');
+                                }
+                              }}
+                              className="px-3 py-2 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold hover:bg-indigo-200 transition-all"
+                            >
+                              <Search size={14} className="inline mr-1"/> Buscar
+                            </button>
+                            <button
+                              data-testid={`anvisa-monitorar-${idx}`}
+                              onClick={() => {
+                                const med = alerta.medicamento;
+                                if (!med || med === 'Diversos' || med === 'N/A') {
+                                  toast.warning('Medicamento não identificado para monitoramento');
+                                  return;
+                                }
+                                // Add to first existing lista or create keyword search
+                                const existingList = minhasListas[0];
+                                if (existingList) {
+                                  const currentKeywords = existingList.keywords || '';
+                                  if (currentKeywords.toLowerCase().includes(med.toLowerCase())) {
+                                    toast.info(`"${med}" já está sendo monitorado`);
+                                    return;
+                                  }
+                                  const newKeywords = currentKeywords ? `${currentKeywords}, ${med}` : med;
+                                  const updatedListas = [...minhasListas];
+                                  updatedListas[0] = { ...updatedListas[0], keywords: newKeywords };
+                                  setMinhasListas(updatedListas);
+                                  toast.success(`"${med}" adicionado ao monitor "${existingList.name}"`);
+                                } else {
+                                  setMinhasListas(prev => [...prev, { id: Date.now(), name: 'Monitor ANVISA', keywords: med }]);
+                                  toast.success(`Monitor criado com "${med}"`);
+                                }
+                              }}
+                              className="px-3 py-2 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold hover:bg-emerald-200 transition-all"
+                            >
+                              <Plus size={14} className="inline mr-1"/> Monitorar
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="text-center py-16 bg-white rounded-2xl shadow border border-slate-200">
+                <Pill size={48} className="text-slate-300 mx-auto mb-4"/>
+                <p className="text-slate-500 font-bold text-lg">Nenhum alerta encontrado</p>
+                <p className="text-slate-400 text-sm mt-2">Clique em "Atualizar Agora" para coletar dados da ANVISA</p>
               </div>
             )}
           </div>

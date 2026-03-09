@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://licitacao-clone.preview.emergentagent.com
+# URL: https://tender-finder-14.preview.emergentagent.com
 ```
 
 ### MongoDB

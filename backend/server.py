@@ -1209,6 +1209,50 @@ async def buscar_itens_edital(cnpj: str, ano: str, seq: str):
     return {"itens": itens, "total": len(itens)}
 
 
+# ==================== JANELA ANVISA - RADAR DE DESABASTECIMENTO ====================
+
+@api_router.get("/anvisa/alertas")
+async def listar_alertas_anvisa(limit: int = Query(50, ge=1, le=200)):
+    """Lista alertas de desabastecimento da ANVISA."""
+    from services.desabastecimento_service import DesabastecimentoService
+    svc = DesabastecimentoService(db)
+    alertas = await svc.listar_alertas(limit=limit)
+    stats = await svc.estatisticas()
+    return {"alertas": alertas, "estatisticas": stats}
+
+
+@api_router.post("/anvisa/atualizar")
+async def atualizar_anvisa():
+    """Executa coleta + análise ANVISA agora."""
+    from services.anvisa_scraper import AnvisaScraper
+    from services.desabastecimento_service import DesabastecimentoService
+    
+    scraper = AnvisaScraper()
+    alertas_brutos = await scraper.coletar_tudo()
+    
+    # Adicionar descontinuação
+    descont = await scraper.coletar_descontinuacao()
+    alertas_brutos.extend(descont)
+    
+    svc = DesabastecimentoService(db)
+    processados = await svc.processar_alertas(alertas_brutos)
+    stats = await svc.estatisticas()
+    
+    return {
+        "coletados": len(alertas_brutos),
+        "processados": len(processados),
+        "estatisticas": stats
+    }
+
+
+@api_router.get("/anvisa/stats")
+async def stats_anvisa():
+    """Estatísticas rápidas do radar ANVISA."""
+    from services.desabastecimento_service import DesabastecimentoService
+    svc = DesabastecimentoService(db)
+    return await svc.estatisticas()
+
+
 @api_router.get("/editais/pdf/{id_externo}")
 async def download_edital_pdf(id_externo: str):
     """Serve PDF do edital - local ou redireciona para portal original."""

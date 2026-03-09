@@ -865,6 +865,30 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
             max_instances=1
         )
         
+        # Job 10: Radar ANVISA - Desabastecimento (a cada 12h)
+        async def job_anvisa_radar():
+            try:
+                from services.anvisa_scraper import AnvisaScraper
+                from services.desabastecimento_service import DesabastecimentoService
+                scraper = AnvisaScraper()
+                alertas = await scraper.coletar_tudo()
+                descont = await scraper.coletar_descontinuacao()
+                alertas.extend(descont)
+                svc = DesabastecimentoService(_db)
+                await svc.processar_alertas(alertas)
+                logger.info(f"ANVISA Radar: {len(alertas)} alertas coletados e processados")
+            except Exception as e:
+                logger.error(f"ANVISA Radar erro: {e}")
+        
+        _scheduler.add_job(
+            job_anvisa_radar,
+            trigger=CronTrigger(hour='7,19', minute=0),
+            id="anvisa_radar",
+            name="v78.0 - Radar ANVISA Desabastecimento",
+            replace_existing=True,
+            max_instances=1
+        )
+        
         # Iniciar scheduler
         _scheduler.start()
         
@@ -883,6 +907,7 @@ def init_scheduler(db, notificacao_service, scraper_service=None, sync_service=N
         logger.info("   7. 🛰️ v41: Radares 8H - às 00:00, 08:00, 16:00")
         logger.info("   8. 🛰️ v41: Radares 12H - às 08:00, 20:00")
         logger.info("   9. 🛰️ v41: Radares Diários - às 08:00")
+        logger.info("  10. 💊 v78: Radar ANVISA - às 07:00, 19:00")
         logger.info("=" * 60)
         
         return True
