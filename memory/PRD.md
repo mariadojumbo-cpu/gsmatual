@@ -1,51 +1,48 @@
 # GSM - Buscador de Editais | PRD
 
 ## Problema Original
-Sistema de busca de licitações que CLONA O MÉTODO de busca do Conlicitação (53 portais) + PNCP API pública. Busca LIVE (tempo real, atualizada diariamente). TODOS os links de download apontam para os portais ORIGINAIS — ZERO dependência do Conlicitação para o usuário.
+Sistema de busca de licitações 100% INDEPENDENTE. Clona o MÉTODO de busca (não os dados) para acessar portais de licitação diretamente. PDFs baixados DIRETO do governo. ZERO dependência de terceiros (Conlicitação, Effecti, etc.).
 
-## Arquitetura
+## Arquitetura Atual (v78.0)
 - **Frontend:** React (App.jsx) + Tailwind + Shadcn
 - **Backend:** FastAPI (server.py)
-- **Motor de Busca:** `motor_busca_gsm.py` — busca LIVE
-  - Fonte 1: Conlicitação API (biddings.json) — cobre 53 portais
-  - Fonte 2: PNCP API pública — cobre portais governo
-- **Links:** Sempre do portal ORIGINAL (BLL, PNCP, ComprasNet, etc.)
+- **Motor de Busca:** `motor_independente.py` — 100% INDEPENDENTE
+  - Fonte 1: PNCP API (pncp.gov.br) — Portal Nacional oficial
+  - Fonte 2: Compras.gov.br API — dados federais
+- **Download PDF:** Direto da API PNCP (sem autenticação)
+- **Ver Itens:** Direto da API PNCP (sob demanda)
 - **DAMA IA:** Gemini (Emergent LLM Key)
 
 ## Implementado
 
-### v77.0 - Clone do Método (09/03/2026)
-- **Motor LIVE**: Busca em tempo real via API Conlicitação + PNCP
-- **Links Originais**: NENHUM link aponta para conlicitacao.com.br
-- **Ver Itens**: Botão colapsável mostra itens do edital com highlight de keywords
-- **Testado**: 10/10 backend, 7/7 frontend. 0 links com conlicitação. 100% pass rate.
+### v78.0 - 100% Independente (09/03/2026)
+- Motor usa APENAS APIs públicas do governo (PNCP + Compras.gov.br)
+- PDFs baixados DIRETO do PNCP: `pncp-api/v1/orgaos/{cnpj}/compras/{ano}/{seq}/arquivos/1`
+- Itens carregados sob demanda via PNCP API: `/editais/itens/{cnpj}/{ano}/{seq}`
+- Ver Itens com tabela (#, descrição, quantidade, valor)
+- Keyword highlighting em amarelo
+- Testado: 8/8 backend, 9/9 features. 0 links conlicitacao. 100% pass rate.
 
 ### Anteriores
-- DAMA IA v73.1, Radares, Listas, Cadastro empresas
-- Múltiplas correções de bugs (download, email, radar multi-termo)
+- v77.0: Tentativa com Conlicitação live (removida)
+- v73.1: DAMA IA, Radares, Listas, Cadastro empresas
 
-## Cobertura dos 53 Portais
-
-### Via Conlicitação API (LIVE):
-BLL, BNC, BBMNet, Licitar Digital, Compras Públicas, ComprasNet,
-Licitações-e, ComprasBR, BEC SP, portais estaduais, portais municipais,
-Petronect, Licitanet, PNCP, e mais
-
-### Via PNCP API (LIVE):
-Todos federais, estaduais e municipais sob Lei 14.133/2021
+## Cobertura
+Por força de lei (14.133/2021), todos os portais devem publicar no PNCP:
+BLL, BNC, BBMNet, ComprasNet, Compras Públicas, Licitanet, Licitações-e, etc.
 
 ## Backlog
 
 ### P1
-- Refatorar App.jsx (2400+ linhas) em componentes menores
-- Melhorar performance da busca (cache inteligente para termos frequentes)
+- Refatorar App.jsx em componentes menores
+- Melhorar descrição dos itens (alguns retornam texto curto)
 
 ### P2
 - Dashboard comparativo
-- Cache Redis
+- Cache para buscas frequentes
 - Verificar fix do link de email (DAMA IA)
 
 ## Credenciais
-- Conlicitação (para busca LIVE): claudio@gruposmartmedical.com.br / Frcosta2022
-- PNCP API: Sem autenticação
+- PNCP API: Sem autenticação (pública)
+- Compras.gov.br: Sem autenticação (pública)
 - Emergent LLM Key: Ambiente
