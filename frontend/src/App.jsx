@@ -237,6 +237,10 @@ function AppContent() {
         fonte_origem: e.fonte_origem || '',
         // Anexos do edital
         anexos: e.anexos || [],
+        // Metadados PNCP para buscar itens/arquivos sob demanda
+        pncp_cnpj: e._pncp_cnpj || '',
+        pncp_ano: e._pncp_ano || '',
+        pncp_seq: e._pncp_seq || '',
         // ITENS DO EDITAL
         itens_texto: typeof e.itens === 'string' && e.itens.length > 5 ? e.itens : null,
         itens: Array.isArray(e.itens_correspondentes) && e.itens_correspondentes.length > 0
@@ -284,10 +288,10 @@ function AppContent() {
   // O botão abre a página do portal onde o edital está publicado
   // O usuário baixa o PDF diretamente do portal do órgão
   const getBidDownloadUrl = (bid) => {
-    // Link do portal ORIGINAL (BLL, PNCP, ComprasNet, etc.)
-    // Nunca aponta para conlicitacao.com.br
-    let url = bid.link_portal || bid.link_pdf || bid.link_origem || bid.link_edital || bid.link_documento || '#';
-    // Fix PNCP path
+    // link_pdf agora aponta direto para PNCP API (download do governo)
+    if (bid.link_pdf && bid.link_pdf.startsWith('http')) return bid.link_pdf;
+    // Fallback: página do edital no PNCP
+    let url = bid.link_portal || bid.link_edital || bid.link_origem || bid.link_documento || '#';
     if (url.includes('pncp.gov.br/app/compras/')) {
       url = url.replace('/app/compras/', '/app/editais/');
     }
@@ -1171,54 +1175,74 @@ function AppContent() {
                         </div>
                       </div>
                       
-                      {/* VER ITENS - Botão colapsável */}
-                      {(bid.itens_texto || bid.itens.length > 0) && (
-                        <div className="mb-6">
-                          <button
-                            data-testid={`ver-itens-btn-${bid.id}`}
-                            onClick={() => setExpandedItens(prev => ({...prev, [bid.id]: !prev[bid.id]}))}
-                            className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 rounded-lg font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-200"
-                          >
-                            <Package size={16}/>
-                            {expandedItens[bid.id] ? 'Ocultar Itens' : 'Ver Itens'}
-                            <ChevronRight size={14} className={`transition-transform ${expandedItens[bid.id] ? 'rotate-90' : ''}`}/>
-                          </button>
-                          
-                          {expandedItens[bid.id] && (
-                            <div className="mt-3 border border-slate-200 rounded-xl overflow-hidden">
-                              {bid.itens.length > 0 ? (
-                                <table className="w-full text-sm">
-                                  <thead className="bg-slate-100">
-                                    <tr className="text-xs font-black text-slate-500 uppercase tracking-wider">
-                                      <th className="px-4 py-3 text-left">Item</th>
-                                      <th className="px-4 py-3 text-left">Descricao</th>
-                                      <th className="px-4 py-3 text-right">Qtd</th>
-                                      <th className="px-4 py-3 text-right">Valor</th>
+                      {/* VER ITENS - Botão colapsável (carrega do PNCP sob demanda) */}
+                      <div className="mb-6">
+                        <button
+                          data-testid={`ver-itens-btn-${bid.id}`}
+                          onClick={async () => {
+                            const newState = !expandedItens[bid.id];
+                            setExpandedItens(prev => ({...prev, [bid.id]: newState ? 'loading' : false}));
+                            if (newState && bid.pncp_cnpj && bid.pncp_ano && bid.pncp_seq && bid.itens.length === 0 && !bid.itens_texto) {
+                              try {
+                                const res = await axios.get(`${API}/editais/itens/${bid.pncp_cnpj}/${bid.pncp_ano}/${bid.pncp_seq}`);
+                                const itensApi = (res.data.itens || []).map((it, idx) => ({
+                                  numero: it.numero || String(idx + 1),
+                                  descricao: it.descricao || '',
+                                  quantidade: it.quantidade || '-',
+                                  unidade: it.unidade || 'UN',
+                                  valor_total: it.valor_total ? `R$ ${Number(it.valor_total).toLocaleString('pt-BR', {minimumFractionDigits: 2})}` : '-'
+                                }));
+                                // Atualizar o bid no state
+                                setResults(prev => prev.map(b => b.id === bid.id ? {...b, itens: itensApi} : b));
+                              } catch (err) { /* fallback */ }
+                            }
+                            setExpandedItens(prev => ({...prev, [bid.id]: newState}));
+                          }}
+                          className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 rounded-lg font-bold text-sm hover:bg-indigo-100 transition-all border border-indigo-200"
+                        >
+                          <Package size={16}/>
+                          {expandedItens[bid.id] ? 'Ocultar Itens' : 'Ver Itens'}
+                          <ChevronRight size={14} className={`transition-transform ${expandedItens[bid.id] ? 'rotate-90' : ''}`}/>
+                        </button>
+                        
+                        {expandedItens[bid.id] && (
+                          <div className="mt-3 border border-slate-200 rounded-xl overflow-hidden">
+                            {expandedItens[bid.id] === 'loading' ? (
+                              <div className="p-6 text-center text-slate-400">Carregando itens do PNCP...</div>
+                            ) : bid.itens.length > 0 ? (
+                              <table className="w-full text-sm">
+                                <thead className="bg-slate-100">
+                                  <tr className="text-xs font-black text-slate-500 uppercase tracking-wider">
+                                    <th className="px-4 py-3 text-left">Item</th>
+                                    <th className="px-4 py-3 text-left">Descricao</th>
+                                    <th className="px-4 py-3 text-right">Qtd</th>
+                                    <th className="px-4 py-3 text-right">Valor</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {bid.itens.map((item, idx) => (
+                                    <tr key={`${bid.id}-item-${idx}`} className="hover:bg-slate-50">
+                                      <td className="px-4 py-3 text-blue-600 font-black">#{item.numero}</td>
+                                      <td className="px-4 py-3 font-semibold text-slate-700">{highlightText(item.descricao, searchTerm)}</td>
+                                      <td className="px-4 py-3 text-right font-bold">{item.quantidade} {item.unidade}</td>
+                                      <td className="px-4 py-3 text-right font-black">{item.valor_total}</td>
                                     </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-slate-100">
-                                    {bid.itens.map((item, idx) => (
-                                      <tr key={`${bid.id}-item-${idx}`} className="hover:bg-slate-50">
-                                        <td className="px-4 py-3 text-blue-600 font-black">#{item.numero}</td>
-                                        <td className="px-4 py-3 font-semibold text-slate-700">{highlightText(item.descricao, searchTerm)}</td>
-                                        <td className="px-4 py-3 text-right font-bold">{item.quantidade} {item.unidade}</td>
-                                        <td className="px-4 py-3 text-right font-black">{item.valor_total}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              ) : bid.itens_texto ? (
-                                <div className="p-4 bg-slate-50 max-h-64 overflow-y-auto">
-                                  <p className="text-xs font-bold text-slate-400 uppercase mb-2">Itens do Edital:</p>
-                                  <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                                    {highlightText(bid.itens_texto, searchTerm)}
-                                  </div>
+                                  ))}
+                                </tbody>
+                              </table>
+                            ) : bid.itens_texto ? (
+                              <div className="p-4 bg-slate-50 max-h-64 overflow-y-auto">
+                                <p className="text-xs font-bold text-slate-400 uppercase mb-2">Itens do Edital:</p>
+                                <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                                  {highlightText(bid.itens_texto, searchTerm)}
                                 </div>
-                              ) : null}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                              </div>
+                            ) : (
+                              <div className="p-4 text-center text-slate-400 text-sm">Nenhum item encontrado para este edital</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                       
                       {/* BOTÃO DOWNLOAD v74.0 - Link Direto (sem .click() programático) */}
                       {getBidDownloadUrl(bid) !== '#' ? (

@@ -1080,9 +1080,8 @@ async def search_unified(
     page: int = Query(1, ge=1, description="Página")
 ):
     """
-    v77.0: Busca LIVE — clone do método Conlicitação + PNCP.
-    Todos os links apontam para portais ORIGINAIS.
-    Resultados atualizados diariamente (busca ao vivo).
+    v78.0: Busca 100% INDEPENDENTE — PNCP + Compras.gov.br.
+    Zero dependência de terceiros. PDFs direto do governo.
     """
     import time
     inicio = time.time()
@@ -1091,12 +1090,8 @@ async def search_unified(
         if not q or len(q.strip()) < 2:
             raise HTTPException(status_code=400, detail="Termo de busca muito curto")
         
-        # Motor LIVE: busca em tempo real via Conlicitação API + PNCP
-        motor = _motor_gsm_instance
-        if not motor:
-            from services.motor_busca_gsm import MotorBuscaGSM
-            motor = MotorBuscaGSM()
-            await motor.inicializar()
+        from services.motor_independente import MotorBuscaIndependente
+        motor = MotorBuscaIndependente()
         
         resultado = await motor.buscar(
             termo=q.strip(),
@@ -1120,7 +1115,7 @@ async def search_unified(
             },
             "performance": {
                 "tempo_ms": round(tempo_ms, 2),
-                "fonte": "Conlicitação LIVE + PNCP LIVE (links originais)"
+                "fonte": "PNCP + Compras.gov.br (100% independente)"
             }
         }
     
@@ -1154,6 +1149,24 @@ async def clone_status():
 
 
 # ==================== DOWNLOAD DE EDITAIS (100% INDEPENDENTE) ====================
+
+@api_router.get("/editais/arquivos/{cnpj}/{ano}/{seq}")
+async def listar_arquivos_edital(cnpj: str, ano: str, seq: str):
+    """Lista arquivos/documentos de um edital direto do PNCP."""
+    from services.motor_independente import MotorBuscaIndependente
+    motor = MotorBuscaIndependente()
+    arquivos = await motor.listar_arquivos(cnpj, ano, seq)
+    return {"arquivos": arquivos, "total": len(arquivos)}
+
+
+@api_router.get("/editais/itens/{cnpj}/{ano}/{seq}")
+async def buscar_itens_edital(cnpj: str, ano: str, seq: str):
+    """Busca itens de um edital direto do PNCP."""
+    from services.motor_independente import MotorBuscaIndependente
+    motor = MotorBuscaIndependente()
+    itens = await motor.buscar_itens(cnpj, ano, seq)
+    return {"itens": itens, "total": len(itens)}
+
 
 @api_router.get("/editais/pdf/{id_externo}")
 async def download_edital_pdf(id_externo: str):
@@ -5132,16 +5145,9 @@ async def startup_scheduler():
 
 
 @app.on_event("startup")
-async def startup_motor_gsm():
-    """Inicializa o motor de busca LIVE (login no Conlicitação)."""
-    try:
-        from services.motor_busca_gsm import MotorBuscaGSM
-        global _motor_gsm_instance
-        _motor_gsm_instance = MotorBuscaGSM()
-        await _motor_gsm_instance.inicializar()
-        logger.info("Motor GSM LIVE: inicializado (Conlicitação + PNCP)")
-    except Exception as e:
-        logger.error(f"Motor GSM startup error: {e}")
+async def startup_independente():
+    """Motor 100% independente — PNCP + Compras.gov.br."""
+    logger.info("Motor GSM v78.0: 100% INDEPENDENTE (PNCP + Compras.gov.br)")
 
 
 

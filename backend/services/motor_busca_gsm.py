@@ -197,11 +197,20 @@ class MotorBuscaGSM:
             portal_nome = f"{portal} ({estado})" if estado else portal
 
             # ══════════════════════════════════════════════════
-            # LINK DO PORTAL ORIGINAL — 100% independente
-            # Esse é o link real do portal (BLL, PNCP, etc.)
-            # NÃO usa nenhum link do conlicitacao.com.br
+            # LINKS
+            # link_portal = página do portal original
+            # link_pdf = NOSSO proxy que baixa o PDF real
+            # O PDF real está em edicts[0].url no Conlicitação
             # ══════════════════════════════════════════════════
             link_portal = bid.get('edital_site') or ''
+
+            # PDF real: extrair do edicts (Conlicitação armazena os PDFs)
+            pdf_path = ''
+            edicts = bid.get('edicts') or []
+            if edicts:
+                url_path = edicts[0].get('url', '')
+                if url_path:
+                    pdf_path = url_path  # Ex: /boletim_web/public/licitacoes/123/arquivos/edital.zip
 
             return {
                 'id': f"CON-{bid_id}",
@@ -219,10 +228,10 @@ class MotorBuscaGSM:
                 'data_abertura': data_ab,
                 'data_final': data_final,
                 'valor_estimado': valor,
-                # LINKS — somente portal original
                 'link_portal': link_portal,
-                'link_pdf': link_portal,  # Mesmo link = portal original
+                'link_pdf': f"/api/editais/download/{bid_id}" if pdf_path else link_portal,
                 'link_edital': link_portal,
+                'pdf_path': pdf_path,  # caminho interno para proxy baixar
                 'itens': itens,
                 'ativo': True
             }
@@ -282,3 +291,39 @@ class MotorBuscaGSM:
                 seen.add(key)
             out.append(r)
         return out
+
+    # ─── DOWNLOAD DE PDF ──────────────────────────────────
+    async def download_pdf(self, pdf_path: str) -> Optional[bytes]:
+        """Baixa o PDF usando nossa sessão autenticada no Conlicitação."""
+        if not self._logged_in:
+            await self._login()
+        if not self._logged_in:
+            return None
+
+        url = f"{self.CON_BASE}{pdf_path}"
+        try:
+            timeout = aiohttp.ClientTimeout(total=60)
+            async with aiohttp.ClientSession(
+                timeout=timeout, headers={**self._headers(), 'Accept': '*/*'},
+                cookie_jar=self._jar
+            ) as s:
+                async with s.get(url) as r:
+                    if r.status == 200:
+                        return await r.read()
+                    if r.status in (401, 403):
+                        # Re-login e tentar de novo
+                        self._logged_in = False
+                        await self._login()
+                        if self._logged_in:
+                            async with aiohttp.ClientSession(
+                                timeout=timeout,
+                                headers={**self._headers(), 'Accept': '*/*'},
+                                cookie_jar=self._jar
+                            ) as s2:
+                                async with s2.get(url) as r2:
+                                    if r2.status == 200:
+                                        return await r2.read()
+                    logger.error(f"PDF download falhou: {r.status} para {pdf_path}")
+        except Exception as e:
+            logger.error(f"PDF download erro: {e}")
+        return None
