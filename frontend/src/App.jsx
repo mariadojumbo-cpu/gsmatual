@@ -1246,15 +1246,40 @@ function AppContent() {
                       
                       {/* BOTÃO DOWNLOAD v74.0 - Link Direto (sem .click() programático) */}
                       {getBidDownloadUrl(bid) !== '#' ? (
-                        <a 
-                          href={getBidDownloadUrl(bid)}
-                          download
+                        <button
                           data-testid={`download-edital-${bid.id}`}
-                          className="w-full flex items-center justify-center gap-3 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-lg active:scale-98 no-underline"
+                          onClick={async (e) => {
+                            const btn = e.currentTarget;
+                            if (btn.dataset.loading === 'true') return;
+                            btn.dataset.loading = 'true';
+                            const origHTML = btn.innerHTML;
+                            btn.innerHTML = '<svg class="animate-spin h-5 w-5 mr-2" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> BAIXANDO EDITAL...';
+                            btn.style.opacity = '0.7';
+                            btn.style.pointerEvents = 'none';
+                            try {
+                              const link = document.createElement('a');
+                              link.href = getBidDownloadUrl(bid);
+                              link.download = '';
+                              document.body.appendChild(link);
+                              link.click();
+                              document.body.removeChild(link);
+                              await new Promise(r => setTimeout(r, 3000));
+                              btn.innerHTML = '<svg class="h-5 w-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg> DOWNLOAD INICIADO!';
+                              btn.style.opacity = '1';
+                              btn.className = btn.className.replace('bg-emerald-600', 'bg-green-500');
+                              await new Promise(r => setTimeout(r, 2000));
+                            } catch(err) {}
+                            btn.innerHTML = origHTML;
+                            btn.style.opacity = '1';
+                            btn.style.pointerEvents = 'auto';
+                            btn.className = btn.className.replace('bg-green-500', 'bg-emerald-600');
+                            btn.dataset.loading = 'false';
+                          }}
+                          className="w-full flex items-center justify-center gap-3 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-lg active:scale-95 cursor-pointer border-0"
                         >
                           <Download size={20}/> 
                           BAIXAR EDITAL OFICIAL (PDF/ZIP)
-                        </a>
+                        </button>
                       ) : (
                         <div className="w-full flex items-center justify-center gap-3 bg-slate-400 text-white py-4 rounded-xl font-black text-sm cursor-not-allowed">
                           <Download size={20}/> 
