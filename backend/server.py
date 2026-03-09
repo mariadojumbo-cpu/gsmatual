@@ -71,6 +71,7 @@ scraper_service = ScraperService(health_monitor=health_monitor)
 _sync_service_instance = None
 _multi_source_sync_instance = None
 _normalizador_instance = None
+_motor_gsm_instance = None
 
 # Configure logging
 logging.basicConfig(
@@ -1079,8 +1080,9 @@ async def search_unified(
     page: int = Query(1, ge=1, description="Página")
 ):
     """
-    v74.0: Busca UNIFICADA em tempo real.
-    Combina PNCP (tempo real) + cache local (outros portais).
+    v77.0: Busca LIVE — clone do método Conlicitação + PNCP.
+    Todos os links apontam para portais ORIGINAIS.
+    Resultados atualizados diariamente (busca ao vivo).
     """
     import time
     inicio = time.time()
@@ -1089,13 +1091,16 @@ async def search_unified(
         if not q or len(q.strip()) < 2:
             raise HTTPException(status_code=400, detail="Termo de busca muito curto")
         
-        from services.motor_busca_unificado import MotorBuscaUnificado
-        motor = MotorBuscaUnificado(db)
+        # Motor LIVE: busca em tempo real via Conlicitação API + PNCP
+        motor = _motor_gsm_instance
+        if not motor:
+            from services.motor_busca_gsm import MotorBuscaGSM
+            motor = MotorBuscaGSM()
+            await motor.inicializar()
         
         resultado = await motor.buscar(
             termo=q.strip(),
             pagina=page,
-            apenas_saude=apenas_saude,
             uf=uf,
             modalidade=modalidade,
             limit=limit
@@ -1115,7 +1120,7 @@ async def search_unified(
             },
             "performance": {
                 "tempo_ms": round(tempo_ms, 2),
-                "fonte": "PNCP Tempo Real + Cache Local"
+                "fonte": "Conlicitação LIVE + PNCP LIVE (links originais)"
             }
         }
     
@@ -1138,12 +1143,70 @@ async def clone_status():
         {'$group': {'_id': '$portal_base', 'count': {'$sum': 1}}},
         {'$sort': {'count': -1}}
     ]).to_list(length=50)
+    pdfs_baixados = await db['editais_clone'].count_documents({'pdf_baixado': True})
     return {
         'total_editais': total,
+        'pdfs_baixados': pdfs_baixados,
         'portais': {p['_id']: p['count'] for p in portais if p['_id']},
         'sample': sample,
         'independente': True
     }
+
+
+# ==================== DOWNLOAD DE EDITAIS (100% INDEPENDENTE) ====================
+
+@api_router.get("/editais/pdf/{id_externo}")
+async def download_edital_pdf(id_externo: str):
+    """Serve PDF do edital - local ou redireciona para portal original."""
+    from services.pdf_download_service import EDITAIS_DIR
+    from fastapi.responses import RedirectResponse
+    
+    # 1. Verificar se já temos o PDF localmente (instantâneo)
+    local_path = EDITAIS_DIR / f"{id_externo}.zip"
+    if local_path.exists() and local_path.stat().st_size > 100:
+        content = local_path.read_bytes()
+        return Response(
+            content=content,
+            media_type='application/zip',
+            headers={'Content-Disposition': f'attachment; filename="edital_{id_externo}.zip"'}
+        )
+    
+    # 2. Buscar dados do edital no banco
+    doc = await db['editais_clone'].find_one(
+        {'id_externo': id_externo},
+        {'_id': 0, 'link_pdf': 1, 'link_portal': 1}
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Edital não encontrado")
+    
+    # 3. Redirecionar para o portal original (100% independente)
+    link_portal = doc.get('link_portal', '')
+    if link_portal and link_portal.startswith('http'):
+        return RedirectResponse(url=link_portal)
+    
+    # 4. Último recurso: tentar link_pdf mesmo (melhor que nada)
+    link_pdf = doc.get('link_pdf', '')
+    if link_pdf and link_pdf.startswith('http'):
+        return RedirectResponse(url=link_pdf)
+    
+    raise HTTPException(status_code=404, detail="Edital sem link disponível")
+
+
+@api_router.post("/editais/baixar-lote")
+async def baixar_pdfs_lote(limit: int = Query(50, ge=1, le=500)):
+    """Dispara download em lote de PDFs do Conlicitação."""
+    from services.pdf_download_service import PdfDownloadService
+    import asyncio
+    
+    svc = PdfDownloadService(db)
+    
+    # Rodar em background
+    async def _baixar():
+        return await svc.baixar_lote(limit=limit)
+    
+    asyncio.create_task(_baixar())
+    
+    return {"message": f"Download de até {limit} PDFs iniciado em background"}
 
 
 # ==================== ROTAS DE NORMALIZAÇÃO ====================
@@ -5069,13 +5132,16 @@ async def startup_scheduler():
 
 
 @app.on_event("startup")
-async def startup_clone_status():
-    """Verifica status dos editais clonados no MongoDB."""
+async def startup_motor_gsm():
+    """Inicializa o motor de busca LIVE (login no Conlicitação)."""
     try:
-        count = await db['editais_clone'].count_documents({})
-        logger.info(f"MongoDB independente: {count} editais clonados disponíveis")
+        from services.motor_busca_gsm import MotorBuscaGSM
+        global _motor_gsm_instance
+        _motor_gsm_instance = MotorBuscaGSM()
+        await _motor_gsm_instance.inicializar()
+        logger.info("Motor GSM LIVE: inicializado (Conlicitação + PNCP)")
     except Exception as e:
-        logger.error(f"Erro verificar clone: {e}")
+        logger.error(f"Motor GSM startup error: {e}")
 
 
 

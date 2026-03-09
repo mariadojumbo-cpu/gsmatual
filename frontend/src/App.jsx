@@ -232,6 +232,7 @@ function AppContent() {
         status: e.status_oportunidade || e.status || 'ATIVA',
         situacao: e.situacao || '',
         id_gsm: e.id_externo || e.id_gsm || e.hash_dedup || '-',
+        id_externo: e.id_externo || '',
         perfil_busca: termo || 'Busca Direta',
         fonte_origem: e.fonte_origem || '',
         // Anexos do edital
@@ -283,11 +284,10 @@ function AppContent() {
   // O botão abre a página do portal onde o edital está publicado
   // O usuário baixa o PDF diretamente do portal do órgão
   const getBidDownloadUrl = (bid) => {
-    // Prioridade: 1) PDF direto, 2) Página do portal com editais
-    // Se tem link_pdf direto (Google Cloud Storage), usar ele
-    if (bid.link_pdf && bid.link_pdf !== '#') return bid.link_pdf;
-    // Senão, usar link do portal - convertendo /compras/ para /editais/ no PNCP
-    let url = bid.link_portal || bid.link_origem || bid.link_edital || bid.link_documento || '#';
+    // Link do portal ORIGINAL (BLL, PNCP, ComprasNet, etc.)
+    // Nunca aponta para conlicitacao.com.br
+    let url = bid.link_portal || bid.link_pdf || bid.link_origem || bid.link_edital || bid.link_documento || '#';
+    // Fix PNCP path
     if (url.includes('pncp.gov.br/app/compras/')) {
       url = url.replace('/app/compras/', '/app/editais/');
     }
