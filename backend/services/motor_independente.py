@@ -18,6 +18,7 @@ import logging
 import aiohttp
 import hashlib
 from typing import Dict, List, Optional
+from datetime import datetime, timezone, timedelta
 
 logger = logging.getLogger(__name__)
 
@@ -91,7 +92,9 @@ class MotorBuscaIndependente:
         total = 0
         try:
             async with aiohttp.ClientSession(timeout=self.timeout) as s:
-                for pg in range(pagina, pagina + 5):
+                # Buscar 15 páginas para capturar editais recentes
+                # (PNCP ordena por relevância, não por data)
+                for pg in range(1, 16):
                     params = {
                         'q': termo,
                         'tipos_documento': 'edital',
@@ -116,6 +119,28 @@ class MotorBuscaIndependente:
 
     def _map_pncp(self, item: Dict) -> Optional[Dict]:
         try:
+            agora = datetime.now()
+
+            # Filtrar editais vencidos
+            data_fim = item.get('data_fim_vigencia') or ''
+            data_pub = item.get('data_publicacao_pncp') or ''
+
+            if data_fim:
+                try:
+                    fim = datetime.fromisoformat(data_fim.replace('Z', '+00:00'))
+                    if fim.replace(tzinfo=None) < agora - timedelta(days=1):
+                        return None  # Prazo vencido
+                except (ValueError, TypeError):
+                    pass
+            elif data_pub:
+                # Sem data final: filtrar se publicado há mais de 90 dias
+                try:
+                    pub = datetime.fromisoformat(data_pub.replace('Z', '+00:00'))
+                    if pub.replace(tzinfo=None) < agora - timedelta(days=90):
+                        return None  # Muito antigo, provavelmente vencido
+                except (ValueError, TypeError):
+                    pass
+
             item_url = item.get('item_url', '')
             cnpj = item.get('orgao_cnpj', '')
             orgao = item.get('orgao_nome', '')
@@ -200,6 +225,26 @@ class MotorBuscaIndependente:
 
     def _map_compras_gov(self, item: Dict) -> Optional[Dict]:
         try:
+            agora = datetime.now()
+            # Filtrar vencidos
+            data_enc = item.get('data_encerramento_proposta') or ''
+            data_pub = item.get('data_publicacao_pncp') or ''
+
+            if data_enc:
+                try:
+                    enc = datetime.fromisoformat(data_enc.replace('Z', '+00:00'))
+                    if enc.replace(tzinfo=None) < agora - timedelta(days=1):
+                        return None
+                except (ValueError, TypeError):
+                    pass
+            elif data_pub:
+                try:
+                    pub = datetime.fromisoformat(data_pub.replace('Z', '+00:00'))
+                    if pub.replace(tzinfo=None) < agora - timedelta(days=90):
+                        return None
+                except (ValueError, TypeError):
+                    pass
+
             cnpj = item.get('cnpj_orgao', '') or item.get('cnpj', '')
             ano = str(item.get('ano', ''))
             seq = str(item.get('numero_sequencial', ''))
