@@ -1258,58 +1258,83 @@ async def stats_anvisa():
 async def cruzar_anvisa_licitacoes():
     """
     Cruza alertas ANVISA com licitações do PNCP.
-    Para cada medicamento com oportunidade (Importação/Licitação provável),
-    busca licitações ativas no PNCP e retorna o cruzamento.
+    Para cada medicamento com oportunidade real, busca licitações ativas
+    usando medicamento_detectado e principio_ativo como termos de busca.
+    Atualiza indice_oportunidade com bonus de licitações encontradas.
     """
     import asyncio
-    from services.desabastecimento_service import DesabastecimentoService
+    from services.desabastecimento_service import DesabastecimentoService, calcular_indice_oportunidade
     from services.motor_independente import MotorBuscaIndependente
 
     svc = DesabastecimentoService(db)
     alertas = await svc.listar_alertas(limit=50)
 
-    # Coletar nomes únicos de medicamentos com oportunidade real
+    # Coletar medicamentos com oportunidade real
     medicamentos_buscar = {}
     for a in alertas:
-        med = a.get('medicamento', '')
+        med = a.get('medicamento_detectado', '') or a.get('medicamento', '')
         if not med or med in ('N/A', 'Diversos', '-'):
             continue
         oport = a.get('oportunidade', '')
         risco = a.get('risco', '')
-        # Priorizar medicamentos com oportunidade real ou risco alto
-        if oport in ('Importação', 'Licitação provável') or risco == 'ALTO':
+        if oport in ('Importação', 'Licitação provável', 'Demanda pública crítica') or risco == 'ALTO':
             if med not in medicamentos_buscar:
                 medicamentos_buscar[med] = {
+                    'principio_ativo': a.get('principio_ativo', med),
                     'oportunidade': oport,
                     'risco': risco,
-                    'situacao': a.get('situacao', '')
+                    'situacao': a.get('situacao', ''),
+                    'tipo_alerta': a.get('tipo_alerta', ''),
+                    'indice_oportunidade': a.get('indice_oportunidade', 0),
+                    'gatilhos': a.get('gatilhos', []),
                 }
 
     motor = MotorBuscaIndependente()
     cruzamento = {}
 
-    # Buscar licitações para cada medicamento (max 8 em paralelo)
     async def buscar_med(nome, info):
         try:
-            # Usar termo simplificado para busca no PNCP
-            termo = nome.split('(')[0].strip()[:50]
+            # Buscar pelo princípio ativo (mais preciso que nome comercial)
+            pa = info.get('principio_ativo', nome)
+            termo = pa.split('(')[0].strip()[:50]
             resultado = await motor.buscar(termo=termo, limit=10)
             lics = resultado.get('resultados', [])
+
+            # Se não achou pelo PA, tentar pelo nome detectado
+            if len(lics) == 0 and pa != nome:
+                termo2 = nome.split('(')[0].strip()[:50]
+                resultado2 = await motor.buscar(termo=termo2, limit=10)
+                lics = resultado2.get('resultados', [])
+
+            # Recalcular índice com bônus de licitações
+            novo_indice = calcular_indice_oportunidade(
+                info.get('gatilhos', []),
+                info['risco'],
+                info['oportunidade'],
+                len(lics)
+            )
+
             return nome, {
-                'medicamento': nome,
+                'medicamento_detectado': nome,
+                'principio_ativo': info['principio_ativo'],
                 'oportunidade': info['oportunidade'],
                 'risco': info['risco'],
                 'situacao': info['situacao'],
+                'tipo_alerta': info['tipo_alerta'],
+                'indice_oportunidade': novo_indice,
                 'licitacoes_encontradas': len(lics),
-                'licitacoes': lics[:5]  # Max 5 por medicamento
+                'licitacoes': lics[:5]
             }
         except Exception as e:
             logger.error(f"Cruzamento ANVISA-PNCP '{nome}': {e}")
             return nome, {
-                'medicamento': nome,
+                'medicamento_detectado': nome,
+                'principio_ativo': info.get('principio_ativo', nome),
                 'oportunidade': info['oportunidade'],
                 'risco': info['risco'],
                 'situacao': info['situacao'],
+                'tipo_alerta': info.get('tipo_alerta', ''),
+                'indice_oportunidade': info.get('indice_oportunidade', 0),
                 'licitacoes_encontradas': 0,
                 'licitacoes': []
             }
@@ -1320,7 +1345,6 @@ async def cruzar_anvisa_licitacoes():
     for nome, data in results:
         cruzamento[nome] = data
 
-    # Estatísticas do cruzamento
     total_com_licitacao = sum(1 for v in cruzamento.values() if v['licitacoes_encontradas'] > 0)
     total_licitacoes = sum(v['licitacoes_encontradas'] for v in cruzamento.values())
 
