@@ -1062,6 +1062,8 @@ function AppContent() {
                       className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all" 
                       value={searchTerm} 
                       onChange={(e) => handleManualTyping(e.target.value)} 
+                      onFocus={() => setSearchTerm('')}
+                      data-testid="search-input"
                     />
                   </div>
                 </div>
