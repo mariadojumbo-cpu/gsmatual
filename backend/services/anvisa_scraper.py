@@ -92,13 +92,10 @@ class AnvisaScraper:
                 except Exception as e:
                     logger.error(f'DOU erro: {e}')
 
-            # Fonte 3: ANVISA Votos/Deliberações
-            try:
-                items = await self._scrape_votos(session)
-                todos.extend(items)
-                logger.info(f'ANVISA votos: {len(items)} items')
-            except Exception as e:
-                logger.error(f'ANVISA votos erro: {e}')
+            # Fonte 3: ANVISA Votos/Deliberações — DESABILITADO
+            # Os PDFs de votos não contêm texto scrapeável, apenas nomes de arquivo.
+            # Sem contexto sobre o medicamento, geram ruído na análise.
+            # Para reabilitar: seria necessário baixar e extrair texto dos PDFs.
 
         # Filtrar relevantes e dedup
         alertas = self._filtrar_relevantes(todos)
