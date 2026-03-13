@@ -1263,7 +1263,7 @@ async def cruzar_anvisa_licitacoes():
     Atualiza indice_oportunidade com bonus de licitações encontradas.
     """
     import asyncio
-    from services.desabastecimento_service import DesabastecimentoService, calcular_indice_oportunidade
+    from services.desabastecimento_service import DesabastecimentoService, calcular_indice
     from services.motor_independente import MotorBuscaIndependente
 
     svc = DesabastecimentoService(db)
@@ -1307,7 +1307,7 @@ async def cruzar_anvisa_licitacoes():
                 lics = resultado2.get('resultados', [])
 
             # Recalcular índice com bônus de licitações
-            novo_indice = calcular_indice_oportunidade(
+            novo_indice = calcular_indice(
                 info.get('gatilhos', []),
                 info['risco'],
                 info['oportunidade'],

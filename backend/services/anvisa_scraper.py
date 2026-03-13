@@ -1,25 +1,19 @@
 """
-ANVISA Scraper - Radar de Desabastecimento
-==========================================
-Coleta notícias do portal gov.br/anvisa e filtra por
-palavras-chave relacionadas a desabastecimento de medicamentos.
-
+ANVISA Janela de Importação - Scraper Unificado v3
+===================================================
 Fontes:
-- Página de notícias ANVISA (listagem Plone com paginação)
-- Múltiplas páginas para cobertura ampla
+  1. Notícias ANVISA (gov.br/anvisa/noticias) — alertas de desabastecimento
+  2. DOU (in.gov.br) — RDCs e despachos de importação excepcional
+  3. ANVISA Circuito Deliberativo — votos da diretoria sobre importação
 
-Estrutura HTML detectada (gov.br Plone):
-  ul.noticias.listagem-noticias-com-foto > li
-    div.conteudo
-      div.subtitulo-noticia  → categoria (ex: FISCALIZAÇÃO)
-      h2.titulo > a          → título + link
-      span.descricao
-        span.data            → data publicação
-        texto                → resumo
-      div.subject-noticia > a.link-category → tags
+Objetivo: Detectar medicamentos com JANELA DE IMPORTAÇÃO aberta
+seguindo o fluxo regulatório:
+  Descontinuidade → Verificação substitutos → Busca norma DOU → Alerta
 """
 
 import logging
+import re
+import json
 import aiohttp
 from datetime import datetime, timezone
 from typing import List, Dict
@@ -27,83 +21,101 @@ from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 
-PALAVRAS_CHAVE = [
-    "desabastecimento",
-    "interrupção de fabricação",
-    "descontinuação",
-    "descontinuado",
-    "falta de medicamento",
-    "falta no mercado",
-    "importação excepcional",
-    "risco de desabastecimento",
-    "indisponibilidade",
-    "ruptura de estoque",
-    "medicamento em falta",
-    "suspensão temporária",
-    "suspensão de fabricação",
-    "recolhimento",
-    "recall",
-    "interdição",
-    "proibição",
-    "alerta sanitário",
-    "farmacovigilância",
-    "medicamento",
-    "farmácia",
-    "suplemento",
-    "princípio ativo",
-    "registro cancelado",
+# ============================================================
+# PALAVRAS-CHAVE para cada tipo de alerta
+# ============================================================
+KW_IMPORTACAO = [
+    'importação excepcional', 'importação em caráter excepcional',
+    'importação temporária', 'importação sem registro',
+    'rdc 203', 'rdc 488', 'instrução normativa',
+    'indisponibilidade no mercado',
+]
+KW_DESABASTECIMENTO = [
+    'desabastecimento', 'falta de medicamento', 'falta no mercado',
+    'ruptura de estoque', 'indisponibilidade',
+    'interrupção de fabricação', 'interrupção fabricação',
+    'suspensão de fabricação', 'parada de produção',
+    'descontinuação', 'descontinuidade',
+    'registro cancelado', 'cancelamento de registro',
+]
+KW_SAUDE = [
+    'medicamento', 'farmácia', 'princípio ativo',
+    'suplemento', 'recolhimento', 'recall', 'interdição',
+    'proibição', 'falsificação', 'farmacovigilância',
 ]
 
-# URLs da listagem de notícias com paginação
-PAGINAS_NOTICIAS = [
-    "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa",
-    "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa?b_start:int=30",
-    "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa?b_start:int=60",
+# URLs das fontes
+URLS_NOTICIAS = [
+    'https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa',
+    'https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa?b_start:int=30',
 ]
+
+DOU_SEARCHES = [
+    'anvisa importação medicamento desabastecimento',
+    'anvisa descontinuação medicamento registro',
+    'anvisa importação excepcional temporária',
+]
+
+VOTOS_BASE = 'https://www.gov.br/anvisa/pt-br/composicao/diretoria-colegiada/reunioes-da-diretoria/votos-dos-circuitos-deliberativos-1/2026-1'
 
 
 class AnvisaScraper:
+    """Scraper unificado para detectar janelas de importação."""
 
     def __init__(self):
         self.timeout = aiohttp.ClientTimeout(total=25)
         self.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8'
+            'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8',
         }
 
     async def coletar_tudo(self) -> List[Dict]:
-        """Coleta notícias de todas as páginas e filtra por relevância."""
-        todas_noticias = []
+        """Coleta de todas as fontes e retorna alertas relevantes."""
+        todos = []
         async with aiohttp.ClientSession(timeout=self.timeout, headers=self.headers) as session:
-            for url in PAGINAS_NOTICIAS:
+            # Fonte 1: Notícias ANVISA
+            for url in URLS_NOTICIAS:
                 try:
-                    items = await self._scrape_pagina_noticias(session, url)
-                    todas_noticias.extend(items)
-                    logger.info(f"ANVISA [{url[-30:]}]: {len(items)} notícias extraídas")
+                    items = await self._scrape_noticias(session, url)
+                    todos.extend(items)
+                    logger.info(f'ANVISA notícias [{url[-30:]}]: {len(items)} items')
                 except Exception as e:
-                    logger.error(f"ANVISA scrape erro [{url[-30:]}]: {e}")
+                    logger.error(f'ANVISA notícias erro: {e}')
 
-        # Filtrar por palavras-chave de desabastecimento/saúde
-        alertas = self._filtrar_relevantes(todas_noticias)
-        logger.info(f"ANVISA total: {len(todas_noticias)} notícias → {len(alertas)} alertas relevantes")
+            # Fonte 2: DOU
+            for query in DOU_SEARCHES:
+                try:
+                    items = await self._scrape_dou(session, query)
+                    todos.extend(items)
+                    logger.info(f'DOU [{query[:30]}]: {len(items)} items')
+                except Exception as e:
+                    logger.error(f'DOU erro: {e}')
+
+            # Fonte 3: ANVISA Votos/Deliberações
+            try:
+                items = await self._scrape_votos(session)
+                todos.extend(items)
+                logger.info(f'ANVISA votos: {len(items)} items')
+            except Exception as e:
+                logger.error(f'ANVISA votos erro: {e}')
+
+        # Filtrar relevantes e dedup
+        alertas = self._filtrar_relevantes(todos)
+        logger.info(f'Total coletado: {len(todos)} → {len(alertas)} alertas relevantes')
         return alertas
 
-    async def _scrape_pagina_noticias(self, session: aiohttp.ClientSession, url: str) -> List[Dict]:
-        """Extrai notícias de uma página da listagem ANVISA."""
+    # ===================== FONTE 1: NOTÍCIAS ANVISA =====================
+    async def _scrape_noticias(self, session, url: str) -> List[Dict]:
         resultados = []
         async with session.get(url) as resp:
             if resp.status != 200:
-                logger.warning(f"ANVISA HTTP {resp.status} para {url}")
                 return []
             html = await resp.text()
 
         soup = BeautifulSoup(html, 'html.parser')
-
-        # Seletor principal: lista de notícias
         lista = soup.find('ul', class_='noticias')
         if not lista:
-            logger.warning("ANVISA: <ul class='noticias'> não encontrado")
             return []
 
         for li in lista.find_all('li', recursive=False):
@@ -112,7 +124,6 @@ class AnvisaScraper:
                 if not conteudo:
                     continue
 
-                # Título e link
                 h2 = conteudo.find('h2', class_='titulo')
                 if not h2:
                     continue
@@ -123,41 +134,25 @@ class AnvisaScraper:
                 titulo = link_tag.get_text(strip=True)
                 link = link_tag.get('href', '')
                 if link and not link.startswith('http'):
-                    link = f"https://www.gov.br{link}"
-
+                    link = f'https://www.gov.br{link}'
                 if not titulo or len(titulo) < 10:
                     continue
 
-                # Categoria
                 cat_div = conteudo.find('div', class_='subtitulo-noticia')
                 categoria = cat_div.get_text(strip=True) if cat_div else ''
 
-                # Data e descrição
                 desc_span = conteudo.find('span', class_='descricao')
-                data_pub = ''
-                descricao = ''
+                data_pub, descricao = '', ''
                 if desc_span:
                     data_span = desc_span.find('span', class_='data')
                     if data_span:
                         data_pub = data_span.get_text(strip=True)
-
-                    # Descrição é o texto fora das spans filhas
                     desc_text = desc_span.get_text(strip=True)
-                    # Remover data e separador do início
                     if data_pub and desc_text.startswith(data_pub):
                         desc_text = desc_text[len(data_pub):].strip()
                     if desc_text.startswith('- '):
                         desc_text = desc_text[2:].strip()
                     descricao = desc_text
-
-                # Tags
-                tags = []
-                subject_div = conteudo.find('div', class_='subject-noticia')
-                if subject_div:
-                    for tag_a in subject_div.find_all('a', class_='link-category'):
-                        tag_text = tag_a.get_text(strip=True)
-                        if tag_text:
-                            tags.append(tag_text)
 
                 resultados.append({
                     'titulo': titulo,
@@ -165,79 +160,164 @@ class AnvisaScraper:
                     'data_publicacao': data_pub,
                     'descricao': descricao,
                     'categoria': categoria,
-                    'tags': tags,
+                    'fonte': 'Notícias ANVISA',
                     'coletado_em': datetime.now(timezone.utc).isoformat(),
                 })
-
-            except Exception as e:
-                logger.debug(f"Erro ao parsear notícia: {e}")
+            except Exception:
                 continue
+        return resultados
+
+    # ===================== FONTE 2: DOU =====================
+    async def _scrape_dou(self, session, query: str) -> List[Dict]:
+        """Busca no DOU via jsonArray embarcado no HTML."""
+        import urllib.parse
+        encoded = urllib.parse.quote(query)
+        url = f'https://www.in.gov.br/consulta/-/buscar/dou?q={encoded}&s=todos&exactDate=mes'
+
+        resultados = []
+        try:
+            async with session.get(url) as resp:
+                if resp.status != 200:
+                    return []
+                html = await resp.text()
+        except Exception:
+            return []
+
+        # Extrair jsonArray do HTML
+        pos = html.find('jsonArray')
+        if pos < 0:
+            return []
+
+        start = html.find('[', pos)
+        if start < 0:
+            return []
+
+        depth, end = 0, start
+        for i in range(start, min(start + 500000, len(html))):
+            if html[i] == '[':
+                depth += 1
+            elif html[i] == ']':
+                depth -= 1
+            if depth == 0:
+                end = i + 1
+                break
+
+        try:
+            raw = html[start:end].replace('\\/', '/')
+            arr = json.loads(raw)
+        except Exception:
+            return []
+
+        for item in arr[:15]:
+            titulo = item.get('title', '')
+            content = re.sub(r'<[^>]+>', '', item.get('content', ''))
+            pub_date = item.get('pubDate', '')
+            url_title = item.get('urlTitle', '')
+            section = item.get('pubName', '')
+
+            link = f'https://www.in.gov.br/web/dou/-/{url_title}' if url_title else ''
+
+            resultados.append({
+                'titulo': titulo,
+                'link': link,
+                'data_publicacao': pub_date,
+                'descricao': content[:300],
+                'categoria': f'DOU {section}',
+                'fonte': f'DOU - {section}',
+                'coletado_em': datetime.now(timezone.utc).isoformat(),
+            })
 
         return resultados
 
-    def _filtrar_relevantes(self, noticias: List[Dict]) -> List[Dict]:
-        """Filtra notícias relevantes para desabastecimento/medicamentos."""
+    # ===================== FONTE 3: ANVISA VOTOS =====================
+    async def _scrape_votos(self, session) -> List[Dict]:
+        """Lista os votos do Circuito Deliberativo da ANVISA 2026."""
+        resultados = []
+
+        for page_start in [0, 20]:
+            url = VOTOS_BASE if page_start == 0 else f'{VOTOS_BASE}?b_start:int={page_start}'
+            try:
+                async with session.get(url) as resp:
+                    if resp.status != 200:
+                        continue
+                    html = await resp.text()
+            except Exception:
+                continue
+
+            soup = BeautifulSoup(html, 'html.parser')
+            for a in soup.find_all('a'):
+                href = a.get('href', '')
+                text = a.get_text(strip=True)
+                if 'voto.pdf' in href.lower():
+                    # Extrair o número do CD
+                    cd_match = re.search(r'cd-?(\d+)-(\d+)', href.lower())
+                    cd_num = cd_match.group(1) if cd_match else ''
+
+                    resultados.append({
+                        'titulo': f'Voto ANVISA {text} - Circuito Deliberativo',
+                        'link': href,
+                        'data_publicacao': '2026',
+                        'descricao': f'Decisão da Diretoria Colegiada ANVISA - {text}. Pode conter autorizações de importação excepcional de medicamentos.',
+                        'categoria': 'Circuito Deliberativo',
+                        'fonte': 'ANVISA Diretoria Colegiada',
+                        'cd_numero': cd_num,
+                        'coletado_em': datetime.now(timezone.utc).isoformat(),
+                    })
+
+        return resultados
+
+    # ===================== FILTRAGEM =====================
+    def _filtrar_relevantes(self, items: List[Dict]) -> List[Dict]:
+        """Filtra itens relevantes para desabastecimento/importação."""
         alertas = []
         vistos = set()
 
-        for noticia in noticias:
-            titulo_lower = noticia['titulo'].lower()
-            desc_lower = noticia.get('descricao', '').lower()
-            cat_lower = noticia.get('categoria', '').lower()
-            tags_lower = ' '.join(noticia.get('tags', [])).lower()
+        for item in items:
+            titulo_lower = item['titulo'].lower()
+            desc_lower = item.get('descricao', '').lower()
+            texto = f'{titulo_lower} {desc_lower}'
 
-            texto_completo = f"{titulo_lower} {desc_lower} {cat_lower} {tags_lower}"
-
-            # Verificar se contém alguma palavra-chave
-            palavra_encontrada = None
-            for palavra in PALAVRAS_CHAVE:
-                if palavra in texto_completo:
-                    palavra_encontrada = palavra
-                    break
-
-            if not palavra_encontrada:
+            # Dedup
+            key = item['titulo'][:80]
+            if key in vistos:
                 continue
 
-            # Dedup por título
-            if noticia['titulo'] in vistos:
-                continue
-            vistos.add(noticia['titulo'])
+            # Verificar relevância
+            fonte = item.get('fonte', '')
+            is_importacao = any(kw in texto for kw in KW_IMPORTACAO)
+            is_desabastecimento = any(kw in texto for kw in KW_DESABASTECIMENTO)
+            is_saude = any(kw in texto for kw in KW_SAUDE)
+            is_voto = 'Circuito Deliberativo' in fonte
 
-            # Determinar tipo de alerta
-            tipo_alerta = self._classificar_tipo(texto_completo, cat_lower)
+            if not (is_importacao or is_desabastecimento or is_saude or is_voto):
+                continue
+
+            vistos.add(key)
+
+            # Classificar tipo
+            if is_importacao:
+                tipo = 'importacao_excepcional'
+            elif is_desabastecimento:
+                tipo = 'desabastecimento'
+            else:
+                tipo = 'alerta'
 
             alertas.append({
-                'titulo': noticia['titulo'],
-                'link': noticia['link'],
-                'data_publicacao': noticia.get('data_publicacao', ''),
-                'descricao': noticia.get('descricao', ''),
-                'categoria': noticia.get('categoria', ''),
-                'tipo_alerta': tipo_alerta,
-                'fonte': 'Notícias ANVISA',
-                'palavra_chave': palavra_encontrada,
-                'coletado_em': noticia.get('coletado_em', ''),
+                **item,
+                'tipo_alerta': tipo,
+                'is_importacao': is_importacao,
+                'is_desabastecimento': is_desabastecimento,
+                'palavra_chave': self._primeira_keyword(texto),
             })
 
         return alertas
 
     @staticmethod
-    def _classificar_tipo(texto: str, categoria: str) -> str:
-        """Classifica o tipo de alerta com base no conteúdo."""
-        if any(p in texto for p in ['desabastecimento', 'falta', 'ruptura', 'indisponibilidade']):
-            return 'desabastecimento'
-        if any(p in texto for p in ['descontinuação', 'descontinuado', 'interrupção']):
-            return 'comunicado'
-        if 'importação excepcional' in texto:
-            return 'importacao'
-        if any(p in texto for p in ['recolhimento', 'recall', 'interdição', 'proibição', 'suspensão']):
-            return 'alerta'
-        if 'farmacovigilância' in categoria.lower() or 'farmacovigilância' in texto:
-            return 'alerta'
-        return 'noticia'
+    def _primeira_keyword(texto: str) -> str:
+        for kw in KW_IMPORTACAO + KW_DESABASTECIMENTO:
+            if kw in texto:
+                return kw
+        return ''
 
     async def coletar_descontinuacao(self) -> List[Dict]:
-        """Coleta específica da página de descontinuação (se disponível)."""
-        # A URL de descontinuação retorna 404 atualmente.
-        # Retornar lista vazia; notícias de descontinuação são capturadas
-        # pela coleta geral de notícias via palavras-chave.
         return []
