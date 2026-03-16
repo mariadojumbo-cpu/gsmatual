@@ -17,7 +17,7 @@ import time
 # Use PUBLIC URL from environment
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 if not BASE_URL:
-    BASE_URL = "https://tender-finder-14.preview.emergentagent.com"
+    BASE_URL = "https://alerta-importacao.preview.emergentagent.com"
 
 
 class TestAnvisaAlertasEndpoint:

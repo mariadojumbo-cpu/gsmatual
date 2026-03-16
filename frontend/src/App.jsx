@@ -2330,381 +2330,166 @@ function AppContent() {
           </div>
         </div>
 
-        {/* ========== ABA JANELA ANVISA - RADAR DE IMPORTAÇÃO v3 ========== */}
+        {/* ========== ABA JANELA ANVISA - SIMPLIFICADA v4 ========== */}
         <div id="tab-container-anvisa" data-testid="anvisa-dashboard" style={{ display: activeTab === 'anvisa' ? 'block' : 'none' }}>
           <div className="space-y-6">
-            <div className="text-center mb-4">
-              <h2 className="text-3xl font-black text-slate-800 uppercase tracking-tight flex items-center justify-center gap-3">
-                <Shield size={32} className="text-red-500"/> JANELA ANVISA
-              </h2>
-              <p className="text-slate-500 text-sm font-medium uppercase tracking-wider mt-1">
-                Radar de Desabastecimento e Importação Excepcional | Fontes: ANVISA + DOU + Votos Diretoria
-              </p>
+            
+            {/* Header + botões */}
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tight flex items-center gap-3">
+                  <Shield size={28} className="text-red-500"/> JANELA ANVISA
+                </h2>
+                <p className="text-slate-400 text-xs font-medium mt-1">
+                  Monitora desabastecimento e importação excepcional | ANVISA + DOU
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button data-testid="anvisa-atualizar-btn" onClick={atualizarAnvisa}
+                  disabled={anvisaAtualizando}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-xl font-bold text-sm hover:bg-red-700 transition-all disabled:opacity-50">
+                  {anvisaAtualizando ? <Loader2 size={16} className="animate-spin"/> : <RefreshCw size={16}/>}
+                  {anvisaAtualizando ? 'Coletando...' : 'Atualizar'}
+                </button>
+              </div>
             </div>
 
-            {/* Stats Cards */}
+            {/* Resumo compacto */}
             {anvisaStats && (
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-                <div className="bg-white p-3 rounded-xl shadow border border-slate-200 text-center">
-                  <p className="text-2xl font-black text-slate-800">{anvisaStats.total_alertas}</p>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Total</p>
+              <div className="flex flex-wrap gap-3">
+                <div className="bg-white px-4 py-2 rounded-xl shadow border border-slate-200 flex items-center gap-2">
+                  <span className="text-lg font-black text-slate-800">{anvisaStats.total_alertas}</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Alertas</span>
                 </div>
-                <div className="bg-gradient-to-br from-red-500 to-red-600 p-3 rounded-xl shadow text-center text-white">
-                  <p className="text-2xl font-black">{anvisaStats.janelas_abertas || 0}</p>
-                  <p className="text-[10px] font-bold uppercase opacity-90">Janelas Abertas</p>
+                <div className="bg-red-600 px-4 py-2 rounded-xl shadow flex items-center gap-2 text-white">
+                  <span className="text-lg font-black">{anvisaStats.janelas_abertas || 0}</span>
+                  <span className="text-[10px] font-bold uppercase opacity-90">Janelas Abertas</span>
                 </div>
-                <div className="bg-red-50 p-3 rounded-xl shadow border border-red-200 text-center">
-                  <p className="text-2xl font-black text-red-600">{anvisaStats.risco_alto}</p>
-                  <p className="text-[10px] font-bold text-red-400 uppercase">Risco Alto</p>
+                <div className="bg-white px-4 py-2 rounded-xl shadow border border-red-200 flex items-center gap-2">
+                  <span className="text-lg font-black text-red-600">{anvisaStats.risco_alto}</span>
+                  <span className="text-[10px] font-bold text-red-400 uppercase">Risco Alto</span>
                 </div>
-                <div className="bg-blue-50 p-3 rounded-xl shadow border border-blue-200 text-center">
-                  <p className="text-2xl font-black text-blue-600">{anvisaStats.oportunidades_importacao}</p>
-                  <p className="text-[10px] font-bold text-blue-400 uppercase">Importação</p>
-                </div>
-                <div className="bg-emerald-50 p-3 rounded-xl shadow border border-emerald-200 text-center">
-                  <p className="text-2xl font-black text-emerald-600">{anvisaStats.oportunidades_licitacao}</p>
-                  <p className="text-[10px] font-bold text-emerald-400 uppercase">Licitação</p>
-                </div>
-                <div className="bg-amber-50 p-3 rounded-xl shadow border border-amber-200 text-center">
-                  <p className="text-2xl font-black text-amber-600">{anvisaStats.risco_medio}</p>
-                  <p className="text-[10px] font-bold text-amber-400 uppercase">Risco Médio</p>
-                </div>
-                <div className="bg-purple-50 p-3 rounded-xl shadow border border-purple-200 text-center">
-                  <p className="text-2xl font-black text-purple-600">{anvisaStats.oportunidade_alta || 0}</p>
-                  <p className="text-[10px] font-bold text-purple-400 uppercase">Índice 70%+</p>
+                <div className="bg-white px-4 py-2 rounded-xl shadow border border-blue-200 flex items-center gap-2">
+                  <span className="text-lg font-black text-blue-600">{anvisaStats.oportunidades_importacao}</span>
+                  <span className="text-[10px] font-bold text-blue-400 uppercase">Importação</span>
                 </div>
               </div>
             )}
 
-            {/* Botões de ação */}
-            <div className="flex justify-end gap-3">
-              <button data-testid="anvisa-cruzar-btn" onClick={cruzarLicitacoes}
-                disabled={anvisaCruzando || anvisaAlertas.length === 0}
-                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all disabled:opacity-50">
-                {anvisaCruzando ? <Loader2 size={16} className="animate-spin"/> : <Zap size={16}/>}
-                {anvisaCruzando ? 'Cruzando...' : 'Cruzar Licitações'}
-              </button>
-              <button data-testid="anvisa-atualizar-btn" onClick={atualizarAnvisa}
-                disabled={anvisaAtualizando}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-600 text-white rounded-xl font-bold text-sm hover:bg-red-700 transition-all disabled:opacity-50">
-                {anvisaAtualizando ? <Loader2 size={16} className="animate-spin"/> : <RefreshCw size={16}/>}
-                {anvisaAtualizando ? 'Coletando ANVISA + DOU...' : 'Atualizar Fontes'}
-              </button>
-            </div>
-
-            {/* ===== JANELAS DE IMPORTAÇÃO ABERTAS ===== */}
-            {(() => {
-              const janelas = anvisaAlertas.filter(a => a.janela_importacao);
-              if (janelas.length === 0) return null;
-              return (
-                <div data-testid="janelas-importacao" className="bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 rounded-2xl shadow-xl border-2 border-red-300 p-5">
-                  <h3 className="text-base font-black text-red-800 uppercase tracking-tight flex items-center gap-2 mb-4">
-                    <AlertTriangle size={20} className="text-red-600"/> JANELAS DE IMPORTAÇÃO ABERTAS
-                    <span className="ml-2 px-3 py-1 bg-red-600 text-white rounded-full text-xs font-black animate-pulse">
-                      {janelas.length} medicamento(s)
-                    </span>
-                  </h3>
-                  <div className="grid gap-3">
-                    {janelas.map((j, ji) => {
-                      const cruzData = anvisaCruzamento?.cruzamento?.[j.medicamento_detectado || j.medicamento];
-                      return (
-                        <div key={ji} data-testid={`janela-${ji}`} className="bg-white rounded-xl p-4 border-l-4 border-red-500 shadow-sm">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <p className="font-black text-slate-800 text-base">{j.medicamento_detectado || j.medicamento}</p>
-                                <span className="px-2 py-0.5 bg-red-500 text-white rounded text-[10px] font-black">JANELA ABERTA</span>
-                                {j.indice_oportunidade >= 70 && (
-                                  <span className="px-2 py-0.5 bg-orange-500 text-white rounded text-[10px] font-black">HOT {j.indice_oportunidade}%</span>
-                                )}
-                              </div>
-                              {j.principio_ativo && j.principio_ativo !== (j.medicamento_detectado || j.medicamento) && (
-                                <p className="text-xs text-blue-600 font-semibold mt-0.5">Princípio Ativo: {j.principio_ativo}</p>
-                              )}
-                              <p className="text-xs text-slate-600 mt-1">{j.situacao}</p>
-                              {j.motivo_janela && (
-                                <p className="text-xs text-red-700 font-semibold mt-1 bg-red-50 px-2 py-1 rounded border border-red-100">
-                                  {j.motivo_janela}
-                                </p>
-                              )}
-                              <div className="flex flex-wrap gap-1.5 mt-2">
-                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                  j.tipo_alerta === 'importação excepcional' ? 'bg-blue-100 text-blue-700' :
-                                  j.tipo_alerta === 'desabastecimento' ? 'bg-red-100 text-red-700' :
-                                  'bg-amber-100 text-amber-700'
-                                }`}>{j.tipo_alerta}</span>
-                                <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-bold">{j.fonte}</span>
-                                {(j.gatilhos || []).map((g, gi) => (
-                                  <span key={gi} className="px-2 py-0.5 bg-purple-50 text-purple-600 rounded text-[10px] font-bold border border-purple-200">
-                                    {g.label}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                            <div className="flex flex-col gap-1.5 items-end flex-shrink-0">
-                              <button data-testid={`janela-buscar-${ji}`}
-                                onClick={() => { setSearchTerm(j.medicamento_detectado || j.medicamento); setActiveTab('search'); executarBusca(j.medicamento_detectado || j.medicamento, '', ''); }}
-                                className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700 transition-all">
-                                <Search size={12} className="inline mr-1"/> Buscar Licitações
-                              </button>
-                              <button data-testid={`janela-monitorar-${ji}`}
-                                onClick={() => {
-                                  const med = j.medicamento_detectado || j.medicamento;
-                                  const existingList = minhasListas[0];
-                                  if (existingList) {
-                                    const kw = existingList.keywords || '';
-                                    if (kw.toLowerCase().includes(med.toLowerCase())) { toast.info(`"${med}" já monitorado`); return; }
-                                    const up = [...minhasListas]; up[0] = { ...up[0], keywords: kw ? `${kw}, ${med}` : med }; setMinhasListas(up);
-                                    toast.success(`"${med}" adicionado ao monitor`);
-                                  } else {
-                                    setMinhasListas(prev => [...prev, { id: Date.now(), name: 'Monitor ANVISA', keywords: med }]);
-                                    toast.success(`Monitor criado com "${med}"`);
-                                  }
-                                }}
-                                className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 transition-all">
-                                <Plus size={12} className="inline mr-1"/> Monitorar
-                              </button>
-                              {j.link && (
-                                <a href={j.link} target="_blank" rel="noopener noreferrer"
-                                  className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-200 transition-all inline-flex items-center">
-                                  <Globe size={12} className="mr-1"/> Fonte
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                          {/* Licitações encontradas para este medicamento */}
-                          {cruzData && cruzData.licitacoes_encontradas > 0 && (
-                            <div className="mt-3 pt-3 border-t border-slate-100">
-                              <p className="text-xs font-black text-emerald-700 mb-2">
-                                {cruzData.licitacoes_encontradas} LICITAÇÃO(ÕES) ENCONTRADA(S):
-                              </p>
-                              <div className="space-y-1.5">
-                                {cruzData.licitacoes.slice(0, 3).map((lic, li) => (
-                                  <div key={li} className="flex items-center justify-between bg-emerald-50 rounded-lg p-2 border border-emerald-100">
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-xs font-bold text-slate-700 truncate">{lic.objeto || lic.titulo || 'Sem título'}</p>
-                                      <p className="text-[10px] text-slate-400">
-                                        {lic.orgao} {lic.uf && `| ${lic.uf}`} {lic.modalidade && `| ${lic.modalidade}`} {lic.valor_estimado && `| R$ ${Number(lic.valor_estimado).toLocaleString('pt-BR')}`}
-                                      </p>
-                                    </div>
-                                    {(lic.cnpj && lic.ano && lic.sequencial) && (
-                                      <button onClick={() => window.open(`${API}/editais/download/${lic.cnpj}/${lic.ano}/${lic.sequencial}`, '_blank')}
-                                        className="ml-2 px-2 py-1 bg-blue-600 text-white rounded text-[10px] font-bold hover:bg-blue-700">
-                                        <Download size={10} className="inline mr-0.5"/> PDF
-                                      </button>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* ===== OPORTUNIDADES COM LICITAÇÕES ===== */}
-            {anvisaCruzamento && anvisaCruzamento.resumo?.medicamentos_com_licitacao > 0 && (
-              <div data-testid="anvisa-oportunidades" className="bg-gradient-to-r from-emerald-50 to-blue-50 rounded-2xl shadow-xl border-2 border-emerald-200 p-5">
-                <h3 className="text-base font-black text-emerald-800 uppercase tracking-tight flex items-center gap-2 mb-3">
-                  <Zap size={18} className="text-emerald-600"/> CRUZAMENTO: MEDICAMENTOS COM LICITAÇÕES ATIVAS
-                  <span className="ml-2 px-2 py-0.5 bg-emerald-600 text-white rounded-full text-xs font-black">
-                    {anvisaCruzamento.resumo.total_licitacoes_encontradas} licitações
-                  </span>
-                </h3>
-                <div className="grid gap-2">
-                  {Object.values(anvisaCruzamento.cruzamento)
-                    .filter(c => c.licitacoes_encontradas > 0)
-                    .sort((a, b) => (b.indice_oportunidade || 0) - (a.indice_oportunidade || 0))
-                    .map((cruz, ci) => (
-                    <div key={ci} data-testid={`oportunidade-${ci}`} className="bg-white rounded-lg p-3 border border-emerald-200 shadow-sm">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <span className="font-black text-slate-800 text-sm">{cruz.medicamento_detectado}</span>
-                          {cruz.principio_ativo && cruz.principio_ativo !== cruz.medicamento_detectado && (
-                            <span className="text-xs text-blue-600 font-semibold ml-2">({cruz.principio_ativo})</span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className={`text-sm font-black ${(cruz.indice_oportunidade||0) >= 70 ? 'text-red-600' : (cruz.indice_oportunidade||0) >= 40 ? 'text-amber-600' : 'text-slate-400'}`}>
-                            {cruz.indice_oportunidade || 0}%
-                          </span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            cruz.oportunidade === 'Importação' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'
-                          }`}>{cruz.oportunidade}</span>
-                          <span className="px-2 py-0.5 bg-emerald-600 text-white rounded-full text-[10px] font-black">{cruz.licitacoes_encontradas} lic.</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ===== TABELA COMPLETA DE ALERTAS ===== */}
+            {/* ===== LISTA DE ALERTAS - FORMATO CARD SIMPLES ===== */}
             {anvisaLoading ? (
               <div className="text-center py-16">
                 <Loader2 size={40} className="animate-spin text-red-500 mx-auto mb-4"/>
-                <p className="text-slate-500 font-bold">Coletando dados ANVISA + DOU + Votos...</p>
+                <p className="text-slate-500 font-bold">Coletando dados ANVISA + DOU...</p>
               </div>
             ) : anvisaAlertas.length > 0 ? (
-              <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-x-auto">
-                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                  <h3 className="font-black text-slate-700 uppercase text-xs tracking-wider flex items-center gap-2">
-                    <AlertTriangle size={14} className="text-red-500"/> Todos os Alertas — Medicamentos em Risco
-                  </h3>
-                  <p className="text-[10px] text-slate-400">{anvisaAlertas.length} alertas | Ordenado por Índice</p>
-                </div>
-                <table className="w-full text-sm" data-testid="anvisa-tabela">
-                  <thead className="bg-slate-800 text-white">
-                    <tr className="text-[10px] font-black uppercase tracking-wider">
-                      <th className="px-3 py-3 text-left">Medicamento</th>
-                      <th className="px-3 py-3 text-left">Princípio Ativo</th>
-                      <th className="px-3 py-3 text-center">Tipo Alerta</th>
-                      <th className="px-3 py-3 text-left">Situação</th>
-                      <th className="px-3 py-3 text-center">Fonte</th>
-                      <th className="px-3 py-3 text-center">Risco</th>
-                      <th className="px-3 py-3 text-center">Oportunidade</th>
-                      <th className="px-3 py-3 text-center">Janela</th>
-                      <th className="px-3 py-3 text-center">Índice</th>
-                      <th className="px-3 py-3 text-center">Lic.</th>
-                      <th className="px-3 py-3 text-center">Ação</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {anvisaAlertas.map((alerta, idx) => {
-                      const med = alerta.medicamento_detectado || alerta.medicamento;
-                      const pa = alerta.principio_ativo || med;
-                      const cruzData = anvisaCruzamento?.cruzamento?.[med];
-                      const temLic = cruzData && cruzData.licitacoes_encontradas > 0;
-                      const expandido = anvisaExpandido === idx;
-                      const indice = alerta.indice_oportunidade || 0;
-                      const janela = alerta.janela_importacao;
-                      return (
-                        <React.Fragment key={idx}>
-                          <tr data-testid={`anvisa-alerta-${idx}`} className={`hover:bg-slate-50 transition-colors ${expandido ? 'bg-blue-50' : ''} ${janela ? 'bg-red-50/30' : ''}`}>
-                            <td className="px-3 py-2.5">
-                              <p className="font-black text-slate-800 text-xs">{med}</p>
-                              {alerta.link && <a href={alerta.link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-500 hover:underline">fonte</a>}
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <p className="font-semibold text-blue-700 text-xs">{pa !== med ? pa : '—'}</p>
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase whitespace-nowrap ${
+              <div className="space-y-3" data-testid="anvisa-lista">
+                <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">{anvisaAlertas.length} alertas | Ordenado por relevância</p>
+                {anvisaAlertas.map((alerta, idx) => {
+                  const med = alerta.medicamento_detectado || alerta.medicamento || '';
+                  const pa = alerta.principio_ativo || '';
+                  const janela = alerta.janela_importacao;
+                  const indice = alerta.indice_oportunidade || 0;
+                  const nomeBusca = med.includes(',') ? med.split(',')[0].trim() : med;
+                  
+                  return (
+                    <div key={idx} data-testid={`anvisa-alerta-${idx}`}
+                      className={`bg-white rounded-2xl shadow-lg border-2 overflow-hidden transition-all hover:shadow-xl ${
+                        janela ? 'border-red-400 bg-red-50/20' : indice >= 50 ? 'border-amber-300' : 'border-slate-200'
+                      }`}
+                    >
+                      <div className="p-5">
+                        <div className="flex items-start justify-between gap-4">
+                          {/* Coluna principal - MEDICAMENTO EM DESTAQUE */}
+                          <div className="flex-1 min-w-0">
+                            {/* NOME DO MEDICAMENTO - O elemento mais importante */}
+                            <div className="flex items-center gap-3 flex-wrap mb-2">
+                              <h3 data-testid={`anvisa-med-nome-${idx}`} className="text-xl font-black text-slate-900 uppercase tracking-wide">
+                                {nomeBusca}
+                              </h3>
+                              {janela && (
+                                <span className="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-black animate-pulse shadow-md">
+                                  JANELA ABERTA
+                                </span>
+                              )}
+                              {!janela && indice >= 50 && (
+                                <span className="px-2 py-0.5 bg-amber-100 text-amber-700 rounded text-[10px] font-black">
+                                  MONITORAR
+                                </span>
+                              )}
+                            </div>
+                            
+                            {/* Princípio ativo (se diferente do nome) */}
+                            {pa && pa !== med && pa !== nomeBusca && (
+                              <p className="text-sm text-blue-700 font-semibold mb-1">
+                                Princípio Ativo: {pa}
+                              </p>
+                            )}
+                            
+                            {/* Situação */}
+                            <p className="text-sm text-slate-600 mb-2">{alerta.situacao}</p>
+                            
+                            {/* Motivo da janela */}
+                            {janela && alerta.motivo_janela && (
+                              <p className="text-xs text-red-700 font-semibold bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 mb-2">
+                                {alerta.motivo_janela}
+                              </p>
+                            )}
+                            
+                            {/* Tags compactas */}
+                            <div className="flex flex-wrap gap-1.5">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                 alerta.tipo_alerta === 'importação excepcional' ? 'bg-blue-500 text-white' :
                                 alerta.tipo_alerta === 'desabastecimento' ? 'bg-red-100 text-red-700' :
                                 alerta.tipo_alerta === 'interrupção fabricação' ? 'bg-red-100 text-red-700' :
-                                alerta.tipo_alerta === 'descontinuação' ? 'bg-orange-100 text-orange-700' :
                                 alerta.tipo_alerta === 'recolhimento' ? 'bg-amber-100 text-amber-700' :
                                 alerta.tipo_alerta === 'proibição' ? 'bg-red-100 text-red-700' :
-                                'bg-slate-100 text-slate-600'
-                              }`}>{alerta.tipo_alerta}</span>
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <p className="text-[11px] text-slate-600">{alerta.situacao}</p>
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              <span className="text-[10px] text-slate-500">{alerta.fonte || 'ANVISA'}</span>
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-black ${
-                                alerta.risco === 'ALTO' ? 'bg-red-500 text-white' :
-                                alerta.risco === 'MEDIO' ? 'bg-amber-500 text-white' : 'bg-green-500 text-white'
-                              }`}>{alerta.risco}</span>
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap ${
-                                alerta.oportunidade === 'Importação' ? 'bg-blue-100 text-blue-700' :
-                                alerta.oportunidade === 'Licitação provável' ? 'bg-emerald-100 text-emerald-700' :
-                                alerta.oportunidade === 'Demanda pública crítica' ? 'bg-red-100 text-red-700' :
                                 'bg-slate-100 text-slate-500'
-                              }`}>{alerta.oportunidade}</span>
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              {janela ? (
-                                <span className="px-2 py-0.5 bg-red-500 text-white rounded text-[9px] font-black" title={alerta.motivo_janela}>ABERTA</span>
-                              ) : (
-                                <span className="text-[10px] text-slate-300">—</span>
+                              }`}>{alerta.tipo_alerta}</span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                                alerta.risco === 'ALTO' ? 'bg-red-500 text-white' :
+                                alerta.risco === 'MEDIO' ? 'bg-amber-500 text-white' : 'bg-green-100 text-green-700'
+                              }`}>{alerta.risco}</span>
+                              <span className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded text-[10px] font-bold">{alerta.fonte || 'ANVISA'}</span>
+                              {indice > 0 && (
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-black ${indice >= 70 ? 'bg-red-100 text-red-600' : indice >= 40 ? 'bg-amber-100 text-amber-600' : 'bg-slate-100 text-slate-400'}`}>
+                                  {indice}%
+                                </span>
                               )}
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              <div className="flex flex-col items-center gap-0.5">
-                                <span className={`text-xs font-black ${indice >= 70 ? 'text-red-600' : indice >= 40 ? 'text-amber-600' : 'text-slate-400'}`}>{indice}%</span>
-                                <div className="w-10 h-1 bg-slate-200 rounded-full overflow-hidden">
-                                  <div className={`h-full rounded-full ${indice >= 70 ? 'bg-red-500' : indice >= 40 ? 'bg-amber-500' : 'bg-slate-400'}`} style={{ width: `${indice}%` }}/>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              {temLic ? (
-                                <button data-testid={`anvisa-licitacoes-${idx}`} onClick={() => setAnvisaExpandido(expandido ? null : idx)}
-                                  className="px-2 py-1 bg-emerald-600 text-white rounded text-[10px] font-black hover:bg-emerald-700 animate-pulse hover:animate-none">
-                                  {cruzData.licitacoes_encontradas}
-                                </button>
-                              ) : anvisaCruzamento ? <span className="text-[10px] text-slate-300">—</span> : <span className="text-[10px] text-slate-300">...</span>}
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              <div className="flex flex-col gap-0.5">
-                                <button data-testid={`anvisa-buscar-${idx}`}
-                                  onClick={() => { if (med && med !== 'N/A') { setSearchTerm(med); setActiveTab('search'); executarBusca(med, '', ''); }}}
-                                  className="px-2 py-1 bg-indigo-100 text-indigo-700 rounded text-[9px] font-bold hover:bg-indigo-200">
-                                  <Search size={10} className="inline mr-0.5"/> Buscar
-                                </button>
-                                <button data-testid={`anvisa-monitorar-${idx}`}
-                                  onClick={() => {
-                                    if (!med || med === 'N/A') { toast.warning('Medicamento não identificado'); return; }
-                                    const el = minhasListas[0];
-                                    if (el) { const kw = el.keywords || ''; if (kw.toLowerCase().includes(med.toLowerCase())) { toast.info(`"${med}" já monitorado`); return; }
-                                      const up = [...minhasListas]; up[0] = { ...up[0], keywords: kw ? `${kw}, ${med}` : med }; setMinhasListas(up); toast.success(`"${med}" adicionado ao monitor`);
-                                    } else { setMinhasListas(prev => [...prev, { id: Date.now(), name: 'Monitor ANVISA', keywords: med }]); toast.success(`Monitor criado com "${med}"`); }
-                                  }}
-                                  className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-[9px] font-bold hover:bg-emerald-200">
-                                  <Plus size={10} className="inline mr-0.5"/> Monitor
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                          {expandido && temLic && (
-                            <tr data-testid={`anvisa-licitacoes-expand-${idx}`}>
-                              <td colSpan={11} className="px-3 py-3 bg-blue-50 border-l-4 border-emerald-500">
-                                <p className="text-xs font-black text-emerald-700 mb-2">Licitações para "{med}" ({cruzData.licitacoes_encontradas})</p>
-                                <div className="space-y-1">
-                                  {cruzData.licitacoes.map((lic, li) => (
-                                    <div key={li} className="flex items-center justify-between bg-white rounded p-2 border border-slate-200">
-                                      <div className="flex-1 min-w-0">
-                                        <p className="text-xs font-bold text-slate-700 truncate">{lic.objeto || lic.titulo || 'Sem título'}</p>
-                                        <p className="text-[10px] text-slate-400">
-                                          {lic.orgao} {lic.uf && `| ${lic.uf}`} {lic.modalidade && `| ${lic.modalidade}`} {lic.valor_estimado && `| R$ ${Number(lic.valor_estimado).toLocaleString('pt-BR')}`} {lic.data_publicacao && `| ${lic.data_publicacao.split('T')[0]}`}
-                                        </p>
-                                      </div>
-                                      <div className="flex gap-1 ml-2 flex-shrink-0">
-                                        {(lic.cnpj && lic.ano && lic.sequencial) && (
-                                          <button onClick={() => window.open(`${API}/editais/download/${lic.cnpj}/${lic.ano}/${lic.sequencial}`, '_blank')}
-                                            className="px-2 py-1 bg-blue-600 text-white rounded text-[10px] font-bold hover:bg-blue-700">PDF</button>
-                                        )}
-                                        {lic.link && <a href={lic.link} target="_blank" rel="noopener noreferrer" className="px-2 py-1 bg-slate-600 text-white rounded text-[10px] font-bold hover:bg-slate-700">Portal</a>}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                            </div>
+                          </div>
+                          
+                          {/* Coluna de ação - BOTÃO BUSCAR LICITAÇÕES */}
+                          <div className="flex flex-col gap-2 items-end flex-shrink-0">
+                            <button data-testid={`anvisa-buscar-${idx}`}
+                              onClick={() => {
+                                if (nomeBusca && nomeBusca !== 'N/A') {
+                                  setSearchTerm(nomeBusca);
+                                  setActiveTab('search');
+                                  executarBusca(nomeBusca, '', '');
+                                }
+                              }}
+                              className="px-5 py-3 bg-blue-600 text-white rounded-xl text-sm font-black hover:bg-blue-700 transition-all shadow-lg active:scale-95 flex items-center gap-2 whitespace-nowrap">
+                              <Search size={16}/> Buscar Licitações
+                            </button>
+                            {alerta.link && (
+                              <a href={alerta.link} target="_blank" rel="noopener noreferrer"
+                                className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-200 transition-all inline-flex items-center gap-1">
+                                <Globe size={12}/> Ver fonte
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <div className="text-center py-16 bg-white rounded-2xl shadow border border-slate-200">
                 <Pill size={48} className="text-slate-300 mx-auto mb-4"/>
                 <p className="text-slate-500 font-bold text-lg">Nenhum alerta encontrado</p>
-                <p className="text-slate-400 text-sm mt-2">Clique em "Atualizar Fontes" para coletar dados da ANVISA, DOU e Votos</p>
+                <p className="text-slate-400 text-sm mt-2">Clique em "Atualizar" para coletar dados da ANVISA e DOU</p>
               </div>
             )}
           </div>

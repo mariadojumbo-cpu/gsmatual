@@ -158,62 +158,30 @@ class DesabastecimentoService:
             chat = LlmChat(
                 api_key=api_key,
                 session_id=f"anvisa-{datetime.now().strftime('%Y%m%d%H%M')}",
-                system_message="""Você é um especialista em regulação farmacêutica brasileira e importação de medicamentos.
+                system_message="""Você é um especialista em regulação farmacêutica brasileira.
 
-CONTEXTO: O sistema monitora a ANVISA e o DOU para detectar JANELAS DE IMPORTAÇÃO.
-Uma "janela de importação" se abre quando:
-- Um medicamento é descontinuado ou tem fabricação interrompida
-- A ANVISA publica uma RDC autorizando importação excepcional (RDC 488, RDC 203)
-- Há risco de desabastecimento no SUS
-- Um pregão fracassou por falta de fornecedores
+TAREFA: Para CADA alerta, extraia UM ÚNICO medicamento/substância principal.
 
-Sua tarefa: Para CADA alerta, extraia:
+REGRA CRÍTICA para "medicamento_detectado":
+- Retorne APENAS UM nome, o mais específico e pesquisável possível
+- Use o nome comercial OU princípio ativo, nunca ambos juntos
+- Exemplos CORRETOS: "Tirzepatida", "Pembrolizumabe", "Canabidiol", "Enoxaparina", "Kefadim"
+- Exemplos ERRADOS: "Canetas emagrecedoras sem registro, Suplemento irregular", "Diversos medicamentos"
+- Se houver múltiplos produtos, retorne APENAS o primeiro/principal
+- Se for categoria genérica (suplementos alimentares), extraia o nome da marca ou fabricante
 
-1. "medicamento_detectado": Nome EXATO do medicamento/produto afetado.
-   - Use nome comercial + princípio ativo quando disponível
-   - Ex: "Enoxaparina Clexane", "Nevirapina", "Imunoglobulina Humana"
-   - Se for produto médico-hospitalar: "Cateter venoso central", "Sutura nylon"
-   - NUNCA retorne "N/A", "Diversos" ou "Vários"
-
-2. "principio_ativo": Princípio ativo (INN/DCB).
-   - Ex: "Enoxaparina sódica", "Nevirapina", "Imunoglobulina G humana"
-   - Para dispositivos: use categoria técnica
-
-3. "tipo_alerta": EXATAMENTE um de:
-   - "importação excepcional" → ANVISA autorizou importação sem registro
-   - "desabastecimento" → falta confirmada ou iminente
-   - "descontinuação" → fabricante comunicou saída do mercado
-   - "interrupção fabricação" → parada temporária de produção
-   - "recolhimento" → produto recolhido do mercado
-   - "proibição" → produto proibido/interditado
-   - "alerta segurança" → farmacovigilância/evento adverso
-   - "regulamentação" → mudança de norma/regra
-   - "informativo" → notícia geral
-
-4. "situacao": Resumo curto (máx 15 palavras)
-
-5. "risco": ALTO / MEDIO / BAIXO
-   - ALTO: desabastecimento confirmado, importação excepcional autorizada, proibição, interrupção fabricação
-   - MEDIO: risco de falta, recolhimento, descontinuação anunciada
-   - BAIXO: informativo, consulta pública
-
-6. "oportunidade": EXATAMENTE um de:
-   - "Importação" → janela de importação aberta ou provável
-   - "Licitação provável" → órgãos precisarão substituir via licitação
-   - "Demanda pública crítica" → judicialização/emergência = demanda crescente SUS
-   - "Monitorar" → sem ação imediata
-
-7. "janela_importacao": true/false — marcar TRUE se:
-   - O texto menciona autorização de importação excepcional
-   - O texto menciona RDC 488 ou RDC 203
-   - Há desabastecimento + sem substituto nacional
-   - Há descontinuação definitiva de fabricante único
-
-8. "motivo_janela": Se janela_importacao=true, explicar o motivo em 1 frase.
-   Ex: "Importação excepcional autorizada por RDC 488 devido à falta de fabricante nacional"
+Campos obrigatórios em JSON:
+1. "medicamento_detectado": UM único nome (máx 40 caracteres)
+2. "principio_ativo": princípio ativo ou substância (máx 40 chars)
+3. "tipo_alerta": "importação excepcional" | "desabastecimento" | "descontinuação" | "interrupção fabricação" | "recolhimento" | "proibição" | "regulamentação" | "informativo"
+4. "situacao": resumo curto (máx 15 palavras)
+5. "risco": "ALTO" | "MEDIO" | "BAIXO"
+6. "oportunidade": "Importação" | "Licitação provável" | "Demanda pública crítica" | "Monitorar"
+7. "janela_importacao": true se ANVISA autorizou importação excepcional (RDC 488/203) ou há desabastecimento com janela de importação
+8. "motivo_janela": explicação se janela_importacao=true
 
 Responda APENAS em JSON array puro. Exemplo:
-[{"medicamento_detectado":"Nevirapina","principio_ativo":"Nevirapina","tipo_alerta":"importação excepcional","situacao":"ANVISA autorizou importação sem registro por desabastecimento","risco":"ALTO","oportunidade":"Importação","janela_importacao":true,"motivo_janela":"Importação excepcional autorizada por falta de fabricante com registro ativo"}]"""
+[{"medicamento_detectado":"Pembrolizumabe","principio_ativo":"Pembrolizumabe","tipo_alerta":"desabastecimento","situacao":"Falta no mercado nacional","risco":"ALTO","oportunidade":"Importação","janela_importacao":true,"motivo_janela":"Desabastecimento confirmado abre janela para importação excepcional"}]"""
             ).with_model("gemini", "gemini-2.5-flash")
 
             textos = []
@@ -251,8 +219,14 @@ Responda APENAS em JSON array puro. Exemplo:
                 ia = dados_ia[i] if i < len(dados_ia) else {}
 
                 med = ia.get('medicamento_detectado', '') or ''
+                # Clean up: ensure single medicine name, not a list
                 if not med or med in ('N/A', 'Diversos', 'Medicamentos', '-', 'Vários'):
                     med = self._extrair_medicamento(alerta['titulo'])
+                # If still has commas (multiple items), take only the first
+                if ',' in med:
+                    med = med.split(',')[0].strip()
+                # Max length
+                med = med[:60]
 
                 pa = ia.get('principio_ativo', '') or ''
                 if not pa or pa in ('N/A', 'Diversos', '-'):
@@ -338,24 +312,38 @@ Responda APENAS em JSON array puro. Exemplo:
     @staticmethod
     def _extrair_medicamento(titulo: str) -> str:
         import re
+        # Patterns to extract specific medicine names from titles
         patterns = [
+            r'(?:recolhimento|apreensão)\s+(?:de\s+)?(?:lote\s+(?:de|do)\s+)?(.+?)(?:\s*$)',
             r'[Dd]escontinuação[:\s]+(.+?)(?:\s*[-–]|\s*$)',
             r'falta de (.+?)(?:\s*[-–]|\s*no|\s*$)',
             r'interrupção.*?de (.+?)(?:\s*[-–]|\s*$)',
-            r'[Aa]nvisa\s+(?:suspende|proíbe|interdita|recolhe|apreende|determina.*?recolhimento de)\s+(.+?)(?:\s*$)',
-            r'recolhimento\s+de\s+(?:lote\s+de\s+)?(.+?)(?:\s*$)',
-            r'[Dd]eterminado.*?recolhimento de\s+(?:lote\s+de\s+)?(.+?)(?:\s*$)',
+            r'(?:suspende|proíbe|interdita|recolhe|apreende)\s+(.+?)(?:\s*$)',
+            r'(?:determina.*?recolhimento de)\s+(?:lote\s+(?:de|do)\s+)?(.+?)(?:\s*$)',
         ]
         for p in patterns:
-            match = re.search(p, titulo)
+            match = re.search(p, titulo, re.IGNORECASE)
             if match:
                 result = match.group(1).strip()
-                for prefix in ['produtos e interdita ', 'produtos ', 'medidas contra ']:
+                # Clean up prefixes
+                for prefix in ['produtos e interdita ', 'produtos ', 'medidas contra ', 'suplementos alimentares da empresa ']:
                     if result.lower().startswith(prefix):
                         result = result[len(prefix):]
-                return result[:80]
+                # Take only the first product if comma-separated
+                if ',' in result:
+                    result = result.split(',')[0].strip()
+                # Remove trailing articles/prepositions
+                result = re.sub(r'\s+(de|da|do|e|em|por|para|sem|com)\s*$', '', result, flags=re.IGNORECASE)
+                return result[:60]
+        
+        # Fallback: clean the title
         clean = re.sub(r'^(?:Anvisa|ANVISA)\s+\w+\s+', '', titulo)
-        return clean[:80]
+        # Remove common prefixes
+        clean = re.sub(r'^(?:Determinado\s+o?\s*|Determinada?\s+)', '', clean, flags=re.IGNORECASE)
+        # Take first meaningful segment
+        if ' - ' in clean:
+            clean = clean.split(' - ')[0]
+        return clean[:60]
 
     async def listar_alertas(self, limit: int = 50) -> List[Dict]:
         cursor = self.collection.find(

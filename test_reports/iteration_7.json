@@ -81,7 +81,7 @@
       "test": "Download Button Structure",
       "result": "PASS",
       "tag": "A",
-      "href": "blob:https://tender-finder-14.preview.emergentagent.com/...",
+      "href": "blob:https://alerta-importacao.preview.emergentagent.com/...",
       "download_attr": "kit_licitacao_proposta_*.zip",
       "data_testid": "download-zip-btn"
     },

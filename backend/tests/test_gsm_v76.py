@@ -11,7 +11,7 @@ import requests
 import os
 
 # Use the public URL from environment
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://tender-finder-14.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://alerta-importacao.preview.emergentagent.com')
 
 class TestSearchUnified:
     """Tests for /api/search/unified endpoint - MongoDB local + PNCP"""
