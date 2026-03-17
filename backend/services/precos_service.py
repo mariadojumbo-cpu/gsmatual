@@ -17,6 +17,7 @@ Endpoint PNCP: https://pncp.gov.br/api/consulta/v1/contratacoes/item
 import os
 import logging
 import httpx
+import asyncio
 import unicodedata
 from datetime import datetime, timezone, timedelta
 from typing import Dict, List, Optional, Tuple, Set
@@ -155,34 +156,41 @@ class PrecosService:
     def _extrair_apresentacao(self, descricao: str) -> str:
         """
         Extrai a apresentação (dosagem/concentração) da descrição.
-        Ex: "DENOSUMABE 60MG 1ML" → "60MG"
-            "DENOSUMABE 120MG" → "120MG"
-            "HEPARINA SÓDICA 5000UI/ML" → "5000UI/ML"
+        Normaliza variantes comuns para agrupar corretamente.
         """
         desc_norm = self._normalizar_texto(descricao)
         
-        # Padrões de dosagem comuns
+        # Padrões de dosagem comuns - ordem importa (mais específico primeiro)
         padroes = [
-            r'(\d+[\.,]?\d*\s*mg/ml)',     # 20mg/ml
-            r'(\d+[\.,]?\d*\s*ui/ml)',      # 5000ui/ml
-            r'(\d+[\.,]?\d*\s*mcg/ml)',     # 100mcg/ml
-            r'(\d+[\.,]?\d*\s*mg)',          # 60mg
-            r'(\d+[\.,]?\d*\s*ml)',          # 1ml
-            r'(\d+[\.,]?\d*\s*ui)',          # 5000ui
-            r'(\d+[\.,]?\d*\s*mcg)',         # 120mcg
-            r'(\d+[\.,]?\d*\s*g\b)',         # 5g
+            r'(\d+[\.,]?\d*)\s*mg/ml',     # 60mg/ml
+            r'(\d+[\.,]?\d*)\s*ui/ml',      # 5000ui/ml
+            r'(\d+[\.,]?\d*)\s*mcg/ml',     # 100mcg/ml
+            r'(\d+[\.,]?\d*)\s*mg',          # 60mg
+            r'(\d+[\.,]?\d*)\s*mcg',         # 120mcg
+            r'(\d+[\.,]?\d*)\s*ui',          # 5000ui
+            r'(\d+[\.,]?\d*)\s*g\b',         # 5g
         ]
         
-        encontrados = []
         for padrao in padroes:
-            matches = re.findall(padrao, desc_norm)
-            for m in matches:
-                val = re.sub(r'\s+', '', m).upper()
-                if val not in encontrados:
-                    encontrados.append(val)
+            match = re.search(padrao, desc_norm)
+            if match:
+                valor = match.group(1).replace(',', '.')
+                # Determinar unidade
+                if 'mg/ml' in desc_norm[match.start():match.end()+5]:
+                    return f"{valor}MG/ML"
+                elif 'ui/ml' in desc_norm[match.start():match.end()+5]:
+                    return f"{valor}UI/ML"
+                elif 'mcg/ml' in desc_norm[match.start():match.end()+6]:
+                    return f"{valor}MCG/ML"
+                elif 'mcg' in desc_norm[match.start():match.end()+4]:
+                    return f"{valor}MCG"
+                elif 'ui' in desc_norm[match.start():match.end()+3]:
+                    return f"{valor}UI"
+                elif 'g' == desc_norm[match.end():match.end()+1]:
+                    return f"{valor}G"
+                else:
+                    return f"{valor}MG"
         
-        if encontrados:
-            return ' '.join(encontrados[:2])  # Max 2 componentes (ex: "60MG 1ML")
         return "SEM DOSAGEM"
     
     def _identificar_principio_ativo(self, descricao: str, termos_expandidos: Set[str]) -> str:
@@ -202,7 +210,8 @@ class PrecosService:
         return "OUTROS"
     
     def agrupar_por_apresentacao(self, itens: List[PrecoItem], termos_expandidos: Set[str]) -> List[ApresentacaoPrecos]:
-        """Agrupa itens por apresentação (dosagem) e calcula estatísticas"""
+        """Agrupa itens por apresentação (dosagem) e calcula estatísticas.
+        Filtra outliers extremos que distorcem médias."""
         grupos = {}
         
         for item in itens:
@@ -220,6 +229,16 @@ class PrecosService:
             if not valores:
                 continue
             
+            # Filtrar outliers: remover valores > 10x a mediana (provável valor total do contrato)
+            if len(valores) >= 3:
+                mediana = statistics.median(valores)
+                if mediana > 0:
+                    valores_filtrados = [v for v in valores if v <= mediana * 10]
+                    itens_filtrados = [it for it in itens_grupo if it.valor_unitario <= mediana * 10]
+                    if valores_filtrados:
+                        valores = valores_filtrados
+                        itens_grupo = itens_filtrados
+            
             apresentacoes.append(ApresentacaoPrecos(
                 apresentacao=nome,
                 total_registros=len(itens_grupo),
@@ -229,6 +248,9 @@ class PrecosService:
                 preco_mediana=round(statistics.median(valores), 2),
                 itens=sorted(itens_grupo, key=lambda x: x.valor_unitario)
             ))
+        
+        # Ordenar por número de registros (mais relevantes primeiro)
+        apresentacoes.sort(key=lambda x: x.total_registros, reverse=True)
         
         return apresentacoes
     
@@ -381,129 +403,254 @@ class PrecosService:
         limit: int = 100
     ) -> List[PrecoItem]:
         """
-        Busca itens no PNCP usando múltiplos termos (sinônimos).
-        Filtra resultados por relevância.
+        Busca itens no PNCP usando a Search API + resolução de itens por edital.
+        Estratégia:
+          1. Buscar editais via PNCP Search API (funciona corretamente)
+          2. Para cada edital, extrair CNPJ/Ano/Sequencial
+          3. Buscar itens e resultados homologados de cada edital
+          4. Filtrar por relevância usando sinônimos
         """
+        import aiohttp
+        
+        PNCP_SEARCH_URL = "https://pncp.gov.br/api/search/"
+        PNCP_ITEMS_BASE = "https://pncp.gov.br/api/pncp/v1"
+        
         itens_totais = []
+        editais_processados = set()
         termos_buscados = set()
         
-        # Priorizar termos mais específicos (mais longos primeiro)
+        # Priorizar termos mais específicos
         termos_ordenados = sorted(termos_expandidos, key=len, reverse=True)
         
-        for termo in termos_ordenados[:4]:  # Max 4 buscas distintas
-            if len(termo) < 3:
-                continue
-            # Evitar buscar termos muito similares
-            skip = False
-            for tb in termos_buscados:
-                if termo in tb or tb in termo:
-                    skip = True
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as session:
+            for termo in termos_ordenados[:3]:
+                if len(termo) < 3:
+                    continue
+                skip = False
+                for tb in termos_buscados:
+                    if termo in tb or tb in termo:
+                        skip = True
+                        break
+                if skip:
+                    continue
+                termos_buscados.add(termo)
+                
+                for pagina in range(1, 4):
+                    sucesso_pagina = False
+                    for tentativa in range(3):
+                        try:
+                            params = {
+                                "q": termo,
+                                "tipos_documento": "edital",
+                                "ordenacao": "-data",
+                                "pagina": pagina,
+                                "tam_pagina": 100
+                            }
+                            
+                            async with session.get(PNCP_SEARCH_URL, params=params) as resp:
+                                if resp.status == 429:
+                                    wait_time = 2 * (tentativa + 1)
+                                    logger.info(f"[PRECOS] Rate limit 429, aguardando {wait_time}s...")
+                                    await asyncio.sleep(wait_time)
+                                    continue
+                                
+                                if resp.status != 200:
+                                    logger.warning(f"[PRECOS] PNCP Search status {resp.status} para '{termo}' pag {pagina}")
+                                    break
+                                
+                                data = await resp.json()
+                                items = data.get('items', [])
+                                total = data.get('total', 0)
+                                
+                                logger.info(f"[PRECOS] PNCP Search '{termo}' pag {pagina}: {len(items)} itens (total: {total})")
+                                sucesso_pagina = True
+                                
+                                if not items:
+                                    break
+                            
+                            # Coletar editais para processar em paralelo
+                            editais_para_processar = []
+                            for item in items:
+                                item_url = item.get('item_url', '')
+                                match = re.match(r'/compras/(\d+)/(\d+)/(\d+)', item_url)
+                                if not match:
+                                    continue
+                                
+                                cnpj = match.group(1)
+                                ano = match.group(2)
+                                seq = match.group(3)
+                                edital_key = f"{cnpj}/{ano}/{seq}"
+                                
+                                if edital_key in editais_processados:
+                                    continue
+                                editais_processados.add(edital_key)
+                                
+                                edital_uf = item.get('uf', '')
+                                if uf and edital_uf and edital_uf.upper() != uf.upper():
+                                    continue
+                                
+                                editais_para_processar.append({
+                                    'cnpj': cnpj, 'ano': ano, 'seq': seq,
+                                    'orgao': item.get('orgao_nome', 'N/A'),
+                                    'uf': edital_uf,
+                                    'municipio': item.get('municipio_nome', ''),
+                                    'data_pub': item.get('data_publicacao_pncp', ''),
+                                    'modalidade': item.get('modalidade_licitacao_nome', ''),
+                                    'edital_key': edital_key,
+                                })
+                            
+                            # Processar editais em paralelo (max 15 simultâneos)
+                            semaforo = asyncio.Semaphore(15)
+                            
+                            async def processar_edital(ed):
+                                async with semaforo:
+                                    return await self._buscar_itens_edital(
+                                        session, PNCP_ITEMS_BASE,
+                                        ed['cnpj'], ed['ano'], ed['seq'],
+                                        ed['orgao'], ed['uf'], ed['municipio'],
+                                        ed['data_pub'], ed['modalidade'],
+                                        ed['edital_key'], termos_expandidos
+                                    )
+                            
+                            resultados = await asyncio.gather(
+                                *[processar_edital(ed) for ed in editais_para_processar],
+                                return_exceptions=True
+                            )
+                            
+                            for res in resultados:
+                                if isinstance(res, list):
+                                    itens_totais.extend(res)
+                            
+                            # Se poucos resultados no total, não pedir mais páginas
+                            if total <= pagina * 100:
+                                break
+                        except Exception as e:
+                            logger.error(f"[PRECOS] Erro PNCP Search '{termo}': {e}")
+                            break
+                        break  # Saiu do retry loop com sucesso
+                    
+                    if not sucesso_pagina:
+                        break  # Sair do loop de páginas se falhou
+                    
+                    # Delay entre páginas para evitar rate limit
+                    await asyncio.sleep(1)
+                
+                # Se já temos bastante resultados, parar
+                if len(itens_totais) >= limit:
                     break
-            if skip:
-                continue
-            
-            termos_buscados.add(termo)
-            itens = await self._buscar_pncp_single(termo, uf, limit)
-            
-            # Filtrar por relevância
-            for item in itens:
-                if self._item_relevante(item.descricao, termos_expandidos):
-                    itens_totais.append(item)
         
-        logger.info(f"[PRECOS] PNCP multi-busca: {len(termos_buscados)} termos → {len(itens_totais)} itens relevantes")
+        logger.info(f"[PRECOS] PNCP multi-busca: {len(termos_buscados)} termos, {len(editais_processados)} editais → {len(itens_totais)} itens relevantes")
         return itens_totais
     
-    async def _buscar_pncp_single(
-        self, 
-        termo: str, 
-        uf: str = None, 
-        limit: int = 100
+    async def _buscar_itens_edital(
+        self,
+        session,
+        base_url: str,
+        cnpj: str, ano: str, seq: str,
+        orgao: str, uf: str, municipio: str, data_pub: str,
+        modalidade: str, edital_key: str,
+        termos_expandidos: Set[str]
     ) -> List[PrecoItem]:
-        """
-        Busca itens homologados na API PNCP para um termo único.
-        """
+        """Busca e filtra itens de um edital específico no PNCP"""
         itens = []
+        url_itens = f"{base_url}/orgaos/{cnpj}/compras/{ano}/{seq}/itens"
         
         try:
-            client = await self._get_http_client()
-            
-            # Data limite: 24 meses atrás
-            data_inicio = (datetime.now() - timedelta(days=730)).strftime('%Y%m%d')
-            data_fim = datetime.now().strftime('%Y%m%d')
-            
-            # Parâmetros da API PNCP
-            params = {
-                'dataInicial': data_inicio,
-                'dataFinal': data_fim,
-                'descricao': termo,
-                'pagina': 1,
-                'tamanhoPagina': min(limit, 500)
-            }
-            
-            if uf:
-                params['uf'] = uf.upper()
-            
-            # Tentar endpoint de itens
-            # Nota: A API PNCP pode ter diferentes endpoints dependendo da versão
-            endpoints_tentativa = [
-                f"{PNCP_BASE_URL}/contratacoes/publicacao",
-                f"{PNCP_BASE_URL}/contratos",
-                "https://pncp.gov.br/api/search"
-            ]
-            
-            response = None
-            for endpoint in endpoints_tentativa:
-                try:
-                    logger.info(f"🌐 [PREÇOS] Tentando endpoint: {endpoint}")
-                    response = await client.get(endpoint, params=params)
-                    
-                    if response.status_code == 200:
-                        break
-                except Exception as e:
-                    logger.warning(f"⚠️ [PREÇOS] Falha em {endpoint}: {str(e)}")
-                    continue
-            
-            if response and response.status_code == 200:
-                data = response.json()
+            async with session.get(url_itens) as resp:
+                if resp.status != 200:
+                    return []
                 
-                # Processar resposta (estrutura pode variar)
-                registros = data if isinstance(data, list) else data.get('data', data.get('registros', []))
+                itens_api = await resp.json()
                 
-                for reg in registros[:limit]:
-                    try:
-                        # Extrair dados do item
-                        item = PrecoItem(
-                            orgao=reg.get('nomeOrgao', reg.get('orgao', {}).get('razaoSocial', 'N/A')),
-                            uf=reg.get('uf', reg.get('orgao', {}).get('uf', '')),
-                            municipio=reg.get('municipio', ''),
-                            descricao=reg.get('descricao', reg.get('objetoCompra', '')),
-                            quantidade=float(reg.get('quantidade', 0)),
-                            unidade=reg.get('unidadeMedida', 'UN'),
-                            valor_unitario=round(float(reg.get('valorUnitario', reg.get('valorUnitarioEstimado', 0))), 2),
-                            valor_total=round(float(reg.get('valorTotal', reg.get('valorTotalEstimado', 0))), 2),
-                            data_homologacao=reg.get('dataHomologacao', reg.get('dataResultado', reg.get('dataPublicacaoPncp', ''))),
-                            modalidade=reg.get('modalidadeNome', reg.get('modalidade', 'Pregão')),
-                            numero_processo=reg.get('numeroCompra', reg.get('numeroProcesso', '')),
-                            fonte='PNCP'
-                        )
-                        
-                        # Validar valor
-                        if item.valor_unitario > 0:
-                            itens.append(item)
-                            
-                    except Exception as e:
-                        logger.debug(f"⚠️ [PREÇOS] Erro ao processar registro: {str(e)}")
+                # Coletar itens relevantes primeiro
+                itens_relevantes = []
+                for item_data in itens_api:
+                    descricao = item_data.get('descricao', '')
+                    if self._item_relevante(descricao, termos_expandidos):
+                        itens_relevantes.append(item_data)
+                
+                if not itens_relevantes:
+                    return []
+                
+                # Tentar buscar resultados homologados em paralelo (max 5 por edital)
+                async def buscar_resultado(item_data):
+                    numero_item = item_data.get('numeroItem', 0)
+                    if not numero_item:
+                        return item_data, None
+                    valor = await self._buscar_resultado_item(
+                        session, base_url, cnpj, ano, seq, numero_item
+                    )
+                    return item_data, valor
+                
+                resultados = await asyncio.gather(
+                    *[buscar_resultado(it) for it in itens_relevantes[:10]],
+                    return_exceptions=True
+                )
+                
+                for res in resultados:
+                    if isinstance(res, Exception):
                         continue
-                
-                logger.info(f"✅ [PREÇOS] PNCP retornou {len(itens)} itens válidos")
-                
-            else:
-                logger.warning(f"⚠️ [PREÇOS] PNCP retornou status {response.status_code if response else 'N/A'}")
-                
+                    item_data, valor_homologado = res
+                    
+                    descricao = item_data.get('descricao', '')
+                    valor_unitario = float(item_data.get('valorUnitarioEstimado', 0) or 0)
+                    valor_total = float(item_data.get('valorTotal', 0) or 0)
+                    quantidade = float(item_data.get('quantidade', 0) or 0)
+                    
+                    if valor_homologado and valor_homologado > 0:
+                        valor_unitario = valor_homologado
+                    
+                    if valor_unitario <= 0:
+                        if valor_total > 0 and quantidade > 0:
+                            valor_unitario = valor_total / quantidade
+                    
+                    if valor_unitario <= 0:
+                        continue
+                    
+                    itens.append(PrecoItem(
+                        orgao=orgao,
+                        uf=uf,
+                        municipio=municipio,
+                        descricao=descricao,
+                        quantidade=quantidade,
+                        unidade=item_data.get('unidadeMedida', 'UN'),
+                        valor_unitario=round(valor_unitario, 2),
+                        valor_total=round(valor_total, 2) if valor_total > 0 else round(valor_unitario * quantidade, 2),
+                        data_homologacao=data_pub,
+                        modalidade=modalidade,
+                        numero_processo=edital_key,
+                        fonte='PNCP'
+                    ))
+        except asyncio.TimeoutError:
+            pass
         except Exception as e:
-            logger.error(f"❌ [PREÇOS] Erro ao buscar PNCP: {str(e)}")
+            logger.debug(f"[PRECOS] Erro itens {edital_key}: {e}")
         
         return itens
+    
+    async def _buscar_resultado_item(
+        self, session, base_url: str,
+        cnpj: str, ano: str, seq: str, numero_item: int
+    ) -> Optional[float]:
+        """Tenta buscar o preço homologado de um item específico"""
+        if not numero_item:
+            return None
+        
+        url = f"{base_url}/orgaos/{cnpj}/compras/{ano}/{seq}/itens/{numero_item}/resultados"
+        try:
+            async with session.get(url) as resp:
+                if resp.status != 200:
+                    return None
+                data = await resp.json()
+                
+                # Pode ser lista de resultados - pegar o primeiro (vencedor)
+                if isinstance(data, list) and data:
+                    return float(data[0].get('valorUnitarioHomologado', 0) or 0)
+                elif isinstance(data, dict):
+                    return float(data.get('valorUnitarioHomologado', 0) or 0)
+        except:
+            pass
+        return None
     
     async def _buscar_local(
         self, 
@@ -636,7 +783,7 @@ class PrecosService:
         return unicos
     
     def _calcular_agregacoes(self, termo: str, itens: List[PrecoItem]) -> ResumoPrecos:
-        """Calcula estatísticas agregadas dos preços"""
+        """Calcula estatísticas agregadas dos preços, removendo outliers extremos"""
         if not itens:
             return ResumoPrecos(
                 termo_pesquisado=termo,
@@ -656,6 +803,16 @@ class PrecosService:
         
         if not valores:
             valores = [0]
+        
+        # Filtrar outliers extremos: remover valores > 10x a mediana
+        if len(valores) >= 5:
+            mediana_raw = statistics.median(valores)
+            if mediana_raw > 0:
+                limite_superior = mediana_raw * 10
+                itens = [it for it in itens if it.valor_unitario <= limite_superior]
+                valores = [it.valor_unitario for it in itens if it.valor_unitario > 0]
+                if not valores:
+                    valores = [0]
         
         # Calcular estatísticas
         preco_minimo = min(valores)
