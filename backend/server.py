@@ -4393,12 +4393,203 @@ async def buscar_precos(
         }
         
     except Exception as e:
-        logger.error(f"❌ [PREÇOS] Erro na busca: {str(e)}")
+        logger.error(f"[PRECOS] Erro na busca: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/precos/export-excel")
+async def exportar_precos_excel(
+    q: str = Query(..., description="Termo de busca"),
+    uf: str = Query(None, description="Filtrar por UF"),
+    limite: int = Query(200, ge=1, le=500),
+):
+    """Exporta resultados de preços em formato Excel (.xlsx) com logo GSM"""
+    try:
+        from services.precos_service import get_precos_service
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+        from openpyxl.utils import get_column_letter
+        from openpyxl.drawing.image import Image as XlImage
+        
+        precos_service = get_precos_service(db)
+        resumo, apresentacoes = await precos_service.buscar_precos(
+            termo=q, uf=uf, limit=limite, use_cache=False
+        )
+        
+        wb = Workbook()
+        
+        # Estilos
+        verde_escuro = PatternFill(start_color="1B5E20", end_color="1B5E20", fill_type="solid")
+        verde_claro = PatternFill(start_color="E8F5E9", end_color="E8F5E9", fill_type="solid")
+        azul_claro = PatternFill(start_color="E3F2FD", end_color="E3F2FD", fill_type="solid")
+        cinza_header = PatternFill(start_color="37474F", end_color="37474F", fill_type="solid")
+        font_branca = Font(color="FFFFFF", bold=True, size=11)
+        font_titulo = Font(bold=True, size=14, color="1B5E20")
+        font_subtitulo = Font(bold=True, size=11, color="546E7A")
+        font_valor = Font(bold=True, size=11, color="2E7D32")
+        font_normal = Font(size=10)
+        align_center = Alignment(horizontal="center", vertical="center")
+        align_right = Alignment(horizontal="right", vertical="center")
+        thin_border = Border(
+            left=Side(style='thin', color='CFD8DC'),
+            right=Side(style='thin', color='CFD8DC'),
+            top=Side(style='thin', color='CFD8DC'),
+            bottom=Side(style='thin', color='CFD8DC')
+        )
+        
+        # === ABA RESUMO ===
+        ws_resumo = wb.active
+        ws_resumo.title = "Resumo"
+        ws_resumo.sheet_properties.tabColor = "1B5E20"
+        
+        # Logo
+        logo_path = Path(__file__).parent / "assets" / "logo_gsm.png"
+        if logo_path.exists():
+            img = XlImage(str(logo_path))
+            img.width = 200
+            img.height = 80
+            ws_resumo.add_image(img, "A1")
+        
+        # Header
+        ws_resumo.merge_cells("A6:G6")
+        ws_resumo["A6"] = "RELATÓRIO DE PREÇOS - CENTRAL DE INTELIGÊNCIA GSM"
+        ws_resumo["A6"].font = font_titulo
+        
+        ws_resumo.merge_cells("A7:G7")
+        ws_resumo["A7"] = f"Termo pesquisado: {q.upper()}"
+        ws_resumo["A7"].font = font_subtitulo
+        
+        ws_resumo.merge_cells("A8:G8")
+        from datetime import datetime
+        ws_resumo["A8"] = f"Gerado em: {datetime.now().strftime('%d/%m/%Y %H:%M')} | Fonte: PNCP + Base Local | Período: 24 meses"
+        ws_resumo["A8"].font = Font(size=9, color="90A4AE")
+        
+        # Big Numbers
+        row = 10
+        labels = ["Menor Preço", "Preço Médio", "Mediana", "Maior Preço", "Total Registros"]
+        values = [
+            f"R$ {resumo.preco_minimo:,.2f}",
+            f"R$ {resumo.preco_medio:,.2f}",
+            f"R$ {resumo.preco_mediana:,.2f}",
+            f"R$ {resumo.preco_maximo:,.2f}",
+            str(resumo.total_registros)
+        ]
+        for i, (label, val) in enumerate(zip(labels, values)):
+            col = 2 + i
+            ws_resumo.cell(row=row, column=col, value=label).font = Font(bold=True, size=9, color="78909C")
+            ws_resumo.cell(row=row, column=col).alignment = align_center
+            ws_resumo.cell(row=row+1, column=col, value=val).font = Font(bold=True, size=13, color="1B5E20")
+            ws_resumo.cell(row=row+1, column=col).alignment = align_center
+            ws_resumo.cell(row=row, column=col).fill = verde_claro
+            ws_resumo.cell(row=row+1, column=col).fill = verde_claro
+        
+        # Tabela de apresentações
+        row = 14
+        ws_resumo.cell(row=row, column=1, value="APRESENTAÇÕES POR DOSAGEM").font = Font(bold=True, size=12, color="1B5E20")
+        row += 1
+        headers_ap = ["Apresentação", "Registros", "Menor Preço", "Preço Médio", "Mediana", "Maior Preço"]
+        for i, h in enumerate(headers_ap, 1):
+            cell = ws_resumo.cell(row=row, column=i, value=h)
+            cell.font = font_branca
+            cell.fill = cinza_header
+            cell.alignment = align_center
+            cell.border = thin_border
+        
+        for ap in apresentacoes:
+            row += 1
+            vals = [
+                ap.apresentacao, ap.total_registros,
+                f"R$ {ap.preco_minimo:,.2f}", f"R$ {ap.preco_medio:,.2f}",
+                f"R$ {ap.preco_mediana:,.2f}", f"R$ {ap.preco_maximo:,.2f}"
+            ]
+            for i, v in enumerate(vals, 1):
+                cell = ws_resumo.cell(row=row, column=i, value=v)
+                cell.font = font_normal
+                cell.border = thin_border
+                if i >= 3:
+                    cell.alignment = align_right
+                if row % 2 == 0:
+                    cell.fill = PatternFill(start_color="FAFAFA", end_color="FAFAFA", fill_type="solid")
+        
+        # Ajustar larguras
+        for col_idx in range(1, 8):
+            ws_resumo.column_dimensions[get_column_letter(col_idx)].width = 20
+        
+        # === ABAS POR APRESENTAÇÃO ===
+        for ap in apresentacoes:
+            nome_aba = ap.apresentacao[:31].replace("/", "-")  # Excel limita 31 chars
+            ws = wb.create_sheet(title=nome_aba)
+            
+            # Header da aba
+            ws.merge_cells("A1:G1")
+            ws["A1"] = f"{ap.apresentacao} - {ap.total_registros} registros"
+            ws["A1"].font = Font(bold=True, size=12, color="1B5E20")
+            
+            ws.merge_cells("A2:G2")
+            ws["A2"] = f"Min: R$ {ap.preco_minimo:,.2f} | Médio: R$ {ap.preco_medio:,.2f} | Mediana: R$ {ap.preco_mediana:,.2f} | Max: R$ {ap.preco_maximo:,.2f}"
+            ws["A2"].font = Font(size=10, color="546E7A")
+            
+            # Headers da tabela
+            headers = ["Órgão Comprador", "UF", "Descrição", "Quantidade", "Valor Unitário", "Data", "Fonte"]
+            for i, h in enumerate(headers, 1):
+                cell = ws.cell(row=4, column=i, value=h)
+                cell.font = font_branca
+                cell.fill = cinza_header
+                cell.alignment = align_center
+                cell.border = thin_border
+            
+            # Dados
+            for idx, item in enumerate(ap.itens):
+                r = 5 + idx
+                desc_limpa = (item.descricao or '').replace('<br>', ' ').replace('&nbsp;', ' ')
+                import re as re_mod
+                desc_limpa = re_mod.sub(r'<[^>]+>', '', desc_limpa)
+                
+                row_data = [
+                    item.orgao,
+                    item.uf or '-',
+                    desc_limpa[:100],
+                    f"{item.quantidade} {item.unidade}",
+                    item.valor_unitario,
+                    (item.data_homologacao or '-')[:10],
+                    item.fonte
+                ]
+                for i, v in enumerate(row_data, 1):
+                    cell = ws.cell(row=r, column=i, value=v)
+                    cell.font = font_normal
+                    cell.border = thin_border
+                    if r % 2 == 0:
+                        cell.fill = PatternFill(start_color="FAFAFA", end_color="FAFAFA", fill_type="solid")
+                
+                # Formatar valor como moeda
+                ws.cell(row=r, column=5).number_format = 'R$ #,##0.00'
+                ws.cell(row=r, column=5).font = font_valor
+                ws.cell(row=r, column=5).alignment = align_right
+            
+            # Ajustar larguras
+            widths = [35, 6, 45, 15, 18, 12, 8]
+            for i, w in enumerate(widths, 1):
+                ws.column_dimensions[get_column_letter(i)].width = w
+        
+        # Gerar arquivo em memória
+        output = io.BytesIO()
+        wb.save(output)
+        output.seek(0)
+        
+        filename = f"precos_{q.replace(' ', '_').lower()}_{datetime.now().strftime('%Y%m%d')}.xlsx"
+        
+        return StreamingResponse(
+            output,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+        )
+        
+    except Exception as e:
+        logger.error(f"[PRECOS] Erro ao exportar Excel: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
 # ==================== SINCRONIZAÇÃO PNCP v52.1 ====================
-
 from services.pncp_sync_service import get_pncp_sync_service
 
 @api_router.post("/sync/pncp")

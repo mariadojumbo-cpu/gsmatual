@@ -2408,9 +2408,25 @@ function AppContent() {
                     </span>
                   )}
                 </p>
-                <p className="text-xs text-slate-400">
-                  Fontes: PNCP + Base Local
-                </p>
+                <div className="flex items-center gap-3">
+                  <p className="text-xs text-slate-400">
+                    Fontes: PNCP + Base Local
+                  </p>
+                  <button
+                    data-testid="precos-export-excel-btn"
+                    onClick={() => {
+                      const params = new URLSearchParams();
+                      params.append('q', precosTermo);
+                      if (precosUF) params.append('uf', precosUF);
+                      params.append('limite', '200');
+                      window.open(`${API}/precos/export-excel?${params.toString()}`, '_blank');
+                    }}
+                    className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold text-xs uppercase hover:bg-emerald-700 transition-colors shadow-md"
+                  >
+                    <FileDown size={16}/>
+                    Exportar Excel
+                  </button>
+                </div>
               </div>
             )}
             
