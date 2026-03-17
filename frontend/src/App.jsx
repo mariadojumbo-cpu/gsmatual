@@ -101,6 +101,7 @@ function AppContent() {
   // Central de Preços v44.0
   const [precosTermo, setPrecosTermo] = useState('');
   const [precosUF, setPrecosUF] = useState('');
+  const [precosMeses, setPrecosMeses] = useState(12);
   const [loadingPrecos, setLoadingPrecos] = useState(false);
   const [precosResultados, setPrecosResultados] = useState([]);
   const [precosAgregacoes, setPrecosAgregacoes] = useState(null);
@@ -887,6 +888,7 @@ function AppContent() {
       if (precosUF) params.append('uf', precosUF);
       params.append('limite', '200');
       params.append('use_cache', 'false');
+      params.append('meses', precosMeses.toString());
       
       const response = await axios.get(`${API}/precos/search?${params.toString()}`);
       
@@ -2322,7 +2324,7 @@ function AppContent() {
             {/* Header */}
             <div className="text-center mb-8">
               <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight">Central de Preços</h2>
-              <p className="text-slate-500 text-lg font-medium uppercase tracking-wider">Inteligência de Mercado - Últimos 24 meses</p>
+              <p className="text-slate-500 text-lg font-medium uppercase tracking-wider">Inteligência de Mercado</p>
             </div>
             
             {/* Barra de Pesquisa */}
@@ -2359,6 +2361,20 @@ function AppContent() {
                   <option value="CE">CE</option>
                   <option value="GO">GO</option>
                   <option value="DF">DF</option>
+                </select>
+                <select
+                  data-testid="precos-meses-select"
+                  className="py-4 px-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-base focus:border-emerald-500 outline-none cursor-pointer"
+                  style={{ minWidth: '130px' }}
+                  value={precosMeses}
+                  onChange={(e) => setPrecosMeses(Number(e.target.value))}
+                >
+                  <option value={3}>3 meses</option>
+                  <option value={6}>6 meses</option>
+                  <option value={9}>9 meses</option>
+                  <option value={12}>12 meses</option>
+                  <option value={18}>18 meses</option>
+                  <option value={24}>24 meses</option>
                 </select>
                 <button 
                   data-testid="precos-search-btn"
@@ -2419,6 +2435,7 @@ function AppContent() {
                       params.append('q', precosTermo);
                       if (precosUF) params.append('uf', precosUF);
                       params.append('limite', '200');
+                      params.append('meses', precosMeses.toString());
                       window.open(`${API}/precos/export-excel?${params.toString()}`, '_blank');
                     }}
                     className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold text-xs uppercase hover:bg-emerald-700 transition-colors shadow-md"

@@ -259,20 +259,20 @@ class PrecosService:
         termo: str, 
         uf: str = None,
         limit: int = 100,
-        use_cache: bool = True
+        use_cache: bool = True,
+        meses: int = 24
     ) -> Tuple[ResumoPrecos, List[ApresentacaoPrecos]]:
         """
         Busca preços históricos para um termo.
         
-        v44: Agora retorna também agrupamento por apresentação.
+        v45: Filtro por período em meses.
         """
         termo_normalizado = termo.strip().lower()
-        cache_key = f"{termo_normalizado}_{uf or 'BR'}"
         
         # Expandir termos com sinônimos
         termos_expandidos = self._expandir_termos(termo)
         
-        logger.info(f"[PRECOS] Buscando precos PNCP para: {termo} | Sinonimos: {termos_expandidos}")
+        logger.info(f"[PRECOS] Buscando precos PNCP para: {termo} | Meses: {meses} | Sinonimos: {termos_expandidos}")
         
         # 1. Buscar na API PNCP com TODOS os sinônimos
         itens_pncp = await self._buscar_pncp_multi(termos_expandidos, uf, limit)
@@ -294,10 +294,21 @@ class PrecosService:
         # 5. Remover duplicatas
         itens_unicos = self._remover_duplicatas(todos_itens)
         
-        # 6. Calcular agregações gerais
+        # 6. Filtrar por período (meses)
+        if meses < 24:
+            data_limite = (datetime.now(timezone.utc) - timedelta(days=meses * 30)).isoformat()[:10]
+            itens_filtrados = []
+            for it in itens_unicos:
+                data_item = (it.data_homologacao or '')[:10]
+                if data_item >= data_limite:
+                    itens_filtrados.append(it)
+            logger.info(f"[PRECOS] Filtro período {meses}m: {len(itens_unicos)} → {len(itens_filtrados)} itens")
+            itens_unicos = itens_filtrados
+        
+        # 7. Calcular agregações gerais
         resumo = self._calcular_agregacoes(termo, itens_unicos)
         
-        # 7. Agrupar por apresentação
+        # 8. Agrupar por apresentação
         apresentacoes = self.agrupar_por_apresentacao(itens_unicos, termos_expandidos)
         
         logger.info(f"[PRECOS] Total: {resumo.total_registros} itens em {len(apresentacoes)} apresentacoes")

@@ -4288,7 +4288,8 @@ async def buscar_precos(
     q: str = Query(..., description="Termo de busca para preços"),
     uf: str = Query(None, description="Filtrar por UF"),
     limite: int = Query(100, ge=1, le=500, description="Limite de resultados"),
-    use_cache: bool = Query(True, description="Usar cache (15 dias)")
+    use_cache: bool = Query(True, description="Usar cache (15 dias)"),
+    meses: int = Query(24, ge=3, le=24, description="Período em meses (3, 6, 9, 12, 18, 24)")
 ):
     """
     🎯 Central de Preços v43.0 - Inteligência de Mercado
@@ -4308,21 +4309,22 @@ async def buscar_precos(
         
         precos_service = get_precos_service(db)
         
-        logger.info(f"[PRECOS] Buscando: {q} | UF: {uf or 'BR'} | Limite: {limite}")
+        logger.info(f"[PRECOS] Buscando: {q} | UF: {uf or 'BR'} | Limite: {limite} | Meses: {meses}")
         
         # Buscar preços com agregações e agrupamento por apresentação
         resumo, apresentacoes = await precos_service.buscar_precos(
             termo=q,
             uf=uf,
             limit=limite,
-            use_cache=use_cache
+            use_cache=use_cache,
+            meses=meses
         )
         
         # Formatar resposta para o frontend
         return {
             "termo": resumo.termo_pesquisado,
             "total": resumo.total_registros,
-            "periodo": "24 meses",
+            "periodo": f"{meses} meses",
             
             # Big Numbers para o dashboard
             "agregacoes": {
@@ -4402,6 +4404,7 @@ async def exportar_precos_excel(
     q: str = Query(..., description="Termo de busca"),
     uf: str = Query(None, description="Filtrar por UF"),
     limite: int = Query(200, ge=1, le=500),
+    meses: int = Query(24, ge=3, le=24, description="Período em meses"),
 ):
     """Exporta resultados de preços em formato Excel (.xlsx) com logo GSM"""
     try:
@@ -4413,7 +4416,7 @@ async def exportar_precos_excel(
         
         precos_service = get_precos_service(db)
         resumo, apresentacoes = await precos_service.buscar_precos(
-            termo=q, uf=uf, limit=limite, use_cache=False
+            termo=q, uf=uf, limit=limite, use_cache=False, meses=meses
         )
         
         wb = Workbook()
@@ -4461,7 +4464,7 @@ async def exportar_precos_excel(
         
         ws_resumo.merge_cells("A8:G8")
         from datetime import datetime
-        ws_resumo["A8"] = f"Gerado em: {datetime.now().strftime('%d/%m/%Y %H:%M')} | Fonte: PNCP + Base Local | Período: 24 meses"
+        ws_resumo["A8"] = f"Gerado em: {datetime.now().strftime('%d/%m/%Y %H:%M')} | Fonte: PNCP + Base Local | Período: {meses} meses"
         ws_resumo["A8"].font = Font(size=9, color="90A4AE")
         
         # Big Numbers
