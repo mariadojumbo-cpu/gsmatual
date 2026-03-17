@@ -78,6 +78,7 @@ class ApresentacaoPrecos:
     preco_medio: float
     preco_mediana: float
     itens: List[PrecoItem]
+    tendencia: List[Dict] = field(default_factory=list)  # [{mes: "2025-01", medio: 800, min: 700, max: 900, qtd: 5}]
 
 
 class PrecosService:
@@ -239,6 +240,9 @@ class PrecosService:
                         valores = valores_filtrados
                         itens_grupo = itens_filtrados
             
+            # Calcular tendência mensal
+            tendencia = self._calcular_tendencia_mensal(itens_grupo)
+            
             apresentacoes.append(ApresentacaoPrecos(
                 apresentacao=nome,
                 total_registros=len(itens_grupo),
@@ -246,13 +250,40 @@ class PrecosService:
                 preco_maximo=round(max(valores), 2),
                 preco_medio=round(statistics.mean(valores), 2),
                 preco_mediana=round(statistics.median(valores), 2),
-                itens=sorted(itens_grupo, key=lambda x: x.valor_unitario)
+                itens=sorted(itens_grupo, key=lambda x: x.valor_unitario),
+                tendencia=tendencia
             ))
         
         # Ordenar por número de registros (mais relevantes primeiro)
         apresentacoes.sort(key=lambda x: x.total_registros, reverse=True)
         
         return apresentacoes
+    
+    def _calcular_tendencia_mensal(self, itens: List[PrecoItem]) -> List[Dict]:
+        """Agrupa preços por mês e calcula média/min/max mensal para gráfico de tendência"""
+        meses_data = {}
+        
+        for item in itens:
+            data = (item.data_homologacao or '')[:7]  # "2025-01"
+            if len(data) < 7:
+                continue
+            
+            if data not in meses_data:
+                meses_data[data] = []
+            meses_data[data].append(item.valor_unitario)
+        
+        tendencia = []
+        for mes in sorted(meses_data.keys()):
+            valores = meses_data[mes]
+            tendencia.append({
+                "mes": mes,
+                "medio": round(statistics.mean(valores), 2),
+                "min": round(min(valores), 2),
+                "max": round(max(valores), 2),
+                "qtd": len(valores)
+            })
+        
+        return tendencia
     
     async def buscar_precos(
         self, 

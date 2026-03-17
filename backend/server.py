@@ -4366,7 +4366,8 @@ async def buscar_precos(
                             "fonte": it.fonte
                         }
                         for it in ap.itens
-                    ]
+                    ],
+                    "tendencia": ap.tendencia
                 }
                 for ap in apresentacoes
             ],

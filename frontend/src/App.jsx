@@ -5,10 +5,12 @@ import {
   FileArchive, X, Scale, Settings, Building, ChevronRight, MapPin, 
   Hash, Tag, Clock, CheckCircle, RefreshCw, User, PenTool, Radar, 
   BriefcaseBusiness, Star, Eye, Calendar, FileText, Package, DollarSign,
-  AlertCircle, Loader2, AlertTriangle, Edit2, Pill, Shield, ExternalLink, Copy, ChevronDown
+  AlertCircle, Loader2, AlertTriangle, Edit2, Pill, Shield, ExternalLink, Copy, ChevronDown,
+  TrendingDown
 } from 'lucide-react';
 import axios from 'axios';
 import { Toaster, toast } from 'sonner';
+import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -2465,7 +2467,7 @@ function AppContent() {
                     <button 
                       data-testid={`apresentacao-header-${apIdx}`}
                       onClick={() => setPrecosApresentacaoAberta(precosApresentacaoAberta === ap.nome ? null : ap.nome)}
-                      className="w-full flex items-center justify-between px-6 py-5 hover:bg-slate-50 transition-colors"
+                      className="w-full flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition-colors"
                     >
                       <div className="flex items-center gap-4">
                         <div className={`w-3 h-3 rounded-full ${apIdx === 0 ? 'bg-emerald-500' : apIdx === 1 ? 'bg-blue-500' : 'bg-amber-500'}`}/>
@@ -2474,7 +2476,48 @@ function AppContent() {
                           <p className="text-xs text-slate-400 font-semibold">{ap.total} registro{ap.total !== 1 ? 's' : ''}</p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-6">
+                      <div className="flex items-center gap-5">
+                        {/* Mini Gráfico de Tendência */}
+                        {ap.tendencia && ap.tendencia.length >= 2 && (
+                          <div className="w-[140px] h-[48px]" data-testid={`tendencia-chart-${apIdx}`}>
+                            <ResponsiveContainer width="100%" height="100%">
+                              <AreaChart data={ap.tendencia} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
+                                <defs>
+                                  <linearGradient id={`grad-${apIdx}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor={(() => { const t = ap.tendencia; const d = t[t.length-1].medio - t[0].medio; return d >= 0 ? '#ef4444' : '#10b981'; })()} stopOpacity={0.3}/>
+                                    <stop offset="100%" stopColor={(() => { const t = ap.tendencia; const d = t[t.length-1].medio - t[0].medio; return d >= 0 ? '#ef4444' : '#10b981'; })()} stopOpacity={0.05}/>
+                                  </linearGradient>
+                                </defs>
+                                <Tooltip 
+                                  contentStyle={{ fontSize: '10px', padding: '4px 8px', borderRadius: '8px', border: '1px solid #e2e8f0' }}
+                                  formatter={(v) => [`R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 'Médio']}
+                                  labelFormatter={(l) => l}
+                                />
+                                <Area 
+                                  type="monotone" 
+                                  dataKey="medio" 
+                                  stroke={(() => { const t = ap.tendencia; const d = t[t.length-1].medio - t[0].medio; return d >= 0 ? '#ef4444' : '#10b981'; })()}
+                                  strokeWidth={2}
+                                  fill={`url(#grad-${apIdx})`}
+                                  dot={false}
+                                />
+                              </AreaChart>
+                            </ResponsiveContainer>
+                          </div>
+                        )}
+                        {/* Indicador de tendência */}
+                        {ap.tendencia && ap.tendencia.length >= 2 && (() => {
+                          const t = ap.tendencia;
+                          const diff = t[t.length-1].medio - t[0].medio;
+                          const pct = ((diff / t[0].medio) * 100).toFixed(1);
+                          const isUp = diff >= 0;
+                          return (
+                            <div className={`text-center px-2 py-1 rounded-lg ${isUp ? 'bg-red-50' : 'bg-emerald-50'}`} data-testid={`tendencia-indicator-${apIdx}`}>
+                              {isUp ? <TrendingUp size={14} className="mx-auto text-red-500"/> : <TrendingDown size={14} className="mx-auto text-emerald-500"/>}
+                              <p className={`text-xs font-black ${isUp ? 'text-red-600' : 'text-emerald-600'}`}>{isUp ? '+' : ''}{pct}%</p>
+                            </div>
+                          );
+                        })()}
                         <div className="text-right">
                           <p className="text-xs text-slate-400 font-bold uppercase">Min</p>
                           <p className="text-lg font-black text-emerald-600">R$ {ap.preco_minimo?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
@@ -2491,41 +2534,100 @@ function AppContent() {
                       </div>
                     </button>
                     
-                    {/* Tabela de Itens da Apresentação */}
-                    {precosApresentacaoAberta === ap.nome && ap.itens && (
+                    {/* Gráfico Expandido + Tabela */}
+                    {precosApresentacaoAberta === ap.nome && (
                       <div className="border-t border-slate-200">
-                        <table className="w-full text-sm">
-                          <thead className="bg-slate-50">
-                            <tr className="text-xs font-black text-slate-400 uppercase tracking-wider">
-                              <th className="px-4 py-3 text-left">Órgão Comprador</th>
-                              <th className="px-4 py-3 text-left">UF</th>
-                              <th className="px-4 py-3 text-left">Descrição</th>
-                              <th className="px-4 py-3 text-right">Qtd</th>
-                              <th className="px-4 py-3 text-right">Valor Unitário</th>
-                              <th className="px-4 py-3 text-left">Data</th>
-                              <th className="px-4 py-3 text-left">Fonte</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {ap.itens.map((item, idx) => (
-                              <tr key={`preco-${apIdx}-${idx}`} className="hover:bg-slate-50 transition-colors">
-                                <td className="px-4 py-3 font-semibold text-slate-700 max-w-[200px] truncate" title={item.orgao}>{item.orgao}</td>
-                                <td className="px-4 py-3 text-slate-500">{item.uf || '-'}</td>
-                                <td className="px-4 py-3 max-w-[280px] truncate text-slate-600" title={item.descricao}>{item.descricao?.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')}</td>
-                                <td className="px-4 py-3 text-right font-bold text-slate-600">{item.quantidade} {item.unidade}</td>
-                                <td className="px-4 py-3 text-right font-black text-emerald-600">
-                                  R$ {item.valor_unitario?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
-                                </td>
-                                <td className="px-4 py-3 text-slate-500 text-xs">{item.data_homologacao?.substring(0, 10) || '-'}</td>
-                                <td className="px-4 py-3">
-                                  <span className={`px-2 py-1 rounded-full text-xs font-bold ${item.fonte === 'PNCP' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
-                                    {item.fonte}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                        {/* Gráfico grande quando expandido */}
+                        {ap.tendencia && ap.tendencia.length >= 2 && (
+                          <div className="px-6 py-4 bg-slate-50 border-b border-slate-200">
+                            <div className="flex items-center justify-between mb-2">
+                              <p className="text-xs font-black text-slate-500 uppercase tracking-wider">Tendência de Preço Médio por Mês</p>
+                              {(() => {
+                                const t = ap.tendencia;
+                                const diff = t[t.length-1].medio - t[0].medio;
+                                const pct = ((diff / t[0].medio) * 100).toFixed(1);
+                                return (
+                                  <p className={`text-xs font-black ${diff >= 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+                                    {diff >= 0 ? 'Tendência de alta' : 'Tendência de queda'}: {diff >= 0 ? '+' : ''}{pct}%
+                                  </p>
+                                );
+                              })()}
+                            </div>
+                            <div className="h-[160px]" data-testid={`tendencia-chart-expanded-${apIdx}`}>
+                              <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={ap.tendencia} margin={{ top: 5, right: 20, bottom: 5, left: 20 }}>
+                                  <defs>
+                                    <linearGradient id={`grad-exp-${apIdx}`} x1="0" y1="0" x2="0" y2="1">
+                                      <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.2}/>
+                                      <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.02}/>
+                                    </linearGradient>
+                                  </defs>
+                                  <XAxis 
+                                    dataKey="mes" 
+                                    tick={{ fontSize: 10, fill: '#94a3b8' }}
+                                    axisLine={{ stroke: '#e2e8f0' }}
+                                    tickLine={false}
+                                  />
+                                  <YAxis 
+                                    tick={{ fontSize: 10, fill: '#94a3b8' }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tickFormatter={(v) => `R$${v}`}
+                                    width={65}
+                                  />
+                                  <Tooltip 
+                                    contentStyle={{ fontSize: '11px', padding: '8px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
+                                    formatter={(v, name) => {
+                                      const labels = { medio: 'Médio', min: 'Mínimo', max: 'Máximo' };
+                                      return [`R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, labels[name] || name];
+                                    }}
+                                    labelFormatter={(l) => `Mês: ${l}`}
+                                  />
+                                  <Area type="monotone" dataKey="max" stroke="#fbbf24" strokeWidth={1} fill="none" strokeDasharray="4 4" dot={false}/>
+                                  <Area type="monotone" dataKey="medio" stroke="#3b82f6" strokeWidth={2.5} fill={`url(#grad-exp-${apIdx})`} dot={{ r: 3, fill: '#3b82f6', stroke: '#fff', strokeWidth: 2 }}/>
+                                  <Area type="monotone" dataKey="min" stroke="#10b981" strokeWidth={1} fill="none" strokeDasharray="4 4" dot={false}/>
+                                </AreaChart>
+                              </ResponsiveContainer>
+                            </div>
+                          </div>
+                        )}
+                        {/* Tabela de itens */}
+                        {ap.itens && (
+                          <div>
+                            <table className="w-full text-sm">
+                              <thead className="bg-slate-50">
+                                <tr className="text-xs font-black text-slate-400 uppercase tracking-wider">
+                                  <th className="px-4 py-3 text-left">Órgão Comprador</th>
+                                  <th className="px-4 py-3 text-left">UF</th>
+                                  <th className="px-4 py-3 text-left">Descrição</th>
+                                  <th className="px-4 py-3 text-right">Qtd</th>
+                                  <th className="px-4 py-3 text-right">Valor Unitário</th>
+                                  <th className="px-4 py-3 text-left">Data</th>
+                                  <th className="px-4 py-3 text-left">Fonte</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {ap.itens.map((item, idx) => (
+                                  <tr key={`preco-${apIdx}-${idx}`} className="hover:bg-slate-50 transition-colors">
+                                    <td className="px-4 py-3 font-semibold text-slate-700 max-w-[200px] truncate" title={item.orgao}>{item.orgao}</td>
+                                    <td className="px-4 py-3 text-slate-500">{item.uf || '-'}</td>
+                                    <td className="px-4 py-3 max-w-[280px] truncate text-slate-600" title={item.descricao}>{item.descricao?.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')}</td>
+                                    <td className="px-4 py-3 text-right font-bold text-slate-600">{item.quantidade} {item.unidade}</td>
+                                    <td className="px-4 py-3 text-right font-black text-emerald-600">
+                                      R$ {item.valor_unitario?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
+                                    </td>
+                                    <td className="px-4 py-3 text-slate-500 text-xs">{item.data_homologacao?.substring(0, 10) || '-'}</td>
+                                    <td className="px-4 py-3">
+                                      <span className={`px-2 py-1 rounded-full text-xs font-bold ${item.fonte === 'PNCP' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                                        {item.fonte}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
