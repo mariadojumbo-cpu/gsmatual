@@ -86,7 +86,7 @@ def detectar_gatilhos(texto: str) -> List[Dict]:
     return encontrados
 
 
-def calcular_indice(gatilhos, risco, oportunidade, licitacoes=0):
+def calcular_indice(gatilhos, risco, oportunidade, licitacoes=0, janela_importacao=False, decisao_judicial=False, numero_re=''):
     score = 10
     for g in gatilhos:
         score += g['peso']
@@ -102,6 +102,15 @@ def calcular_indice(gatilhos, risco, oportunidade, licitacoes=0):
         score += 8
     if licitacoes > 0:
         score += min(licitacoes * 3, 15)
+    # Boost para janela de importação confirmada
+    if janela_importacao:
+        score += 20
+    # Boost para decisão judicial (importação sem registro)
+    if decisao_judicial:
+        score += 15
+    # Boost para Resolução-RE (confirmação oficial)
+    if numero_re:
+        score += 15
     return min(score, 100)
 
 
@@ -129,7 +138,10 @@ class DesabastecimentoService:
             texto = f"{item.get('titulo','')} {item.get('descricao','')} {item.get('situacao','')}"
             item['gatilhos'] = detectar_gatilhos(texto)
             item['indice_oportunidade'] = calcular_indice(
-                item['gatilhos'], item.get('risco', 'BAIXO'), item.get('oportunidade', 'Monitorar')
+                item['gatilhos'], item.get('risco', 'BAIXO'), item.get('oportunidade', 'Monitorar'),
+                janela_importacao=item.get('janela_importacao', False),
+                decisao_judicial=item.get('decisao_judicial', False),
+                numero_re=item.get('numero_re', ''),
             )
 
         salvos = 0
@@ -158,46 +170,64 @@ class DesabastecimentoService:
             chat = LlmChat(
                 api_key=api_key,
                 session_id=f"anvisa-{datetime.now().strftime('%Y%m%d%H%M')}",
-                system_message="""Você é um especialista em regulação farmacêutica brasileira.
+                system_message="""Você é um especialista em regulação farmacêutica brasileira e importação de medicamentos.
 
-TAREFA: Para CADA alerta, extraia UM ÚNICO medicamento/substância principal.
+CONTEXTO: Estamos monitorando ANVISA e DOU para detectar JANELAS DE IMPORTAÇÃO.
+Uma janela se abre quando:
+- ANVISA publica uma Resolução-RE autorizando importação
+- Há cumprimento de decisão judicial para importação sem registro
+- Há autorização excepcional (RDC 488/RDC 203)
+- Desabastecimento confirmado sem substituto nacional
 
-REGRA CRÍTICA para "medicamento_detectado":
-- Retorne APENAS UM nome, o mais específico e pesquisável possível
-- Use o nome comercial OU princípio ativo, nunca ambos juntos
-- Exemplos CORRETOS: "Tirzepatida", "Pembrolizumabe", "Canabidiol", "Enoxaparina", "Kefadim"
-- Exemplos ERRADOS: "Canetas emagrecedoras sem registro, Suplemento irregular", "Diversos medicamentos"
-- Se houver múltiplos produtos, retorne APENAS o primeiro/principal
-- Se for categoria genérica (suplementos alimentares), extraia o nome da marca ou fabricante
+REGRAS para "medicamento_detectado":
+- Retorne APENAS UM nome, curto e pesquisável (máx 40 chars)
+- Exemplos CORRETOS: "Pembrolizumabe", "Canabidiol", "Enoxaparina", "Insulina Glargina"
+- Se houver múltiplos, retorne APENAS o principal
+- NUNCA retorne "N/A", "Diversos", "Vários"
 
-Campos obrigatórios em JSON:
-1. "medicamento_detectado": UM único nome (máx 40 caracteres)
-2. "principio_ativo": princípio ativo ou substância (máx 40 chars)
-3. "tipo_alerta": "importação excepcional" | "desabastecimento" | "descontinuação" | "interrupção fabricação" | "recolhimento" | "proibição" | "regulamentação" | "informativo"
-4. "situacao": resumo curto (máx 15 palavras)
+Campos obrigatórios (JSON):
+1. "medicamento_detectado": UM único nome (máx 40 chars)
+2. "principio_ativo": princípio ativo/substância (máx 40 chars)
+3. "tipo_alerta": "importação excepcional" | "decisão judicial" | "desabastecimento" | "descontinuação" | "interrupção fabricação" | "recolhimento" | "proibição" | "regulamentação" | "informativo"
+4. "situacao": resumo curto (máx 20 palavras)
 5. "risco": "ALTO" | "MEDIO" | "BAIXO"
 6. "oportunidade": "Importação" | "Licitação provável" | "Demanda pública crítica" | "Monitorar"
-7. "janela_importacao": true se ANVISA autorizou importação excepcional (RDC 488/203) ou há desabastecimento com janela de importação
-8. "motivo_janela": explicação se janela_importacao=true
+7. "janela_importacao": true se:
+   - Resolução-RE autorizando importação
+   - Decisão judicial autorizando importação sem registro
+   - RDC 488 ou RDC 203 mencionada com autorização
+   - Desabastecimento + sem substituto + importação provável
+8. "motivo_janela": se true, explicar em 1 frase
+9. "numero_re": número da Resolução-RE se presente (ex: "1234/2026")
+10. "orgao_destinatario": nome do órgão público/secretaria de saúde se mencionado
+11. "quantidade_autorizada": quantidade e unidade se mencionada (ex: "5000 comprimidos")
 
-Responda APENAS em JSON array puro. Exemplo:
-[{"medicamento_detectado":"Pembrolizumabe","principio_ativo":"Pembrolizumabe","tipo_alerta":"desabastecimento","situacao":"Falta no mercado nacional","risco":"ALTO","oportunidade":"Importação","janela_importacao":true,"motivo_janela":"Desabastecimento confirmado abre janela para importação excepcional"}]"""
+Responda APENAS em JSON array puro."""
             ).with_model("gemini", "gemini-2.5-flash")
 
             textos = []
-            for i, a in enumerate(alertas[:25]):
+            for i, a in enumerate(alertas[:30]):
                 desc = a.get('descricao', '')
                 fonte = a.get('fonte', '')
                 cat = a.get('categoria', '')
+                numero_re = a.get('numero_re', '')
+                tipo_doc = a.get('tipo_documento', '')
+                
                 parts = [f'{i+1}. [{fonte}]']
                 if cat:
                     parts.append(f'[{cat}]')
+                if tipo_doc:
+                    parts.append(f'[{tipo_doc}]')
+                if numero_re:
+                    parts.append(f'[RE nº {numero_re}]')
                 parts.append(a['titulo'])
                 if desc:
-                    parts.append(f'| {desc[:200]}')
+                    # Send more content for DOU items to help extract medicine name
+                    max_desc = 500 if 'DOU' in fonte else 250
+                    parts.append(f'| {desc[:max_desc]}')
                 textos.append(' '.join(parts))
 
-            prompt = f"Analise {len(textos)} alertas coletados da ANVISA e DOU. Identifique o MEDICAMENTO e se há JANELA DE IMPORTAÇÃO:\n\n" + "\n".join(textos)
+            prompt = f"Analise {len(textos)} publicações do DOU/ANVISA. Identifique MEDICAMENTO, se há JANELA DE IMPORTAÇÃO, número da RE, órgão destinatário:\n\n" + "\n".join(textos)
 
             response = await chat.send_message(UserMessage(text=prompt))
 
@@ -215,17 +245,14 @@ Responda APENAS em JSON array puro. Exemplo:
                 return self._analise_keywords(alertas)
 
             resultado = []
-            for i, alerta in enumerate(alertas[:25]):
+            for i, alerta in enumerate(alertas[:30]):
                 ia = dados_ia[i] if i < len(dados_ia) else {}
 
                 med = ia.get('medicamento_detectado', '') or ''
-                # Clean up: ensure single medicine name, not a list
                 if not med or med in ('N/A', 'Diversos', 'Medicamentos', '-', 'Vários'):
                     med = self._extrair_medicamento(alerta['titulo'])
-                # If still has commas (multiple items), take only the first
                 if ',' in med:
                     med = med.split(',')[0].strip()
-                # Max length
                 med = med[:60]
 
                 pa = ia.get('principio_ativo', '') or ''
@@ -247,6 +274,14 @@ Responda APENAS em JSON array puro. Exemplo:
                     'oportunidade': ia.get('oportunidade', 'Monitorar'),
                     'janela_importacao': ia.get('janela_importacao', False),
                     'motivo_janela': ia.get('motivo_janela', ''),
+                    # Novos campos estruturados
+                    'numero_re': ia.get('numero_re', '') or alerta.get('numero_re', ''),
+                    'orgao_destinatario': ia.get('orgao_destinatario', '') or alerta.get('orgao_destinatario', ''),
+                    'quantidade_autorizada': ia.get('quantidade_autorizada', '') or alerta.get('quantidade_autorizada', ''),
+                    'numero_processo_judicial': alerta.get('numero_processo_judicial', ''),
+                    'decisao_judicial': ia.get('tipo_alerta') == 'decisão judicial' or alerta.get('decisao_judicial', False),
+                    'tipo_documento': alerta.get('tipo_documento', ''),
+                    'empresa_importadora': alerta.get('empresa_importadora', ''),
                     'medicamento': med,
                     'coletado_em': alerta.get('coletado_em', ''),
                 })
@@ -263,7 +298,8 @@ Responda APENAS em JSON array puro. Exemplo:
             texto = f"{alerta['titulo'].lower()} {alerta.get('descricao','').lower()}"
             medicamento = self._extrair_medicamento(alerta['titulo'])
 
-            is_import = any(kw in texto for kw in ['importação excepcional', 'rdc 488', 'rdc 203', 'importação sem registro'])
+            is_import = any(kw in texto for kw in ['importação excepcional', 'rdc 488', 'rdc 203', 'importação sem registro', 'resolução-re'])
+            is_judicial = any(kw in texto for kw in ['decisão judicial', 'ação judicial', 'processo judicial', 'cumprimento de decisão'])
             is_desab = any(kw in texto for kw in ['desabastecimento', 'falta', 'ruptura', 'indisponibilidade'])
             is_interr = any(kw in texto for kw in ['interrupção', 'suspensão fabricação', 'parada produção'])
             is_desc = any(kw in texto for kw in ['descontinuação', 'descontinuado', 'cancelamento registro'])
@@ -272,6 +308,9 @@ Responda APENAS em JSON array puro. Exemplo:
             if is_import:
                 tipo, sit, risco, oport = 'importação excepcional', 'importação excepcional autorizada', 'ALTO', 'Importação'
                 janela, motivo = True, 'Autorização de importação excepcional detectada'
+            elif is_judicial:
+                tipo, sit, risco, oport = 'decisão judicial', 'cumprimento de decisão judicial', 'ALTO', 'Importação'
+                janela, motivo = True, 'Decisão judicial autoriza importação sem registro'
             elif is_desab:
                 tipo, sit, risco, oport = 'desabastecimento', 'falta de medicamento detectada', 'ALTO', 'Importação'
                 janela, motivo = True, 'Desabastecimento confirmado pode gerar janela de importação'
@@ -303,6 +342,14 @@ Responda APENAS em JSON array puro. Exemplo:
                 'oportunidade': oport,
                 'janela_importacao': janela,
                 'motivo_janela': motivo,
+                # Novos campos do scraper
+                'numero_re': alerta.get('numero_re', ''),
+                'orgao_destinatario': alerta.get('orgao_destinatario', ''),
+                'quantidade_autorizada': alerta.get('quantidade_autorizada', ''),
+                'numero_processo_judicial': alerta.get('numero_processo_judicial', ''),
+                'decisao_judicial': is_judicial or alerta.get('decisao_judicial', False),
+                'tipo_documento': alerta.get('tipo_documento', ''),
+                'empresa_importadora': alerta.get('empresa_importadora', ''),
                 'medicamento': medicamento,
                 'coletado_em': alerta.get('coletado_em', ''),
             })

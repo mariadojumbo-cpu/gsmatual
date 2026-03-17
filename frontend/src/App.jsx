@@ -2390,7 +2390,12 @@ function AppContent() {
                   const pa = alerta.principio_ativo || '';
                   const janela = alerta.janela_importacao;
                   const indice = alerta.indice_oportunidade || 0;
-                  const nomeBusca = med.includes(',') ? med.split(',')[0].trim() : med;
+                  // Use a clean, short name for search: first word if comma-separated, or PA if med is too long
+                  let nomeBusca = med.includes(',') ? med.split(',')[0].trim() : med;
+                  // If the name is very long (>40 chars) and PA is shorter, use PA
+                  if (nomeBusca.length > 40 && pa && pa.length < nomeBusca.length && pa !== 'N/A') {
+                    nomeBusca = pa;
+                  }
                   
                   return (
                     <div key={idx} data-testid={`anvisa-alerta-${idx}`}
@@ -2436,10 +2441,37 @@ function AppContent() {
                               </p>
                             )}
                             
+                            {/* Dados estruturados DOU */}
+                            {(alerta.numero_re || alerta.numero_processo_judicial || alerta.orgao_destinatario || alerta.quantidade_autorizada) && (
+                              <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2 text-xs">
+                                {alerta.numero_re && (
+                                  <span className="text-blue-800 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                                    RE nº {alerta.numero_re}
+                                  </span>
+                                )}
+                                {alerta.numero_processo_judicial && (
+                                  <span className="text-purple-800 font-bold bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                                    Processo: {alerta.numero_processo_judicial}
+                                  </span>
+                                )}
+                                {alerta.orgao_destinatario && (
+                                  <span className="text-slate-700 font-semibold">
+                                    Dest: {alerta.orgao_destinatario}
+                                  </span>
+                                )}
+                                {alerta.quantidade_autorizada && (
+                                  <span className="text-emerald-700 font-semibold">
+                                    Qtd: {alerta.quantidade_autorizada}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            
                             {/* Tags compactas */}
                             <div className="flex flex-wrap gap-1.5">
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                alerta.tipo_alerta === 'importação excepcional' ? 'bg-blue-500 text-white' :
+                                alerta.tipo_alerta === 'importação excepcional' || alerta.tipo_alerta === 'importacao_excepcional' ? 'bg-blue-500 text-white' :
+                                alerta.tipo_alerta === 'decisão judicial' || alerta.tipo_alerta === 'decisao_judicial' ? 'bg-purple-500 text-white' :
                                 alerta.tipo_alerta === 'desabastecimento' ? 'bg-red-100 text-red-700' :
                                 alerta.tipo_alerta === 'interrupção fabricação' ? 'bg-red-100 text-red-700' :
                                 alerta.tipo_alerta === 'recolhimento' ? 'bg-amber-100 text-amber-700' :

@@ -1,14 +1,17 @@
 """
-ANVISA Janela de Importação - Scraper Unificado v3
-===================================================
+ANVISA Janela de Importação - Scraper v5 (Aprimorado)
+=====================================================
 Fontes:
-  1. Notícias ANVISA (gov.br/anvisa/noticias) — alertas de desabastecimento
-  2. DOU (in.gov.br) — RDCs e despachos de importação excepcional
-  3. ANVISA Circuito Deliberativo — votos da diretoria sobre importação
+  1. Notícias ANVISA (gov.br/anvisa/noticias)
+  2. DOU Seção 1 — Resolução-RE, Autorização Excepcional, Decisão Judicial
+  3. DOU Genérico — desabastecimento, importação excepcional
 
-Objetivo: Detectar medicamentos com JANELA DE IMPORTAÇÃO aberta
-seguindo o fluxo regulatório:
-  Descontinuidade → Verificação substitutos → Busca norma DOU → Alerta
+Objetivo: Detectar medicamentos com JANELA DE IMPORTAÇÃO aberta.
+Foco em:
+  - Resolução-RE (autorização de importação pela ANVISA)
+  - Cumprimento de Decisão Judicial (importação sem registro)
+  - Autorização Excepcional de Importação (RDC 488/RDC 203)
+  - Desabastecimento confirmado
 """
 
 import logging
@@ -22,13 +25,20 @@ from bs4 import BeautifulSoup
 logger = logging.getLogger(__name__)
 
 # ============================================================
-# PALAVRAS-CHAVE para cada tipo de alerta
+# PALAVRAS-CHAVE DE GATILHO
 # ============================================================
 KW_IMPORTACAO = [
     'importação excepcional', 'importação em caráter excepcional',
     'importação temporária', 'importação sem registro',
-    'rdc 203', 'rdc 488', 'instrução normativa',
-    'indisponibilidade no mercado',
+    'rdc 203', 'rdc 488', 'autorização excepcional',
+    'indisponibilidade no mercado', 'resolução-re',
+    'autorização de importação', 'importação de medicamento',
+]
+KW_JUDICIAL = [
+    'cumprimento de decisão judicial', 'decisão judicial',
+    'ação judicial', 'processo judicial', 'mandado judicial',
+    'liminar', 'tutela de urgência', 'dispensa de registro',
+    'sem registro no brasil',
 ]
 KW_DESABASTECIMENTO = [
     'desabastecimento', 'falta de medicamento', 'falta no mercado',
@@ -50,20 +60,28 @@ URLS_NOTICIAS = [
     'https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa?b_start:int=30',
 ]
 
-DOU_SEARCHES = [
-    'anvisa importação medicamento desabastecimento',
-    'anvisa descontinuação medicamento registro',
-    'anvisa importação excepcional temporária',
+# DOU - Buscas específicas para capturar Resolução-RE e importações
+DOU_SEARCHES_SECAO1 = [
+    # Foco em autorizações de importação - SEM aspas duplas (o DOU não suporta)
+    'Resolução-RE anvisa medicamento importação',
+    'importação excepcional anvisa medicamento',
+    'cumprimento decisão judicial anvisa medicamento',
+    'desabastecimento medicamento importação anvisa',
+    'anvisa importação autorização medicamento',
+    'RDC 488 RDC 203 anvisa importação',
 ]
 
-VOTOS_BASE = 'https://www.gov.br/anvisa/pt-br/composicao/diretoria-colegiada/reunioes-da-diretoria/votos-dos-circuitos-deliberativos-1/2026-1'
+DOU_SEARCHES_GERAL = [
+    'anvisa desabastecimento importação excepcional',
+    'anvisa descontinuação medicamento fabricação',
+]
 
 
 class AnvisaScraper:
-    """Scraper unificado para detectar janelas de importação."""
+    """Scraper v5 - Foco em Resolução-RE e Autorizações de Importação."""
 
     def __init__(self):
-        self.timeout = aiohttp.ClientTimeout(total=25)
+        self.timeout = aiohttp.ClientTimeout(total=30)
         self.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -83,19 +101,23 @@ class AnvisaScraper:
                 except Exception as e:
                     logger.error(f'ANVISA notícias erro: {e}')
 
-            # Fonte 2: DOU
-            for query in DOU_SEARCHES:
+            # Fonte 2: DOU Seção 1 — Resolução-RE e Autorizações
+            for query in DOU_SEARCHES_SECAO1:
                 try:
-                    items = await self._scrape_dou(session, query)
+                    items = await self._scrape_dou(session, query, secao='do1')
                     todos.extend(items)
-                    logger.info(f'DOU [{query[:30]}]: {len(items)} items')
+                    logger.info(f'DOU Seção 1 [{query[:40]}]: {len(items)} items')
                 except Exception as e:
-                    logger.error(f'DOU erro: {e}')
+                    logger.error(f'DOU Seção 1 erro: {e}')
 
-            # Fonte 3: ANVISA Votos/Deliberações — DESABILITADO
-            # Os PDFs de votos não contêm texto scrapeável, apenas nomes de arquivo.
-            # Sem contexto sobre o medicamento, geram ruído na análise.
-            # Para reabilitar: seria necessário baixar e extrair texto dos PDFs.
+            # Fonte 3: DOU Geral (todas seções)
+            for query in DOU_SEARCHES_GERAL:
+                try:
+                    items = await self._scrape_dou(session, query, secao='todos')
+                    todos.extend(items)
+                    logger.info(f'DOU Geral [{query[:40]}]: {len(items)} items')
+                except Exception as e:
+                    logger.error(f'DOU Geral erro: {e}')
 
         # Filtrar relevantes e dedup
         alertas = self._filtrar_relevantes(todos)
@@ -164,12 +186,17 @@ class AnvisaScraper:
                 continue
         return resultados
 
-    # ===================== FONTE 2: DOU =====================
-    async def _scrape_dou(self, session, query: str) -> List[Dict]:
-        """Busca no DOU via jsonArray embarcado no HTML."""
+    # ===================== FONTE 2: DOU (Seção 1 ou Geral) =====================
+    async def _scrape_dou(self, session, query: str, secao: str = 'todos') -> List[Dict]:
+        """Busca no DOU via jsonArray embarcado no HTML.
+        
+        Args:
+            query: termo de busca
+            secao: 'do1' para Seção 1, 'todos' para todas
+        """
         import urllib.parse
         encoded = urllib.parse.quote(query)
-        url = f'https://www.in.gov.br/consulta/-/buscar/dou?q={encoded}&s=todos&exactDate=mes'
+        url = f'https://www.in.gov.br/consulta/-/buscar/dou?q={encoded}&s={secao}&exactDate=mes'
 
         resultados = []
         try:
@@ -205,8 +232,10 @@ class AnvisaScraper:
         except Exception:
             return []
 
-        for item in arr[:15]:
+        for item in arr[:20]:
             titulo = item.get('title', '')
+            # Clean HTML tags from title
+            titulo = re.sub(r'<[^>]+>', '', titulo).strip()
             content = re.sub(r'<[^>]+>', '', item.get('content', ''))
             pub_date = item.get('pubDate', '')
             url_title = item.get('urlTitle', '')
@@ -214,54 +243,91 @@ class AnvisaScraper:
 
             link = f'https://www.in.gov.br/web/dou/-/{url_title}' if url_title else ''
 
+            # Filter: keep items related to ANVISA/pharmaceutical/health imports
+            texto_lower = f'{titulo} {content}'.lower()
+            has_anvisa = 'anvisa' in texto_lower
+            has_pharma_import = any(kw in texto_lower for kw in [
+                'medicamento', 'insumos farmacêuticos', 'insumos farmaceuticos',
+                'produtos para saúde', 'produtos para saude',
+                'autorização de funcionamento', 'autorizacao de funcionamento',
+                'princípio ativo', 'principio ativo',
+            ])
+            has_re_resolution = 'resolução-re' in texto_lower or 'resolucao-re' in texto_lower
+            has_import = any(kw in texto_lower for kw in [
+                'importar', 'importação', 'importacao', 'importador',
+            ])
+            has_judicial_health = any(kw in texto_lower for kw in [
+                'decisão judicial', 'decisao judicial', 'mandado judicial',
+            ]) and any(kw in texto_lower for kw in ['medicamento', 'saúde', 'saude', 'farmac'])
+            
+            # Accept: ANVISA content, pharma imports, RE resolutions with import, health judicial decisions
+            if not (has_anvisa or has_pharma_import or (has_re_resolution and has_import) or has_judicial_health):
+                continue
+
+            # Extrair dados estruturados do conteúdo
+            dados_extras = self._extrair_dados_dou(titulo, content)
+
             resultados.append({
                 'titulo': titulo,
                 'link': link,
                 'data_publicacao': pub_date,
-                'descricao': content[:300],
+                'descricao': content[:1000],
                 'categoria': f'DOU {section}',
                 'fonte': f'DOU - {section}',
+                'secao_dou': secao,
                 'coletado_em': datetime.now(timezone.utc).isoformat(),
+                **dados_extras,
             })
 
         return resultados
 
-    # ===================== FONTE 3: ANVISA VOTOS =====================
-    async def _scrape_votos(self, session) -> List[Dict]:
-        """Lista os votos do Circuito Deliberativo da ANVISA 2026."""
-        resultados = []
+    def _extrair_dados_dou(self, titulo: str, content: str) -> Dict:
+        """Extrai dados estruturados de publicações do DOU.
+        
+        Busca: Número da RE, Ação Judicial, Órgão Destinatário, Quantidade.
+        """
+        dados = {}
+        texto = f'{titulo} {content}'
+        texto_lower = texto.lower()
 
-        for page_start in [0, 20]:
-            url = VOTOS_BASE if page_start == 0 else f'{VOTOS_BASE}?b_start:int={page_start}'
-            try:
-                async with session.get(url) as resp:
-                    if resp.status != 200:
-                        continue
-                    html = await resp.text()
-            except Exception:
-                continue
+        # Número da Resolução-RE
+        re_match = re.search(r'Resolu[çc][aã]o[- ]RE\s*n[ºo°]?\s*(\d[\d./]*)', texto, re.IGNORECASE)
+        if re_match:
+            dados['numero_re'] = re_match.group(1).strip()
 
-            soup = BeautifulSoup(html, 'html.parser')
-            for a in soup.find_all('a'):
-                href = a.get('href', '')
-                text = a.get_text(strip=True)
-                if 'voto.pdf' in href.lower():
-                    # Extrair o número do CD
-                    cd_match = re.search(r'cd-?(\d+)-(\d+)', href.lower())
-                    cd_num = cd_match.group(1) if cd_match else ''
+        # Ação Judicial / Processo
+        judicial_match = re.search(r'(?:A[çc][aã]o Judicial|Processo Judicial|Processo)\s*n[ºo°]?\s*([\d./-]+)', texto, re.IGNORECASE)
+        if judicial_match:
+            dados['numero_processo_judicial'] = judicial_match.group(1).strip()
 
-                    resultados.append({
-                        'titulo': f'Voto ANVISA {text} - Circuito Deliberativo',
-                        'link': href,
-                        'data_publicacao': '2026',
-                        'descricao': f'Decisão da Diretoria Colegiada ANVISA - {text}. Pode conter autorizações de importação excepcional de medicamentos.',
-                        'categoria': 'Circuito Deliberativo',
-                        'fonte': 'ANVISA Diretoria Colegiada',
-                        'cd_numero': cd_num,
-                        'coletado_em': datetime.now(timezone.utc).isoformat(),
-                    })
+        # Detectar se é cumprimento de decisão judicial
+        if any(kw in texto_lower for kw in KW_JUDICIAL):
+            dados['decisao_judicial'] = True
 
-        return resultados
+        # Órgão Destinatário / Interessado
+        orgao_match = re.search(r'(?:Secretaria\s+(?:de\s+)?(?:Estado\s+de\s+)?Sa[uú]de|SES|Secretaria\s+Municipal)\s+(?:de|do|da)?\s*(\w[\w\s]{0,40})', texto, re.IGNORECASE)
+        if orgao_match:
+            dados['orgao_destinatario'] = orgao_match.group(0).strip()[:80]
+
+        # Empresa importadora
+        empresa_match = re.search(r'(?:empresa|importadora?|CNPJ)\s*:?\s*([A-Z][A-Za-z\s&.-]{3,50}?)(?:\s*[-,.]|\s*CNPJ|\s*$)', texto)
+        if empresa_match:
+            dados['empresa_importadora'] = empresa_match.group(1).strip()[:60]
+
+        # Quantidade autorizada
+        qtd_match = re.search(r'(\d[\d.,]*)\s*(?:unidades|comprimidos|frascos|ampolas|caixas|doses|mg|ml|UI|litros|kg)', texto, re.IGNORECASE)
+        if qtd_match:
+            dados['quantidade_autorizada'] = qtd_match.group(0).strip()
+
+        # Detectar se é Resolução-RE (forte indicador de janela de importação)
+        if 'resolução-re' in texto_lower or 'resolucao-re' in texto_lower:
+            dados['tipo_documento'] = 'Resolução-RE'
+        elif any(kw in texto_lower for kw in ['autorização excepcional', 'importação excepcional']):
+            dados['tipo_documento'] = 'Autorização Excepcional'
+        elif dados.get('decisao_judicial'):
+            dados['tipo_documento'] = 'Decisão Judicial'
+
+        return dados
 
     # ===================== FILTRAGEM =====================
     def _filtrar_relevantes(self, items: List[Dict]) -> List[Dict]:
@@ -280,20 +346,23 @@ class AnvisaScraper:
                 continue
 
             # Verificar relevância
-            fonte = item.get('fonte', '')
             is_importacao = any(kw in texto for kw in KW_IMPORTACAO)
+            is_judicial = any(kw in texto for kw in KW_JUDICIAL)
             is_desabastecimento = any(kw in texto for kw in KW_DESABASTECIMENTO)
             is_saude = any(kw in texto for kw in KW_SAUDE)
-            is_voto = 'Circuito Deliberativo' in fonte
+            has_re = bool(item.get('numero_re'))
+            has_tipo_doc = bool(item.get('tipo_documento'))
 
-            if not (is_importacao or is_desabastecimento or is_saude or is_voto):
+            if not (is_importacao or is_judicial or is_desabastecimento or is_saude or has_re or has_tipo_doc):
                 continue
 
             vistos.add(key)
 
             # Classificar tipo
-            if is_importacao:
+            if has_re or is_importacao:
                 tipo = 'importacao_excepcional'
+            elif is_judicial:
+                tipo = 'decisao_judicial'
             elif is_desabastecimento:
                 tipo = 'desabastecimento'
             else:
@@ -303,6 +372,7 @@ class AnvisaScraper:
                 **item,
                 'tipo_alerta': tipo,
                 'is_importacao': is_importacao,
+                'is_judicial': is_judicial,
                 'is_desabastecimento': is_desabastecimento,
                 'palavra_chave': self._primeira_keyword(texto),
             })
@@ -311,7 +381,7 @@ class AnvisaScraper:
 
     @staticmethod
     def _primeira_keyword(texto: str) -> str:
-        for kw in KW_IMPORTACAO + KW_DESABASTECIMENTO:
+        for kw in KW_IMPORTACAO + KW_JUDICIAL + KW_DESABASTECIMENTO:
             if kw in texto:
                 return kw
         return ''
