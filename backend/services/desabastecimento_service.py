@@ -192,11 +192,13 @@ Campos obrigatórios (JSON):
 4. "situacao": resumo curto (máx 20 palavras)
 5. "risco": "ALTO" | "MEDIO" | "BAIXO"
 6. "oportunidade": "Importação" | "Licitação provável" | "Demanda pública crítica" | "Monitorar"
-7. "janela_importacao": true se:
-   - Resolução-RE autorizando importação
-   - Decisão judicial autorizando importação sem registro
-   - RDC 488 ou RDC 203 mencionada com autorização
-   - Desabastecimento + sem substituto + importação provável
+7. "janela_importacao": true SOMENTE se:
+   - Resolução-RE autorizando IMPORTAÇÃO DE MEDICAMENTO ESPECÍFICO (não AFE/autorização de empresa)
+   - Decisão judicial autorizando importação de MEDICAMENTO sem registro
+   - RDC 488 ou RDC 203 com autorização explícita para IMPORTAR medicamento
+   - Desabastecimento confirmado de medicamento ESPECÍFICO + importação autorizada
+   ATENÇÃO: Resolução-RE sobre AFE (Autorização de Funcionamento de Empresa) NÃO é janela de importação!
+   NÃO marque true para: recolhimentos, proibições, alertas gerais, mudanças regulatórias genéricas
 8. "motivo_janela": se true, explicar em 1 frase
 9. "numero_re": número da Resolução-RE se presente (ex: "1234/2026")
 10. "orgao_destinatario": nome do órgão público/secretaria de saúde se mencionado
@@ -249,7 +251,7 @@ Responda APENAS em JSON array puro."""
                 ia = dados_ia[i] if i < len(dados_ia) else {}
 
                 med = ia.get('medicamento_detectado', '') or ''
-                if not med or med in ('N/A', 'Diversos', 'Medicamentos', '-', 'Vários'):
+                if not med or med in ('N/A', 'Diversos', 'Medicamentos', 'Medicamento', '-', 'Vários', 'Não identificado', 'Não especificado'):
                     med = self._extrair_medicamento(alerta['titulo'])
                 if ',' in med:
                     med = med.split(',')[0].strip()
@@ -258,6 +260,12 @@ Responda APENAS em JSON array puro."""
                 pa = ia.get('principio_ativo', '') or ''
                 if not pa or pa in ('N/A', 'Diversos', '-'):
                     pa = med
+
+                def clean_na(val):
+                    """Remove N/A, None, empty values."""
+                    if not val or str(val).strip() in ('N/A', 'n/a', 'None', '-', '', 'null'):
+                        return ''
+                    return str(val).strip()
 
                 resultado.append({
                     'titulo': alerta['titulo'],
@@ -269,19 +277,19 @@ Responda APENAS em JSON array puro."""
                     'medicamento_detectado': med,
                     'principio_ativo': pa,
                     'tipo_alerta': ia.get('tipo_alerta', alerta.get('tipo_alerta', 'informativo')),
-                    'situacao': ia.get('situacao', alerta.get('palavra_chave', '')),
+                    'situacao': clean_na(ia.get('situacao', '')) or alerta.get('palavra_chave', ''),
                     'risco': ia.get('risco', 'MEDIO'),
                     'oportunidade': ia.get('oportunidade', 'Monitorar'),
                     'janela_importacao': ia.get('janela_importacao', False),
-                    'motivo_janela': ia.get('motivo_janela', ''),
-                    # Novos campos estruturados
-                    'numero_re': ia.get('numero_re', '') or alerta.get('numero_re', ''),
-                    'orgao_destinatario': ia.get('orgao_destinatario', '') or alerta.get('orgao_destinatario', ''),
-                    'quantidade_autorizada': ia.get('quantidade_autorizada', '') or alerta.get('quantidade_autorizada', ''),
-                    'numero_processo_judicial': alerta.get('numero_processo_judicial', ''),
+                    'motivo_janela': clean_na(ia.get('motivo_janela', '')),
+                    # Novos campos estruturados - limpar N/A
+                    'numero_re': clean_na(ia.get('numero_re', '')) or clean_na(alerta.get('numero_re', '')),
+                    'orgao_destinatario': clean_na(ia.get('orgao_destinatario', '')) or clean_na(alerta.get('orgao_destinatario', '')),
+                    'quantidade_autorizada': clean_na(ia.get('quantidade_autorizada', '')) or clean_na(alerta.get('quantidade_autorizada', '')),
+                    'numero_processo_judicial': clean_na(alerta.get('numero_processo_judicial', '')),
                     'decisao_judicial': ia.get('tipo_alerta') == 'decisão judicial' or alerta.get('decisao_judicial', False),
-                    'tipo_documento': alerta.get('tipo_documento', ''),
-                    'empresa_importadora': alerta.get('empresa_importadora', ''),
+                    'tipo_documento': clean_na(alerta.get('tipo_documento', '')),
+                    'empresa_importadora': clean_na(alerta.get('empresa_importadora', '')),
                     'medicamento': med,
                     'coletado_em': alerta.get('coletado_em', ''),
                 })

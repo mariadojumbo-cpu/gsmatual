@@ -2442,30 +2442,37 @@ function AppContent() {
                             )}
                             
                             {/* Dados estruturados DOU */}
-                            {(alerta.numero_re || alerta.numero_processo_judicial || alerta.orgao_destinatario || alerta.quantidade_autorizada) && (
-                              <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2 text-xs">
-                                {alerta.numero_re && (
-                                  <span className="text-blue-800 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                                    RE nº {alerta.numero_re}
-                                  </span>
-                                )}
-                                {alerta.numero_processo_judicial && (
-                                  <span className="text-purple-800 font-bold bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-                                    Processo: {alerta.numero_processo_judicial}
-                                  </span>
-                                )}
-                                {alerta.orgao_destinatario && (
-                                  <span className="text-slate-700 font-semibold">
-                                    Dest: {alerta.orgao_destinatario}
-                                  </span>
-                                )}
-                                {alerta.quantidade_autorizada && (
-                                  <span className="text-emerald-700 font-semibold">
-                                    Qtd: {alerta.quantidade_autorizada}
-                                  </span>
-                                )}
-                              </div>
-                            )}
+                            {(() => {
+                              const re = alerta.numero_re && alerta.numero_re !== 'N/A' ? alerta.numero_re : '';
+                              const proc = alerta.numero_processo_judicial && alerta.numero_processo_judicial !== 'N/A' ? alerta.numero_processo_judicial : '';
+                              const org = alerta.orgao_destinatario && alerta.orgao_destinatario !== 'N/A' ? alerta.orgao_destinatario : '';
+                              const qtd = alerta.quantidade_autorizada && alerta.quantidade_autorizada !== 'N/A' ? alerta.quantidade_autorizada : '';
+                              if (!re && !proc && !org && !qtd) return null;
+                              return (
+                                <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2 text-xs">
+                                  {re && (
+                                    <span className="text-blue-800 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                                      RE nº {re}
+                                    </span>
+                                  )}
+                                  {proc && (
+                                    <span className="text-purple-800 font-bold bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                                      Processo: {proc}
+                                    </span>
+                                  )}
+                                  {org && (
+                                    <span className="text-slate-700 font-semibold">
+                                      Dest: {org}
+                                    </span>
+                                  )}
+                                  {qtd && (
+                                    <span className="text-emerald-700 font-semibold">
+                                      Qtd: {qtd}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                             
                             {/* Tags compactas */}
                             <div className="flex flex-wrap gap-1.5">

@@ -119,10 +119,53 @@ class AnvisaScraper:
                 except Exception as e:
                     logger.error(f'DOU Geral erro: {e}')
 
+            # Fonte 4: DOU full content crawler - segue links dos resultados mais relevantes
+            items_with_links = [i for i in todos if i.get('link') and 'in.gov.br' in i.get('link', '')]
+            crawled = 0
+            for item in items_with_links[:8]:  # Limita a 8 artigos para não sobrecarregar
+                try:
+                    full_text = await self._crawl_dou_article(session, item['link'])
+                    if full_text and len(full_text) > len(item.get('descricao', '')):
+                        item['descricao'] = full_text[:3000]  # Full content for better analysis
+                        # Re-extract structured data with full content
+                        extras = self._extrair_dados_dou(item['titulo'], full_text)
+                        item.update(extras)
+                        crawled += 1
+                except Exception as e:
+                    logger.error(f'DOU crawl erro: {e}')
+            if crawled:
+                logger.info(f'DOU full content: crawled {crawled} articles')
+
         # Filtrar relevantes e dedup
         alertas = self._filtrar_relevantes(todos)
         logger.info(f'Total coletado: {len(todos)} → {len(alertas)} alertas relevantes')
         return alertas
+
+    # ===================== DOU FULL CONTENT CRAWLER =====================
+    async def _crawl_dou_article(self, session, url: str) -> str:
+        """Acessa o conteúdo completo de um artigo do DOU."""
+        try:
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=15)) as resp:
+                if resp.status != 200:
+                    return ''
+                html = await resp.text()
+
+            soup = BeautifulSoup(html, 'html.parser')
+            # DOU uses 'texto-dou' class for article content
+            article = soup.find('div', class_='texto-dou')
+            if not article:
+                article = soup.find('div', id='materia')
+            if not article:
+                for cls in ['texto-dou', 'materia', 'journal-content-article']:
+                    article = soup.find('div', class_=cls)
+                    if article:
+                        break
+
+            if article:
+                return article.get_text(separator='\n', strip=True)
+            return ''
+        except Exception:
+            return ''
 
     # ===================== FONTE 1: NOTÍCIAS ANVISA =====================
     async def _scrape_noticias(self, session, url: str) -> List[Dict]:
@@ -284,7 +327,8 @@ class AnvisaScraper:
     def _extrair_dados_dou(self, titulo: str, content: str) -> Dict:
         """Extrai dados estruturados de publicações do DOU.
         
-        Busca: Número da RE, Ação Judicial, Órgão Destinatário, Quantidade.
+        Busca: Número da RE, Ação Judicial, Órgão Destinatário, Quantidade,
+        Medicamentos mencionados, Empresas importadoras.
         """
         dados = {}
         texto = f'{titulo} {content}'
@@ -309,17 +353,35 @@ class AnvisaScraper:
         if orgao_match:
             dados['orgao_destinatario'] = orgao_match.group(0).strip()[:80]
 
-        # Empresa importadora
-        empresa_match = re.search(r'(?:empresa|importadora?|CNPJ)\s*:?\s*([A-Z][A-Za-z\s&.-]{3,50}?)(?:\s*[-,.]|\s*CNPJ|\s*$)', texto)
-        if empresa_match:
-            dados['empresa_importadora'] = empresa_match.group(1).strip()[:60]
+        # Empresa importadora - buscar razão social de empresas com atividade IMPORTAR
+        # Pattern: "EMPRESA NOME / CNPJ" seguido de atividade "IMPORTAR"
+        import_sections = re.findall(
+            r'([A-Z][A-Z\s&.,/-]{5,60})\s*/\s*(\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}).*?IMPORTAR',
+            texto, re.DOTALL
+        )
+        if import_sections:
+            empresas = [m[0].strip() for m in import_sections[:3]]
+            dados['empresa_importadora'] = '; '.join(empresas)[:120]
 
         # Quantidade autorizada
         qtd_match = re.search(r'(\d[\d.,]*)\s*(?:unidades|comprimidos|frascos|ampolas|caixas|doses|mg|ml|UI|litros|kg)', texto, re.IGNORECASE)
         if qtd_match:
             dados['quantidade_autorizada'] = qtd_match.group(0).strip()
 
-        # Detectar se é Resolução-RE (forte indicador de janela de importação)
+        # Extrair nomes de medicamentos do conteúdo completo
+        # Busca por padrões comuns em publicações do DOU
+        med_patterns = [
+            r'(?:medicamento|produto)\s*:\s*([A-Z][A-Za-zÀ-ÿ\s]+?)(?:\s*[-,;.]|\s*\d)',
+            r'(?:princípio ativo|principio ativo)\s*:\s*([A-Z][A-Za-zÀ-ÿ\s]+?)(?:\s*[-,;.]|\s*\d)',
+            r'(?:IMPORTAR|DISTRIBUIR|FABRICAR)\s*:\s*(?:MEDICAMENTO[S]?\s*/?\s*)([A-Z][A-Za-zÀ-ÿ\s]+?)(?:\s*[-;]|\s*$)',
+        ]
+        for p in med_patterns:
+            match = re.search(p, texto)
+            if match:
+                dados['medicamento_extraido'] = match.group(1).strip()[:60]
+                break
+
+        # Detectar tipo de documento
         if 'resolução-re' in texto_lower or 'resolucao-re' in texto_lower:
             dados['tipo_documento'] = 'Resolução-RE'
         elif any(kw in texto_lower for kw in ['autorização excepcional', 'importação excepcional']):
