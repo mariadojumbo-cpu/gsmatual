@@ -5,7 +5,7 @@ import {
   FileArchive, X, Scale, Settings, Building, ChevronRight, MapPin, 
   Hash, Tag, Clock, CheckCircle, RefreshCw, User, PenTool, Radar, 
   BriefcaseBusiness, Star, Eye, Calendar, FileText, Package, DollarSign,
-  AlertCircle, Loader2, AlertTriangle, Edit2, Pill, Shield
+  AlertCircle, Loader2, AlertTriangle, Edit2, Pill, Shield, ExternalLink, Copy
 } from 'lucide-react';
 import axios from 'axios';
 import { Toaster, toast } from 'sonner';
@@ -117,6 +117,13 @@ function AppContent() {
   const [anvisaCruzamento, setAnvisaCruzamento] = useState(null);
   const [anvisaCruzando, setAnvisaCruzando] = useState(false);
   const [anvisaExpandido, setAnvisaExpandido] = useState(null); // idx do alerta expandido
+  
+  // Esclarecimento Modal
+  const [esclarecimentoModal, setEsclarecimentoModal] = useState(false);
+  const [esclarecimentoAlerta, setEsclarecimentoAlerta] = useState(null);
+  const [esclarecimentoEmpresa, setEsclarecimentoEmpresa] = useState('');
+  const [esclarecimentoTexto, setEsclarecimentoTexto] = useState('');
+  const [esclarecimentoGerando, setEsclarecimentoGerando] = useState(false);
 
   // Empresas v63.0 - 10 Slots Editáveis com Timbrado
   const [companies, setCompanies] = useState([
@@ -955,6 +962,32 @@ function AppContent() {
       toast.error('Erro ao buscar licitações');
     } finally {
       setAnvisaCruzando(false);
+    }
+  };
+
+  // Gerar Esclarecimento Técnico
+  const gerarEsclarecimento = async () => {
+    if (!esclarecimentoAlerta || !esclarecimentoEmpresa) {
+      toast.warning('Selecione uma empresa');
+      return;
+    }
+    setEsclarecimentoGerando(true);
+    try {
+      const res = await axios.post(`${API}/anvisa/esclarecimento`, {
+        medicamento: esclarecimentoAlerta.medicamento_detectado || esclarecimentoAlerta.medicamento,
+        principio_ativo: esclarecimentoAlerta.principio_ativo,
+        situacao: esclarecimentoAlerta.situacao,
+        link_prova: esclarecimentoAlerta.link || '',
+        tipo_alerta: esclarecimentoAlerta.tipo_alerta,
+        empresa_id: esclarecimentoEmpresa,
+      });
+      setEsclarecimentoTexto(res.data.texto);
+      toast.success('Esclarecimento gerado!');
+    } catch (err) {
+      console.error('Erro ao gerar esclarecimento:', err);
+      toast.error('Erro ao gerar esclarecimento');
+    } finally {
+      setEsclarecimentoGerando(false);
     }
   };
 
@@ -2515,7 +2548,7 @@ function AppContent() {
                             </div>
                           </div>
                           
-                          {/* Coluna de ação - BOTÃO BUSCAR LICITAÇÕES */}
+                          {/* Coluna de ação - BOTÕES PRINCIPAIS */}
                           <div className="flex flex-col gap-2 items-end flex-shrink-0">
                             <button data-testid={`anvisa-buscar-${idx}`}
                               onClick={() => {
@@ -2526,14 +2559,25 @@ function AppContent() {
                                 }
                               }}
                               className="px-5 py-3 bg-blue-600 text-white rounded-xl text-sm font-black hover:bg-blue-700 transition-all shadow-lg active:scale-95 flex items-center gap-2 whitespace-nowrap">
-                              <Search size={16}/> Buscar Licitações
+                              <Search size={16}/> Localizar Editais
                             </button>
                             {alerta.link && (
                               <a href={alerta.link} target="_blank" rel="noopener noreferrer"
-                                className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-200 transition-all inline-flex items-center gap-1">
-                                <Globe size={12}/> Ver fonte
+                                data-testid={`anvisa-prova-${idx}`}
+                                className="px-4 py-2 bg-amber-500 text-white rounded-xl text-xs font-black hover:bg-amber-600 transition-all inline-flex items-center gap-1.5 shadow">
+                                <ExternalLink size={14}/> Ver Prova Documental
                               </a>
                             )}
+                            <button data-testid={`anvisa-esclarecimento-${idx}`}
+                              onClick={() => {
+                                setEsclarecimentoAlerta(alerta);
+                                setEsclarecimentoTexto('');
+                                setEsclarecimentoEmpresa(companies.find(c => c.name)?.id || '');
+                                setEsclarecimentoModal(true);
+                              }}
+                              className="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-black hover:bg-purple-700 transition-all inline-flex items-center gap-1.5 shadow">
+                              <FileText size={14}/> Gerar Esclarecimento
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -2550,6 +2594,123 @@ function AppContent() {
             )}
           </div>
         </div>
+
+        {/* ===== MODAL GERAR ESCLARECIMENTO ===== */}
+        {esclarecimentoModal && esclarecimentoAlerta && (
+          <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" data-testid="esclarecimento-modal">
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-auto">
+              <div className="p-8 space-y-6">
+                {/* Header */}
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h2 className="text-xl font-black text-slate-800 uppercase flex items-center gap-3">
+                      <FileText size={24} className="text-purple-600"/> Gerar Esclarecimento
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Texto técnico para informar órgão público sobre desabastecimento
+                    </p>
+                  </div>
+                  <button onClick={() => setEsclarecimentoModal(false)} className="text-slate-400 hover:text-slate-600">
+                    <X size={28}/>
+                  </button>
+                </div>
+
+                {/* Medicamento info */}
+                <div className="bg-red-50 p-4 rounded-2xl border border-red-200">
+                  <p className="text-xs font-bold text-red-400 uppercase mb-1">Medicamento em Desabastecimento</p>
+                  <p className="text-lg font-black text-slate-800 uppercase">
+                    {esclarecimentoAlerta.medicamento_detectado || esclarecimentoAlerta.medicamento}
+                  </p>
+                  {esclarecimentoAlerta.principio_ativo && (
+                    <p className="text-sm text-blue-700 font-semibold">PA: {esclarecimentoAlerta.principio_ativo}</p>
+                  )}
+                  <p className="text-sm text-slate-600 mt-1">{esclarecimentoAlerta.situacao}</p>
+                  {esclarecimentoAlerta.link && (
+                    <a href={esclarecimentoAlerta.link} target="_blank" rel="noopener noreferrer"
+                      className="text-xs text-blue-600 hover:underline mt-1 inline-flex items-center gap-1">
+                      <ExternalLink size={12}/> Publicação oficial
+                    </a>
+                  )}
+                </div>
+
+                {/* Seleção de empresa */}
+                <div>
+                  <label className="text-sm font-black text-slate-500 uppercase flex items-center gap-2 mb-2">
+                    <Building size={16}/> Empresa Proponente
+                  </label>
+                  <select 
+                    data-testid="esclarecimento-empresa-select"
+                    value={esclarecimentoEmpresa}
+                    onChange={(e) => setEsclarecimentoEmpresa(e.target.value)}
+                    className="w-full py-3 px-4 border-2 rounded-xl focus:border-purple-500 outline-none font-semibold"
+                  >
+                    <option value="">Selecione uma empresa...</option>
+                    {companies.filter(c => c.name).map(c => (
+                      <option key={c.id} value={c.id}>{c.name} — {c.cnpj}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Botão gerar */}
+                <button 
+                  data-testid="esclarecimento-gerar-btn"
+                  onClick={gerarEsclarecimento}
+                  disabled={esclarecimentoGerando || !esclarecimentoEmpresa}
+                  className="w-full py-4 bg-purple-600 text-white rounded-xl font-black uppercase hover:bg-purple-700 disabled:opacity-50 flex items-center justify-center gap-3 transition-all"
+                >
+                  {esclarecimentoGerando ? (
+                    <><Loader2 size={20} className="animate-spin"/> Gerando com IA...</>
+                  ) : (
+                    <><Zap size={20}/> Gerar Texto de Esclarecimento</>
+                  )}
+                </button>
+
+                {/* Texto gerado */}
+                {esclarecimentoTexto && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-black text-emerald-600 uppercase flex items-center gap-2">
+                        <CheckCircle size={16}/> Esclarecimento Gerado
+                      </p>
+                      <button 
+                        data-testid="esclarecimento-copiar-btn"
+                        onClick={() => {
+                          navigator.clipboard.writeText(esclarecimentoTexto);
+                          toast.success('Texto copiado!');
+                        }}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 flex items-center gap-1"
+                      >
+                        <Copy size={14}/> Copiar Texto
+                      </button>
+                    </div>
+                    <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 max-h-96 overflow-auto">
+                      <pre className="text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed" data-testid="esclarecimento-texto">
+                        {esclarecimentoTexto}
+                      </pre>
+                    </div>
+                    {esclarecimentoAlerta.link && (
+                      <div className="bg-amber-50 p-4 rounded-xl border border-amber-200">
+                        <p className="text-xs font-bold text-amber-700 uppercase mb-1">Prova Documental (anexar ao processo)</p>
+                        <a href={esclarecimentoAlerta.link} target="_blank" rel="noopener noreferrer"
+                          className="text-sm text-blue-700 hover:underline font-semibold flex items-center gap-1">
+                          <ExternalLink size={14}/> {esclarecimentoAlerta.link}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Fechar */}
+                <button 
+                  onClick={() => setEsclarecimentoModal(false)}
+                  className="w-full py-3 bg-slate-200 text-slate-600 rounded-xl font-bold uppercase hover:bg-slate-300"
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ========== ABA CONFIGURAÇÕES v53.0 ========== */}
         <div id="tab-container-settings" style={{ display: activeTab === 'settings' ? 'block' : 'none' }}>

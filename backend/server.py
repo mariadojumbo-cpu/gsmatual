@@ -1251,6 +1251,47 @@ async def stats_anvisa():
     return await svc.estatisticas()
 
 
+@api_router.post("/anvisa/esclarecimento")
+async def gerar_esclarecimento_anvisa(data: dict):
+    """
+    Gera texto de esclarecimento técnico para órgão público.
+    Informa que o medicamento está em desabastecimento (com link da prova)
+    e que a empresa oferecerá produto importado.
+    """
+    from services.esclarecimento_service import gerar_esclarecimento
+
+    medicamento = data.get('medicamento', '')
+    principio_ativo = data.get('principio_ativo', medicamento)
+    situacao = data.get('situacao', '')
+    link_prova = data.get('link_prova', '')
+    tipo_alerta = data.get('tipo_alerta', '')
+    empresa_id = data.get('empresa_id', '')
+    edital_info = data.get('edital_info')
+
+    if not medicamento:
+        raise HTTPException(status_code=400, detail="Medicamento é obrigatório")
+
+    # Buscar dados da empresa
+    empresa = {}
+    if empresa_id:
+        emp_doc = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
+        if emp_doc:
+            empresa = emp_doc
+
+    resultado = await gerar_esclarecimento(
+        medicamento=medicamento,
+        principio_ativo=principio_ativo,
+        situacao=situacao,
+        link_prova=link_prova,
+        tipo_alerta=tipo_alerta,
+        empresa=empresa,
+        edital_info=edital_info,
+    )
+
+    return resultado
+
+
+
 
 @api_router.post("/anvisa/cruzar-licitacoes")
 async def cruzar_anvisa_licitacoes():
