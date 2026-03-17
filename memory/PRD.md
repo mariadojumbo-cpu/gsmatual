@@ -12,7 +12,7 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
 
 ### 2. Buscador de Editais & Preços
 - Busca geral de licitações em portais governamentais (PNCP, Compras.gov.br)
-- Central de Preços com histórico de 24 meses
+- Central de Preços com histórico filtrado por período (3-24 meses)
 - Exportação Excel com logo GSM, abas por apresentação
 
 ## Arquitetura
@@ -28,9 +28,9 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
 - Correção de paginação de itens de editais (até 500 itens)
 - Highlighting avançado de keywords (2 cores)
 - Scraping assíncrono com BackgroundTasks
-- Limpeza de UI nos cards ANVISA
-- **[2026-03-17] Central de Preços v44**: filtragem por relevância, expansão de sinônimos, volume 57-75 resultados, agrupamento por apresentação/dosagem, filtragem de outliers
-- **[2026-03-17] Exportar Excel**: Botão na aba Preços gera .xlsx com logo GSM, aba Resumo com Big Numbers, abas por apresentação com tabelas detalhadas
+- **[2026-03-17] Central de Preços v44**: filtragem por relevância, expansão de sinônimos, volume 57-75 resultados, agrupamento por apresentação/dosagem
+- **[2026-03-17] Exportar Excel**: .xlsx com logo GSM, aba Resumo, abas por apresentação
+- **[2026-03-17] Filtro de Período**: Dropdown 3/6/9/12/18/24 meses (default 12m), aplica a busca e export
 
 ### Backlog Priorizado
 
@@ -48,12 +48,11 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
 - "Radar Farmacêutico" unificado
 - Integrar PowerBI da ANVISA
 - Monitoramento de decisões judiciais
-- Limpeza: revisar/remover comprasnet_client.py redundante
 
 ## Key API Endpoints
 - `GET /api/search/unified` - Busca principal de editais
 - `POST /api/anvisa/run_scraper` - Executa scraper multi-fonte
 - `GET /api/anvisa/status` - Recupera alertas
 - `POST /api/anvisa/gerar_esclarecimento` - Gera texto de esclarecimento
-- `GET /api/precos/search` - Central de Preços v44
-- `GET /api/precos/export-excel` - Exportar preços em Excel com logo GSM
+- `GET /api/precos/search?q=&meses=&uf=` - Central de Preços v45
+- `GET /api/precos/export-excel?q=&meses=&uf=` - Exportar preços em Excel
