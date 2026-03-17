@@ -5,7 +5,7 @@ import {
   FileArchive, X, Scale, Settings, Building, ChevronRight, MapPin, 
   Hash, Tag, Clock, CheckCircle, RefreshCw, User, PenTool, Radar, 
   BriefcaseBusiness, Star, Eye, Calendar, FileText, Package, DollarSign,
-  AlertCircle, Loader2, AlertTriangle, Edit2, Pill, Shield, ExternalLink, Copy
+  AlertCircle, Loader2, AlertTriangle, Edit2, Pill, Shield, ExternalLink, Copy, ChevronDown
 } from 'lucide-react';
 import axios from 'axios';
 import { Toaster, toast } from 'sonner';
@@ -98,13 +98,15 @@ function AppContent() {
   const [damaPalavraChave, setDamaPalavraChave] = useState(''); // Ex: "Canabidiol"
   const [damaItensGrid, setDamaItensGrid] = useState([]); // Grid de itens filtrados pela IA
 
-  // Central de Preços v43.0
+  // Central de Preços v44.0
   const [precosTermo, setPrecosTermo] = useState('');
   const [precosUF, setPrecosUF] = useState('');
   const [loadingPrecos, setLoadingPrecos] = useState(false);
   const [precosResultados, setPrecosResultados] = useState([]);
   const [precosAgregacoes, setPrecosAgregacoes] = useState(null);
   const [precosTotalResultados, setPrecosTotalResultados] = useState(0);
+  const [precosApresentacoes, setPrecosApresentacoes] = useState([]);
+  const [precosApresentacaoAberta, setPrecosApresentacaoAberta] = useState(null);
 
   // Ver Itens - controle de expansão
   const [expandedItens, setExpandedItens] = useState({});
@@ -876,13 +878,15 @@ function AppContent() {
     setLoadingPrecos(true);
     setPrecosResultados([]);
     setPrecosAgregacoes(null);
+    setPrecosApresentacoes([]);
+    setPrecosApresentacaoAberta(null);
     
     try {
       const params = new URLSearchParams();
       params.append('q', precosTermo);
       if (precosUF) params.append('uf', precosUF);
-      params.append('limite', '100');
-      params.append('use_cache', 'true');
+      params.append('limite', '200');
+      params.append('use_cache', 'false');
       
       const response = await axios.get(`${API}/precos/search?${params.toString()}`);
       
@@ -892,6 +896,12 @@ function AppContent() {
       setPrecosResultados(data.resultados || []);
       setPrecosAgregacoes(data.agregacoes || null);
       setPrecosTotalResultados(data.total || 0);
+      setPrecosApresentacoes(data.apresentacoes || []);
+      
+      // Abrir primeira apresentação por padrão
+      if (data.apresentacoes && data.apresentacoes.length > 0) {
+        setPrecosApresentacaoAberta(data.apresentacoes[0].nome);
+      }
       
     } catch (error) {
       console.error('Erro ao buscar preços:', error);
@@ -2307,11 +2317,11 @@ function AppContent() {
         </div>
 
         {/* ========== ABA PREÇOS ========== */}
-        <div id="tab-container-precos" style={{ display: activeTab === 'precos' ? 'block' : 'none' }}>
+        <div id="tab-container-precos" data-testid="precos-tab" style={{ display: activeTab === 'precos' ? 'block' : 'none' }}>
           <div className="space-y-8">
             {/* Header */}
             <div className="text-center mb-8">
-              <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight">Central de Preços v43.0</h2>
+              <h2 className="text-4xl font-black text-slate-800 uppercase tracking-tight">Central de Preços</h2>
               <p className="text-slate-500 text-lg font-medium uppercase tracking-wider">Inteligência de Mercado - Últimos 24 meses</p>
             </div>
             
@@ -2322,6 +2332,7 @@ function AppContent() {
                   <TrendingUp className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500" size={24} />
                   <input 
                     type="text" 
+                    data-testid="precos-search-input"
                     placeholder="Pesquisar preço histórico de medicamento..." 
                     className="w-full pl-14 pr-4 py-5 bg-slate-50 border-2 border-slate-200 rounded-xl text-lg font-semibold outline-none focus:border-emerald-500" 
                     value={precosTermo}
@@ -2330,12 +2341,13 @@ function AppContent() {
                   />
                 </div>
                 <select 
+                  data-testid="precos-uf-select"
                   className="py-4 px-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-semibold text-base focus:border-emerald-500 outline-none cursor-pointer"
                   style={{ minWidth: '110px' }}
                   value={precosUF}
                   onChange={(e) => setPrecosUF(e.target.value)}
                 >
-                  <option value="">🇧🇷 Todos</option>
+                  <option value="">Todos UF</option>
                   <option value="SP">SP</option>
                   <option value="RJ">RJ</option>
                   <option value="MG">MG</option>
@@ -2349,6 +2361,7 @@ function AppContent() {
                   <option value="DF">DF</option>
                 </select>
                 <button 
+                  data-testid="precos-search-btn"
                   onClick={buscarPrecos}
                   disabled={loadingPrecos || !precosTermo.trim()}
                   className="bg-emerald-600 text-white px-10 rounded-xl font-black uppercase text-sm shadow-lg hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-2"
@@ -2359,24 +2372,24 @@ function AppContent() {
               </div>
             </div>
             
-            {/* Big Numbers - Agregações */}
-            {precosAgregacoes && (
+            {/* Big Numbers - Agregações Gerais */}
+            {precosAgregacoes && precosAgregacoes.minimo > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-emerald-50 p-8 rounded-3xl border-2 border-emerald-200 text-center">
                   <p className="text-sm font-black text-emerald-500 uppercase tracking-wider mb-2">Menor Preço</p>
-                  <p className="text-4xl font-black text-emerald-700">
+                  <p className="text-4xl font-black text-emerald-700" data-testid="precos-minimo">
                     R$ {precosAgregacoes.minimo?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
                   </p>
                 </div>
                 <div className="bg-blue-50 p-8 rounded-3xl border-2 border-blue-200 text-center">
                   <p className="text-sm font-black text-blue-500 uppercase tracking-wider mb-2">Preço Médio</p>
-                  <p className="text-4xl font-black text-blue-700">
+                  <p className="text-4xl font-black text-blue-700" data-testid="precos-medio">
                     R$ {precosAgregacoes.medio?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
                   </p>
                 </div>
                 <div className="bg-red-50 p-8 rounded-3xl border-2 border-red-200 text-center">
                   <p className="text-sm font-black text-red-500 uppercase tracking-wider mb-2">Maior Preço</p>
-                  <p className="text-4xl font-black text-red-700">
+                  <p className="text-4xl font-black text-red-700" data-testid="precos-maximo">
                     R$ {precosAgregacoes.maximo?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
                   </p>
                 </div>
@@ -2384,14 +2397,19 @@ function AppContent() {
             )}
             
             {/* Info de Resultados */}
-            {precosResultados.length > 0 && (
+            {precosTotalResultados > 0 && (
               <div className="flex items-center justify-between px-2">
                 <p className="text-sm font-bold text-slate-600">
                   <CheckCircle size={16} className="inline mr-2 text-emerald-500"/>
-                  <span className="text-2xl font-black text-slate-800">{precosTotalResultados}</span> registros encontrados para &ldquo;{precosTermo}&rdquo;
+                  <span className="text-2xl font-black text-slate-800" data-testid="precos-total">{precosTotalResultados}</span> registros encontrados para &ldquo;{precosTermo}&rdquo;
+                  {precosApresentacoes.length > 1 && (
+                    <span className="ml-3 text-xs bg-amber-100 text-amber-700 px-3 py-1 rounded-full font-black">
+                      {precosApresentacoes.length} APRESENTACOES DISTINTAS
+                    </span>
+                  )}
                 </p>
                 <p className="text-xs text-slate-400">
-                  Período: últimos 24 meses | Fontes: PNCP + Base Local
+                  Fontes: PNCP + Base Local
                 </p>
               </div>
             )}
@@ -2401,49 +2419,97 @@ function AppContent() {
               <div className="py-20 text-center">
                 <Loader2 className="animate-spin mx-auto text-emerald-500 mb-4" size={48}/>
                 <p className="text-slate-400 font-bold uppercase tracking-wider">Buscando preços históricos...</p>
-                <p className="text-xs text-slate-300 mt-2">Consultando PNCP e base local</p>
+                <p className="text-xs text-slate-300 mt-2">Expandindo sinônimos e consultando PNCP</p>
               </div>
             )}
             
-            {/* Tabela de Resultados - Alta Densidade */}
-            {!loadingPrecos && precosResultados.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-100">
-                    <tr className="text-xs font-black text-slate-500 uppercase tracking-wider">
-                      <th className="px-4 py-4 text-left">Órgão Comprador</th>
-                      <th className="px-4 py-4 text-left">UF</th>
-                      <th className="px-4 py-4 text-left">Descrição</th>
-                      <th className="px-4 py-4 text-right">Qtd</th>
-                      <th className="px-4 py-4 text-right">Valor Unitário</th>
-                      <th className="px-4 py-4 text-left">Data</th>
-                      <th className="px-4 py-4 text-left">Fonte</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {precosResultados.map((item, idx) => (
-                      <tr key={`preco-${idx}-${item.numero_processo}`} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-4 font-semibold text-slate-700 max-w-[200px] truncate" title={item.orgao}>{item.orgao}</td>
-                        <td className="px-4 py-4 text-slate-500">{item.uf || '-'}</td>
-                        <td className="px-4 py-4 max-w-[250px] truncate" title={item.descricao}>{item.descricao}</td>
-                        <td className="px-4 py-4 text-right font-bold text-slate-600">{item.quantidade} {item.unidade}</td>
-                        <td className="px-4 py-4 text-right font-black text-emerald-600">
-                          R$ {item.valor_unitario?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
-                        </td>
-                        <td className="px-4 py-4 text-slate-500 text-xs">{item.data_homologacao?.substring(0, 10) || '-'}</td>
-                        <td className="px-4 py-4">
-                          <span className={`px-2 py-1 rounded-full text-xs font-bold ${item.fonte === 'PNCP' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
-                            {item.fonte}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {/* Resultados Agrupados por Apresentação */}
+            {!loadingPrecos && precosApresentacoes.length > 0 && (
+              <div className="space-y-4" data-testid="precos-apresentacoes">
+                {precosApresentacoes.map((ap, apIdx) => (
+                  <div key={`ap-${apIdx}`} className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+                    {/* Header da Apresentação - Clicável */}
+                    <button 
+                      data-testid={`apresentacao-header-${apIdx}`}
+                      onClick={() => setPrecosApresentacaoAberta(precosApresentacaoAberta === ap.nome ? null : ap.nome)}
+                      className="w-full flex items-center justify-between px-6 py-5 hover:bg-slate-50 transition-colors"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className={`w-3 h-3 rounded-full ${apIdx === 0 ? 'bg-emerald-500' : apIdx === 1 ? 'bg-blue-500' : 'bg-amber-500'}`}/>
+                        <div className="text-left">
+                          <h3 className="text-lg font-black text-slate-800 uppercase tracking-wide">{ap.nome}</h3>
+                          <p className="text-xs text-slate-400 font-semibold">{ap.total} registro{ap.total !== 1 ? 's' : ''}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-6">
+                        <div className="text-right">
+                          <p className="text-xs text-slate-400 font-bold uppercase">Min</p>
+                          <p className="text-lg font-black text-emerald-600">R$ {ap.preco_minimo?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs text-slate-400 font-bold uppercase">Médio</p>
+                          <p className="text-lg font-black text-blue-600">R$ {ap.preco_medio?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs text-slate-400 font-bold uppercase">Max</p>
+                          <p className="text-lg font-black text-red-600">R$ {ap.preco_maximo?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                        </div>
+                        <ChevronDown size={20} className={`text-slate-400 transition-transform ${precosApresentacaoAberta === ap.nome ? 'rotate-180' : ''}`}/>
+                      </div>
+                    </button>
+                    
+                    {/* Tabela de Itens da Apresentação */}
+                    {precosApresentacaoAberta === ap.nome && ap.itens && (
+                      <div className="border-t border-slate-200">
+                        <table className="w-full text-sm">
+                          <thead className="bg-slate-50">
+                            <tr className="text-xs font-black text-slate-400 uppercase tracking-wider">
+                              <th className="px-4 py-3 text-left">Órgão Comprador</th>
+                              <th className="px-4 py-3 text-left">UF</th>
+                              <th className="px-4 py-3 text-left">Descrição</th>
+                              <th className="px-4 py-3 text-right">Qtd</th>
+                              <th className="px-4 py-3 text-right">Valor Unitário</th>
+                              <th className="px-4 py-3 text-left">Data</th>
+                              <th className="px-4 py-3 text-left">Fonte</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {ap.itens.map((item, idx) => (
+                              <tr key={`preco-${apIdx}-${idx}`} className="hover:bg-slate-50 transition-colors">
+                                <td className="px-4 py-3 font-semibold text-slate-700 max-w-[200px] truncate" title={item.orgao}>{item.orgao}</td>
+                                <td className="px-4 py-3 text-slate-500">{item.uf || '-'}</td>
+                                <td className="px-4 py-3 max-w-[280px] truncate text-slate-600" title={item.descricao}>{item.descricao?.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')}</td>
+                                <td className="px-4 py-3 text-right font-bold text-slate-600">{item.quantidade} {item.unidade}</td>
+                                <td className="px-4 py-3 text-right font-black text-emerald-600">
+                                  R$ {item.valor_unitario?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
+                                </td>
+                                <td className="px-4 py-3 text-slate-500 text-xs">{item.data_homologacao?.substring(0, 10) || '-'}</td>
+                                <td className="px-4 py-3">
+                                  <span className={`px-2 py-1 rounded-full text-xs font-bold ${item.fonte === 'PNCP' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                                    {item.fonte}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
             
-            {/* Empty State */}
+            {/* Empty state quando tem resultados gerais mas sem apresentações */}
+            {!loadingPrecos && precosTotalResultados === 0 && precosAgregacoes && (
+              <div className="py-12 text-center text-slate-400 border-2 border-dashed border-slate-200 rounded-3xl">
+                <Search size={36} className="mx-auto mb-3 opacity-50"/>
+                <p className="font-black uppercase tracking-wider text-sm">Nenhum resultado relevante encontrado</p>
+                <p className="text-xs mt-2">Tente outro termo ou verifique a ortografia</p>
+              </div>
+            )}
+            
+            {/* Empty State - Inicial */}
             {!loadingPrecos && precosResultados.length === 0 && !precosAgregacoes && (
               <div className="py-20 text-center text-slate-300 border-2 border-dashed border-slate-200 rounded-3xl">
                 <TrendingUp size={48} className="mx-auto mb-4 opacity-50"/>

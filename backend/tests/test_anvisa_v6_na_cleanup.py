@@ -16,7 +16,7 @@ import json
 # Get the backend URL from environment
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 if not BASE_URL:
-    BASE_URL = "https://alerta-importacao.preview.emergentagent.com"
+    BASE_URL = "https://gsm-edital-finder.preview.emergentagent.com"
 
 API_URL = f"{BASE_URL}/api"
 

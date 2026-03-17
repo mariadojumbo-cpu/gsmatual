@@ -4308,10 +4308,10 @@ async def buscar_precos(
         
         precos_service = get_precos_service(db)
         
-        logger.info(f"🔍 [PREÇOS] Buscando: {q} | UF: {uf or 'BR'} | Limite: {limite}")
+        logger.info(f"[PRECOS] Buscando: {q} | UF: {uf or 'BR'} | Limite: {limite}")
         
-        # Buscar preços com agregações
-        resumo = await precos_service.buscar_precos(
+        # Buscar preços com agregações e agrupamento por apresentação
+        resumo, apresentacoes = await precos_service.buscar_precos(
             termo=q,
             uf=uf,
             limit=limite,
@@ -4339,7 +4339,37 @@ async def buscar_precos(
                 "data_mais_recente": resumo.data_mais_recente
             },
             
-            # Lista de itens para a tabela
+            # Agrupamento por apresentação (NOVO v44)
+            "apresentacoes": [
+                {
+                    "nome": ap.apresentacao,
+                    "total": ap.total_registros,
+                    "preco_minimo": ap.preco_minimo,
+                    "preco_maximo": ap.preco_maximo,
+                    "preco_medio": ap.preco_medio,
+                    "preco_mediana": ap.preco_mediana,
+                    "itens": [
+                        {
+                            "orgao": it.orgao,
+                            "uf": it.uf,
+                            "municipio": it.municipio,
+                            "descricao": it.descricao,
+                            "quantidade": it.quantidade,
+                            "unidade": it.unidade,
+                            "valor_unitario": it.valor_unitario,
+                            "valor_total": it.valor_total,
+                            "data_homologacao": it.data_homologacao,
+                            "modalidade": it.modalidade,
+                            "numero_processo": it.numero_processo,
+                            "fonte": it.fonte
+                        }
+                        for it in ap.itens
+                    ]
+                }
+                for ap in apresentacoes
+            ],
+            
+            # Lista flat de itens para compatibilidade
             "resultados": [
                 {
                     "orgao": it.orgao,

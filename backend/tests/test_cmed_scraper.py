@@ -16,7 +16,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://alerta-importacao.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://gsm-edital-finder.preview.emergentagent.com').rstrip('/')
 
 # Expected CMED medicines (from review request)
 EXPECTED_CMED_MEDICINES = [

@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://alerta-importacao.preview.emergentagent.com
+# URL: https://gsm-edital-finder.preview.emergentagent.com
 ```
 
 ### MongoDB

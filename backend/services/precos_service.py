@@ -1,5 +1,5 @@
 """
-Preços Service - GSM Buscador de Editais v43.0
+Preços Service - GSM Buscador de Editais v44.0
 
 Serviço para consulta de preços históricos do PNCP (24 meses).
 
@@ -8,6 +8,8 @@ Funcionalidades:
 - Agregação: Menor, Maior, Média
 - Cache MongoDB com validade de 15 dias
 - Dashboard de inteligência de preços
+- Filtragem por relevância (sinônimos de medicamentos)
+- Agrupamento por apresentação (dosagem/mg)
 
 Endpoint PNCP: https://pncp.gov.br/api/consulta/v1/contratacoes/item
 """
@@ -15,9 +17,10 @@ Endpoint PNCP: https://pncp.gov.br/api/consulta/v1/contratacoes/item
 import os
 import logging
 import httpx
+import unicodedata
 from datetime import datetime, timezone, timedelta
-from typing import Dict, List, Optional, Tuple
-from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple, Set
+from dataclasses import dataclass, field
 import statistics
 import re
 
@@ -27,6 +30,9 @@ logger = logging.getLogger(__name__)
 PNCP_BASE_URL = "https://pncp.gov.br/api/consulta/v1"
 PNCP_ITENS_URL = f"{PNCP_BASE_URL}/contratacoes/itens"
 CACHE_VALIDADE_DIAS = 15
+
+# Importar mapeamento de sinônimos da busca
+from services.busca_service_v2 import EXPANSAO_TERMOS_SAUDE
 
 
 @dataclass
@@ -61,11 +67,24 @@ class ResumoPrecos:
     itens: List[PrecoItem]
 
 
+@dataclass
+class ApresentacaoPrecos:
+    """Grupo de preços por apresentação (dosagem)"""
+    apresentacao: str  # ex: "DENOSUMABE 60MG", "DENOSUMABE 120MG"
+    total_registros: int
+    preco_minimo: float
+    preco_maximo: float
+    preco_medio: float
+    preco_mediana: float
+    itens: List[PrecoItem]
+
+
 class PrecosService:
     """
     Serviço de consulta de preços históricos.
     
     Integra com PNCP e mantém cache local no MongoDB.
+    v44: Filtragem por relevância + agrupamento por apresentação.
     """
     
     def __init__(self, db):
@@ -79,57 +98,189 @@ class PrecosService:
             self.http_client = httpx.AsyncClient(timeout=60.0)
         return self.http_client
     
+    def _normalizar_texto(self, texto: str) -> str:
+        """Remove acentos, tags HTML e converte para minúsculo"""
+        if not texto:
+            return ""
+        # Remover tags HTML
+        texto = re.sub(r'<[^>]+>', ' ', texto)
+        texto = re.sub(r'&[a-z]+;', ' ', texto)
+        texto = unicodedata.normalize('NFKD', texto)
+        texto = ''.join(c for c in texto if not unicodedata.combining(c))
+        return texto.lower().strip()
+    
+    def _expandir_termos(self, termo: str) -> Set[str]:
+        """Expande termo usando sinônimos do domínio saúde"""
+        termos = set()
+        termo_norm = self._normalizar_texto(termo)
+        termos.add(termo_norm)
+        
+        # Buscar cada palavra do termo
+        palavras = termo_norm.split()
+        for palavra in palavras:
+            termos.add(palavra)
+        
+        # Buscar sinônimos
+        for chave, expansoes in EXPANSAO_TERMOS_SAUDE.items():
+            chave_norm = self._normalizar_texto(chave)
+            if chave_norm in termo_norm or termo_norm in chave_norm:
+                termos.add(chave_norm)
+                for exp in expansoes:
+                    termos.add(self._normalizar_texto(exp))
+        
+        # Buscar também se o termo está nas expansões
+        for chave, expansoes in EXPANSAO_TERMOS_SAUDE.items():
+            for exp in expansoes:
+                if self._normalizar_texto(exp) in termo_norm or termo_norm in self._normalizar_texto(exp):
+                    termos.add(self._normalizar_texto(chave))
+                    for e in expansoes:
+                        termos.add(self._normalizar_texto(e))
+        
+        # Remover termos muito genéricos
+        termos.discard('')
+        logger.info(f"[PREÇOS] Termos expandidos para '{termo}': {termos}")
+        return termos
+    
+    def _item_relevante(self, descricao: str, termos_expandidos: Set[str]) -> bool:
+        """Verifica se a descrição do item é relevante para os termos buscados"""
+        desc_norm = self._normalizar_texto(descricao)
+        if not desc_norm:
+            return False
+        
+        for termo in termos_expandidos:
+            if len(termo) >= 3 and termo in desc_norm:
+                return True
+        return False
+    
+    def _extrair_apresentacao(self, descricao: str) -> str:
+        """
+        Extrai a apresentação (dosagem/concentração) da descrição.
+        Ex: "DENOSUMABE 60MG 1ML" → "60MG"
+            "DENOSUMABE 120MG" → "120MG"
+            "HEPARINA SÓDICA 5000UI/ML" → "5000UI/ML"
+        """
+        desc_norm = self._normalizar_texto(descricao)
+        
+        # Padrões de dosagem comuns
+        padroes = [
+            r'(\d+[\.,]?\d*\s*mg/ml)',     # 20mg/ml
+            r'(\d+[\.,]?\d*\s*ui/ml)',      # 5000ui/ml
+            r'(\d+[\.,]?\d*\s*mcg/ml)',     # 100mcg/ml
+            r'(\d+[\.,]?\d*\s*mg)',          # 60mg
+            r'(\d+[\.,]?\d*\s*ml)',          # 1ml
+            r'(\d+[\.,]?\d*\s*ui)',          # 5000ui
+            r'(\d+[\.,]?\d*\s*mcg)',         # 120mcg
+            r'(\d+[\.,]?\d*\s*g\b)',         # 5g
+        ]
+        
+        encontrados = []
+        for padrao in padroes:
+            matches = re.findall(padrao, desc_norm)
+            for m in matches:
+                val = re.sub(r'\s+', '', m).upper()
+                if val not in encontrados:
+                    encontrados.append(val)
+        
+        if encontrados:
+            return ' '.join(encontrados[:2])  # Max 2 componentes (ex: "60MG 1ML")
+        return "SEM DOSAGEM"
+    
+    def _identificar_principio_ativo(self, descricao: str, termos_expandidos: Set[str]) -> str:
+        """Identifica o princípio ativo do item a partir da descrição"""
+        desc_norm = self._normalizar_texto(descricao)
+        
+        # Verificar qual sinônimo aparece na descrição
+        for termo in termos_expandidos:
+            if len(termo) >= 4 and termo in desc_norm:
+                return termo.upper()
+        
+        # Fallback: primeira palavra significativa
+        palavras = desc_norm.split()
+        for p in palavras:
+            if len(p) >= 4:
+                return p.upper()
+        return "OUTROS"
+    
+    def agrupar_por_apresentacao(self, itens: List[PrecoItem], termos_expandidos: Set[str]) -> List[ApresentacaoPrecos]:
+        """Agrupa itens por apresentação (dosagem) e calcula estatísticas"""
+        grupos = {}
+        
+        for item in itens:
+            principio = self._identificar_principio_ativo(item.descricao, termos_expandidos)
+            dosagem = self._extrair_apresentacao(item.descricao)
+            chave = f"{principio} {dosagem}"
+            
+            if chave not in grupos:
+                grupos[chave] = []
+            grupos[chave].append(item)
+        
+        apresentacoes = []
+        for nome, itens_grupo in sorted(grupos.items()):
+            valores = [it.valor_unitario for it in itens_grupo if it.valor_unitario > 0]
+            if not valores:
+                continue
+            
+            apresentacoes.append(ApresentacaoPrecos(
+                apresentacao=nome,
+                total_registros=len(itens_grupo),
+                preco_minimo=round(min(valores), 2),
+                preco_maximo=round(max(valores), 2),
+                preco_medio=round(statistics.mean(valores), 2),
+                preco_mediana=round(statistics.median(valores), 2),
+                itens=sorted(itens_grupo, key=lambda x: x.valor_unitario)
+            ))
+        
+        return apresentacoes
+    
     async def buscar_precos(
         self, 
         termo: str, 
         uf: str = None,
         limit: int = 100,
         use_cache: bool = True
-    ) -> ResumoPrecos:
+    ) -> Tuple[ResumoPrecos, List[ApresentacaoPrecos]]:
         """
         Busca preços históricos para um termo.
         
-        Args:
-            termo: Termo de busca (medicamento, produto)
-            uf: Filtrar por estado (opcional)
-            limit: Limite de resultados
-            use_cache: Usar cache MongoDB
-            
-        Returns:
-            ResumoPrecos com agregações e itens
+        v44: Agora retorna também agrupamento por apresentação.
         """
         termo_normalizado = termo.strip().lower()
         cache_key = f"{termo_normalizado}_{uf or 'BR'}"
         
-        # 1. Verificar cache
-        if use_cache:
-            cached = await self._buscar_cache(cache_key)
-            if cached:
-                logger.info(f"📦 [PREÇOS] Cache hit para: {termo}")
-                return cached
+        # Expandir termos com sinônimos
+        termos_expandidos = self._expandir_termos(termo)
         
-        logger.info(f"🔍 [PREÇOS] Buscando preços PNCP para: {termo}")
+        logger.info(f"[PRECOS] Buscando precos PNCP para: {termo} | Sinonimos: {termos_expandidos}")
         
-        # 2. Buscar na API PNCP
-        itens_pncp = await self._buscar_pncp(termo, uf, limit)
+        # 1. Buscar na API PNCP com TODOS os sinônimos
+        itens_pncp = await self._buscar_pncp_multi(termos_expandidos, uf, limit)
         
-        # 3. Buscar também no MongoDB local (editais já salvos)
+        # 2. Buscar também no MongoDB local
         itens_local = await self._buscar_local(termo, uf, limit)
         
-        # 4. Combinar resultados
-        todos_itens = itens_pncp + itens_local
+        # 3. Filtrar resultados locais por relevância
+        itens_local_filtrados = [
+            it for it in itens_local
+            if self._item_relevante(it.descricao, termos_expandidos)
+        ]
         
-        # 5. Remover duplicatas por hash
+        logger.info(f"[PRECOS] Local: {len(itens_local)} total → {len(itens_local_filtrados)} relevantes")
+        
+        # 4. Combinar resultados
+        todos_itens = itens_pncp + itens_local_filtrados
+        
+        # 5. Remover duplicatas
         itens_unicos = self._remover_duplicatas(todos_itens)
         
-        # 6. Calcular agregações
+        # 6. Calcular agregações gerais
         resumo = self._calcular_agregacoes(termo, itens_unicos)
         
-        # 7. Salvar no cache
-        if use_cache and resumo.total_registros > 0:
-            await self._salvar_cache(cache_key, resumo)
+        # 7. Agrupar por apresentação
+        apresentacoes = self.agrupar_por_apresentacao(itens_unicos, termos_expandidos)
         
-        return resumo
+        logger.info(f"[PRECOS] Total: {resumo.total_registros} itens em {len(apresentacoes)} apresentacoes")
+        
+        return resumo, apresentacoes
     
     async def _buscar_cache(self, cache_key: str) -> Optional[ResumoPrecos]:
         """Busca resultado em cache se ainda válido"""
@@ -223,17 +374,53 @@ class PrecosService:
         except Exception as e:
             logger.error(f"❌ [PREÇOS] Erro ao salvar cache: {str(e)}")
     
-    async def _buscar_pncp(
+    async def _buscar_pncp_multi(
+        self,
+        termos_expandidos: Set[str],
+        uf: str = None,
+        limit: int = 100
+    ) -> List[PrecoItem]:
+        """
+        Busca itens no PNCP usando múltiplos termos (sinônimos).
+        Filtra resultados por relevância.
+        """
+        itens_totais = []
+        termos_buscados = set()
+        
+        # Priorizar termos mais específicos (mais longos primeiro)
+        termos_ordenados = sorted(termos_expandidos, key=len, reverse=True)
+        
+        for termo in termos_ordenados[:4]:  # Max 4 buscas distintas
+            if len(termo) < 3:
+                continue
+            # Evitar buscar termos muito similares
+            skip = False
+            for tb in termos_buscados:
+                if termo in tb or tb in termo:
+                    skip = True
+                    break
+            if skip:
+                continue
+            
+            termos_buscados.add(termo)
+            itens = await self._buscar_pncp_single(termo, uf, limit)
+            
+            # Filtrar por relevância
+            for item in itens:
+                if self._item_relevante(item.descricao, termos_expandidos):
+                    itens_totais.append(item)
+        
+        logger.info(f"[PRECOS] PNCP multi-busca: {len(termos_buscados)} termos → {len(itens_totais)} itens relevantes")
+        return itens_totais
+    
+    async def _buscar_pncp_single(
         self, 
         termo: str, 
         uf: str = None, 
         limit: int = 100
     ) -> List[PrecoItem]:
         """
-        Busca itens homologados na API PNCP.
-        
-        Endpoint: /contratacoes/itens
-        Filtros: descrição, data publicação (24 meses)
+        Busca itens homologados na API PNCP para um termo único.
         """
         itens = []
         
@@ -292,8 +479,8 @@ class PrecosService:
                             descricao=reg.get('descricao', reg.get('objetoCompra', '')),
                             quantidade=float(reg.get('quantidade', 0)),
                             unidade=reg.get('unidadeMedida', 'UN'),
-                            valor_unitario=float(reg.get('valorUnitario', reg.get('valorUnitarioEstimado', 0))),
-                            valor_total=float(reg.get('valorTotal', reg.get('valorTotalEstimado', 0))),
+                            valor_unitario=round(float(reg.get('valorUnitario', reg.get('valorUnitarioEstimado', 0))), 2),
+                            valor_total=round(float(reg.get('valorTotal', reg.get('valorTotalEstimado', 0))), 2),
                             data_homologacao=reg.get('dataHomologacao', reg.get('dataResultado', reg.get('dataPublicacaoPncp', ''))),
                             modalidade=reg.get('modalidadeNome', reg.get('modalidade', 'Pregão')),
                             numero_processo=reg.get('numeroCompra', reg.get('numeroProcesso', '')),
@@ -484,11 +671,11 @@ class PrecosService:
         return ResumoPrecos(
             termo_pesquisado=termo,
             total_registros=len(itens),
-            preco_minimo=round(preco_minimo, 4),
-            preco_maximo=round(preco_maximo, 4),
-            preco_medio=round(preco_medio, 4),
-            preco_mediana=round(preco_mediana, 4),
-            desvio_padrao=round(desvio_padrao, 4),
+            preco_minimo=round(preco_minimo, 2),
+            preco_maximo=round(preco_maximo, 2),
+            preco_medio=round(preco_medio, 2),
+            preco_mediana=round(preco_mediana, 2),
+            desvio_padrao=round(desvio_padrao, 2),
             data_mais_antiga=datas_validas[0] if datas_validas else '',
             data_mais_recente=datas_validas[-1] if datas_validas else '',
             itens=sorted(itens, key=lambda x: x.valor_unitario)  # Ordenar por preço
