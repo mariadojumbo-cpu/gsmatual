@@ -998,36 +998,39 @@ function AppContent() {
     
     try {
       const textStr = String(text);
+      const highlightLower = highlight.trim().toLowerCase();
       
-      // v65.3: Dividir por vírgula para suportar múltiplos termos
-      // Filtrar termos com pelo menos 3 caracteres para evitar matches falsos
-      const termos = highlight.split(',')
-        .map(t => t.trim().toLowerCase())
-        .filter(t => t.length >= 3);
+      // Palavras do termo completo (3+ chars, sem preposições)
+      const stopWords = ['de', 'do', 'da', 'dos', 'das', 'para', 'com', 'sem', 'por', 'sol', 'inj'];
+      const todasPalavras = highlightLower.split(/\s+/).filter(t => t.length >= 3);
+      const palavrasChave = todasPalavras.filter(t => !stopWords.includes(t));
+      // Primeira palavra é sempre a mais importante (ex: "HEPARINA" em "HEPARINA SÓDICA BOVINA")
+      const palavraPrincipal = palavrasChave[0] || todasPalavras[0] || '';
       
-      if (termos.length === 0) return text;
+      if (!palavraPrincipal) return text;
       
-      // v65.3: Criar regex mais simples - só destacar a parte que contém o termo
-      const escapedTermos = termos.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-      const regex = new RegExp(`(${escapedTermos.join('|')})`, 'gi');
+      // Criar regex com todas as palavras
+      const escapedAll = todasPalavras.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const regex = new RegExp(`(${escapedAll.join('|')})`, 'gi');
       
-      // Dividir o texto
       const parts = textStr.split(regex);
-      
-      // Se não encontrou nada, retornar texto original
       if (parts.length === 1) return text;
       
       return (
         <span>
           {parts.map((part, i) => {
             if (!part) return null;
-            
-            // Verificar se esta parte É um dos termos buscados (match exato parcial)
             const partLower = part.toLowerCase();
-            const isMatch = termos.some(termo => partLower === termo);
+            const isMatch = todasPalavras.some(t => partLower === t);
             
             if (isMatch) {
-              return <mark key={`hl-${i}`} className="bg-yellow-300 px-1 font-bold">{part}</mark>;
+              // Palavra principal (ex: HEPARINA) → amarelo forte
+              const isPrincipal = partLower === palavraPrincipal || palavrasChave.includes(partLower);
+              if (isPrincipal) {
+                return <mark key={`hl-${i}`} className="bg-yellow-300 px-0.5 font-black text-slate-900">{part}</mark>;
+              }
+              // Palavras secundárias (ex: SÓDICA, BOVINA) → azul suave
+              return <mark key={`hl-${i}`} className="bg-blue-100 px-0.5 font-semibold text-blue-800">{part}</mark>;
             }
             return <span key={`txt-${i}`}>{part}</span>;
           })}
