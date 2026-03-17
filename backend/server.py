@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query, File, UploadFile, Form
+from fastapi import FastAPI, APIRouter, HTTPException, Query, File, UploadFile, Form, BackgroundTasks
 from fastapi.responses import StreamingResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -1222,27 +1222,25 @@ async def listar_alertas_anvisa(limit: int = Query(50, ge=1, le=200)):
 
 
 @api_router.post("/anvisa/atualizar")
-async def atualizar_anvisa():
-    """Executa coleta + análise ANVISA agora."""
-    from services.anvisa_scraper import AnvisaScraper
-    from services.desabastecimento_service import DesabastecimentoService
-    
-    scraper = AnvisaScraper()
-    alertas_brutos = await scraper.coletar_tudo()
-    
-    # Adicionar descontinuação
-    descont = await scraper.coletar_descontinuacao()
-    alertas_brutos.extend(descont)
-    
-    svc = DesabastecimentoService(db)
-    processados = await svc.processar_alertas(alertas_brutos)
-    stats = await svc.estatisticas()
-    
-    return {
-        "coletados": len(alertas_brutos),
-        "processados": len(processados),
-        "estatisticas": stats
-    }
+async def atualizar_anvisa(background_tasks: BackgroundTasks):
+    """Executa coleta + análise ANVISA em background."""
+    async def _run_scraper():
+        try:
+            from services.anvisa_scraper import AnvisaScraper
+            from services.desabastecimento_service import DesabastecimentoService
+            scraper = AnvisaScraper()
+            alertas_brutos = await scraper.coletar_tudo()
+            descont = await scraper.coletar_descontinuacao()
+            alertas_brutos.extend(descont)
+            svc = DesabastecimentoService(db)
+            await svc.processar_alertas(alertas_brutos)
+            logger.info(f"Scraper ANVISA concluído: {len(alertas_brutos)} alertas coletados")
+        except Exception as e:
+            logger.error(f"Scraper ANVISA erro: {e}")
+
+    import asyncio
+    asyncio.create_task(_run_scraper())
+    return {"status": "processando", "mensagem": "Coleta ANVISA + DOU iniciada em background. Atualize em ~60s."}
 
 
 @api_router.get("/anvisa/stats")

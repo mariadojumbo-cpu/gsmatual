@@ -912,12 +912,29 @@ function AppContent() {
     setAnvisaAtualizando(true);
     try {
       await axios.post(`${API}/anvisa/atualizar`);
-      await carregarAnvisa();
-      toast.success('ANVISA atualizada com sucesso!');
+      toast.info('Coleta ANVISA + DOU iniciada. Aguarde ~60s...');
+      // Poll for results every 10s for up to 90s
+      let attempts = 0;
+      const pollInterval = setInterval(async () => {
+        attempts++;
+        try {
+          await carregarAnvisa();
+          if (attempts >= 9) {
+            clearInterval(pollInterval);
+            setAnvisaAtualizando(false);
+            toast.success('ANVISA atualizada!');
+          }
+        } catch (e) { /* ignore */ }
+      }, 10000);
+      // Final timeout
+      setTimeout(() => {
+        clearInterval(pollInterval);
+        setAnvisaAtualizando(false);
+        carregarAnvisa();
+      }, 90000);
     } catch (err) {
       console.error('Erro ao atualizar ANVISA:', err);
       toast.error('Erro ao atualizar ANVISA');
-    } finally {
       setAnvisaAtualizando(false);
     }
   };
