@@ -1,41 +1,65 @@
-# GSM - Buscador de Editais (PRD)
+# GSM - Buscador de Editais - PRD
 
 ## Problema Original
-Sistema de busca de editais de licitação 100% independente. Módulo "Janela ANVISA" monitora fontes oficiais para detectar medicamentos em desabastecimento e correlacionar com oportunidades de licitação.
+Construir o "GSM - Buscador de Editais", uma aplicação de busca de licitações 100% independente de dados, que realiza buscas ao vivo em portais governamentais oficiais brasileiros.
 
-## Fluxo Principal
-1. Sistema coleta dados: ANVISA News, DOU Seção 1, DOU Full Content, CMED Desabastecimento
-2. Medicamentos aparecem como cards com nome em DESTAQUE + badge "JANELA ABERTA"
-3. "Localizar Editais" → busca pregões → mostra itens filtrados pelo medicamento
-4. "Ver Prova Documental" → abre link oficial ANVISA/DOU
-5. "Gerar Esclarecimento" → texto técnico com dados da empresa
+## Funcionalidades Principais
 
-## Implementado
-- [x] Motor de busca independente (PNCP + ComprasNet)
-- [x] **Busca completa de itens** - tamanhoPagina=500 retorna TODOS os itens do edital
-- [x] **Filtro inteligente de itens** - ao abrir "Ver Itens", os que contêm o termo buscado aparecem PRIMEIRO em destaque verde
-- [x] Scraper CMED - 11 medicamentos com desabastecimento confirmado
-- [x] Scraper ANVISA + DOU Seção 1 + Full Content Crawler
-- [x] Cards com 3 botões: Localizar Editais, Ver Prova Documental, Gerar Esclarecimento
-- [x] Modal de Esclarecimento com seleção de empresa + geração Gemini
-- [x] Background processing, Índice de Oportunidade
-- [x] DAMA IA, Central de Preços, Gestão de 10 empresas
+### 1. Janela ANVISA
+- Monitorar fontes oficiais (ANVISA, DOU, CMED)
+- Detectar janelas de importação para medicamentos em desabastecimento
+- Cards com botões: Localizar Editais, Ver Prova Documental, Gerar Esclarecimento
 
-## Fontes de Dados
-1. CMED Desabastecimento (gov.br/anvisa/cmed/risco-de-desabastecimento)
-2. ANVISA Notícias
-3. DOU Seção 1 + Full Content Crawler
-4. PNCP API + Compras.gov.br (licitações, itens completos)
+### 2. Buscador de Editais & Preços
+- Busca geral de licitações em portais governamentais
+- Central de Preços com histórico de 24 meses
 
-## Backlog
-### P0
-- [ ] Refatorar App.jsx em componentes menores
+## Arquitetura
+- **Frontend**: React + Shadcn/UI
+- **Backend**: FastAPI + MongoDB
+- **Integrações**: PNCP, Compras.gov.br, DOU, ANVISA, CMED, Gemini (LLM)
 
-### P1
-- [ ] PDF do esclarecimento com timbrado da empresa
-- [ ] Radar de Importação dedicado
-- [ ] Descontinuação de Medicamentos ANVISA (MicroStrategy)
+## O que foi implementado
 
-### P2
-- [ ] Detecção de medicamentos com baixa concorrência
-- [ ] Radar Farmacêutico unificado
+### Completo
+- Scraper CMED para medicamentos em risco de desabastecimento
+- Feature "Gerar Texto de Esclarecimento" com modal e seleção de empresa
+- Correção de paginação de itens de editais (até 500 itens)
+- Highlighting avançado de keywords (2 cores: primário/secundário)
+- Scraping assíncrono com BackgroundTasks
+- Limpeza de UI nos cards ANVISA
+- **[2026-03-17] Bug fix: Central de Preços - filtragem por relevância**
+  - Adicionada expansão de sinônimos (Prolia → Denosumabe → Xgeva)
+  - Filtragem pós-busca para remover resultados irrelevantes do PNCP
+  - Agrupamento por apresentação/dosagem (ex: 60MG, 120MG)
+  - Arredondamento de preços para 2 casas decimais
+
+### Backlog Priorizado
+
+#### P0
+- Refatorar App.jsx monolítico (~3000+ linhas) em componentes menores
+
+#### P1
+- Aprimorar "Gerar Esclarecimento" com dados do edital específico
+
+#### P2
+- Implementar detecção de medicamentos com baixa concorrência
+
+#### P3
+- Dashboard "Radar de Importação"
+- "Radar Farmacêutico" unificado
+- Integrar PowerBI da ANVISA
+- Monitoramento de decisões judiciais
+- Limpeza: revisar/remover comprasnet_client.py redundante
+
+## DB Schema
+- `anvisa_alerts`: medicamento_detectado, principio_ativo, tipo_alerta, situacao, fonte, link, janela_importacao, numero_re, decisao_judicial
+- `empresas`: id, razao_social, cnpj, endereco
+- `precos_cache`: cache_key, dados, criado_em
+
+## Key API Endpoints
+- `GET /api/search/unified` - Busca principal de editais
+- `POST /api/anvisa/run_scraper` - Executa scraper multi-fonte
+- `GET /api/anvisa/status` - Recupera alertas
+- `POST /api/anvisa/gerar_esclarecimento` - Gera texto de esclarecimento
+- `GET /api/precos/search` - Central de Preços (v44 com agrupamento por apresentação)
