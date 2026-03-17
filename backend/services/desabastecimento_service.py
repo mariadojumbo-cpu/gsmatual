@@ -124,15 +124,31 @@ class DesabastecimentoService:
         if not alertas_brutos:
             return []
 
+        # Separate CMED items (pre-classified) from items that need Gemini analysis
+        cmed_items = [a for a in alertas_brutos if a.get('is_cmed')]
+        outros_items = [a for a in alertas_brutos if not a.get('is_cmed')]
+
         vistos = set()
         unicos = []
-        for a in alertas_brutos:
+        for a in outros_items:
             key = hashlib.md5(a['titulo'].encode()).hexdigest()
             if key not in vistos:
                 vistos.add(key)
                 unicos.append(a)
 
+        # Analyze non-CMED items with Gemini
         analisados = await self._analisar_com_ia(unicos)
+
+        # Add CMED items directly (they come pre-classified with all fields)
+        for item in cmed_items:
+            # Calculate indice for CMED items
+            texto = f"{item.get('titulo','')} {item.get('situacao','')}"
+            item['gatilhos'] = detectar_gatilhos(texto)
+            item['indice_oportunidade'] = calcular_indice(
+                item['gatilhos'], 'ALTO', 'Importação',
+                janela_importacao=True,
+            )
+            analisados.append(item)
 
         for item in analisados:
             texto = f"{item.get('titulo','')} {item.get('descricao','')} {item.get('situacao','')}"

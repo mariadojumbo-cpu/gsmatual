@@ -136,6 +136,14 @@ class AnvisaScraper:
             if crawled:
                 logger.info(f'DOU full content: crawled {crawled} articles')
 
+        # Fonte 5: CMED - Medicamentos com desabastecimento confirmado
+        try:
+            cmed_items = await self.coletar_cmed()
+            todos.extend(cmed_items)
+            logger.info(f'CMED: {len(cmed_items)} medicamentos')
+        except Exception as e:
+            logger.error(f'CMED erro: {e}')
+
         # Filtrar relevantes e dedup
         alertas = self._filtrar_relevantes(todos)
         logger.info(f'Total coletado: {len(todos)} → {len(alertas)} alertas relevantes')
@@ -407,6 +415,12 @@ class AnvisaScraper:
             if key in vistos:
                 continue
 
+            # CMED items are always relevant (pre-classified)
+            if item.get('is_cmed'):
+                vistos.add(key)
+                alertas.append(item)
+                continue
+
             # Verificar relevância
             is_importacao = any(kw in texto for kw in KW_IMPORTACAO)
             is_judicial = any(kw in texto for kw in KW_JUDICIAL)
@@ -450,3 +464,154 @@ class AnvisaScraper:
 
     async def coletar_descontinuacao(self) -> List[Dict]:
         return []
+
+    # ===================== FONTE CMED - DESABASTECIMENTO CONFIRMADO =====================
+    async def coletar_cmed(self) -> List[Dict]:
+        """
+        Scraper da página CMED - Medicamentos com risco de desabastecimento.
+        URL: https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/cmed/risco-de-desabastecimento
+        
+        Extrai todos os medicamentos listados na página.
+        Cada medicamento é um alerta com janela_importacao=true.
+        """
+        url = 'https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/cmed/risco-de-desabastecimento'
+        resultados = []
+
+        try:
+            async with aiohttp.ClientSession(timeout=self.timeout, headers=self.headers) as session:
+                async with session.get(url) as resp:
+                    if resp.status != 200:
+                        logger.error(f'CMED page returned {resp.status}')
+                        return []
+                    html = await resp.text()
+
+            soup = BeautifulSoup(html, 'html.parser')
+            # Find the main content area
+            content = soup.find('div', id='content-core') or soup.find('div', class_='documentDescription') or soup.find('article')
+            if not content:
+                content = soup
+
+            text = content.get_text(separator='\n', strip=True)
+
+            # Extract medicines using Roman numeral pattern: "I - NOME (DOSE)"
+            # Pattern matches: "I - SULFATO DE AMICACINA (250 MG/ML SOL INJ);"
+            med_pattern = re.compile(
+                r'(?:^|\n)\s*(?:[IVXLC]+)\s*[-–]\s*(.+?)(?:\s*[;.]?\s*$|\s*(?:e\s*$))',
+                re.MULTILINE
+            )
+            matches = med_pattern.findall(text)
+
+            # Clean up matches
+            cleaned = []
+            seen = set()
+            for m in matches:
+                clean = m.strip().rstrip(';.,').strip()
+                # Remove trailing "e" (from "X; e")
+                if clean.endswith(' e') or clean.endswith(' E'):
+                    clean = clean[:-2].strip()
+                clean = clean.rstrip(';.,').strip()
+                if not clean or len(clean) < 5:
+                    continue
+                if clean.upper().startswith(('A LIBERAÇÃO', 'PARA QUE', 'VALE RESSALTAR')):
+                    continue
+                # Dedup by first 20 chars uppercase
+                dedup_key = clean.upper()[:20]
+                if dedup_key in seen:
+                    continue
+                seen.add(dedup_key)
+                cleaned.append(clean)
+            matches = cleaned
+
+            # Also try bold patterns from HTML
+            for tag in content.find_all(['strong', 'b']):
+                tag_text = tag.get_text(strip=True)
+                # Match patterns like "HEPARINA SÓDICA SUÍNA 5.000 UI"
+                if re.match(r'^[A-ZÁÉÍÓÚÂÊÔÃÕÇ\s]+\d', tag_text) and len(tag_text) > 8:
+                    clean = tag_text.strip().rstrip(';.,').strip()
+                    if clean.endswith(' e') or clean.endswith(' E'):
+                        clean = clean[:-2].strip()
+                    dedup_key = clean.upper()[:25]
+                    if dedup_key not in seen and clean not in matches:
+                        seen.add(dedup_key)
+                        matches.append(clean)
+
+            # Determine which phase each medicine belongs to
+            fases_text = text.lower()
+            fases = []
+            for i, match in enumerate(matches):
+                clean = match.strip().rstrip(';.,')
+                if not clean or len(clean) < 5:
+                    continue
+                if clean.upper().startswith(('A LIBERAÇÃO', 'PARA QUE', 'VALE RESSALTAR')):
+                    continue
+
+                # Extract medicine name and dose
+                dose_match = re.match(r'(.+?)\s*\((.+?)\)', clean)
+                if dose_match:
+                    nome = dose_match.group(1).strip()
+                    dose = dose_match.group(2).strip()
+                else:
+                    # Try to split name from dose at first number after space
+                    name_dose = re.match(r'^([A-ZÁÉÍÓÚÂÊÔÃÕÇ\s]+?)\s+(\d.+)$', clean)
+                    if name_dose:
+                        nome = name_dose.group(1).strip()
+                        dose = name_dose.group(2).strip()
+                    else:
+                        nome = clean
+                        dose = ''
+
+                # Determine phase based on position
+                fase = self._detectar_fase(text, clean)
+
+                resultados.append({
+                    'titulo': f'{nome} - Desabastecimento CMED',
+                    'medicamento_detectado': nome,
+                    'principio_ativo': nome,
+                    'dose': dose,
+                    'tipo_alerta': 'desabastecimento',
+                    'situacao': f'Risco de desabastecimento confirmado pela CMED (Resolução CM-CMED nº 07/2022) - {fase}',
+                    'fonte': 'CMED/ANVISA',
+                    'link': url,
+                    'risco': 'ALTO',
+                    'oportunidade': 'Importação',
+                    'janela_importacao': True,
+                    'motivo_janela': f'Medicamento com risco de desabastecimento confirmado oficialmente pela CMED. Liberação de preços para garantir abastecimento.',
+                    'fase_cmed': fase,
+                    'base_legal': 'Resolução CM-CMED nº 7, de 1º de junho de 2022',
+                    'coletado_em': datetime.now(timezone.utc).isoformat(),
+                    'tipo_documento': 'Resolução CMED',
+                    'is_cmed': True,
+                })
+
+            logger.info(f'CMED: {len(resultados)} medicamentos extraídos')
+            return resultados
+
+        except Exception as e:
+            logger.error(f'CMED scraper erro: {e}')
+            return []
+
+    @staticmethod
+    def _detectar_fase(text: str, med_name: str) -> str:
+        """Detecta a qual fase de liberação o medicamento pertence."""
+        text_lower = text.lower()
+        med_lower = med_name.lower()
+        
+        # Find position of medicine in text
+        pos = text_lower.find(med_lower)
+        if pos < 0:
+            return 'CMED'
+
+        # Find which phase section it's in
+        fases_pos = []
+        for marker in ['1ª fase', '2ª fase', '3ª fase', '4ª fase']:
+            idx = text_lower.find(marker)
+            if idx >= 0:
+                fases_pos.append((idx, marker.upper()))
+
+        fases_pos.sort()
+        fase = 'CMED'
+        for fase_idx, fase_name in fases_pos:
+            if pos > fase_idx:
+                fase = fase_name
+        return fase
+
