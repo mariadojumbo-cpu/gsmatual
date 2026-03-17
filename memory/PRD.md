@@ -1,42 +1,31 @@
 # GSM - Buscador de Editais (PRD)
 
 ## Problema Original
-Sistema de busca de editais de licitação 100% independente. Módulo principal: "Janela ANVISA" monitora fontes oficiais para detectar medicamentos em desabastecimento e autorizações de importação, correlacionando com oportunidades de licitação.
+Sistema de busca de editais de licitação 100% independente. Módulo "Janela ANVISA" monitora fontes oficiais para detectar medicamentos em desabastecimento e correlacionar com oportunidades de licitação.
 
 ## Fluxo Principal
-1. Sistema coleta dados de 5 fontes: ANVISA News, DOU Seção 1, DOU Full Content, CMED Desabastecimento
+1. Sistema coleta dados: ANVISA News, DOU Seção 1, DOU Full Content, CMED Desabastecimento
 2. Medicamentos aparecem como cards com nome em DESTAQUE + badge "JANELA ABERTA"
-3. Usuário clica "Localizar Editais" → busca automática de pregões
-4. Usuário clica "Ver Prova Documental" → abre link oficial ANVISA/DOU
-5. Usuário clica "Gerar Esclarecimento" → texto técnico com dados da empresa
-
-## Arquitetura
-- Frontend: React (App.jsx ~3000 linhas)
-- Backend: FastAPI + MongoDB
-- Scrapers: ANVISA news + DOU Seção 1 + DOU Full Content + CMED
-- IA: Gemini 2.5 Flash (Emergent LLM Key)
-- Busca: PNCP + Compras.gov.br
+3. "Localizar Editais" → busca pregões → mostra itens filtrados pelo medicamento
+4. "Ver Prova Documental" → abre link oficial ANVISA/DOU
+5. "Gerar Esclarecimento" → texto técnico com dados da empresa
 
 ## Implementado
 - [x] Motor de busca independente (PNCP + ComprasNet)
-- [x] Scraper ANVISA notícias
-- [x] Scraper DOU Seção 1 + Full Content Crawler
-- [x] **Scraper CMED** - coleta medicamentos com desabastecimento confirmado
-  - 11 medicamentos: Amicacina, Aminofilina, Dopamina, Dipirona, Imunoglobulina, Magnésio, Fitomenadiona, Salbutamol, Ocitocina, Heparina Suína, Heparina Bovina
-  - Com dose, fase e janela_importacao=true
-  - Lógica diária: quem entrou aparece, quem saiu some
+- [x] **Busca completa de itens** - tamanhoPagina=500 retorna TODOS os itens do edital
+- [x] **Filtro inteligente de itens** - ao abrir "Ver Itens", os que contêm o termo buscado aparecem PRIMEIRO em destaque verde
+- [x] Scraper CMED - 11 medicamentos com desabastecimento confirmado
+- [x] Scraper ANVISA + DOU Seção 1 + Full Content Crawler
 - [x] Cards com 3 botões: Localizar Editais, Ver Prova Documental, Gerar Esclarecimento
-- [x] Modal de Esclarecimento com seleção de empresa cadastrada
-- [x] Geração de texto técnico (Gemini + template fallback)
-- [x] Background processing (sem timeout)
+- [x] Modal de Esclarecimento com seleção de empresa + geração Gemini
+- [x] Background processing, Índice de Oportunidade
 - [x] DAMA IA, Central de Preços, Gestão de 10 empresas
 
 ## Fontes de Dados
-1. ANVISA Notícias
-2. DOU Seção 1 (Resolução-RE, decisão judicial)
-3. DOU Full Content Crawler
-4. **CMED Desabastecimento** (gov.br/anvisa/cmed/risco-de-desabastecimento)
-5. PNCP + Compras.gov.br (licitações)
+1. CMED Desabastecimento (gov.br/anvisa/cmed/risco-de-desabastecimento)
+2. ANVISA Notícias
+3. DOU Seção 1 + Full Content Crawler
+4. PNCP API + Compras.gov.br (licitações, itens completos)
 
 ## Backlog
 ### P0
@@ -44,8 +33,8 @@ Sistema de busca de editais de licitação 100% independente. Módulo principal:
 
 ### P1
 - [ ] PDF do esclarecimento com timbrado da empresa
-- [ ] Radar de Importação dedicado (dashboard só janelas abertas)
-- [ ] Descontinuação de Medicamentos ANVISA (MicroStrategy dashboard)
+- [ ] Radar de Importação dedicado
+- [ ] Descontinuação de Medicamentos ANVISA (MicroStrategy)
 
 ### P2
 - [ ] Detecção de medicamentos com baixa concorrência

@@ -318,11 +318,11 @@ class MotorBuscaIndependente:
         return []
 
     async def buscar_itens(self, cnpj: str, ano: str, seq: str) -> List[Dict]:
-        """Busca itens de uma contratação no PNCP."""
+        """Busca TODOS os itens de uma contratação no PNCP."""
         try:
             url = f"{PNCP_API}/orgaos/{cnpj}/compras/{ano}/{seq}/itens"
             async with aiohttp.ClientSession(timeout=self.timeout) as s:
-                async with s.get(url) as r:
+                async with s.get(url, params={'tamanhoPagina': 500}) as r:
                     if r.status == 200:
                         data = await r.json()
                         return [{

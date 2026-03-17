@@ -1323,26 +1323,97 @@ function AppContent() {
                             {expandedItens[bid.id] === 'loading' ? (
                               <div className="p-6 text-center text-slate-400">Carregando itens do PNCP...</div>
                             ) : bid.itens.length > 0 ? (
-                              <table className="w-full text-sm">
-                                <thead className="bg-slate-100">
-                                  <tr className="text-xs font-black text-slate-500 uppercase tracking-wider">
-                                    <th className="px-4 py-3 text-left">Item</th>
-                                    <th className="px-4 py-3 text-left">Descricao</th>
-                                    <th className="px-4 py-3 text-right">Qtd</th>
-                                    <th className="px-4 py-3 text-right">Valor</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
-                                  {bid.itens.map((item, idx) => (
-                                    <tr key={`${bid.id}-item-${idx}`} className="hover:bg-slate-50">
-                                      <td className="px-4 py-3 text-blue-600 font-black">#{item.numero}</td>
-                                      <td className="px-4 py-3 font-semibold text-slate-700">{highlightText(item.descricao, searchTerm)}</td>
-                                      <td className="px-4 py-3 text-right font-bold">{item.quantidade} {item.unidade}</td>
-                                      <td className="px-4 py-3 text-right font-black">{item.valor_total}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
+                              (() => {
+                                // Separar itens que contêm o termo de busca (mostrar primeiro)
+                                const termoBusca = searchTerm ? searchTerm.toLowerCase().split(/\s+/).filter(p => p.length >= 3) : [];
+                                let itensMatch = [];
+                                let itensOutros = [];
+                                if (termoBusca.length > 0) {
+                                  bid.itens.forEach(item => {
+                                    const desc = (item.descricao || '').toLowerCase();
+                                    if (termoBusca.some(p => desc.includes(p))) {
+                                      itensMatch.push(item);
+                                    } else {
+                                      itensOutros.push(item);
+                                    }
+                                  });
+                                } else {
+                                  itensOutros = bid.itens;
+                                }
+                                const totalItens = bid.itens.length;
+                                const showAll = expandedItens[bid.id] === 'all';
+                                return (
+                                  <div>
+                                    {/* Itens que contêm o termo de busca - sempre visíveis */}
+                                    {itensMatch.length > 0 && (
+                                      <div className="bg-emerald-50 border-b-2 border-emerald-300">
+                                        <p className="px-4 py-2 text-xs font-black text-emerald-700 uppercase bg-emerald-100">
+                                          {itensMatch.length} item(ns) com "{searchTerm}" (de {totalItens} itens totais)
+                                        </p>
+                                        <table className="w-full text-sm">
+                                          <thead className="bg-emerald-100">
+                                            <tr className="text-xs font-black text-emerald-600 uppercase tracking-wider">
+                                              <th className="px-4 py-2 text-left">Item</th>
+                                              <th className="px-4 py-2 text-left">Descricao</th>
+                                              <th className="px-4 py-2 text-right">Qtd</th>
+                                              <th className="px-4 py-2 text-right">Valor</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody className="divide-y divide-emerald-100">
+                                            {itensMatch.map((item, idx) => (
+                                              <tr key={`match-${bid.id}-${idx}`} className="bg-emerald-50/50">
+                                                <td className="px-4 py-3 text-emerald-700 font-black">#{item.numero}</td>
+                                                <td className="px-4 py-3 font-semibold text-slate-800">{highlightText(item.descricao, searchTerm)}</td>
+                                                <td className="px-4 py-3 text-right font-bold">{item.quantidade} {item.unidade}</td>
+                                                <td className="px-4 py-3 text-right font-black">{item.valor_total}</td>
+                                              </tr>
+                                            ))}
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                    )}
+                                    {/* Demais itens - colapsáveis */}
+                                    {itensOutros.length > 0 && (
+                                      <div>
+                                        {(showAll || itensMatch.length === 0) ? (
+                                          <table className="w-full text-sm">
+                                            <thead className="bg-slate-100">
+                                              <tr className="text-xs font-black text-slate-500 uppercase tracking-wider">
+                                                <th className="px-4 py-2 text-left">Item</th>
+                                                <th className="px-4 py-2 text-left">Descricao</th>
+                                                <th className="px-4 py-2 text-right">Qtd</th>
+                                                <th className="px-4 py-2 text-right">Valor</th>
+                                              </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100">
+                                              {(itensMatch.length === 0 ? itensOutros.slice(0, showAll ? itensOutros.length : 15) : itensOutros).map((item, idx) => (
+                                                <tr key={`other-${bid.id}-${idx}`} className="hover:bg-slate-50">
+                                                  <td className="px-4 py-3 text-blue-600 font-black">#{item.numero}</td>
+                                                  <td className="px-4 py-3 font-semibold text-slate-700">{highlightText(item.descricao, searchTerm)}</td>
+                                                  <td className="px-4 py-3 text-right font-bold">{item.quantidade} {item.unidade}</td>
+                                                  <td className="px-4 py-3 text-right font-black">{item.valor_total}</td>
+                                                </tr>
+                                              ))}
+                                            </tbody>
+                                          </table>
+                                        ) : null}
+                                        {itensMatch.length > 0 && !showAll && (
+                                          <button onClick={() => setExpandedItens(prev => ({...prev, [bid.id]: 'all'}))}
+                                            className="w-full py-2 text-xs font-bold text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all">
+                                            Ver todos os {itensOutros.length} itens restantes
+                                          </button>
+                                        )}
+                                        {itensMatch.length === 0 && !showAll && itensOutros.length > 15 && (
+                                          <button onClick={() => setExpandedItens(prev => ({...prev, [bid.id]: 'all'}))}
+                                            className="w-full py-2 text-xs font-bold text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all">
+                                            Ver todos os {itensOutros.length} itens (+{itensOutros.length - 15} restantes)
+                                          </button>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })()
                             ) : bid.itens_texto ? (
                               <div className="p-4 bg-slate-50 max-h-64 overflow-y-auto">
                                 <p className="text-xs font-bold text-slate-400 uppercase mb-2">Itens do Edital:</p>
