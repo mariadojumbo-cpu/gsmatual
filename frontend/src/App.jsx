@@ -2509,7 +2509,20 @@ function AppContent() {
                         <div className={`w-3 h-3 rounded-full ${apIdx === 0 ? 'bg-emerald-500' : apIdx === 1 ? 'bg-blue-500' : 'bg-amber-500'}`}/>
                         <div className="text-left">
                           <h3 className="text-lg font-black text-slate-800 uppercase tracking-wide">{ap.nome}</h3>
-                          <p className="text-xs text-slate-400 font-semibold">{ap.total} registro{ap.total !== 1 ? 's' : ''}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="text-xs text-slate-400 font-semibold">{ap.total} registro{ap.total !== 1 ? 's' : ''}</p>
+                            <a
+                              href={`https://pncp.gov.br/app/editais?q=${encodeURIComponent(ap.nome.split(' ')[0])}&pagina=1`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid={`apresentacao-pncp-link-${apIdx}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 hover:bg-blue-200 hover:text-blue-900 transition-colors"
+                              title="Consultar no Portal PNCP"
+                            >
+                              PNCP <ExternalLink size={9}/>
+                            </a>
+                          </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-5">
