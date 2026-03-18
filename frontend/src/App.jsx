@@ -2667,22 +2667,50 @@ function AppContent() {
                                     </td>
                                     <td className="px-4 py-3 text-slate-500 text-xs">{item.data_homologacao?.substring(0, 10) || '-'}</td>
                                     <td className="px-4 py-3">
-                                      {item.fonte === 'PNCP' && item.numero_processo ? (
-                                        <a 
-                                          href={`https://pncp.gov.br/app/editais/${item.numero_processo}`}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          data-testid={`preco-fonte-link-${apIdx}-${idx}`}
-                                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700 hover:bg-blue-200 hover:text-blue-900 transition-colors cursor-pointer"
-                                          title="Abrir no Portal PNCP"
-                                        >
-                                          {item.fonte} <ExternalLink size={11}/>
-                                        </a>
-                                      ) : (
-                                        <span className={`px-2 py-1 rounded-full text-xs font-bold ${item.fonte === 'PNCP' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
-                                          {item.fonte}
-                                        </span>
-                                      )}
+                                      {(() => {
+                                        const fonte = item.fonte || '';
+                                        const np = item.numero_processo || '';
+                                        let url = '';
+                                        let label = fonte;
+                                        
+                                        // PNCP direto (cnpj/ano/seq)
+                                        if (fonte === 'PNCP' && np.match(/^\d{10,}\/\d{4}\/\d+$/)) {
+                                          url = `https://pncp.gov.br/app/editais/${np}`;
+                                          label = 'PNCP';
+                                        } else if (fonte.includes('PNCP') || fonte.includes('Portal Nacional')) {
+                                          url = np ? `https://pncp.gov.br/app/editais?q=${encodeURIComponent(np.replace(/^PE\s*/i, ''))}` : 'https://pncp.gov.br/app/editais';
+                                          label = 'PNCP';
+                                        } else if (fonte.includes('Licitar Digital')) {
+                                          url = 'https://licitardigital.com.br/';
+                                          label = 'Licitar Digital';
+                                        } else if (fonte.includes('ComprasNet')) {
+                                          url = 'https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras';
+                                          label = 'ComprasNet';
+                                        } else if (fonte === 'BNC') {
+                                          url = 'https://bnc.org.br/';
+                                          label = 'BNC';
+                                        } else if (fonte.includes('BLL')) {
+                                          url = 'https://bllcompras.com/';
+                                          label = 'BLL Compras';
+                                        }
+                                        
+                                        return url ? (
+                                          <a 
+                                            href={url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            data-testid={`preco-fonte-link-${apIdx}-${idx}`}
+                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700 hover:bg-blue-200 hover:text-blue-900 transition-colors cursor-pointer"
+                                            title={`Abrir no ${label}${np ? ' - ' + np : ''}`}
+                                          >
+                                            {label} <ExternalLink size={11}/>
+                                          </a>
+                                        ) : (
+                                          <span className="px-2 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                                            {fonte}
+                                          </span>
+                                        );
+                                      })()}
                                     </td>
                                   </tr>
                                 ))}
