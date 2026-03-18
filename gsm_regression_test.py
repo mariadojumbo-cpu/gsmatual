@@ -9,7 +9,7 @@ Testa todos os componentes conforme review request:
 4. GERENCIAMENTO DE LISTAS (/api/listas)
 5. ENDPOINTS AUXILIARES (/api/states, /api/stats)
 
-URL: https://gsm-edital-finder.preview.emergentagent.com
+URL: https://anvisa-radar.preview.emergentagent.com
 """
 
 import requests
@@ -23,7 +23,7 @@ import os
 from io import StringIO
 
 # Configuração
-BACKEND_URL = "https://gsm-edital-finder.preview.emergentagent.com/api"
+BACKEND_URL = "https://anvisa-radar.preview.emergentagent.com/api"
 TIMEOUT = 30
 
 class GSMRegressionTester:

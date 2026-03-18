@@ -249,7 +249,7 @@ Estatísticas do sistema
 ### Frontend
 ```bash
 # Porta: 3000
-# URL: https://gsm-edital-finder.preview.emergentagent.com
+# URL: https://anvisa-radar.preview.emergentagent.com
 ```
 
 ### MongoDB
