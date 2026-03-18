@@ -130,6 +130,12 @@ function AppContent() {
   const [esclarecimentoTexto, setEsclarecimentoTexto] = useState('');
   const [esclarecimentoGerando, setEsclarecimentoGerando] = useState(false);
 
+  // DAMA P0: Vigência Normativa
+  const [vigenciaValidacao, setVigenciaValidacao] = useState(null);
+  const [vigenciaLoading, setVigenciaLoading] = useState(false);
+  const [vigenciaBloqueio, setVigenciaBloqueio] = useState(false);
+  const [vigenciaForceGenerate, setVigenciaForceGenerate] = useState(false);
+
   // Empresas v63.0 - 10 Slots Editáveis com Timbrado
   const [companies, setCompanies] = useState([
     { 
@@ -994,14 +1000,44 @@ function AppContent() {
         link_prova: esclarecimentoAlerta.link || '',
         tipo_alerta: esclarecimentoAlerta.tipo_alerta,
         empresa_id: esclarecimentoEmpresa,
+        force_generate: vigenciaForceGenerate,
       });
+      // DAMA P0: Handle vigencia block
+      if (res.data.bloqueado) {
+        setVigenciaBloqueio(true);
+        setVigenciaValidacao(prev => ({
+          ...prev,
+          bloqueios: res.data.vigencia_alertas || [],
+          tem_bloqueio: true,
+        }));
+        toast.warning('Normas caducas/revogadas detectadas. Revise antes de gerar.');
+        setEsclarecimentoGerando(false);
+        return;
+      }
       setEsclarecimentoTexto(res.data.texto);
-      toast.success('Esclarecimento gerado!');
+      toast.success('Esclarecimento gerado com validação DAMA!');
     } catch (err) {
       console.error('Erro ao gerar esclarecimento:', err);
       toast.error('Erro ao gerar esclarecimento');
     } finally {
       setEsclarecimentoGerando(false);
+    }
+  };
+
+  // DAMA P0: Validar vigência antes de gerar
+  const validarVigenciaEsclarecimento = async () => {
+    setVigenciaLoading(true);
+    try {
+      const res = await axios.post(`${API}/dama/vigencia/validar-esclarecimento`);
+      setVigenciaValidacao(res.data);
+      setVigenciaBloqueio(res.data.tem_bloqueio || false);
+      if (res.data.tem_bloqueio) {
+        toast.warning('DAMA: Normas caducas detectadas!');
+      }
+    } catch (err) {
+      console.error('Erro na validação DAMA:', err);
+    } finally {
+      setVigenciaLoading(false);
     }
   };
 
@@ -2849,6 +2885,10 @@ function AppContent() {
                                 setEsclarecimentoTexto('');
                                 setEsclarecimentoEmpresa(companies.find(c => c.name)?.id || '');
                                 setEsclarecimentoModal(true);
+                                setVigenciaValidacao(null);
+                                setVigenciaBloqueio(false);
+                                setVigenciaForceGenerate(false);
+                                validarVigenciaEsclarecimento();
                               }}
                               className="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-black hover:bg-purple-700 transition-all inline-flex items-center gap-1.5 shadow">
                               <FileText size={14}/> Gerar Esclarecimento
@@ -2926,15 +2966,135 @@ function AppContent() {
                   </select>
                 </div>
 
+                {/* DAMA P0: Painel de Validação de Vigência */}
+                <div data-testid="dama-vigencia-panel" className="rounded-2xl border-2 overflow-hidden">
+                  <div className={`px-4 py-3 flex items-center justify-between ${
+                    vigenciaLoading ? 'bg-slate-50 border-slate-200' :
+                    vigenciaBloqueio ? 'bg-red-50 border-red-300' :
+                    vigenciaValidacao ? 'bg-emerald-50 border-emerald-300' :
+                    'bg-slate-50 border-slate-200'
+                  }`}>
+                    <div className="flex items-center gap-2">
+                      <Shield size={18} className={
+                        vigenciaLoading ? 'text-slate-400 animate-pulse' :
+                        vigenciaBloqueio ? 'text-red-600' :
+                        vigenciaValidacao ? 'text-emerald-600' :
+                        'text-slate-400'
+                      }/>
+                      <span className="text-sm font-black uppercase tracking-wide">
+                        DAMA - Validação de Vigência
+                      </span>
+                    </div>
+                    {vigenciaLoading && (
+                      <Loader2 size={16} className="animate-spin text-slate-500"/>
+                    )}
+                    {!vigenciaLoading && vigenciaValidacao && (
+                      <span className={`text-xs font-black px-2 py-0.5 rounded-full ${
+                        vigenciaBloqueio ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'
+                      }`}>
+                        {vigenciaBloqueio ? 'BLOQUEIO' : 'APROVADO'}
+                      </span>
+                    )}
+                  </div>
+                  
+                  {vigenciaLoading && (
+                    <div className="p-4 bg-white text-center">
+                      <p className="text-xs text-slate-500">Verificando vigência das resoluções CMED...</p>
+                    </div>
+                  )}
+                  
+                  {!vigenciaLoading && vigenciaValidacao && (
+                    <div className="p-4 bg-white space-y-3">
+                      {/* Stats */}
+                      {vigenciaValidacao.stats && (
+                        <div className="flex flex-wrap gap-2">
+                          <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-bold">
+                            {vigenciaValidacao.stats.vigentes || 0} Vigentes
+                          </span>
+                          <span className="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs font-bold">
+                            {vigenciaValidacao.stats.vigentes_com_alteracoes || 0} Com Alterações
+                          </span>
+                          <span className="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">
+                            {vigenciaValidacao.stats.caducas || 0} Caducas
+                          </span>
+                          <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs font-bold">
+                            {vigenciaValidacao.stats.revogadas || 0} Revogadas
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Validation results */}
+                      {vigenciaValidacao.validacao && vigenciaValidacao.validacao.map((v, i) => (
+                        <div key={i} data-testid={`vigencia-check-${i}`}
+                          className={`flex items-start gap-2 p-2 rounded-lg text-xs ${
+                            !v.encontrada ? 'bg-slate-50 text-slate-500' :
+                            v.pode_usar ? 'bg-emerald-50 text-emerald-800' :
+                            'bg-red-50 text-red-800'
+                          }`}>
+                          {!v.encontrada ? (
+                            <AlertCircle size={14} className="text-slate-400 mt-0.5 flex-shrink-0"/>
+                          ) : v.pode_usar ? (
+                            <CheckCircle size={14} className="text-emerald-600 mt-0.5 flex-shrink-0"/>
+                          ) : (
+                            <AlertTriangle size={14} className="text-red-600 mt-0.5 flex-shrink-0"/>
+                          )}
+                          <div>
+                            <span className="font-bold">{v.referencia_buscada}</span>
+                            <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-black ${
+                              v.status === 'vigente' ? 'bg-emerald-200 text-emerald-800' :
+                              v.status === 'vigente com alterações' ? 'bg-amber-200 text-amber-800' :
+                              v.status === 'caduca' ? 'bg-red-200 text-red-800' :
+                              v.status === 'revogada' ? 'bg-red-300 text-red-900' :
+                              'bg-slate-200 text-slate-600'
+                            }`}>{v.status?.toUpperCase() || 'N/A'}</span>
+                            {v.alerta && <p className="mt-1 text-[11px] opacity-80">{v.alerta}</p>}
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Bloqueio warning + override */}
+                      {vigenciaBloqueio && (
+                        <div className="bg-red-100 border border-red-300 p-3 rounded-xl space-y-2">
+                          <p className="text-xs font-bold text-red-800 flex items-center gap-1">
+                            <AlertTriangle size={14}/> Normas caducas/revogadas detectadas
+                          </p>
+                          <p className="text-[11px] text-red-700">
+                            O sistema identificou normas que não estão mais vigentes. 
+                            O texto gerado usará APENAS normas válidas, mas recomendamos revisão.
+                          </p>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input 
+                              type="checkbox"
+                              data-testid="vigencia-force-checkbox"
+                              checked={vigenciaForceGenerate}
+                              onChange={(e) => setVigenciaForceGenerate(e.target.checked)}
+                              className="w-4 h-4 rounded border-red-300 text-red-600 focus:ring-red-500"
+                            />
+                            <span className="text-xs font-bold text-red-800">
+                              Estou ciente e desejo gerar mesmo assim
+                            </span>
+                          </label>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {/* Botão gerar */}
                 <button 
                   data-testid="esclarecimento-gerar-btn"
                   onClick={gerarEsclarecimento}
-                  disabled={esclarecimentoGerando || !esclarecimentoEmpresa}
-                  className="w-full py-4 bg-purple-600 text-white rounded-xl font-black uppercase hover:bg-purple-700 disabled:opacity-50 flex items-center justify-center gap-3 transition-all"
+                  disabled={esclarecimentoGerando || !esclarecimentoEmpresa || vigenciaLoading || (vigenciaBloqueio && !vigenciaForceGenerate)}
+                  className={`w-full py-4 rounded-xl font-black uppercase flex items-center justify-center gap-3 transition-all ${
+                    vigenciaBloqueio && !vigenciaForceGenerate 
+                      ? 'bg-red-200 text-red-500 cursor-not-allowed' 
+                      : 'bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50'
+                  }`}
                 >
                   {esclarecimentoGerando ? (
-                    <><Loader2 size={20} className="animate-spin"/> Gerando com IA...</>
+                    <><Loader2 size={20} className="animate-spin"/> Gerando com IA + DAMA...</>
+                  ) : vigenciaBloqueio && !vigenciaForceGenerate ? (
+                    <><Shield size={20}/> Bloqueado - Marque a caixa para prosseguir</>
                   ) : (
                     <><Zap size={20}/> Gerar Texto de Esclarecimento</>
                   )}

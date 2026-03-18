@@ -1255,10 +1255,10 @@ async def stats_anvisa():
 async def gerar_esclarecimento_anvisa(data: dict):
     """
     Gera texto de esclarecimento técnico para órgão público.
-    Informa que o medicamento está em desabastecimento (com link da prova)
-    e que a empresa oferecerá produto importado.
+    DAMA P0: Inclui validação de vigência normativa.
     """
     from services.esclarecimento_service import gerar_esclarecimento
+    from services.vigencia_service import get_vigencia_service
 
     medicamento = data.get('medicamento', '')
     principio_ativo = data.get('principio_ativo', medicamento)
@@ -1267,9 +1267,34 @@ async def gerar_esclarecimento_anvisa(data: dict):
     tipo_alerta = data.get('tipo_alerta', '')
     empresa_id = data.get('empresa_id', '')
     edital_info = data.get('edital_info')
+    force_generate = data.get('force_generate', False)
 
     if not medicamento:
         raise HTTPException(status_code=400, detail="Medicamento é obrigatório")
+
+    # DAMA P0: Validar vigência das normas antes de gerar
+    vigencia_svc = get_vigencia_service(db)
+    stats = await vigencia_svc.get_stats()
+    if stats['total'] == 0:
+        await vigencia_svc.scrape_resolucoes()
+
+    vigencia_vigentes = await vigencia_svc.get_resolucoes_vigentes()
+    
+    # Verificar normas-chave
+    normas_check = ["Resolução 07/2022", "Resolução 02/2004"]
+    vigencia_alertas = []
+    for norma in normas_check:
+        check = await vigencia_svc.verificar_vigencia(norma)
+        if check.get('encontrada') and not check.get('pode_usar'):
+            vigencia_alertas.append(check)
+
+    # Se há bloqueio e não forçou geração, retornar aviso
+    if vigencia_alertas and not force_generate:
+        return {
+            'bloqueado': True,
+            'vigencia_alertas': vigencia_alertas,
+            'mensagem': 'Existem normas CMED caducas/revogadas. Revise antes de gerar.',
+        }
 
     # Buscar dados da empresa
     empresa = {}
@@ -1277,6 +1302,15 @@ async def gerar_esclarecimento_anvisa(data: dict):
         emp_doc = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
         if emp_doc:
             empresa = emp_doc
+
+    # Montar contexto de vigência para o LLM
+    vigencia_context = []
+    for v in vigencia_vigentes[:15]:
+        vigencia_context.append(f"- {v['titulo']} | Status: {v['status']}")
+
+    for alerta in vigencia_alertas:
+        r = alerta.get('resolucao', {})
+        vigencia_context.append(f"- BLOQUEADA: {r.get('titulo', alerta.get('referencia_buscada', ''))} | Status: {r.get('status', 'caduca/revogada')} - NÃO USAR")
 
     resultado = await gerar_esclarecimento(
         medicamento=medicamento,
@@ -1286,7 +1320,12 @@ async def gerar_esclarecimento_anvisa(data: dict):
         tipo_alerta=tipo_alerta,
         empresa=empresa,
         edital_info=edital_info,
+        vigencia_context="\n".join(vigencia_context) if vigencia_context else None,
     )
+
+    # Incluir info de vigência na resposta
+    resultado['vigencia_alertas'] = vigencia_alertas
+    resultado['vigencia_validada'] = True
 
     return resultado
 
@@ -5144,6 +5183,86 @@ async def batch_import_avisos(data: dict):
     except Exception as e:
         logger.error(f"Erro batch-import: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ==================== ROTAS DAMA VIGÊNCIA (P0) ====================
+
+@api_router.post("/dama/vigencia/sync")
+async def sync_vigencia():
+    """Força re-scraping das resoluções CMED para atualizar status de vigência."""
+    from services.vigencia_service import get_vigencia_service
+    svc = get_vigencia_service(db)
+    resolucoes = await svc.scrape_resolucoes()
+    stats = await svc.get_stats()
+    return {"total": len(resolucoes), "stats": stats}
+
+
+@api_router.get("/dama/vigencia/check")
+async def check_vigencia(referencia: str = Query(..., description="Ex: Resolução 07/2022")):
+    """Verifica vigência de uma resolução CMED específica."""
+    from services.vigencia_service import get_vigencia_service
+    svc = get_vigencia_service(db)
+    return await svc.verificar_vigencia(referencia)
+
+
+@api_router.get("/dama/vigencia/resolucoes")
+async def listar_resolucoes_vigencia():
+    """Lista todas as resoluções CMED com status de vigência."""
+    from services.vigencia_service import get_vigencia_service
+    svc = get_vigencia_service(db)
+    stats = await svc.get_stats()
+    if stats['total'] == 0:
+        await svc.scrape_resolucoes()
+    cursor = svc.collection.find({}, {'_id': 0}).sort([('ano', -1), ('numero', -1)])
+    resolucoes = await cursor.to_list(length=200)
+    return {"resolucoes": resolucoes, "total": len(resolucoes), "stats": stats}
+
+
+@api_router.get("/dama/vigencia/stats")
+async def stats_vigencia():
+    """Estatísticas de vigência das resoluções CMED."""
+    from services.vigencia_service import get_vigencia_service
+    svc = get_vigencia_service(db)
+    return await svc.get_stats()
+
+
+@api_router.post("/dama/vigencia/validar-esclarecimento")
+async def validar_vigencia_para_esclarecimento():
+    """
+    Valida vigência das normas-chave usadas no Esclarecimento Técnico.
+    Retorna status de cada norma e se a geração é segura.
+    """
+    from services.vigencia_service import get_vigencia_service
+    svc = get_vigencia_service(db)
+    
+    stats = await svc.get_stats()
+    if stats['total'] == 0:
+        await svc.scrape_resolucoes()
+    
+    normas_chave = [
+        "Resolução 07/2022",
+        "Resolução 13/2022",
+        "Resolução 02/2004",
+        "Resolução 01/2003",
+    ]
+    
+    resultados = []
+    bloqueios = []
+    for norma in normas_chave:
+        resultado = await svc.verificar_vigencia(norma)
+        resultados.append(resultado)
+        if resultado.get('encontrada') and not resultado.get('pode_usar'):
+            bloqueios.append(resultado)
+    
+    vigentes = await svc.get_resolucoes_vigentes()
+    
+    return {
+        "validacao": resultados,
+        "bloqueios": bloqueios,
+        "tem_bloqueio": len(bloqueios) > 0,
+        "normas_vigentes": vigentes[:10],
+        "stats": stats,
+    }
 
 
 # ==================== ROTAS DAMA IA (v63.0) ====================

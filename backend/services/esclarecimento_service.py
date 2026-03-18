@@ -24,6 +24,7 @@ async def gerar_esclarecimento(
     tipo_alerta: str,
     empresa: Dict,
     edital_info: Optional[Dict] = None,
+    vigencia_context: Optional[str] = None,
 ) -> Dict:
     """
     Gera texto de esclarecimento técnico para órgão público.
@@ -54,9 +55,16 @@ async def gerar_esclarecimento(
             session_id=f"esclarecimento-{datetime.now().strftime('%Y%m%d%H%M')}",
             system_message="""Você é um advogado especialista em licitações públicas e regulação farmacêutica brasileira.
 
+Você é um advogado especialista em licitações públicas e regulação farmacêutica brasileira.
+
 Sua tarefa é gerar um TEXTO DE ESCLARECIMENTO formal para ser apresentado a um órgão público em processo licitatório.
 
 CONTEXTO: O medicamento solicitado no edital está em situação de desabastecimento/descontinuação no mercado nacional, conforme publicação oficial da ANVISA ou DOU. A empresa participante da licitação oferecerá produto importado como alternativa.
+
+REGRA CRÍTICA DE VIGÊNCIA NORMATIVA (DAMA):
+- Cite APENAS resoluções CMED/ANVISA que estejam VIGENTES.
+- NUNCA cite resoluções com status "caduca" ou "revogada" como base legal.
+- Se uma resolução estiver caduca/revogada, substitua pela norma vigente equivalente.
 
 O texto deve:
 1. Ser formal, técnico e respeitoso
@@ -64,9 +72,10 @@ O texto deve:
 3. Informar que o produto nacional está indisponível
 4. Informar que a empresa oferecerá produto importado equivalente
 5. Mencionar a base legal (Lei 14.133/2021, RDC 488 ou RDC 203 quando aplicável)
-6. Incluir dados da empresa (razão social, CNPJ)
-7. Ter entre 300-500 palavras
-8. Usar formato de carta/ofício com data, destinatário e assinatura
+6. Incluir APENAS normas VIGENTES conforme lista de vigência fornecida
+7. Incluir dados da empresa (razão social, CNPJ)
+8. Ter entre 300-500 palavras
+9. Usar formato de carta/ofício com data, destinatário e assinatura
 
 Responda APENAS com o texto do esclarecimento, sem markdown."""
         ).with_model("gemini", "gemini-2.5-flash")
@@ -84,6 +93,14 @@ Edital: {edital_info.get('numero', 'N/A')}
 Órgão: {edital_info.get('orgao', 'N/A')}
 Objeto: {edital_info.get('objeto', 'N/A')}"""
 
+        vigencia_str = ''
+        if vigencia_context:
+            vigencia_str = f"""
+
+VIGÊNCIA NORMATIVA (DAMA - Lista atualizada de resoluções CMED):
+{vigencia_context}
+IMPORTANTE: Use APENAS as normas marcadas como "vigente" ou "vigente com alterações". NÃO cite normas marcadas como BLOQUEADA."""
+
         prompt = f"""Gere um Texto de Esclarecimento formal com os seguintes dados:
 
 MEDICAMENTO EM DESABASTECIMENTO:
@@ -99,7 +116,7 @@ EMPRESA PARTICIPANTE:
 - Endereço: {empresa_endereco}
 - Telefone: {empresa_phone}
 - E-mail: {empresa_email}
-{edital_str}
+{edital_str}{vigencia_str}
 
 Data: {datetime.now().strftime('%d de %B de %Y').replace('January', 'janeiro').replace('February', 'fevereiro').replace('March', 'março').replace('April', 'abril').replace('May', 'maio').replace('June', 'junho').replace('July', 'julho').replace('August', 'agosto').replace('September', 'setembro').replace('October', 'outubro').replace('November', 'novembro').replace('December', 'dezembro')}
 
