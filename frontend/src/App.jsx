@@ -2654,9 +2654,22 @@ function AppContent() {
                                     </td>
                                     <td className="px-4 py-3 text-slate-500 text-xs">{item.data_homologacao?.substring(0, 10) || '-'}</td>
                                     <td className="px-4 py-3">
-                                      <span className={`px-2 py-1 rounded-full text-xs font-bold ${item.fonte === 'PNCP' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
-                                        {item.fonte}
-                                      </span>
+                                      {item.fonte === 'PNCP' && item.numero_processo ? (
+                                        <a 
+                                          href={`https://pncp.gov.br/app/editais/${item.numero_processo}`}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          data-testid={`preco-fonte-link-${apIdx}-${idx}`}
+                                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700 hover:bg-blue-200 hover:text-blue-900 transition-colors cursor-pointer"
+                                          title="Abrir no Portal PNCP"
+                                        >
+                                          {item.fonte} <ExternalLink size={11}/>
+                                        </a>
+                                      ) : (
+                                        <span className={`px-2 py-1 rounded-full text-xs font-bold ${item.fonte === 'PNCP' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                                          {item.fonte}
+                                        </span>
+                                      )}
                                     </td>
                                   </tr>
                                 ))}
