@@ -1251,6 +1251,17 @@ async def stats_anvisa():
     return await svc.estatisticas()
 
 
+@api_router.get("/anvisa/buscar-medicamento")
+async def buscar_medicamento_anvisa(q: str = Query(..., min_length=2, description="Nome do medicamento")):
+    """
+    Busca inteligente de medicamento em múltiplas fontes ANVISA.
+    Consulta: DOU, CMED, Notícias ANVISA, AnvisaLegis, Base GSM.
+    """
+    from services.medicamento_search_service import get_medicamento_search_service
+    svc = get_medicamento_search_service(db)
+    return await svc.buscar(q)
+
+
 @api_router.post("/anvisa/esclarecimento")
 async def gerar_esclarecimento_anvisa(data: dict):
     """
