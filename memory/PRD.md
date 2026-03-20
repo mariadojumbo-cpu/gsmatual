@@ -5,15 +5,15 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
 
 ## Funcionalidades Principais
 
-### 1. Janela ANVISA (DAMA Intelligence v3)
-- **Buscar Medicamento v3** com análise semântica de conteúdo:
+### 1. Janela ANVISA (DAMA Intelligence v4)
+- **Buscar Medicamento v4** com análise semântica de conteúdo:
   - Filtro Semântica Negativa: CBPF, certificações, registros → classificados como ROTINA
-  - Gatilhos de Validação: PNCP Deserto/Fracassado = prova SUPERIOR
-  - Hierarquia de prova: PNCP > DOU Desabastecimento > CMED > Notícias > Rotina
+  - **JANELA ABERTA v2**: Somente publicações oficiais (DOU/ANVISA/CMED) com prova forte ativam
+  - PNCP = Indicador de Mercado (badge laranja, NÃO ativa Janela Aberta)
+  - Hierarquia de prova: DOU Desabastecimento > ANVISA Descontinuação > CMED > PNCP Indicador > Notícias > Rotina
   - Refinamento de conteúdo: busca real do DOU para classificar documentos ambíguos
   - 6 fontes simultâneas com priorização dinâmica
 - Filtro temporal >=2025, Tag RECENTE 2026+
-- JANELA ABERTA com prova material apenas
 - Stress test: Ustequinumabe RE 992/2026 → rotina/BAIXO (CBPF)
 
 ### 2. Buscador de Editais & Preços
@@ -33,9 +33,13 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
 - **[2026-03-20]** DAMA v3 Inteligência Analítica:
   - Semântica negativa (CBPF/certificações = rotina)
   - Refinamento DOU (fetch conteúdo real)
-  - PNCP como prova material superior
   - Esclarecimento jurídico revisado + Processo Judicial
   - Campo busca limpa ao re-focar
+- **[2026-03-20]** JANELA ABERTA v2 (P0 Fix):
+  - PNCP não ativa mais Janela Aberta (agora é "Indicador de Mercado")
+  - Janela Aberta requer publicação oficial DOU/ANVISA/CMED com prova forte
+  - Badge laranja "INDICADOR PNCP" substitui badge vermelho
+  - Testado: 9/9 testes backend + frontend 100%
 
 ## Backlog
 - **(P1)** Refatorar App.jsx (~3600 linhas)
