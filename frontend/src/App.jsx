@@ -2832,13 +2832,23 @@ function AppContent() {
             {anvisaBuscaLoading && (
               <div className="text-center py-10 bg-white rounded-2xl shadow border border-slate-100">
                 <Loader2 size={36} className="animate-spin text-red-500 mx-auto mb-3"/>
-                <p className="text-slate-500 font-bold text-sm">Consultando DOU, CMED, Notícias ANVISA, AnvisaLegis...</p>
-                <p className="text-slate-400 text-xs mt-1">Isso pode levar alguns segundos</p>
+                <p className="text-slate-500 font-bold text-sm">Consultando DOU, CMED, PNCP, Notícias ANVISA, Descontinuação...</p>
+                <p className="text-slate-400 text-xs mt-1">Buscando em 6 fontes oficiais simultaneamente</p>
               </div>
             )}
 
             {anvisaBuscaResultados && !anvisaBuscaLoading && (
               <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden" data-testid="anvisa-busca-resultados">
+                {/* JANELA ABERTA Alert */}
+                {anvisaBuscaResultados.janela_aberta && (
+                  <div className="bg-red-600 px-5 py-3 flex items-center gap-3 animate-pulse" data-testid="janela-aberta-alert">
+                    <AlertTriangle size={20} className="text-white"/>
+                    <span className="text-white font-black text-sm uppercase">
+                      JANELA ABERTA DETECTADA - Licitação(ões) Deserta(s)/Fracassada(s) identificada(s)!
+                    </span>
+                  </div>
+                )}
+
                 {/* Header dos resultados */}
                 <div className="bg-gradient-to-r from-red-600 to-red-700 px-5 py-3 flex items-center justify-between">
                   <div className="flex items-center gap-2 text-white">
@@ -2846,6 +2856,7 @@ function AppContent() {
                     <span className="font-black text-sm uppercase">
                       {anvisaBuscaResultados.total} resultado(s) para "{anvisaBuscaResultados.medicamento_buscado}"
                     </span>
+                    <span className="text-white/60 text-[10px] font-medium ml-2">filtro: {anvisaBuscaResultados.filtro_temporal || '>=2025'}</span>
                   </div>
                   <button onClick={() => setAnvisaBuscaResultados(null)} className="text-white/70 hover:text-white transition-colors">
                     <X size={18}/>
@@ -2870,10 +2881,24 @@ function AppContent() {
                 {anvisaBuscaResultados.total > 0 ? (
                   <div className="divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
                     {anvisaBuscaResultados.resultados.map((r, idx) => (
-                      <div key={idx} data-testid={`busca-resultado-${idx}`} className="px-5 py-3 hover:bg-slate-50 transition-colors">
+                      <div key={idx} data-testid={`busca-resultado-${idx}`} className={`px-5 py-3 hover:bg-slate-50 transition-colors ${
+                        r.janela_aberta_detectada ? 'bg-red-50 border-l-4 border-red-600' : ''
+                      }`}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-1">
+                              {/* JANELA ABERTA badge */}
+                              {r.janela_aberta_detectada && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-red-700 text-white animate-pulse" data-testid={`janela-aberta-badge-${idx}`}>
+                                  JANELA ABERTA
+                                </span>
+                              )}
+                              {/* RECENTE badge */}
+                              {r.tag_recente && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-600 text-white">
+                                  RECENTE
+                                </span>
+                              )}
                               <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
                                 r.risco === 'ALTO' ? 'bg-red-600 text-white' :
                                 r.risco === 'MÉDIO' ? 'bg-amber-500 text-white' :
@@ -2884,13 +2909,17 @@ function AppContent() {
                                 r.tipo_alerta === 'desabastecimento' ? 'bg-red-100 text-red-700' :
                                 r.tipo_alerta === 'decisão judicial' ? 'bg-blue-100 text-blue-700' :
                                 r.tipo_alerta === 'regulamentação' ? 'bg-amber-100 text-amber-700' :
+                                r.tipo_alerta === 'janela aberta' ? 'bg-red-100 text-red-700' :
+                                r.tipo_alerta === 'dispensa' ? 'bg-orange-100 text-orange-700' :
+                                r.tipo_alerta === 'descontinuação' ? 'bg-violet-100 text-violet-700' :
                                 'bg-slate-100 text-slate-600'
                               }`}>{r.tipo_alerta || 'informativo'}</span>
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                 r.fonte_busca === 'DOU' ? 'bg-blue-100 text-blue-600' :
                                 r.fonte_busca === 'CMED' ? 'bg-red-100 text-red-600' :
                                 r.fonte_busca === 'Notícias ANVISA' ? 'bg-green-100 text-green-700' :
-                                r.fonte_busca === 'AnvisaLegis' || r.fonte_busca === 'DOU/Votos' ? 'bg-amber-100 text-amber-700' :
+                                r.fonte_busca?.includes('PNCP') ? 'bg-indigo-100 text-indigo-700' :
+                                r.fonte_busca?.includes('Descontinuação') ? 'bg-violet-100 text-violet-700' :
                                 'bg-slate-100 text-slate-500'
                               }`}>{r.fonte_busca || r.fonte || 'GSM'}</span>
                               {r.data_publicacao && (
