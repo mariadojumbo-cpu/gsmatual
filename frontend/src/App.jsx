@@ -2878,6 +2878,21 @@ function AppContent() {
                   ))}
                 </div>
 
+                {/* DAMA Análise Semântica */}
+                {anvisaBuscaResultados.analise_dama?.aviso && (
+                  <div data-testid="dama-analise-aviso" className={`px-5 py-2 border-b flex items-center gap-2 text-xs font-bold ${
+                    anvisaBuscaResultados.analise_dama.impacto > 0
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-800'
+                  }`}>
+                    {anvisaBuscaResultados.analise_dama.impacto > 0
+                      ? <CheckCircle size={14} className="text-emerald-600 flex-shrink-0"/>
+                      : <AlertCircle size={14} className="text-amber-600 flex-shrink-0"/>
+                    }
+                    <span>{anvisaBuscaResultados.analise_dama.aviso}</span>
+                  </div>
+                )}
+
                 {/* Lista de resultados */}
                 {anvisaBuscaResultados.total > 0 ? (
                   <div className="divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
@@ -2898,6 +2913,12 @@ function AppContent() {
                               {r.tag_recente && (
                                 <span className="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-600 text-white">
                                   RECENTE
+                                </span>
+                              )}
+                              {/* ROTINA badge */}
+                              {r.classificacao_dama === 'rotina' && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-slate-400 text-white">
+                                  ROTINA
                                 </span>
                               )}
                               <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
@@ -2930,6 +2951,9 @@ function AppContent() {
                             <h4 className="text-sm font-bold text-slate-800 leading-snug">{r.titulo}</h4>
                             {r.descricao && (
                               <p className="text-xs text-slate-500 mt-1 line-clamp-2">{r.descricao?.replace(/<[^>]+>/g, ' ')}</p>
+                            )}
+                            {r.aviso_dama && (
+                              <p className="text-[10px] text-amber-600 mt-1 font-semibold italic">{r.aviso_dama}</p>
                             )}
                           </div>
                           <div className="flex flex-col gap-1 flex-shrink-0">

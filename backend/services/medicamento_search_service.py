@@ -1,20 +1,30 @@
 """
-Serviço de busca inteligente de medicamento na Janela ANVISA v2.
-Regras DAMA de Priorização Dinâmica:
-- Corte temporal: ocultar resultados anteriores a 01/01/2025
-- Tag [RECENTE] para documentos 2026
-- Prioridade dinâmica: movimentação últimos 30-90 dias + keywords
-- Obsolescência: sem movimentação > 6 meses perde prioridade
-- DOU busca por frases exatas: "[NOME] desabastecimento", "[NOME] dispensa de licitação"
-- PNCP detecção de Deserto/Fracassado → JANELA ABERTA
+Serviço de busca inteligente de medicamento na Janela ANVISA v3.
+DAMA Intelligence com Análise Semântica:
+
+FILTRO DE SEMÂNTICA NEGATIVA:
+- Documentos de rotina (CBPF, certificações, registro) são REBAIXADOS
+- Não comprovam desabastecimento → marcados como 'rotina'
+
+GATILHOS DE VALIDAÇÃO (Prova Real):
+- PNCP: Licitação Deserta/Fracassada = prova SUPERIOR
+- DOU: "Interrupção de fabricação", "Redução de oferta" = prova FORTE
+- CBPF, Regimento Interno, Insumos Farmacêuticos = rotina (REBAIXAR)
+
+HIERARQUIA DE PROVA:
+  1. PNCP Deserto/Fracassado (prova material)
+  2. DOU Desabastecimento/Descontinuação (prova oficial)
+  3. CMED Risco (prova administrativa)
+  4. Notícias ANVISA (indício)
+  5. Rotina (REBAIXAR - certificações, CBPF, registros)
 
 Fontes:
 1. DOU (Diário Oficial da União)
-2. CMED risco de desabastecimento (cache MongoDB)
-3. Alertas ANVISA existentes no banco
-4. Notícias ANVISA (gov.br)
+2. CMED risco de desabastecimento
+3. Alertas ANVISA (Base GSM)
+4. Notícias ANVISA
 5. PNCP - Licitações Desertas/Fracassadas
-6. ANVISA Descontinuação de medicamentos
+6. ANVISA Descontinuação
 """
 import re
 import json
@@ -27,12 +37,48 @@ from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 
-# Keywords de prioridade dinâmica
-KW_PRIORIDADE = [
+# Keywords de prioridade dinâmica (impacto real)
+KW_IMPACTO = [
     'desabastecimento', 'indisponibilidade', 'excepcionalidade',
     'importação excepcional', 'falta de medicamento', 'descontinuação',
     'ruptura de estoque', 'deserto', 'fracassado', 'dispensa emergencial',
     'dispensa de licitação', 'decisão judicial', 'tutela',
+    'interrupção de fabricação', 'redução de oferta',
+    'descontinuidade temporária', 'descontinuidade definitiva',
+    'item fracassado', 'licitação deserta', 'pregão deserto',
+    'contratação direta', 'situação de emergência',
+]
+
+# Semântica negativa - documentos de ROTINA (não comprovam desabastecimento)
+KW_ROTINA = [
+    'certificação de boas práticas',
+    'certificado de boas práticas',
+    'boas práticas de fabricação',
+    'boas praticas de fabricacao',
+    'cbpf',
+    'conceder à empresa',
+    'conceder a empresa',
+    'concessão de certificado',
+    'insumos farmacêuticos ativos',
+    'regimento interno art. 140',
+    'regimento interno art.140',
+    'registro de medicamento',
+    'renovação de registro',
+    'alteração pós-registro',
+    'alteração pos-registro',
+    'inclusão de local de fabricação',
+    'petição de alteração',
+    'petição de renovação',
+    'cancelamento a pedido',
+    'transferência de titularidade',
+]
+
+# Gatilhos que CONFIRMAM impacto real
+KW_PROVA_FORTE = [
+    'interrupção de fabricação', 'redução de oferta',
+    'descontinuidade temporária', 'descontinuidade definitiva',
+    'desabastecimento', 'indisponibilidade no mercado',
+    'ruptura de estoque', 'falta de medicamento',
 ]
 
 CUTOFF_DATE = datetime(2025, 1, 1, tzinfo=timezone.utc)
@@ -123,35 +169,53 @@ class MedicamentoSearchService:
                 seen.add(key)
                 deduped.append(r)
 
-        # Aplicar regras DAMA
+        # ========== REFINAMENTO: Verificar conteúdo real dos DOU ambíguos ==========
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5), headers=self.headers) as refine_session:
+                await self._refinar_dou_conteudo(refine_session, deduped)
+        except Exception as e:
+            logger.debug(f"Refinamento DOU falhou: {e}")
+
+        # ========== ANÁLISE SEMÂNTICA DAMA v3 ==========
         now = datetime.now(timezone.utc)
         processed = []
+        rotina_count = 0
+        impacto_count = 0
+        has_pncp_prova = False
+
         for r in deduped:
             parsed_date = self._parse_date(r.get('data_publicacao', ''))
             r['_parsed_date'] = parsed_date
 
-            # Regra de corte: ocultar pre-2025
+            # Regra de corte temporal: ocultar pre-2025
             if parsed_date and parsed_date < CUTOFF_DATE:
-                r['_oculto'] = True
                 continue
 
             # Tag RECENTE para 2026+
-            if parsed_date and parsed_date >= RECENTE_CUTOFF:
-                r['tag_recente'] = True
-            else:
-                r['tag_recente'] = False
+            r['tag_recente'] = bool(parsed_date and parsed_date >= RECENTE_CUTOFF)
 
-            # Obsolescência: sem movimentação > 6 meses
+            # Obsolescência: >6 meses
             if parsed_date:
-                months_ago = (now - parsed_date).days / 30
-                r['_obsoleto'] = months_ago > OBSOLETE_MONTHS
+                r['_obsoleto'] = (now - parsed_date).days / 30 > OBSOLETE_MONTHS
             else:
                 r['_obsoleto'] = False
 
-            # Classificar risco
+            # ---- ANÁLISE DE CONTEÚDO (não apenas keywords) ----
+            classificacao = self._classificar_conteudo(r)
+            r['classificacao_dama'] = classificacao
+
+            if classificacao == 'rotina':
+                rotina_count += 1
+                r['aviso_dama'] = 'Documento de rotina (certificação/registro) - não comprova desabastecimento'
+            elif classificacao == 'impacto':
+                impacto_count += 1
+                if r.get('janela_aberta_detectada'):
+                    has_pncp_prova = True
+
+            # Classificar risco COM análise semântica
             r['risco'] = self._classificar_risco(r)
 
-            # Prioridade dinâmica: keywords + recência
+            # Prioridade dinâmica COM penalização de rotina
             r['_prioridade'] = self._calcular_prioridade(r, now)
 
             processed.append(r)
@@ -162,15 +226,30 @@ class MedicamentoSearchService:
             -(x.get('_parsed_date') or datetime.min.replace(tzinfo=timezone.utc)).timestamp(),
         ))
 
+        # JANELA ABERTA: só se houver prova REAL (PNCP deserto/dispensa OU impacto DOU confirmado)
+        janela_aberta = has_pncp_prova or any(
+            r.get('classificacao_dama') == 'impacto' and r.get('tipo_alerta') in ['janela aberta', 'desabastecimento', 'descontinuação']
+            for r in processed
+        )
+
+        # Aviso de fallback quando só encontra rotina
+        aviso_analise = None
+        if rotina_count > 0 and impacto_count == 0:
+            aviso_analise = (
+                f"DAMA encontrou {rotina_count} documento(s) de rotina (certificações, registros), "
+                f"mas nenhuma prova de desabastecimento. Continuando busca por editais desertos..."
+            )
+        elif rotina_count > 0 and impacto_count > 0:
+            aviso_analise = (
+                f"{impacto_count} documento(s) com impacto real identificado(s). "
+                f"{rotina_count} documento(s) de rotina rebaixados."
+            )
+
         # Limpar campos internos
-        janela_aberta = False
         for r in processed:
             r.pop('_parsed_date', None)
             r.pop('_prioridade', None)
             r.pop('_obsoleto', None)
-            r.pop('_oculto', None)
-            if r.get('janela_aberta_detectada'):
-                janela_aberta = True
 
         return {
             "medicamento_buscado": termo,
@@ -179,6 +258,12 @@ class MedicamentoSearchService:
             "fontes_consultadas": fontes,
             "janela_aberta": janela_aberta,
             "filtro_temporal": ">=2025",
+            "analise_dama": {
+                "impacto": impacto_count,
+                "rotina": rotina_count,
+                "aviso": aviso_analise,
+                "has_pncp_prova": has_pncp_prova,
+            },
         }
 
     # ===================== FONTE 1: DOU =====================
@@ -479,6 +564,60 @@ class MedicamentoSearchService:
         return resultados
 
     # ===================== HELPERS =====================
+    async def _refinar_dou_conteudo(self, session, resultados: List[Dict]):
+        """
+        Busca o conteúdo real dos DOU results ambíguos para classificar
+        como rotina (CBPF, certificação) vs impacto real.
+        Verifica no máximo 5 resultados DOU para não impactar performance.
+        """
+        import asyncio
+
+        dou_para_refinar = [
+            r for r in resultados
+            if r.get('fonte_busca') == 'DOU'
+            and r.get('link')
+            and (not r.get('descricao') or r.get('descricao', '').startswith('Publicação DOU sobre'))
+        ][:3]
+
+        if not dou_para_refinar:
+            return
+
+        async def _fetch_content(r):
+            try:
+                async with session.get(r['link']) as resp:
+                    if resp.status != 200:
+                        return
+                    html = await resp.text()
+                    soup = BeautifulSoup(html, 'html.parser')
+
+                    # Extract main content
+                    content_div = soup.find('div', class_='texto-dou') or soup.find('div', class_='materia') or soup.find('article')
+                    if not content_div:
+                        return
+
+                    texto = content_div.get_text(separator=' ', strip=True).lower()
+
+                    # Update description if empty
+                    if not r.get('descricao') or r['descricao'].startswith('Publicação DOU sobre'):
+                        clean_text = content_div.get_text(separator=' ', strip=True)[:250]
+                        r['descricao'] = clean_text
+
+                    # Check for rotina keywords in actual content
+                    if self._is_rotina(texto):
+                        r['_conteudo_rotina'] = True
+                        r['tipo_alerta'] = 'rotina'
+
+                    # Check for impacto keywords
+                    if self._has_impacto(texto):
+                        r['_conteudo_impacto'] = True
+
+            except Exception as e:
+                logger.debug(f"DOU content fetch error: {e}")
+
+        tasks = [_fetch_content(r) for r in dou_para_refinar]
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
     def _parse_date(self, date_str: str):
         """Parse date from various formats."""
         if not date_str:
@@ -508,69 +647,143 @@ class MedicamentoSearchService:
 
     def _detectar_tipo_alerta(self, texto: str) -> str:
         texto_lower = texto.lower()
+        # Primeiro: verificar se é rotina
+        if self._is_rotina(texto_lower):
+            return 'rotina'
         if any(kw in texto_lower for kw in ['importação excepcional', 'importação de medicamento', 'autorização de importação']):
             return 'importação excepcional'
         if any(kw in texto_lower for kw in ['decisão judicial', 'cumprimento de decisão', 'tutela']):
             return 'decisão judicial'
         if any(kw in texto_lower for kw in ['desabastecimento', 'falta de medicamento', 'ruptura']):
             return 'desabastecimento'
-        if any(kw in texto_lower for kw in ['descontinuação', 'descontinuado', 'interrupção']):
+        if any(kw in texto_lower for kw in ['descontinuação', 'descontinuado', 'interrupção de fabricação']):
             return 'descontinuação'
         if any(kw in texto_lower for kw in ['deserto', 'fracassado']):
             return 'janela aberta'
+        if any(kw in texto_lower for kw in ['dispensa', 'emergencial', 'contratação direta']):
+            return 'dispensa'
         if any(kw in texto_lower for kw in ['resolução-re', 'resolucao-re', 'rdc', 'instrução normativa']):
             return 'regulamentação'
-        if any(kw in texto_lower for kw in ['dispensa', 'emergencial']):
-            return 'dispensa'
         return 'informativo'
+
+    def _is_rotina(self, texto_lower: str) -> bool:
+        """Verifica se o texto indica documento de rotina (CBPF, registro, certificação)."""
+        return any(kw in texto_lower for kw in KW_ROTINA)
+
+    def _has_impacto(self, texto_lower: str) -> bool:
+        """Verifica se o texto tem termos de impacto real (desabastecimento, ruptura)."""
+        return any(kw in texto_lower for kw in KW_IMPACTO)
+
+    def _classificar_conteudo(self, item: Dict) -> str:
+        """
+        Análise semântica de conteúdo DAMA v3.
+        Classifica cada documento como:
+        - 'impacto': Comprova desabastecimento/risco real
+        - 'indicio': Indica possível risco (regulamentação, notícia)
+        - 'rotina': Documento burocrático sem prova de desabastecimento
+        """
+        texto = (item.get('titulo', '') + ' ' + item.get('descricao', '')).lower()
+        fonte = item.get('fonte_busca', '').lower()
+
+        # PNCP deserto/fracassado/dispensa = SEMPRE impacto (prova material)
+        if item.get('janela_aberta_detectada'):
+            return 'impacto'
+
+        # Se o refinamento de conteúdo já classificou
+        if item.get('_conteudo_rotina') and not item.get('_conteudo_impacto'):
+            return 'rotina'
+        if item.get('_conteudo_impacto'):
+            return 'impacto'
+
+        # Documentos de rotina MESMO que contenham o nome do medicamento
+        is_rotina = self._is_rotina(texto)
+        has_impacto_kw = self._has_impacto(texto)
+
+        # Se tem keywords de impacto E rotina, verificar qual prevalece
+        if is_rotina and not has_impacto_kw:
+            return 'rotina'
+
+        # Se tem prova forte de impacto
+        if has_impacto_kw:
+            return 'impacto'
+
+        # Fontes que já indicam impacto
+        if 'cmed' in fonte or 'descontinuação' in fonte:
+            return 'impacto'
+
+        # DOU com tipo regulamentação pode ser rotina ou impacto
+        if 'dou' in fonte:
+            if is_rotina:
+                return 'rotina'
+            if any(kw in texto for kw in ['resolução-re', 'resolucao-re']):
+                return 'indicio'
+
+        return 'indicio'
 
     def _classificar_risco(self, item: Dict) -> str:
         texto = (item.get('titulo', '') + ' ' + item.get('descricao', '')).lower()
-        tipo = item.get('tipo_alerta', '').lower()
+        classificacao = item.get('classificacao_dama', 'indicio')
 
-        # Janela aberta = sempre ALTO
-        if tipo == 'janela aberta' or item.get('janela_aberta_detectada'):
+        # Rotina = SEMPRE baixo, independente de keywords
+        if classificacao == 'rotina':
+            return 'BAIXO'
+
+        # Janela aberta com prova material = ALTO
+        if item.get('janela_aberta_detectada'):
             return 'ALTO'
-        if any(kw in texto for kw in ['alto risco', 'desabastecimento', 'importação excepcional', 'decisão judicial', 'descontinuação', 'deserto', 'fracassado']):
+
+        # Impacto confirmado
+        if classificacao == 'impacto':
+            if any(kw in texto for kw in KW_PROVA_FORTE):
+                return 'ALTO'
             return 'ALTO'
-        if any(kw in texto for kw in ['resolução-re', 'resolucao-re', 'risco', 'voto', 'autorização', 'dispensa']):
+
+        # Indício
+        if any(kw in texto for kw in ['resolução-re', 'resolucao-re', 'voto', 'dispensa']):
             return 'MÉDIO'
+
         return 'BAIXO'
 
     def _calcular_prioridade(self, item: Dict, now: datetime) -> int:
         """
-        Calcula prioridade dinâmica (menor = mais prioritário).
-        Regras:
-        - Keywords de prioridade + últimos 90 dias → 0 (máxima)
-        - Keywords + 2025/2026 → 1
-        - RECENTE sem keywords → 2
-        - Normal → 3
-        - Obsoleto (>6 meses sem movimentação) → 4
+        Prioridade dinâmica com penalização de rotina:
+        0 = PNCP deserto/fracassado (prova material)
+        1 = Impacto confirmado + recente (90 dias)
+        2 = Impacto + 2025/2026
+        3 = Indício recente
+        4 = Indício normal
+        5 = Rotina (SEMPRE rebaixado)
+        6 = Obsoleto
         """
-        texto = (item.get('titulo', '') + ' ' + item.get('descricao', '')).lower()
-        has_keyword = any(kw in texto for kw in KW_PRIORIDADE)
+        classificacao = item.get('classificacao_dama', 'indicio')
         parsed = item.get('_parsed_date')
         is_recente = item.get('tag_recente', False)
         is_obsoleto = item.get('_obsoleto', False)
 
-        # Janela aberta = sempre máxima
+        # Rotina = SEMPRE rebaixado (antes de obsoleto)
+        if classificacao == 'rotina':
+            return 5
+
+        # Obsoleto perde tudo
+        if is_obsoleto:
+            return 6
+
+        # PNCP deserto/dispensa = máxima prioridade
         if item.get('janela_aberta_detectada'):
             return 0
 
-        if has_keyword and parsed:
-            days_ago = (now - parsed).days
-            if days_ago <= 90:
-                return 0  # Máxima
-            if days_ago <= 365:
-                return 1
+        # Impacto confirmado
+        if classificacao == 'impacto':
+            if parsed:
+                days_ago = (now - parsed).days
+                if days_ago <= 90:
+                    return 1
+            return 2 if is_recente else 3
 
+        # Indício
         if is_recente:
-            return 1 if has_keyword else 2
-
-        if is_obsoleto:
-            return 4
-
-        return 3 if not has_keyword else 2
+            return 3
+        return 4
 
 
 _service = None
