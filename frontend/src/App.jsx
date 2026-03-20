@@ -2903,10 +2903,15 @@ function AppContent() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-1">
-                              {/* INDICADOR PNCP badge */}
+                              {/* INDICADOR PNCP badge com tooltip */}
                               {r.indicador_mercado && (
-                                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-600 text-white" data-testid={`indicador-pncp-badge-${idx}`}>
-                                  INDICADOR PNCP
+                                <span className="relative group cursor-help">
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-600 text-white" data-testid={`indicador-pncp-badge-${idx}`}>
+                                    INDICADOR PNCP
+                                  </span>
+                                  <span className="absolute bottom-full left-0 mb-2 w-72 p-2.5 rounded-lg bg-slate-900 text-white text-[11px] leading-relaxed font-medium shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none">
+                                    Indicador de mercado (PNCP). Não constitui respaldo legal para justificar importação. Apenas publicações oficiais do <strong className="text-amber-400">DOU</strong>, <strong className="text-amber-400">ANVISA</strong> ou <strong className="text-amber-400">CMED</strong> têm validade jurídica para fundamentar pedidos de participação com produtos importados.
+                                  </span>
                                 </span>
                               )}
                               {/* RECENTE badge */}
