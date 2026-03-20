@@ -2813,6 +2813,7 @@ function AppContent() {
                   value={anvisaBuscaTermo}
                   onChange={(e) => setAnvisaBuscaTermo(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && buscarMedicamentoAnvisa()}
+                  onFocus={() => { if (anvisaBuscaResultados) setAnvisaBuscaTermo(''); }}
                   placeholder="Ex: Ravulizumabe, Epidiolex, Denosumabe..."
                   className="flex-1 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-semibold text-slate-700 placeholder:text-slate-300 focus:border-red-400 focus:ring-2 focus:ring-red-100 outline-none transition-all"
                 />
