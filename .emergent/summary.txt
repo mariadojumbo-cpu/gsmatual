@@ -1,148 +1,136 @@
-<analysis>**original_problem_statement:**
-The user wants to build GSM - Buscador de Editais, a tender-finding application that is 100% data-independent. The core goal is to replicate competitor functionality by performing live searches on official government portals.
+<analysis>**original_problem_statement**: 
+The user is building GSM - Buscador de Editais, a data-independent tender-finding application for the Brazilian market. The core modules are:
+1. **Janela ANVISA:** Monitors official sources (ANVISA, DOU, CMED) to identify drug shortages and generate legal clarification documents to allow bidding with imported products.
+2. **Buscador de Editais & Preços:** A live search engine for public tenders and historical prices on government portals.
+3. **DAMA (Document Analysis and Monitoring Assistant):** An intelligence layer to validate the legal status of regulations (vigência), perform semantic analysis on official documents, and prevent the use of outdated/routine documents for legal arguments.
 
-**PRODUCT REQUIREMENTS:**
--   **Janela ANVISA:** This module monitors official Brazilian sources (ANVISA, DOU, CMED) to identify import windows for medicines in short supply. It presents these as alerts with actions to find tenders and generate technical clarification documents.
--   **Buscador de Editais & Preços:** A general-purpose tool to find public tenders and check historical prices on government portals.
--   **DAMA (Document Analysis and Monitoring Assistant):** A new requirement to automatically validate the legal status (vigência) of regulations used for generating technical clarifications, preventing the use of outdated documents. The system must:
-    1.  **(P0) Filter by Validity Status:** Scrape the CMED/ANVISA legislation portal to determine if a resolution is vigente (valid), caduca (expired), or revogada (revoked). Block the generation of documents based on invalid norms.
-    2.  **(P2) Automated Checklist:** Before generating a document, automatically check if the norm is still valid, if a newer one has revoked it, and if the medicine is on the current shortage list.
-    3.  **(P3) LMR Integration:** Prioritize the latest Lista de Medicamentos de Referência (e.g., IN 428/2026) for pricing and import strategies, flagging discrepancies.
+**User's preferred language**: Portuguese. You MUST respond in the user's preferred language only.
 
-**User's preferred language**: Portuguese. The next agent MUST respond in Portuguese.
-
-**what currently exists?**
-A full-stack React/FastAPI/MongoDB application. The backend features scrapers for ANVISA, DOU, and CMED, along with a live search engine for tenders. The monolithic  frontend displays Janela ANVISA alerts and a Buscador de Editais tab.
-
-The Preços (Prices) tab has been completely overhauled. It now successfully queries the PNCP portal for a high volume of relevant results, filters out outliers and irrelevant items, and groups the results by medicine presentation (e.g., DENOSUMABE 60MG). The UI for this tab has been significantly enhanced with features like Excel export, period filtering (3, 6, 12, 24 months), and inline sparkline charts showing price trends.
-
-The implementation of the new **DAMA** feature has just begun with the creation of .
+**what currently exists?** 
+A full-stack React/FastAPI/MongoDB application. The frontend is a monolithic  (~3600 lines). The backend features advanced concurrent scrapers and search services. 
+Recently implemented: 
+- DAMA P0 validity check (blocks users from generating documents using expired caduca laws).
+- Preços tab has fully clickable source links to procurement portals (PNCP, ComprasNet, etc.).
+- Janela ANVISA has a new intelligent multi-source search field with temporal filtering (hides pre-2025 data), semantic analysis (downgrades routine docs like CBPF to low priority), and an upgraded legal clarification generator referencing specific Brazilian laws (Lei 14.133).
 
 **Last working item**:
--   **Last item agent was working:** Implementing the P0 priority task for the DAMA feature: the **Filtro de Vigência Automático** (Automatic Validity Filter). The agent was tasked with creating a service to scrape the ANVISA/CMED legislation portal to check if a law is still valid before allowing a user to generate a technical clarification document based on it. The agent has already created the new service file () and crawled the target web pages to understand their HTML structure.
--   **Status:** IN PROGRESS
--   **Agent Testing Done:** N
--   **Which testing method agent to use?** both. The backend implementation requires a testing agent to validate the scraper logic (e.g., correctly identifying Resolução CM-CMED nº 07/2022 as ). The frontend changes (UI badges and blocking logic) will require the screenshot tool for verification.
--   **User Testing Done:** N
+- **Last item agent was working**: Redefining the logic for the JANELA ABERTA (Open Window) tag in the . The agent was just starting to modify the code after the user clarified that Janela Aberta should NOT be triggered simply because direct purchases (dispensas/contratações diretas) exist in PNCP. It should ONLY be triggered when there is an official publication (like ANVISA/DOU shortage alerts) that serves as valid legal backing to request participation with imported products.
+- **Status**: IN PROGRESS (Agent acknowledged the rule change and was viewing  but didn't execute the edit).
+- **Agent Testing Done**: N
+- **Which testing method agent to use?** backend testing agent/ manual testing by curl to verify the JSON response flag , followed by screenshot tool for frontend validation.
+- **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: Implement DAMA P0 - Automatic Validity Filter**
-    -   **Priority:** P0 (Highest, as per user instruction)
-    -   **Description:** The user requires a system to prevent generating technical clarifications based on expired legal norms. This is the first and most critical part of the DAMA feature.
-    -   **Status:** IN PROGRESS
-    -   **Next debug checklist:**
-        1.  Implement the web scraping logic inside  to parse the resolution pages (like ) and extract the status (, , , etc.) for each resolution link.
-        2.  Create a new background task or an API endpoint (e.g., ) that takes a document/resolution identifier and returns its current status.
-        3.  Integrate this check into the Gerar Esclarecimento flow in . If a norm is not vigente, the action should be blocked or flagged.
-        4.  On the frontend (), modify the Janela ANVISA cards to display a status badge (e.g., Vigente, Caduca) next to any legal document shown.
-        5.  Disable or show a warning on the Gerar Esclarecimento button for alerts associated with non-valid documents.
-    -   **Why fix this issue and what will be achieved with the fix?** This is a critical business requirement to ensure the application provides accurate and legally sound information, preventing users from making errors in official bidding processes.
+- **Issue 1: Redefine JANELA ABERTA trigger logic** (P0)
+   - **Attempted fixes**: The agent opened  to inspect  and the general scoring logic but didn't apply the fix yet.
+   - **Next debug checklist**: 
+     - Edit .
+     - Remove the logic that sets  based purely on finding PNCP Contratação Direta or Dispensa.
+     - Ensure  is only set to  if a high-impact official publication (from DOU or ANVISA indicating shortage/exceptionality) is found.
+   - **Why fix this issue and what will be achieved with the fix?** To prevent giving the user false confidence. A direct purchase in PNCP is a market indicator, but without an official ANVISA/DOU publication, the user lacks the legal documentation required to successfully petition the government to accept imported alternatives.
+   - **Status**: IN PROGRESS
+   - **Is recurring issue?** N
+   - **Should Test frontend/backend/both after fix?** both (Backend to ensure JSON flag is correct; Frontend to ensure the red banner only appears for valid legal backing).
+   - **Blocked on other issue**: None
 
 **In progress Task List**:
--   **Task 1: DAMA P0 - Automatic Validity Filter**
-    -   **Where to resume:** The agent has created the file  and has analyzed the target HTML from the ANVISA legislation portal. The next step is to write the Python code in  using  and  to scrape and parse the resolutions and their statuses.
-    -   **What will be achieved with this?** The system will gain a critical validation layer, ensuring all documents suggested by the Janela ANVISA feature are checked for legal validity in real-time.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** both
+- None (All started tasks were completed, except the logic adjustment in Issue 1).
 
-**Upcoming and Future Tasks**
-*   **Upcoming Tasks:**
-    *   **(P1) Refactor :** Break down the monolithic 3000+ line  into smaller, manageable components (, , , etc.). This remains a top technical priority.
-    *   **(P2) DAMA - Automated Checklist:** After P0 is complete, implement the full DAMA checklist, which includes checks for revoking resolutions and cross-referencing with the latest shortage list.
-    *   **(P3) DAMA - LMR Integration:** Integrate the latest Lista de Medicamentos de Referência (currently IN 428/2026) to validate pricing strategies.
-    *   **(P4) Enhance Gerar Esclarecimento:** The generated text should include data from the specific tender the user is interested in.
+**Upcoming and Future Tasks**:
+- **Upcoming Tasks:**
+  - **(P1) Refactor **: Break down the massive ~3600-line monolithic frontend file into smaller components (, , etc.). *Crucial for future maintainability.*
+  - **(P2) DAMA - Automated Checklist**: Check if a norm has been revoked by a newer one and cross-reference with the latest shortage list before document generation.
+  - **(P2) Automação de Prova Documental**: Make the Ver Prova Documental button capture/generate a direct PDF of the official consultation screen/document.
+- **Future Tasks:**
+  - **(P3) DAMA - LMR Integration**: Integrate the latest Lista de Medicamentos de Referência (IN 428/2026) for pricing and import strategies.
+  - **(P3) Dashboard Radar de Importação**: Dedicated dashboard for import opportunities.
+  - **(P4) Intelligent Caching**: Implement 24h TTL cache for medicine searches to reduce portal API load.
 
-*   **Future Tasks:**
-    *   Create a dedicated Radar de Importação Dashboard.
-    *   Build a unified Radar Farmacêutico dashboard.
-    *   Implement Low-Competition Drug Detection.
-    *   Integrate new data sources like ANVISA's PowerBI dashboard and judicial decision monitoring.
-    *   Add a Export PDF or Export Excel feature with a period filter for the price analysis.
-    *   Add an automatic price variation alert.
+**Completed work in this session**:
+- DAMA P0: Automatic Validity Filter (blocking expired norms) (DONE)
+- Fully clickable external source links in Preços tab (PNCP, ComprasNet, BNC, etc.) (DONE)
+- Janela ANVISA intelligent search bar across 5 sources (DOU, CMED, Notícias, etc.) (DONE)
+- Temporal filtering (>= 2025) and [RECENTE] tagging for 2026 documents (DONE)
+- UX enhancement: Clear search input automatically on click (DONE)
+- Legal revision of Gerar Esclarecimento text (added Lei 14.133, CF/88, and request for judicial process copy) (DONE)
+- DAMA Semantic Analysis / Negative Filter: Automatically downgrades routine bureaucracy (e.g., CBPF, factory renewals) so they aren't confused with drug shortages (DONE)
 
-**Completed work in this session**
--   **Bug Fix: Preços Tab Search Relevancy & Volume:** Fixed a critical bug where the Preços tab returned few and irrelevant results. This involved a complete rewrite of the  to use the correct PNCP Search API, handle pagination and rate-limiting concurrently, and process hundreds of tenders to extract relevant price data, increasing results from 2 to ~70 for Prolia.
--   **Feature: Price Data Normalization & Filtering:** Implemented advanced logic to group results by medicine presentation (e.g., 60MG, 120MG), normalize dosage descriptions, and filter out extreme price outliers to provide accurate statistics (min, max, average).
--   **Feature: Excel Export for Prices:** Added a button to the Preços tab to export search results into a formatted  file. The report includes a GSM logo, a summary tab with statistics, and separate sheets for each medicine presentation.
--   **Feature: Period Filter for Prices:** Implemented a dropdown filter (3, 6, 12, 18, 24 months) on the Preços tab that refines both the on-screen results and the data included in the Excel export.
--   **Feature: Price Trend Charts (Sparklines):** Added a backend calculation for monthly price trends and integrated  on the frontend to display mini sparkline charts and percentage change indicators (e.g., -13.7% 📉) for each medicine presentation.
+**Earlier issues found/mentioned but not fixed**:
+- **Issue 1: SEI-ANVISA Access Blocked (403 Forbidden)**
+  - **Debug checklist**: The direct scraping of the SEI portal for process tracking (e.g., 25351.922857/2025-90) is blocked by government firewalls. 
+  - **Why to solve this issue and what will be achieved with this?** Direct access would provide faster status updates on import requests. Currently, the system bypasses this by searching the DOU for published dispatches regarding these processes.
+  - **Should Test frontend/backend/both after fix**: Backend
+  - **Is recurring issue?** Y (External limitation)
 
-**Earlier issues found/mentioned but not fixed**
--   The file  is likely redundant and should be reviewed for deletion during a future refactoring task.
+**Known issue recurrence from previous fork**:
+- **Issue recurrence in previous fork**: Massive technical debt in .
+- **Recurrence count**: 3+
+- **Status**: NOT STARTED (Deferred to prioritize feature delivery, but it is now the top P1 technical task).
 
-**Known issue recurrence from previous fork**
--   **Technical Debt:** The monolithic  file is over 3000 lines long and has grown even larger. It is a significant blocker to maintainability and must be refactored.
-
-**Code Architecture**
+**Code Architecture**:
 
 
-**Key Technical Concepts**
--   **Concurrent Web Scraping:** Using  and  to make parallel requests to the PNCP API, handling rate-limiting (429 errors) with retries and delays.
--   **Data Aggregation & Normalization:** Advanced data processing in Python to group items, normalize text descriptions (e.g., dosages), calculate statistics (mean, median), and filter outliers.
--   **Dynamic File Generation:** Creating formatted Excel () files on the fly using the  library, including images, custom styles, and multiple sheets.
--   **Frontend Charting:** Using the  library in React to render dynamic, data-driven sparkline and area charts for price trend visualization.
--   **Stateful UI Filtering:** Managing complex UI state in React to handle multiple interactive filters (search term, period) that affect data fetching and display.
+**Key Technical Concepts**:
+- **Semantic Classification Pipeline**: The backend uses regex and keyword grouping ( in ) to categorize scraped documents into  (shortages) vs  (bureaucracy), adjusting UI priority dynamically.
+- **Concurrent Scraping**:  and  used heavily to query DOU, PNCP, and ANVISA simultaneously.
 
-**key DB schema**
--   ****: No changes.
--   ****: No changes.
--   A new cache collection for  is being used, but its schema is implicit.
+**key DB schema**:
+- : General alerts database.
+- Internal caching structures (implicit in services).
 
-**All files of reference**
--   : Heavily modified and now the core of the price search functionality.
--   : Newly created file for the next task.
--   : Updated with  endpoint and  parameter on search.
--   : Heavily modified to add the new Preços tab UI, filters, and charts.
+**changes in tech stack**:
+- None.
+
+**All files of reference**:
+-  (Created/Heavily updated - controls the search and Janela Aberta logic).
+-  (Created - DAMA validity logic).
+-  (Updated - LLM prompt modified for legal compliance).
+-  (Updated - UI for DAMA, search, badges).
 
 **Areas that need refactoring**:
--   **:** This is the absolute top priority for technical debt. Its size and complexity are unsustainable. The user has agreed to prioritize the DAMA feature first, but this refactor must be the next major task.
+- 
 
-**key api endpoints**
--   : Updated to accept a  parameter for time-based filtering.
--   : **NEW** endpoint to generate and download an Excel report of price data.
+**key api endpoints**:
+- : Searches across all platforms.
+- : Checks if a law is valid or expired.
+- : Generates the legal text using Gemini.
 
-**Critical Info for New Agent**
--   **User Priority:** The user has explicitly stated to prioritize **P0: DAMA - Automatic Validity Filter** over the  refactor. The business need for accurate legal documents is paramount.
--   **DAMA Implementation:** The DAMA feature is not a new tab but an intelligence layer. The first step (P0) is to build the validity check in  and integrate it into the existing Gerar Esclarecimento flow.
--   **Preços Tab is Fixed:** The previous P0 bug regarding the Preços tab is fully resolved and the feature has been significantly enhanced. Do not investigate it further unless the user reports a new issue.
+**Critical Info for New Agent**:
+- **Domain Context:** The user is an expert in Brazilian public procurement and pharmaceutical regulations. Always maintain strict legal terminology.
+- **DAMA:** This is not a tab, but an intelligence layer applied across the app. 
+- **The Janela Aberta Logic:** You must resume exactly where the previous agent left off. Do not let PNCP direct purchases trigger the Janela Aberta banner. It must only trigger when there is a valid, official publication (DOU/ANVISA) that proves the shortage.
 
-**documents and test reports created in this job**
--   : Validated the price trend charts feature.
--   : Validated the period filter feature.
--   : Validated the Excel export feature.
--   : Validated the complete PNCP integration rewrite and result volume fix.
--   : Updated with the latest requirements and completed features.
+**documents and test reports created in this job**:
+- 
+- 
+- 
+- 
 
-**Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Requests a filter for the period in the price search, suggesting 3-month intervals. (Completed)
-2.  **User:** Likes the suggestion to add price trend graphs and asks the agent to implement it. (Completed)
-3.  **User:** Provides a detailed breakdown of a new critical requirement: DAMA. Explains that a specific resolution is expired (caduca) and the system must automatically check the validity of legal norms before allowing document generation. (New Task)
-4.  **Agent:** Proposes a plan to implement DAMA, including creating a new , and asks for user confirmation and prioritization. (Pending user response)
-5.  **User:** Approves the plan and sets priorities. **P0 is the Automatic Validity Filter**. Confirms the URL for scraping and clarifies that DAMA is an intelligence layer, not a new tab. (User confirmation received)
-6.  **Agent:** Starts work on P0 by crawling the ANVISA legislation page. (In Progress)
-7.  **User:** asks to include a logo for GSM. (Completed)
-8.  **User:** Requests to implement an export to excel button. (Completed)
-9.  **User:** states the price search should be of at least 12 months as Prolia has high demand. (Completed)
-10. **User:** Asks to fix the search in the Preços tab. (Completed)
+**Last 10 User Messages and any pending HUMAN messages**:
+1. User asked to fix Preços tab source links to be clickable. (Completed)
+2. User provided a complex prompt to add an intelligent search field to Janela ANVISA querying 5 different sources. (Completed)
+3. User provided Intelligence Refinement rules: filter out pre-2025 data, tag 2026 data as [RECENTE], and use PNCP deserted bids to flag Janela Aberta. (Completed)
+4. User refined prioritization: process tracking should be dynamic, not hardcoded. (Completed)
+5. User asked to clear search input on click, add Processo Judicial requirement to the generated clarification text, and do a legal review of the prompt. (Completed)
+6. User reported a bug: DAMA was flagging routine bureaucracy (CBPF) as high-risk shortages. Requested a Negative Semantic Filter. (Completed)
+7. User requested a conceptual fix: Janela Aberta should not trigger just because of PNCP direct purchases; it needs official legal backing. (Agent acknowledged, execution pending).
 
-**Project Health Check:**
-*   **Broken:** The Gerar Esclarecimento feature is at risk of using invalid legal documents. This is what the DAMA P0 task aims to fix.
-*   **Mocked:** None.
+**Project Health Check**:
+- Broken: None.
+- Mocked: SEI-ANVISA process tracking (bypassed via DOU due to external 403 firewall).
 
-**3rd Party Integrations**
--   **PNCP & Compras.gov.br:** Live integration for tenders and prices.
--   **Gemini:** Used for data analysis and text generation.
--   **DOU & ANVISA News:** Scraped for alerts.
--   **openpyxl:** New dependency added to  for generating Excel files.
--   **recharts:** Existing frontend dependency used for rendering trend charts.
+**3rd Party Integrations**:
+- PNCP, DOU, ANVISA (Direct Scraping)
+- Gemini (Emergent LLM Key) — used for  text generation.
 
-**Testing status**
--   **Testing agent used after significant changes:** YES. The agent ran the testing agent successfully after completing the price search rewrite, Excel export, period filter, and trend chart features.
--   **Test files created:** None.
--   **Known regressions:** A flaky test  was noted in , but attributed to live API variability, not a bug in the code.
+**Testing status**:
+- Testing agent used after significant changes: YES (iterations 32, 33, 34).
+- Troubleshoot agent used after agent stuck in loop: NO.
+- Test files created: None explicitly, pytest used internally by testing agent.
+- Known regressions: None.
 
-**Credentials to test flow:**
-No credentials are required.
+**Credentials to test flow**:
+None required.
 
-**What agent forgot to execute**
-The agent has been highly effective, not only implementing user requests but also suggesting and implementing valuable features (trend charts, period filters) that the user approved. No tasks were forgotten.</analysis>
+**What agent forgot to execute**:
+The agent gathered the context and files to redefine the Janela Aberta logic (Issue 1) but hit the context limit before making the  edits to . This is your immediate priority.</analysis>

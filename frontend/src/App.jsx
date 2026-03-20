@@ -2845,7 +2845,7 @@ function AppContent() {
                   <div className="bg-red-600 px-5 py-3 flex items-center gap-3 animate-pulse" data-testid="janela-aberta-alert">
                     <AlertTriangle size={20} className="text-white"/>
                     <span className="text-white font-black text-sm uppercase">
-                      JANELA ABERTA DETECTADA - Licitação(ões) Deserta(s)/Fracassada(s) identificada(s)!
+                      JANELA ABERTA DETECTADA - Publicação oficial (DOU/ANVISA) confirma desabastecimento!
                     </span>
                   </div>
                 )}
@@ -2898,15 +2898,15 @@ function AppContent() {
                   <div className="divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
                     {anvisaBuscaResultados.resultados.map((r, idx) => (
                       <div key={idx} data-testid={`busca-resultado-${idx}`} className={`px-5 py-3 hover:bg-slate-50 transition-colors ${
-                        r.janela_aberta_detectada ? 'bg-red-50 border-l-4 border-red-600' : ''
+                        r.indicador_mercado ? 'bg-amber-50 border-l-4 border-amber-500' : ''
                       }`}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-1">
-                              {/* JANELA ABERTA badge */}
-                              {r.janela_aberta_detectada && (
-                                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-red-700 text-white animate-pulse" data-testid={`janela-aberta-badge-${idx}`}>
-                                  JANELA ABERTA
+                              {/* INDICADOR PNCP badge */}
+                              {r.indicador_mercado && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-600 text-white" data-testid={`indicador-pncp-badge-${idx}`}>
+                                  INDICADOR PNCP
                                 </span>
                               )}
                               {/* RECENTE badge */}

@@ -1,29 +1,31 @@
 """
-Serviço de busca inteligente de medicamento na Janela ANVISA v3.
+Serviço de busca inteligente de medicamento na Janela ANVISA v4.
 DAMA Intelligence com Análise Semântica:
 
 FILTRO DE SEMÂNTICA NEGATIVA:
 - Documentos de rotina (CBPF, certificações, registro) são REBAIXADOS
 - Não comprovam desabastecimento → marcados como 'rotina'
 
-GATILHOS DE VALIDAÇÃO (Prova Real):
-- PNCP: Licitação Deserta/Fracassada = prova SUPERIOR
+GATILHO "JANELA ABERTA" (Prova Legal):
+- SOMENTE publicações oficiais (DOU/ANVISA/CMED) ativam Janela Aberta
+- PNCP Deserto/Fracassado/Dispensa = INDICADOR DE MERCADO (não prova legal)
 - DOU: "Interrupção de fabricação", "Redução de oferta" = prova FORTE
 - CBPF, Regimento Interno, Insumos Farmacêuticos = rotina (REBAIXAR)
 
 HIERARQUIA DE PROVA:
-  1. PNCP Deserto/Fracassado (prova material)
-  2. DOU Desabastecimento/Descontinuação (prova oficial)
-  3. CMED Risco (prova administrativa)
-  4. Notícias ANVISA (indício)
-  5. Rotina (REBAIXAR - certificações, CBPF, registros)
+  1. DOU Desabastecimento/Descontinuação (prova oficial → ATIVA Janela Aberta)
+  2. ANVISA Descontinuação (prova oficial → ATIVA Janela Aberta)
+  3. CMED Risco (prova administrativa → ATIVA Janela Aberta)
+  4. PNCP Deserto/Fracassado (indicador de mercado → NÃO ativa Janela Aberta)
+  5. Notícias ANVISA (indício)
+  6. Rotina (REBAIXAR - certificações, CBPF, registros)
 
 Fontes:
 1. DOU (Diário Oficial da União)
 2. CMED risco de desabastecimento
 3. Alertas ANVISA (Base GSM)
 4. Notícias ANVISA
-5. PNCP - Licitações Desertas/Fracassadas
+5. PNCP - Indicadores de Mercado (Deserto/Fracassado/Dispensa)
 6. ANVISA Descontinuação
 """
 import re
@@ -181,7 +183,7 @@ class MedicamentoSearchService:
         processed = []
         rotina_count = 0
         impacto_count = 0
-        has_pncp_prova = False
+        has_publicacao_oficial = False
 
         for r in deduped:
             parsed_date = self._parse_date(r.get('data_publicacao', ''))
@@ -209,8 +211,17 @@ class MedicamentoSearchService:
                 r['aviso_dama'] = 'Documento de rotina (certificação/registro) - não comprova desabastecimento'
             elif classificacao == 'impacto':
                 impacto_count += 1
-                if r.get('janela_aberta_detectada'):
-                    has_pncp_prova = True
+                # Janela Aberta: APENAS publicações oficiais com PROVA FORTE
+                # Dispensas genéricas no DOU NÃO são suficientes
+                fonte_busca = r.get('fonte_busca', '').lower()
+                is_fonte_oficial = any(f in fonte_busca for f in ['dou', 'anvisa', 'cmed', 'descontinuação'])
+                if is_fonte_oficial:
+                    texto_completo = (r.get('titulo', '') + ' ' + r.get('descricao', '')).lower()
+                    has_prova_forte = any(kw in texto_completo for kw in KW_PROVA_FORTE)
+                    tipo = r.get('tipo_alerta', '')
+                    is_tipo_relevante = tipo in ['desabastecimento', 'descontinuação', 'importação excepcional']
+                    if has_prova_forte or is_tipo_relevante or 'descontinuação' in fonte_busca:
+                        has_publicacao_oficial = True
 
             # Classificar risco COM análise semântica
             r['risco'] = self._classificar_risco(r)
@@ -226,11 +237,9 @@ class MedicamentoSearchService:
             -(x.get('_parsed_date') or datetime.min.replace(tzinfo=timezone.utc)).timestamp(),
         ))
 
-        # JANELA ABERTA: só se houver prova REAL (PNCP deserto/dispensa OU impacto DOU confirmado)
-        janela_aberta = has_pncp_prova or any(
-            r.get('classificacao_dama') == 'impacto' and r.get('tipo_alerta') in ['janela aberta', 'desabastecimento', 'descontinuação']
-            for r in processed
-        )
+        # JANELA ABERTA: APENAS com publicação oficial (DOU/ANVISA/CMED)
+        # PNCP é indicador de mercado, mas NÃO constitui respaldo legal
+        janela_aberta = has_publicacao_oficial
 
         # Aviso de fallback quando só encontra rotina
         aviso_analise = None
@@ -262,7 +271,7 @@ class MedicamentoSearchService:
                 "impacto": impacto_count,
                 "rotina": rotina_count,
                 "aviso": aviso_analise,
-                "has_pncp_prova": has_pncp_prova,
+                "has_publicacao_oficial": has_publicacao_oficial,
             },
         }
 
@@ -439,9 +448,9 @@ class MedicamentoSearchService:
     # ===================== FONTE 5: PNCP DESERTO/FRACASSADO =====================
     async def _buscar_pncp_deserto(self, session, termo: str) -> List[Dict]:
         """
-        Busca licitações no PNCP para detectar sinais de JANELA ABERTA:
-        - Contratação Direta / Dispensa (indica desabastecimento)
-        - Palavras-chave: deserto, fracassado, revogado, emergencial
+        Busca licitações no PNCP como INDICADORES DE MERCADO:
+        - Contratação Direta / Dispensa / Deserto / Fracassado
+        - NÃO ativa 'Janela Aberta' (precisa de publicação oficial DOU/ANVISA)
         """
         resultados = []
         encoded = urllib.parse.quote(termo)
@@ -488,23 +497,19 @@ class MedicamentoSearchService:
                     if not link_pncp.startswith('http'):
                         link_pncp = f'https://pncp.gov.br{link_pncp}'
 
-                # Classify
+                # Classify - PNCP é indicador de mercado, NÃO prova legal
                 if is_deserto or is_fracassado:
                     status_text = 'DESERTO/FRACASSADO'
-                    tipo_alerta = 'janela aberta'
-                    janela = True
+                    tipo_alerta = 'indicador mercado'
                 elif is_emergencial:
                     status_text = 'DISPENSA EMERGENCIAL'
-                    tipo_alerta = 'janela aberta'
-                    janela = True
+                    tipo_alerta = 'indicador mercado'
                 elif is_contratacao_direta:
                     status_text = 'CONTRATAÇÃO DIRETA'
-                    tipo_alerta = 'dispensa'
-                    janela = True
+                    tipo_alerta = 'indicador mercado'
                 else:
                     status_text = 'DISPENSA'
-                    tipo_alerta = 'dispensa'
-                    janela = False
+                    tipo_alerta = 'indicador mercado'
 
                 resultados.append({
                     'titulo': f'{status_text} - {title[:80]}',
@@ -515,7 +520,7 @@ class MedicamentoSearchService:
                     'fonte_busca': f'PNCP {status_text}',
                     'tipo_alerta': tipo_alerta,
                     'tipo_documento': f'Licitação {status_text}',
-                    'janela_aberta_detectada': janela,
+                    'indicador_mercado': True,
                     'situacao_licitacao': status_text,
                 })
 
@@ -685,9 +690,12 @@ class MedicamentoSearchService:
         texto = (item.get('titulo', '') + ' ' + item.get('descricao', '')).lower()
         fonte = item.get('fonte_busca', '').lower()
 
-        # PNCP deserto/fracassado/dispensa = SEMPRE impacto (prova material)
-        if item.get('janela_aberta_detectada'):
-            return 'impacto'
+        # PNCP = indicador de mercado (prioridade média, não prova legal)
+        if item.get('indicador_mercado'):
+            situacao = item.get('situacao_licitacao', '').upper()
+            if 'DESERTO' in situacao or 'FRACASSADO' in situacao:
+                return 'impacto'
+            return 'indicio'
 
         # Se o refinamento de conteúdo já classificou
         if item.get('_conteudo_rotina') and not item.get('_conteudo_impacto'):
@@ -728,9 +736,12 @@ class MedicamentoSearchService:
         if classificacao == 'rotina':
             return 'BAIXO'
 
-        # Janela aberta com prova material = ALTO
-        if item.get('janela_aberta_detectada'):
-            return 'ALTO'
+        # PNCP deserto/fracassado = indicador forte de mercado
+        if item.get('indicador_mercado'):
+            situacao = item.get('situacao_licitacao', '').upper()
+            if 'DESERTO' in situacao or 'FRACASSADO' in situacao:
+                return 'ALTO'
+            return 'MÉDIO'
 
         # Impacto confirmado
         if classificacao == 'impacto':
@@ -768,9 +779,12 @@ class MedicamentoSearchService:
         if is_obsoleto:
             return 6
 
-        # PNCP deserto/dispensa = máxima prioridade
-        if item.get('janela_aberta_detectada'):
-            return 0
+        # PNCP deserto/fracassado = indicador de mercado (prioridade alta, mas não máxima)
+        if item.get('indicador_mercado'):
+            situacao = item.get('situacao_licitacao', '').upper()
+            if 'DESERTO' in situacao or 'FRACASSADO' in situacao:
+                return 1
+            return 2
 
         # Impacto confirmado
         if classificacao == 'impacto':
