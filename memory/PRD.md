@@ -56,16 +56,29 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
   - Prova Documental PDF: gera PDF formal com cabecalho empresa, fundamentacao legal, declaracao autenticidade
   - Testado: 14/14 features PASS (iteration_37) - backend + frontend
 
+- **[2026-04-13]** P3 Features Implementadas:
+  - Motor de Inteligencia Normativa (Revogacao Cruzada):
+    - Tabela REVOGACOES no dama_checklist_service.py com 8+ normas mapeadas
+    - ChecklistPanel exibe alertas visuais de normas revogadas com sugestao de substituicao
+    - Exibe normas vigentes de referencia (RDC 488/2021, RDC 658/2022, etc.)
+  - Integracao LMR (IN 428/2026) + Radar de Importacao:
+    - Backend: lmr_service.py com analise tributaria, margens, score de oportunidade
+    - Endpoints: GET /api/dama/lmr-analysis, POST /api/dama/lmr-analise-medicamento
+    - Frontend: Nova aba "Radar LMR" com busca individual, stats cards, lista de oportunidades
+    - Hook useRadarLmr.js + RadarLmrTab.jsx (lazy-loaded)
+  - Testado: 11/11 backend + frontend 100% PASS (iteration_38)
+
 ## Backlog
 - **(P2)** DAMA Checklist Automatizado -- CONCLUIDO
 - **(P2)** Automacao Prova Documental (PDF) -- CONCLUIDO
-- **(P3)** DAMA LMR (IN 428/2026), Radar de Importacao
+- **(P3)** DAMA LMR (IN 428/2026), Radar de Importacao -- CONCLUIDO
+- **(P4)** Cache Inteligente TTL 24h para buscas
 - **(P4)** Radar Farmaceutico, PowerBI ANVISA
 
 ## Arquitetura Frontend (pos-refatoracao)
 ```
 src/
-├── App.jsx                           # Orquestrador (~140 linhas)
+├── App.jsx                           # Orquestrador (~170 linhas)
 ├── hooks/
 │   ├── useSearch.js                  # Busca unificada
 │   ├── usePrecos.js                  # Central de Precos
@@ -73,7 +86,9 @@ src/
 │   ├── useDama.js                    # Motor de propostas DAMA IA
 │   ├── useCompanies.js               # CRUD empresas
 │   ├── useEsclarecimento.js          # Esclarecimento + vigencia
-│   └── useListasRadares.js           # Listas e radares
+│   ├── useListasRadares.js           # Listas e radares
+│   ├── useDamaChecklist.js           # Checklist DAMA + Prova PDF
+│   └── useRadarLmr.js               # Radar LMR (IN 428/2026)
 ├── components/
 │   ├── tabs/
 │   │   ├── SearchTab.jsx             # Aba Pesquisa
@@ -81,12 +96,13 @@ src/
 │   │   ├── RadaresTab.jsx            # Aba Radares
 │   │   ├── DamaTab.jsx               # Aba DAMA IA
 │   │   ├── PrecosTab.jsx             # Aba Central de Precos
-│   │   ├── AnvisaTab.jsx             # Aba Janela ANVISA
+│   │   ├── AnvisaTab.jsx             # Aba Janela ANVISA + ChecklistPanel
+│   │   ├── RadarLmrTab.jsx           # Aba Radar LMR (IN 428/2026) - NOVO
 │   │   └── SettingsTab.jsx           # Aba Configuracoes
 │   ├── modals/
 │   │   └── EsclarecimentoModal.jsx   # Modal esclarecimento
 │   ├── layout/
-│   │   ├── Header.jsx                # Navbar + logo
+│   │   ├── Header.jsx                # Navbar + logo (8 tabs)
 │   │   └── Footer.jsx                # Rodape
 │   └── common/
 │       ├── ErrorBoundary.jsx         # Error boundary
