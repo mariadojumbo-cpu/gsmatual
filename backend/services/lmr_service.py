@@ -104,6 +104,10 @@ class LmrService:
         # 5. Recomendacao
         resultado['recomendacao'] = self._gerar_recomendacao(classificacao, score, tipo_produto)
 
+        # 6. Trigger: salvar alerta se score >= 80%
+        if score >= 80:
+            await self._salvar_alerta_oportunidade(resultado)
+
         return resultado
 
     async def _classificar_lmr(self, medicamento: str) -> Dict:
@@ -234,6 +238,45 @@ class LmrService:
             return f'OPORTUNIDADE BAIXA: Produto {tipo} sem beneficios tributarios especiais. Avaliar se o preco de importacao compensa frente ao mercado domestico.'
         else:
             return f'NAO RECOMENDADO: Produto {tipo} sem respaldo legal para importacao facilitada. Carga tributaria integral aplicavel.'
+
+    async def _salvar_alerta_oportunidade(self, resultado: Dict):
+        """Salva alerta de oportunidade alta (score >= 80%) no MongoDB"""
+        import uuid
+        try:
+            med = resultado.get('medicamento', '')
+            # Evitar duplicatas recentes (mesmo medicamento nas ultimas 24h)
+            from datetime import timedelta
+            corte = datetime.now(timezone.utc) - timedelta(hours=24)
+            existente = await self.db.oportunidades_alertas.find_one({
+                'medicamento': med,
+                'criado_em': {'$gte': corte.isoformat()},
+            })
+            if existente:
+                return
+
+            classif = resultado.get('classificacao_lmr', {})
+            trib = resultado.get('estrategia_tributaria', {})
+            alerta_doc = {
+                'id': str(uuid.uuid4()),
+                'medicamento': med,
+                'oportunidade_score': resultado.get('oportunidade_score', 0),
+                'tipo_produto': resultado.get('tipo_produto', ''),
+                'categoria_lmr': classif.get('categoria', ''),
+                'beneficio': classif.get('beneficio_tributario', ''),
+                'carga_tributaria': trib.get('carga_tributaria_total', 0),
+                'recomendacao': resultado.get('recomendacao', ''),
+                'janela_aberta': classif.get('janela_aberta', False),
+                'lida': False,
+                'criado_em': datetime.now(timezone.utc).isoformat(),
+                # Mock: campos para futura integracao
+                'notificacao_email': False,
+                'notificacao_whatsapp': False,
+                'notificacao_slack': False,
+            }
+            await self.db.oportunidades_alertas.insert_one(alerta_doc)
+            logger.info(f"ALERTA OPORTUNIDADE ALTA: {med} (score={resultado.get('oportunidade_score')}%)")
+        except Exception as e:
+            logger.error(f"Erro ao salvar alerta oportunidade: {e}")
 
     async def listar_oportunidades(self, limite: int = 20) -> Dict:
         """Lista oportunidades de importacao rankeadas por score"""

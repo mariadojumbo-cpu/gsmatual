@@ -26,6 +26,7 @@ import { useEsclarecimento } from './hooks/useEsclarecimento';
 import { useListasRadares } from './hooks/useListasRadares';
 import { useDamaChecklist } from './hooks/useDamaChecklist';
 import { useRadarLmr } from './hooks/useRadarLmr';
+import { useNotificacoes } from './hooks/useNotificacoes';
 
 function AppContent() {
   const [activeTab, setActiveTab] = useState('search');
@@ -39,6 +40,7 @@ function AppContent() {
   const listasRadares = useListasRadares();
   const damaChecklist = useDamaChecklist();
   const radarLmr = useRadarLmr();
+  const notificacoesHook = useNotificacoes();
 
   const handleSearchFromRadar = (id, keywords) => {
     search.handleSelectRadar(id, keywords);
@@ -60,6 +62,7 @@ function AppContent() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onAnvisaLoad={anvisa.carregarAnvisa}
+        notificacoes={notificacoesHook}
       />
 
       <main className="flex-grow max-w-7xl mx-auto w-full py-8 px-6">

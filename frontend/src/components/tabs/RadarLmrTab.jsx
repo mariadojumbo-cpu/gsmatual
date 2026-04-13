@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2, Search, TrendingUp, TrendingDown, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Target, Zap, ShieldCheck, DollarSign, ArrowRight, RefreshCw, Package } from 'lucide-react';
+import { Loader2, Search, TrendingUp, TrendingDown, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Target, Zap, ShieldCheck, DollarSign, ArrowRight, RefreshCw, Package, Filter } from 'lucide-react';
 
 export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoading, carregarOportunidades, analisarMedicamento, setAnaliseDetalhe }) {
   const [buscaMed, setBuscaMed] = useState('');
   const [precoRef, setPrecoRef] = useState('');
   const [tipoProduto, setTipoProduto] = useState('sintetico');
   const [expandedIdx, setExpandedIdx] = useState(null);
+  const [soCriticas, setSoCriticas] = useState(false);
 
   useEffect(() => {
     if (!oportunidades) carregarOportunidades();
@@ -18,6 +19,9 @@ export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoa
   };
 
   const stats = oportunidades?.estatisticas || {};
+  const listaFiltrada = soCriticas
+    ? (oportunidades?.oportunidades || []).filter(o => o.oportunidade_score >= 80)
+    : (oportunidades?.oportunidades || []);
 
   return (
     <div className="space-y-6" data-testid="radar-lmr-tab">
@@ -93,13 +97,31 @@ export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoa
         </div>
       )}
 
+      {/* Critical Filter Toggle - only shows when total > 0 */}
+      {oportunidades && oportunidades.total > 0 && (
+        <div className="flex items-center gap-3 bg-white rounded-xl shadow border border-slate-200 px-4 py-3">
+          <Filter size={16} className="text-emerald-500"/>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              data-testid="toggle-so-criticas"
+              checked={soCriticas}
+              onChange={(e) => setSoCriticas(e.target.checked)}
+              className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500"
+            />
+            <span className="text-sm font-bold text-slate-700">Somente Oportunidades Criticas</span>
+            <span className="text-xs text-slate-400">(score >= 80%)</span>
+          </label>
+        </div>
+      )}
+
       {/* Lista de Oportunidades */}
-      {oportunidades && oportunidades.oportunidades?.length > 0 && (
+      {oportunidades && listaFiltrada.length > 0 && (
         <div className="space-y-2" data-testid="lmr-lista-oportunidades">
           <p className="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center gap-2">
-            <ShieldCheck size={14}/> {oportunidades.oportunidades.length} oportunidade(s) | Ordenado por score | Ref: {oportunidades.norma_referencia}
+            <ShieldCheck size={14}/> {listaFiltrada.length} oportunidade(s){soCriticas ? ' critica(s)' : ''} | Ordenado por score | Ref: {oportunidades.norma_referencia}
           </p>
-          {oportunidades.oportunidades.map((op, idx) => (
+          {listaFiltrada.map((op, idx) => (
             <OportunidadeCard key={idx} op={op} idx={idx}
               expanded={expandedIdx === idx}
               onToggle={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
@@ -329,3 +351,4 @@ function TributoBadge({ label, value, highlight }) {
     </div>
   );
 }
+

@@ -42,6 +42,7 @@ from services.mock_data_service import MockDataService
 from services.health_monitor_service import HealthMonitorService
 from services.notificacao_service import NotificacaoService
 from services.cache_service import search_cache
+from services.smart_cache_service import smart_cache
 from services.data_enrichment_service import data_enrichment_service
 from scheduler import init_scheduler, shutdown_scheduler
 from services.sync_service import SyncService, init_sync_service
@@ -822,15 +823,15 @@ async def get_scrapers_status():
 @api_router.get("/cache/stats")
 async def get_cache_stats():
     """
-    Retorna estatísticas do cache de buscas
-    
-    Útil para monitoramento e debugging
+    Retorna estatísticas do cache de buscas (10min + 24h smart cache)
     """
     try:
-        stats = search_cache.get_stats()
+        stats_search = search_cache.get_stats()
+        stats_smart = smart_cache.get_stats()
         return {
-            "cache_stats": stats,
-            "message": "Estatísticas do cache de buscas"
+            "cache_stats": stats_search,
+            "smart_cache_stats": stats_smart,
+            "message": "Estatísticas do cache de buscas (search 10min + smart 24h)"
         }
     except Exception as e:
         logger.error(f"Erro ao buscar stats do cache: {str(e)}")
@@ -840,15 +841,58 @@ async def get_cache_stats():
 @api_router.post("/cache/clear")
 async def clear_cache():
     """
-    Limpa todo o cache de buscas
+    Limpa todo o cache de buscas (10min + 24h smart cache)
     
     Útil para forçar atualização dos dados
     """
     try:
         search_cache.clear()
-        return {"message": "Cache limpo com sucesso"}
+        removed = smart_cache.clear()
+        return {"message": f"Cache limpo com sucesso (search + smart: {removed} entradas)"}
     except Exception as e:
         logger.error(f"Erro ao limpar cache: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
+# ==================== NOTIFICACOES DE OPORTUNIDADE (P4) ====================
+
+@api_router.get("/notificacoes/oportunidades")
+async def listar_alertas_oportunidade(limite: int = Query(15, ge=1, le=50)):
+    """
+    Lista alertas de oportunidade (score >= 80%) salvos no MongoDB.
+    Ordenados do mais recente ao mais antigo.
+    """
+    try:
+        alertas = await db.oportunidades_alertas.find(
+            {}, {"_id": 0}
+        ).sort("criado_em", -1).to_list(length=limite)
+        nao_lidas = sum(1 for a in alertas if not a.get('lida'))
+        return {
+            "alertas": alertas,
+            "total": len(alertas),
+            "nao_lidas": nao_lidas,
+        }
+    except Exception as e:
+        logger.error(f"Erro ao listar alertas oportunidade: {e}")
+        return {"alertas": [], "total": 0, "nao_lidas": 0}
+
+
+@api_router.post("/notificacoes/oportunidades/{alerta_id}/lida")
+async def marcar_alerta_lida(alerta_id: str):
+    """Marca um alerta de oportunidade como lido."""
+    try:
+        result = await db.oportunidades_alertas.update_one(
+            {"id": alerta_id},
+            {"$set": {"lida": True}}
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=404, detail="Alerta nao encontrado")
+        return {"message": "Alerta marcado como lido", "id": alerta_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao marcar alerta: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -1256,10 +1300,20 @@ async def buscar_medicamento_anvisa(q: str = Query(..., min_length=2, descriptio
     """
     Busca inteligente de medicamento em múltiplas fontes ANVISA.
     Consulta: DOU, CMED, Notícias ANVISA, AnvisaLegis, Base GSM.
+    Smart Cache: TTL 24h por medicamento.
     """
+    # Smart Cache (24h)
+    cached = smart_cache.get('anvisa_busca', medicamento=q.lower().strip())
+    if cached is not None:
+        logger.info(f"SmartCache HIT: anvisa_busca '{q}'")
+        return cached
+
     from services.medicamento_search_service import get_medicamento_search_service
     svc = get_medicamento_search_service(db)
-    return await svc.buscar(q)
+    resultado = await svc.buscar(q)
+
+    smart_cache.set(resultado, namespace='anvisa_busca', medicamento=q.lower().strip())
+    return resultado
 
 
 @api_router.post("/anvisa/esclarecimento")
@@ -5304,10 +5358,18 @@ async def listar_oportunidades_lmr(limite: int = Query(20, ge=1, le=100)):
     """
     Lista oportunidades de importacao rankeadas por score.
     Baseado na IN 428/2026 (Lista de Medicamentos de Referencia).
+    Smart Cache: TTL 24h.
     """
+    cached = smart_cache.get('lmr_analysis', limite=limite)
+    if cached is not None:
+        logger.info("SmartCache HIT: lmr_analysis")
+        return cached
+
     from services.lmr_service import get_lmr_service
     svc = get_lmr_service(db)
     resultado = await svc.listar_oportunidades(limite=limite)
+
+    smart_cache.set(resultado, namespace='lmr_analysis', limite=limite)
     return resultado
 
 
@@ -5316,6 +5378,7 @@ async def analisar_medicamento_lmr(data: dict):
     """
     Analisa um medicamento especifico sob as regras da IN 428/2026.
     Retorna estrategia tributaria, margens e recomendacao.
+    Smart Cache: TTL 24h por medicamento+tipo+preco.
     """
     from services.lmr_service import get_lmr_service
 
@@ -5326,8 +5389,16 @@ async def analisar_medicamento_lmr(data: dict):
     preco_referencia = data.get('preco_referencia', 0)
     tipo_produto = data.get('tipo_produto', 'sintetico')
 
+    cache_key_params = dict(medicamento=medicamento.lower(), preco=preco_referencia, tipo=tipo_produto)
+    cached = smart_cache.get('lmr_medicamento', **cache_key_params)
+    if cached is not None:
+        logger.info(f"SmartCache HIT: lmr_medicamento '{medicamento}'")
+        return cached
+
     svc = get_lmr_service(db)
     resultado = await svc.analisar_medicamento(medicamento, preco_referencia, tipo_produto)
+
+    smart_cache.set(resultado, namespace='lmr_medicamento', **cache_key_params)
     return resultado
 
 
@@ -5338,6 +5409,7 @@ async def analisar_medicamento_lmr(data: dict):
 async def gerar_prova_documental(data: dict):
     """
     Gera PDF de Prova Documental formal para processos de licitacao.
+    Inclui analise tributaria LMR se disponivel.
     """
     from services.prova_documental_service import gerar_prova_documental_pdf
 
@@ -5358,6 +5430,16 @@ async def gerar_prova_documental(data: dict):
         if emp:
             empresa_data = emp
 
+    # Buscar analise LMR para o medicamento (automatico)
+    analise_lmr = None
+    if medicamento:
+        try:
+            from services.lmr_service import get_lmr_service
+            lmr_svc = get_lmr_service(db)
+            analise_lmr = await lmr_svc.analisar_medicamento(medicamento)
+        except Exception as e:
+            logger.warning(f"Analise LMR para PDF falhou: {e}")
+
     pdf_bytes = gerar_prova_documental_pdf(
         medicamento=medicamento,
         fonte=fonte,
@@ -5369,6 +5451,7 @@ async def gerar_prova_documental(data: dict):
         risco=risco,
         empresa=empresa_data,
         classificacao_dama=classificacao_dama,
+        analise_lmr=analise_lmr,
     )
 
     nome_arquivo = f"prova_documental_{medicamento.replace(' ', '_')[:30]}_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"

@@ -106,6 +106,7 @@ def gerar_prova_documental_pdf(
     risco: str,
     empresa: Optional[Dict] = None,
     classificacao_dama: Optional[str] = None,
+    analise_lmr: Optional[Dict] = None,
 ) -> bytes:
     """Gera PDF de Prova Documental formatado profissionalmente."""
 
@@ -215,8 +216,64 @@ def gerar_prova_documental_pdf(
 
     story.append(Spacer(1, 4*mm))
 
+    # ---- ANALISE TRIBUTARIA LMR (IN 428/2026) ----
+    if analise_lmr:
+        classif = analise_lmr.get('classificacao_lmr', {})
+        trib = analise_lmr.get('estrategia_tributaria', {})
+        score_lmr = analise_lmr.get('oportunidade_score', 0)
+
+        story.append(Paragraph('3. ANALISE TRIBUTARIA LMR (IN 428/2026)', styles['SecaoTitulo']))
+        story.append(Paragraph(
+            'Analise de viabilidade de importacao conforme Instrucao Normativa 428/2026 '
+            '(Lista de Medicamentos de Referencia):',
+            styles['CorpoTexto']
+        ))
+
+        lmr_dados = [
+            ['Categoria LMR:', (classif.get('categoria', 'N/A') or 'N/A').upper()],
+            ['Risco Comercial:', classif.get('risco_comercial', 'N/A')],
+            ['Beneficio Tributario:', classif.get('beneficio_tributario', 'N/A')],
+            ['Carga Tributaria Total:', f"{trib.get('carga_tributaria_total', 'N/A')}%"],
+            ['II:', f"{trib.get('imposto_importacao', 'N/A')}%"],
+            ['ICMS:', f"{trib.get('icms', 'N/A')}%"],
+            ['PIS/COFINS:', f"{trib.get('pis', 0)}% + {trib.get('cofins', 0)}%"],
+            ['Margem Distribuidora:', f"{trib.get('margem_distribuidora', 'N/A')}%"],
+            ['Score de Oportunidade:', f"{score_lmr}%"],
+        ]
+        if trib.get('custo_importacao_estimado'):
+            lmr_dados.append(['Custo Importacao Est.:', f"R$ {trib['custo_importacao_estimado']:,.2f}"])
+
+        t_lmr = Table(lmr_dados, colWidths=[5*cm, 11.5*cm])
+        t_lmr.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 9),
+            ('TEXTCOLOR', (0, 0), (0, -1), COR_ACCENT),
+            ('TEXTCOLOR', (1, 0), (1, -1), COR_PRIMARIA),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('TOPPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+            ('LINEBELOW', (0, 0), (-1, -2), 0.5, COR_BORDA),
+            ('BACKGROUND', (0, 0), (-1, 0), COR_BG_CLARO),
+        ]))
+        story.append(t_lmr)
+
+        if trib.get('beneficio'):
+            story.append(Spacer(1, 2*mm))
+            story.append(Paragraph(f'<b>Beneficio Fiscal:</b> {trib["beneficio"]}', styles['CorpoTexto']))
+
+        recomendacao_lmr = analise_lmr.get('recomendacao', '')
+        if recomendacao_lmr:
+            story.append(Spacer(1, 2*mm))
+            story.append(Paragraph(recomendacao_lmr, styles['Citacao']))
+
+        story.append(Spacer(1, 4*mm))
+        secao_num = 4
+    else:
+        secao_num = 3
+
     # ---- DECLARACAO DE AUTENTICIDADE ----
-    story.append(Paragraph('3. DECLARACAO DE AUTENTICIDADE', styles['SecaoTitulo']))
+    story.append(Paragraph(f'{secao_num}. DECLARACAO DE AUTENTICIDADE', styles['SecaoTitulo']))
     story.append(Paragraph(
         f'Declaro, para os devidos fins, que a presente consulta foi realizada '
         f'diretamente na fonte oficial ({fonte}) em {_data_extenso()}, '

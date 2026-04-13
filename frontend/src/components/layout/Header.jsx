@@ -1,5 +1,5 @@
-import React from 'react';
-import { Search, ListChecks, Radar, TrendingUp, Pill, Zap, Settings, ShieldCheck, BriefcaseBusiness, Target } from 'lucide-react';
+import React, { useRef, useEffect } from 'react';
+import { Search, ListChecks, Radar, TrendingUp, Pill, Zap, Settings, ShieldCheck, BriefcaseBusiness, Target, Bell } from 'lucide-react';
 
 const TABS = [
   { id: 'search', label: 'Pesquisa', icon: Search, color: 'blue' },
@@ -11,7 +11,20 @@ const TABS = [
   { id: 'dama', label: 'DAMA IA', icon: Zap, color: 'purple' },
 ];
 
-export function Header({ activeTab, setActiveTab, onAnvisaLoad }) {
+export function Header({ activeTab, setActiveTab, onAnvisaLoad, notificacoes }) {
+  const { notificacoes: alertas = [], naoLidas = 0, showDropdown, setShowDropdown, marcarLida } = notificacoes || {};
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setShowDropdown?.(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [setShowDropdown]);
+
   return (
     <header className="bg-[#0F172A] text-white p-6 sticky top-0 z-50 shadow-2xl border-b-4 border-blue-600">
       <div className="max-w-7xl mx-auto flex justify-between items-center">
@@ -26,34 +39,94 @@ export function Header({ activeTab, setActiveTab, onAnvisaLoad }) {
           </div>
           <div className="hidden lg:block">
             <p className="text-xs text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-2">
-              <ShieldCheck size={16}/> v73.1 - Sistema Proprietario GSM Intelligence
+              <ShieldCheck size={16}/> v74.0 - Sistema Proprietario GSM Intelligence
             </p>
           </div>
         </div>
         
-        <nav className="flex bg-slate-800 p-1.5 rounded-2xl border border-slate-700">
-          {TABS.map(tab => (
-            <button 
-              key={tab.id}
-              onClick={() => {
-                setActiveTab(tab.id);
-                if (tab.id === 'anvisa' && onAnvisaLoad) onAnvisaLoad();
-              }}
-              data-testid={`tab-${tab.id}`}
-              className={`px-5 py-3 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-all ${
-                activeTab === tab.id 
-                  ? `bg-${tab.color}-600 text-white shadow-lg` 
-                  : 'text-slate-400 hover:text-white'
-              }`}
+        <nav className="flex items-center gap-2">
+          <div className="flex bg-slate-800 p-1.5 rounded-2xl border border-slate-700">
+            {TABS.map(tab => (
+              <button 
+                key={tab.id}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  if (tab.id === 'anvisa' && onAnvisaLoad) onAnvisaLoad();
+                }}
+                data-testid={`tab-${tab.id}`}
+                className={`px-4 py-3 rounded-xl text-[11px] font-black uppercase flex items-center gap-1.5 transition-all ${
+                  activeTab === tab.id 
+                    ? `bg-${tab.color}-600 text-white shadow-lg` 
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <tab.icon size={18}/> {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Notification Bell */}
+          <div className="relative" ref={dropdownRef}>
+            <button
+              data-testid="notificacao-bell"
+              onClick={() => setShowDropdown?.(!showDropdown)}
+              className="relative p-3 rounded-xl transition-all hover:bg-slate-700"
             >
-              <tab.icon size={20}/> {tab.label}
+              <Bell size={22} className={naoLidas > 0 ? 'text-amber-400' : 'text-slate-400'}/>
+              {naoLidas > 0 && (
+                <span data-testid="notificacao-badge"
+                  className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 flex items-center justify-center rounded-full text-[10px] font-black bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-900 shadow-lg shadow-amber-400/30 animate-pulse">
+                  {naoLidas}
+                </span>
+              )}
             </button>
-          ))}
+
+            {showDropdown && (
+              <div data-testid="notificacao-dropdown"
+                className="absolute right-0 top-full mt-2 w-96 bg-white rounded-2xl shadow-2xl border-2 border-slate-200 z-[100] overflow-hidden">
+                <div className="bg-gradient-to-r from-amber-500 to-emerald-500 px-4 py-2.5 flex items-center justify-between">
+                  <span className="text-white font-black text-xs uppercase tracking-wider flex items-center gap-2">
+                    <Zap size={14}/> Alertas de Oportunidade
+                  </span>
+                  <span className="text-white/80 text-[10px] font-bold">{naoLidas} nova(s)</span>
+                </div>
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                  {alertas.length === 0 ? (
+                    <div className="px-4 py-8 text-center">
+                      <Bell size={28} className="text-slate-300 mx-auto mb-2"/>
+                      <p className="text-slate-400 text-xs font-bold">Nenhum alerta ainda</p>
+                      <p className="text-slate-300 text-[10px]">Alertas aparecem quando score >= 80%</p>
+                    </div>
+                  ) : alertas.map((a, i) => (
+                    <div key={a.id || i}
+                      data-testid={`notificacao-item-${i}`}
+                      onClick={() => marcarLida?.(a.id)}
+                      className={`px-4 py-3 cursor-pointer transition-colors hover:bg-slate-50 ${!a.lida ? 'bg-amber-50/50' : ''}`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-900 px-2.5 py-0.5 rounded-full text-[10px] font-black shadow-sm">
+                          {a.oportunidade_score}%
+                        </span>
+                        <span className="text-xs font-black text-slate-800 uppercase truncate">{a.medicamento}</span>
+                        {!a.lida && <span className="w-2 h-2 bg-amber-500 rounded-full flex-shrink-0 animate-pulse"/>}
+                      </div>
+                      <p className="text-[10px] text-slate-500 font-medium line-clamp-2">{a.recomendacao}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[9px] text-slate-400">{a.categoria_lmr?.toUpperCase()}</span>
+                        <span className="text-[9px] text-slate-400">Carga: {a.carga_tributaria}%</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           <button 
             onClick={() => setActiveTab('settings')} 
-            className={`px-4 py-3 transition-all ${activeTab === 'settings' ? 'text-white bg-slate-700 rounded-xl' : 'text-slate-400 hover:text-white'}`}
+            data-testid="tab-settings"
+            className={`p-3 transition-all rounded-xl ${activeTab === 'settings' ? 'text-white bg-slate-700' : 'text-slate-400 hover:text-white'}`}
           >
-            <Settings size={24}/>
+            <Settings size={22}/>
           </button>
         </nav>
       </div>
