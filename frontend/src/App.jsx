@@ -1,4 +1,4 @@
-import React, { useState, lazy, Suspense } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Toaster } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
@@ -41,6 +41,18 @@ function AppContent() {
   const damaChecklist = useDamaChecklist();
   const radarLmr = useRadarLmr();
   const notificacoesHook = useNotificacoes();
+  const { carregarAlertaPorId } = radarLmr;
+
+  // Deep-link: ?alerta=<ID> abre Radar LMR com analise automatica
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const alertaId = params.get('alerta');
+    if (alertaId) {
+      setActiveTab('radar-lmr');
+      carregarAlertaPorId(alertaId);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [carregarAlertaPorId]);
 
   const handleSearchFromRadar = (id, keywords) => {
     search.handleSelectRadar(id, keywords);

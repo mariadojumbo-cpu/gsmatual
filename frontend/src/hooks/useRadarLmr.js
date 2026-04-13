@@ -9,6 +9,8 @@ export function useRadarLmr() {
   const [loading, setLoading] = useState(false);
   const [analiseDetalhe, setAnaliseDetalhe] = useState(null);
   const [analiseLoading, setAnaliseLoading] = useState(false);
+  const [alertaAberto, setAlertaAberto] = useState(null);
+  const [alertaLoading, setAlertaLoading] = useState(false);
 
   const carregarOportunidades = useCallback(async () => {
     setLoading(true);
@@ -53,8 +55,36 @@ export function useRadarLmr() {
     }
   }, []);
 
+  const carregarAlertaPorId = useCallback(async (alertaId) => {
+    if (!alertaId) return;
+    setAlertaLoading(true);
+    setAlertaAberto(null);
+    try {
+      const res = await axios.get(`${API}/notificacoes/oportunidades/${alertaId}`);
+      setAlertaAberto(res.data);
+      // Se veio com analise_lmr, setar como detalhe
+      if (res.data.analise_lmr) {
+        setAnaliseDetalhe(res.data.analise_lmr);
+      }
+      toast.success(`Alerta LMR carregado: ${res.data.alerta?.medicamento || 'N/A'}`);
+    } catch (err) {
+      console.error('Erro ao carregar alerta:', err);
+      toast.error('Alerta nao encontrado ou expirado');
+      // Fallback: tentar mostrar dados basicos
+      setAlertaAberto({ alerta: { id: alertaId, erro: true }, analise_lmr: null });
+    } finally {
+      setAlertaLoading(false);
+    }
+  }, []);
+
+  const fecharAlerta = useCallback(() => {
+    setAlertaAberto(null);
+  }, []);
+
   return {
     oportunidades, loading, analiseDetalhe, analiseLoading,
+    alertaAberto, alertaLoading,
     carregarOportunidades, analisarMedicamento, setAnaliseDetalhe,
+    carregarAlertaPorId, fecharAlerta,
   };
 }

@@ -301,12 +301,12 @@ class LmrService:
             classif = resultado.get('classificacao_lmr', {})
             trib = resultado.get('estrategia_tributaria', {})
 
-            # URL da Prova Documental LMR no nosso sistema
+            # URL do frontend - Radar LMR com ID do alerta
             import os
             base_url = os.environ.get('REACT_APP_BACKEND_URL', '')
             if not base_url:
                 base_url = os.environ.get('BASE_URL', 'https://dama-legal.preview.emergentagent.com')
-            link_prova_dama = f"{base_url}/api/dama/prova-documental-lmr/{alerta_id}"
+            link_radar_lmr = f"{base_url}?alerta={alerta_id}"
 
             # Montar edital para o template do EmailService
             edital_lmr = {
@@ -321,7 +321,7 @@ class LmrService:
                     f'{resultado.get("recomendacao", "")}'
                 ),
                 'status_oportunidade': 'ATIVA',
-                'link_pdf': link_prova_dama,
+                'link_pdf': link_radar_lmr,
                 'is_dama_alert': True,
                 'itens_correspondentes': [],
             }

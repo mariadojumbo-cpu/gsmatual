@@ -896,6 +896,50 @@ async def marcar_alerta_lida(alerta_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+
+@api_router.get("/notificacoes/oportunidades/{alerta_id}")
+async def buscar_alerta_oportunidade(alerta_id: str):
+    """
+    Busca um alerta de oportunidade por ID.
+    Retorna dados completos + analise LMR atualizada.
+    Usado pelo frontend quando usuario clica no link do email.
+    """
+    try:
+        alerta = await db.oportunidades_alertas.find_one(
+            {"id": alerta_id}, {"_id": 0}
+        )
+        if not alerta:
+            raise HTTPException(status_code=404, detail="Alerta nao encontrado")
+
+        # Buscar analise LMR completa para o medicamento
+        analise_lmr = None
+        med = alerta.get('medicamento', '')
+        if med:
+            try:
+                from services.lmr_service import get_lmr_service
+                svc = get_lmr_service(db)
+                analise_lmr = await svc.analisar_medicamento(med)
+            except Exception as e:
+                logger.warning(f"Analise LMR fallback para alerta {alerta_id}: {e}")
+
+        # Marcar como lido automaticamente
+        await db.oportunidades_alertas.update_one(
+            {"id": alerta_id}, {"$set": {"lida": True}}
+        )
+
+        return {
+            "alerta": alerta,
+            "analise_lmr": analise_lmr,
+            "pdf_url": f"/api/dama/prova-documental-lmr/{alerta_id}",
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao buscar alerta {alerta_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
 # ==================== ROTAS LOCAL-FIRST (P0) ====================
 
 @api_router.get("/search/local")
