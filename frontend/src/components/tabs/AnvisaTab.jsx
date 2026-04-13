@@ -1,5 +1,5 @@
-import React from 'react';
-import { Search, Loader2, Shield, RefreshCw, Pill, CheckCircle, AlertCircle, AlertTriangle, X, ExternalLink, FileText } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search, Loader2, Shield, RefreshCw, Pill, CheckCircle, AlertCircle, AlertTriangle, X, ExternalLink, FileText, FileDown, ClipboardCheck } from 'lucide-react';
 
 export function AnvisaTab({
   anvisaAlertas, anvisaStats, anvisaLoading,
@@ -10,6 +10,7 @@ export function AnvisaTab({
   companies,
   openEsclarecimento,
   setSearchTerm, setActiveTab, executarBusca,
+  damaChecklist,
 }) {
   return (
     <div className="space-y-6">
@@ -70,6 +71,7 @@ export function AnvisaTab({
           setAnvisaBuscaResultados={setAnvisaBuscaResultados}
           companies={companies}
           openEsclarecimento={openEsclarecimento}
+          damaChecklist={damaChecklist}
         />
       )}
 
@@ -102,7 +104,7 @@ export function AnvisaTab({
   );
 }
 
-function SearchResults({ data, setAnvisaBuscaResultados, companies, openEsclarecimento }) {
+function SearchResults({ data, setAnvisaBuscaResultados, companies, openEsclarecimento, damaChecklist }) {
   return (
     <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden" data-testid="anvisa-busca-resultados">
       {/* JANELA ABERTA Alert */}
@@ -122,8 +124,26 @@ function SearchResults({ data, setAnvisaBuscaResultados, companies, openEsclarec
           <span className="font-black text-sm uppercase">{data.total} resultado(s) para "{data.medicamento_buscado}"</span>
           <span className="text-white/60 text-[10px] font-medium ml-2">filtro: {data.filtro_temporal || '>=2025'}</span>
         </div>
-        <button onClick={() => setAnvisaBuscaResultados(null)} className="text-white/70 hover:text-white transition-colors"><X size={18}/></button>
+        <div className="flex items-center gap-2">
+          {damaChecklist && (
+            <button data-testid="checklist-btn"
+              onClick={() => damaChecklist.executarChecklist(data.medicamento_buscado)}
+              disabled={damaChecklist.checklistLoading}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50">
+              {damaChecklist.checklistLoading
+                ? <Loader2 size={13} className="animate-spin"/>
+                : <ClipboardCheck size={13}/>}
+              Checklist DAMA
+            </button>
+          )}
+          <button onClick={() => setAnvisaBuscaResultados(null)} className="text-white/70 hover:text-white transition-colors"><X size={18}/></button>
+        </div>
       </div>
+
+      {/* Checklist Panel */}
+      {damaChecklist?.checklistResultado && damaChecklist.checklistMedicamento === data.medicamento_buscado && (
+        <ChecklistPanel checklist={damaChecklist.checklistResultado} />
+      )}
 
       {/* Fontes */}
       <div className="px-5 py-2 bg-slate-50 border-b border-slate-100 flex flex-wrap gap-2">
@@ -154,7 +174,8 @@ function SearchResults({ data, setAnvisaBuscaResultados, companies, openEsclarec
         <div className="divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
           {data.resultados.map((r, idx) => (
             <ResultRow key={idx} r={r} idx={idx} medicamentoBuscado={data.medicamento_buscado}
-              companies={companies} openEsclarecimento={openEsclarecimento} />
+              companies={companies} openEsclarecimento={openEsclarecimento}
+              damaChecklist={damaChecklist} />
           ))}
         </div>
       ) : (
@@ -168,7 +189,56 @@ function SearchResults({ data, setAnvisaBuscaResultados, companies, openEsclarec
   );
 }
 
-function ResultRow({ r, idx, medicamentoBuscado, companies, openEsclarecimento }) {
+function ChecklistPanel({ checklist }) {
+  if (!checklist) return null;
+  const score = checklist.score_conformidade || 0;
+  const scoreColor = score >= 75 ? 'emerald' : score >= 25 ? 'amber' : 'red';
+
+  return (
+    <div className="px-5 py-3 bg-slate-50 border-b-2 border-slate-200" data-testid="checklist-panel">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <ClipboardCheck size={16} className={`text-${scoreColor}-600`}/>
+          <span className="text-sm font-black text-slate-700 uppercase">Checklist DAMA - {checklist.medicamento}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={`px-3 py-1 rounded-full text-xs font-black bg-${scoreColor}-100 text-${scoreColor}-700`}>
+            {score}% Conformidade
+          </span>
+          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+            score >= 75 ? 'bg-emerald-600 text-white' : score >= 25 ? 'bg-amber-600 text-white' : 'bg-red-600 text-white'
+          }`}>
+            {checklist.resumo?.aprovados || 0} OK / {checklist.resumo?.alertas || 0} ALERTA / {checklist.resumo?.bloqueios || 0} BLOQUEIO
+          </span>
+        </div>
+      </div>
+      <div className="space-y-1">
+        {checklist.checks?.map((c, i) => (
+          <div key={i} data-testid={`checklist-item-${i}`} className={`flex items-start gap-2 px-3 py-1.5 rounded-lg text-xs ${
+            c.status === 'ok' ? 'bg-emerald-50 text-emerald-800' :
+            c.status === 'alerta' ? 'bg-amber-50 text-amber-800' :
+            'bg-red-50 text-red-800'
+          }`}>
+            {c.status === 'ok' ? <CheckCircle size={14} className="text-emerald-600 mt-0.5 flex-shrink-0"/>
+              : c.status === 'alerta' ? <AlertCircle size={14} className="text-amber-600 mt-0.5 flex-shrink-0"/>
+              : <AlertTriangle size={14} className="text-red-600 mt-0.5 flex-shrink-0"/>}
+            <div>
+              <span className="font-bold">{c.item}</span>
+              <p className="text-[11px] opacity-80 mt-0.5">{c.detalhe}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      {checklist.recomendacao && (
+        <p className={`mt-2 text-xs font-bold px-3 py-1.5 rounded-lg ${
+          score >= 75 ? 'bg-emerald-100 text-emerald-800' : score >= 25 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
+        }`}>{checklist.recomendacao}</p>
+      )}
+    </div>
+  );
+}
+
+function ResultRow({ r, idx, medicamentoBuscado, companies, openEsclarecimento, damaChecklist }) {
   return (
     <div data-testid={`busca-resultado-${idx}`} className={`px-5 py-3 hover:bg-slate-50 transition-colors ${
       r.indicador_mercado ? 'bg-amber-50 border-l-4 border-amber-500' : ''
@@ -224,6 +294,14 @@ function ResultRow({ r, idx, medicamentoBuscado, companies, openEsclarecimento }
               <ExternalLink size={12}/> Ver Documento
             </a>
           )}
+          <button data-testid={`prova-documental-btn-${idx}`}
+            onClick={() => damaChecklist?.gerarProvaDocumental({
+              ...r,
+              medicamento_detectado: medicamentoBuscado,
+            }, companies.find(c => c.name)?.id || '')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 text-white rounded-lg text-[11px] font-bold hover:bg-amber-700 transition-colors">
+            <FileDown size={12}/> Prova PDF
+          </button>
           <button onClick={() => openEsclarecimento(r, medicamentoBuscado, companies)}
             className="inline-flex items-center gap-1 px-3 py-1.5 bg-purple-600 text-white rounded-lg text-[11px] font-bold hover:bg-purple-700 transition-colors">
             <FileText size={12}/> Esclarecimento

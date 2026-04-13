@@ -5276,6 +5276,76 @@ async def validar_vigencia_para_esclarecimento():
     }
 
 
+# ==================== DAMA CHECKLIST AUTOMATIZADO (P2) ====================
+
+@api_router.post("/dama/checklist")
+async def executar_dama_checklist(data: dict):
+    """
+    Executa checklist DAMA completo para um medicamento.
+    Verifica: vigencia normativa, janela aberta, publicacao oficial.
+    """
+    from services.dama_checklist_service import get_checklist_service
+
+    medicamento = data.get('medicamento', '').strip()
+    if not medicamento:
+        raise HTTPException(status_code=400, detail="Campo 'medicamento' obrigatorio")
+
+    normas = data.get('normas', [])
+    svc = get_checklist_service(db)
+    resultado = await svc.executar_checklist(medicamento, normas)
+    return resultado
+
+
+# ==================== PROVA DOCUMENTAL PDF (P2) ====================
+
+@api_router.post("/dama/prova-documental")
+async def gerar_prova_documental(data: dict):
+    """
+    Gera PDF de Prova Documental formal para processos de licitacao.
+    """
+    from services.prova_documental_service import gerar_prova_documental_pdf
+
+    medicamento = data.get('medicamento', '')
+    fonte = data.get('fonte', 'ANVISA/DOU')
+    titulo = data.get('titulo', '')
+    descricao = data.get('descricao', '')
+    data_pub = data.get('data_publicacao', '')
+    link = data.get('link', '')
+    tipo_alerta = data.get('tipo_alerta', '')
+    risco = data.get('risco', '')
+    classificacao_dama = data.get('classificacao_dama', '')
+    empresa_id = data.get('empresa_id', '')
+
+    empresa_data = None
+    if empresa_id:
+        emp = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
+        if emp:
+            empresa_data = emp
+
+    pdf_bytes = gerar_prova_documental_pdf(
+        medicamento=medicamento,
+        fonte=fonte,
+        titulo_documento=titulo,
+        descricao=descricao,
+        data_publicacao=data_pub,
+        link=link,
+        tipo_alerta=tipo_alerta,
+        risco=risco,
+        empresa=empresa_data,
+        classificacao_dama=classificacao_dama,
+    )
+
+    nome_arquivo = f"prova_documental_{medicamento.replace(' ', '_')[:30]}_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{nome_arquivo}"',
+        }
+    )
+
+
 # ==================== ROTAS DAMA IA (v63.0) ====================
 
 from fastapi import File, UploadFile, Form
