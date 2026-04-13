@@ -91,6 +91,13 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
   - Removidos campos mock (notificacao_email/whatsapp/slack)
   - Testado: 23/23 backend + frontend 100% PASS (iteration_40)
 
+- **[2026-04-13]** Bugfix: Link Email Prova Documental LMR:
+  - Corrigido: botao do email agora aponta para /api/dama/prova-documental-lmr/{alerta_id} (nosso PDF)
+  - Antes: redirecionava para pncp.gov.br (generico, sem fundamentacao juridica)
+  - Novo endpoint: GET /api/dama/prova-documental-lmr/{id} gera PDF on-the-fly com analise LMR
+  - Texto botao: "Ver Analise no DAMA / Baixar Prova Documental" (verde) vs "Ver Edital / Baixar PDF" (azul)
+  - Testado: 8/8 backend + frontend 100% PASS (iteration_41)
+
 ## Backlog
 - **(P2)** DAMA Checklist Automatizado -- CONCLUIDO
 - **(P2)** Automacao Prova Documental (PDF) -- CONCLUIDO
