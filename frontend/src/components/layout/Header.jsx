@@ -113,6 +113,12 @@ export function Header({ activeTab, setActiveTab, onAnvisaLoad, notificacoes }) 
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-[9px] text-slate-400">{a.categoria_lmr?.toUpperCase()}</span>
                         <span className="text-[9px] text-slate-400">Carga: {a.carga_tributaria}%</span>
+                        {a.email_enviado && (
+                          <span className="text-[9px] text-emerald-500 font-bold">E-mail enviado</span>
+                        )}
+                        {a.email_status === 'erro' && (
+                          <span className="text-[9px] text-red-500 font-bold">E-mail falhou</span>
+                        )}
                       </div>
                     </div>
                   ))}

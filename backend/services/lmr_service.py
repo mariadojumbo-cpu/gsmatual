@@ -240,7 +240,7 @@ class LmrService:
             return f'NAO RECOMENDADO: Produto {tipo} sem respaldo legal para importacao facilitada. Carga tributaria integral aplicavel.'
 
     async def _salvar_alerta_oportunidade(self, resultado: Dict):
-        """Salva alerta de oportunidade alta (score >= 80%) no MongoDB"""
+        """Salva alerta de oportunidade alta (score >= 80%) no MongoDB e dispara e-mail"""
         import uuid
         try:
             med = resultado.get('medicamento', '')
@@ -256,8 +256,9 @@ class LmrService:
 
             classif = resultado.get('classificacao_lmr', {})
             trib = resultado.get('estrategia_tributaria', {})
+            alerta_id = str(uuid.uuid4())
             alerta_doc = {
-                'id': str(uuid.uuid4()),
+                'id': alerta_id,
                 'medicamento': med,
                 'oportunidade_score': resultado.get('oportunidade_score', 0),
                 'tipo_produto': resultado.get('tipo_produto', ''),
@@ -268,15 +269,89 @@ class LmrService:
                 'janela_aberta': classif.get('janela_aberta', False),
                 'lida': False,
                 'criado_em': datetime.now(timezone.utc).isoformat(),
-                # Mock: campos para futura integracao
-                'notificacao_email': False,
-                'notificacao_whatsapp': False,
-                'notificacao_slack': False,
+                'email_enviado': False,
+                'email_status': 'pendente',
             }
             await self.db.oportunidades_alertas.insert_one(alerta_doc)
             logger.info(f"ALERTA OPORTUNIDADE ALTA: {med} (score={resultado.get('oportunidade_score')}%)")
+
+            # Disparar e-mail via EmailService existente
+            await self._disparar_email_oportunidade(alerta_id, resultado)
+
         except Exception as e:
             logger.error(f"Erro ao salvar alerta oportunidade: {e}")
+
+    async def _disparar_email_oportunidade(self, alerta_id: str, resultado: Dict):
+        """Dispara e-mail de oportunidade via EmailService (Resend) existente"""
+        try:
+            from services.email_service import get_email_service
+            email_service = get_email_service()
+
+            status = email_service.get_status()
+            if not status.get('configurado'):
+                logger.warning("EmailService nao configurado - e-mail de oportunidade nao enviado")
+                await self.db.oportunidades_alertas.update_one(
+                    {'id': alerta_id},
+                    {'$set': {'email_status': 'servico_nao_configurado'}}
+                )
+                return
+
+            med = resultado.get('medicamento', '')
+            score = resultado.get('oportunidade_score', 0)
+            classif = resultado.get('classificacao_lmr', {})
+            trib = resultado.get('estrategia_tributaria', {})
+
+            # Montar "edital" ficticio para usar o template existente do EmailService
+            edital_lmr = {
+                'orgao': 'DAMA Intelligence - Radar LMR (IN 428/2026)',
+                'numero_processo': f'LMR-{med[:20].upper()}',
+                'modalidade': f'Categoria: {(classif.get("categoria") or "N/A").upper()}',
+                'objeto': (
+                    f'OPORTUNIDADE DE IMPORTACAO - Score {score}% | '
+                    f'Medicamento: {med} | '
+                    f'Beneficio: {classif.get("beneficio_tributario", "N/A")} | '
+                    f'Carga tributaria: {trib.get("carga_tributaria_total", "N/A")}% | '
+                    f'{resultado.get("recomendacao", "")}'
+                ),
+                'status_oportunidade': 'ATIVA',
+                'link_edital': 'https://pncp.gov.br',
+                'itens_correspondentes': [],
+            }
+
+            # Enviar para diretoria (em producao: CC_OBRIGATORIO / em teste: reply_to verificado)
+            is_test_mode = email_service.sender == "onboarding@resend.dev"
+            if is_test_mode:
+                destinatario = email_service.reply_to  # Email verificado no Resend
+            else:
+                destinatario = email_service.CC_OBRIGATORIO[0] if email_service.CC_OBRIGATORIO else email_service.reply_to
+
+            res = await email_service.enviar_alerta(
+                destinatario=destinatario,
+                termo=f'LMR {score}%: {med}',
+                editais=[edital_lmr],
+            )
+
+            email_ok = res.get('status') in ('success', 'mocked')
+            await self.db.oportunidades_alertas.update_one(
+                {'id': alerta_id},
+                {'$set': {
+                    'email_enviado': email_ok,
+                    'email_status': res.get('status', 'erro'),
+                    'email_id': res.get('email_id'),
+                    'email_destinatario': destinatario,
+                }}
+            )
+            logger.info(f"Email oportunidade LMR: {res.get('status')} para {destinatario} (med={med}, score={score}%)")
+
+        except Exception as e:
+            logger.error(f"Erro ao disparar email oportunidade: {e}")
+            try:
+                await self.db.oportunidades_alertas.update_one(
+                    {'id': alerta_id},
+                    {'$set': {'email_status': f'erro: {str(e)[:100]}'}}
+                )
+            except Exception:
+                pass
 
     async def listar_oportunidades(self, limite: int = 20) -> Dict:
         """Lista oportunidades de importacao rankeadas por score"""
