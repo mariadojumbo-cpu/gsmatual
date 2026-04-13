@@ -28,6 +28,14 @@ import { useDamaChecklist } from './hooks/useDamaChecklist';
 import { useRadarLmr } from './hooks/useRadarLmr';
 import { useNotificacoes } from './hooks/useNotificacoes';
 
+// Fallback estavel (fora do render para evitar recreacao)
+const LazyFallback = (
+  <div className="py-20 text-center">
+    <Loader2 className="animate-spin mx-auto text-blue-500 mb-4" size={48}/>
+    <p className="text-slate-400 font-bold uppercase tracking-wider text-sm">Carregando modulo...</p>
+  </div>
+);
+
 function AppContent() {
   const [activeTab, setActiveTab] = useState('search');
 
@@ -59,13 +67,6 @@ function AppContent() {
     setActiveTab('search');
   };
 
-  const LazyFallback = () => (
-    <div className="py-20 text-center">
-      <Loader2 className="animate-spin mx-auto text-blue-500 mb-4" size={48}/>
-      <p className="text-slate-400 font-bold uppercase tracking-wider text-sm">Carregando modulo...</p>
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col">
       <Toaster position="top-right" richColors expand />
@@ -86,25 +87,29 @@ function AppContent() {
           />
         </div>
 
-        {/* Tabs lazy-loaded: renderizados apenas quando ativos */}
-        <Suspense fallback={<LazyFallback />}>
-          {activeTab === 'lists' && (
+        {/* Cada Suspense isola seu proprio boundary - evita insertBefore */}
+        {activeTab === 'lists' && (
+          <Suspense fallback={LazyFallback}>
             <ListasTab
               minhasListas={listasRadares.minhasListas}
               setMinhasListas={listasRadares.setMinhasListas}
               onSearch={handleSearchFromRadar}
             />
-          )}
+          </Suspense>
+        )}
 
-          {activeTab === 'radar' && (
+        {activeTab === 'radar' && (
+          <Suspense fallback={LazyFallback}>
             <RadaresTab
               meusRadares={listasRadares.meusRadares}
               setMeusRadares={listasRadares.setMeusRadares}
               onSearch={handleSearchFromRadar}
             />
-          )}
+          </Suspense>
+        )}
 
-          {activeTab === 'dama' && (
+        {activeTab === 'dama' && (
+          <Suspense fallback={LazyFallback}>
             <DamaTab
               {...dama}
               companies={companiesHook.companies}
@@ -116,15 +121,19 @@ function AppContent() {
               setEditCompanyForm={companiesHook.setEditCompanyForm}
               saveCompany={companiesHook.saveCompany}
             />
-          )}
+          </Suspense>
+        )}
 
-          {activeTab === 'precos' && (
+        {activeTab === 'precos' && (
+          <Suspense fallback={LazyFallback}>
             <div data-testid="precos-tab">
               <PrecosTab {...precos} />
             </div>
-          )}
+          </Suspense>
+        )}
 
-          {activeTab === 'anvisa' && (
+        {activeTab === 'anvisa' && (
+          <Suspense fallback={LazyFallback}>
             <div data-testid="anvisa-dashboard">
               <AnvisaTab
                 {...anvisa}
@@ -136,15 +145,19 @@ function AppContent() {
                 damaChecklist={damaChecklist}
               />
             </div>
-          )}
+          </Suspense>
+        )}
 
-          {activeTab === 'radar-lmr' && (
+        {activeTab === 'radar-lmr' && (
+          <Suspense fallback={LazyFallback}>
             <div data-testid="radar-lmr-dashboard">
               <RadarLmrTab {...radarLmr} />
             </div>
-          )}
+          </Suspense>
+        )}
 
-          {activeTab === 'settings' && (
+        {activeTab === 'settings' && (
+          <Suspense fallback={LazyFallback}>
             <SettingsTab
               companies={companiesHook.companies}
               editingCompanyId={companiesHook.editingCompanyId}
@@ -154,8 +167,8 @@ function AppContent() {
               cancelEditCompany={companiesHook.cancelEditCompany}
               saveCompany={companiesHook.saveCompany}
             />
-          )}
-        </Suspense>
+          </Suspense>
+        )}
 
         {/* Modal Esclarecimento */}
         <EsclarecimentoModal

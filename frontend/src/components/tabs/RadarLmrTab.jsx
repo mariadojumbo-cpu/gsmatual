@@ -3,10 +3,20 @@ import { Loader2, Search, TrendingUp, TrendingDown, AlertTriangle, CheckCircle, 
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL;
 
+const CATEGORIAS = [
+  { id: 'todos', label: 'Todos', color: 'slate' },
+  { id: 'sintetico', label: 'Sintetico', color: 'blue' },
+  { id: 'biologico', label: 'Biologico', color: 'purple' },
+  { id: 'generico', label: 'Generico', color: 'teal' },
+  { id: 'similar', label: 'Similar', color: 'amber' },
+  { id: 'excepcional', label: 'Excepcional', color: 'red' },
+];
+
 export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoading, carregarOportunidades, analisarMedicamento, setAnaliseDetalhe, alertaAberto, alertaLoading, fecharAlerta }) {
   const [buscaMed, setBuscaMed] = useState('');
   const [precoRef, setPrecoRef] = useState('');
   const [tipoProduto, setTipoProduto] = useState('sintetico');
+  const [categoriaAtiva, setCategoriaAtiva] = useState('todos');
   const [expandedIdx, setExpandedIdx] = useState(null);
   const [soCriticas, setSoCriticas] = useState(false);
 
@@ -20,10 +30,20 @@ export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoa
     }
   };
 
+  // Sync tipoProduto with categoriaAtiva
+  const handleCategoriaChange = (catId) => {
+    setCategoriaAtiva(catId);
+    setExpandedIdx(null);
+    if (catId !== 'todos') setTipoProduto(catId);
+  };
+
   const stats = oportunidades?.estatisticas || {};
-  const listaFiltrada = soCriticas
-    ? (oportunidades?.oportunidades || []).filter(o => o.oportunidade_score >= 80)
-    : (oportunidades?.oportunidades || []);
+
+  // Aplicar filtros: categoria + criticas
+  let listaFiltrada = oportunidades?.oportunidades || [];
+  if (soCriticas) {
+    listaFiltrada = listaFiltrada.filter(o => o.oportunidade_score >= 80);
+  }
 
   return (
     <div className="space-y-6" data-testid="radar-lmr-tab">
@@ -63,6 +83,31 @@ export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoa
         </div>
       )}
 
+      {/* Category Tabs */}
+      <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-1.5" data-testid="lmr-categorias">
+        <div className="flex gap-1 overflow-x-auto">
+          {CATEGORIAS.map(cat => (
+            <button
+              key={cat.id}
+              data-testid={`categoria-${cat.id}`}
+              onClick={() => handleCategoriaChange(cat.id)}
+              className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
+                categoriaAtiva === cat.id
+                  ? `bg-${cat.color}-600 text-white shadow-lg`
+                  : 'text-slate-400 hover:text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+        {categoriaAtiva !== 'todos' && (
+          <p className="text-[10px] text-slate-400 font-medium mt-1.5 px-2" data-testid="categoria-info">
+            Analises individuais usarao aliquotas de <strong className="text-slate-600">{CATEGORIAS.find(c => c.id === categoriaAtiva)?.label}</strong> (IN 428/2026)
+          </p>
+        )}
+      </div>
+
       {/* Busca individual */}
       <div className="bg-white rounded-2xl shadow-lg border-2 border-emerald-100 p-4" data-testid="lmr-busca-individual">
         <div className="flex items-center gap-2 mb-3">
@@ -82,7 +127,7 @@ export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoa
             placeholder="Preco ref. (R$)"
             className="w-36 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-semibold text-slate-700 placeholder:text-slate-300 focus:border-emerald-400 outline-none transition-all"
           />
-          <select data-testid="lmr-tipo-select" value={tipoProduto} onChange={(e) => setTipoProduto(e.target.value)}
+          <select data-testid="lmr-tipo-select" value={tipoProduto} onChange={(e) => { setTipoProduto(e.target.value); setCategoriaAtiva(e.target.value); }}
             className="px-3 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-semibold text-slate-700 outline-none">
             <option value="sintetico">Sintetico</option>
             <option value="biologico">Biologico</option>
@@ -138,7 +183,7 @@ export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoa
             <OportunidadeCard key={idx} op={op} idx={idx}
               expanded={expandedIdx === idx}
               onToggle={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
-              onAnalise={() => { setBuscaMed(op.medicamento); analisarMedicamento(op.medicamento, 0, 'sintetico'); }}
+              onAnalise={() => { setBuscaMed(op.medicamento); analisarMedicamento(op.medicamento, 0, categoriaAtiva !== 'todos' ? categoriaAtiva : 'sintetico'); }}
             />
           ))}
         </div>
