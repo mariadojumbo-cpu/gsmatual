@@ -41,14 +41,53 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
   - Badge laranja "INDICADOR PNCP" substitui badge vermelho
   - Testado: 9/9 testes backend + frontend 100%
 
-## Backlog
-- **(P1)** Refatorar App.jsx (~3600 linhas)
-- **(P2)** DAMA Checklist Automatizado
-- **(P2)** Automação Prova Documental (PDF)
-- **(P3)** DAMA LMR (IN 428/2026), Radar de Importação
-- **(P4)** Radar Farmacêutico, PowerBI ANVISA
+- **[2026-04-13]** Refatoracao Estrutural App.jsx (P1):
+  - App.jsx: 3600+ linhas -> 140 linhas (orquestrador)
+  - 7 hooks: useSearch, usePrecos, useAnvisa, useDama, useCompanies, useEsclarecimento, useListasRadares
+  - 7 tab components: SearchTab, ListasTab, RadaresTab, DamaTab, PrecosTab, AnvisaTab, SettingsTab
+  - 1 modal: EsclarecimentoModal + EmpresaModal (dentro de DamaTab)
+  - Layout: Header, Footer | Common: ErrorBoundary, HighlightText
+  - Tooltip educativo no badge INDICADOR PNCP (DOU/ANVISA/CMED = validade juridica)
+  - Testado: 12/12 features PASS (iteration_36)
 
-## Limitações
+## Backlog
+- **(P2)** DAMA Checklist Automatizado
+- **(P2)** Automacao Prova Documental (PDF)
+- **(P3)** DAMA LMR (IN 428/2026), Radar de Importacao
+- **(P4)** Radar Farmaceutico, PowerBI ANVISA
+
+## Arquitetura Frontend (pos-refatoracao)
+```
+src/
+├── App.jsx                           # Orquestrador (~140 linhas)
+├── hooks/
+│   ├── useSearch.js                  # Busca unificada
+│   ├── usePrecos.js                  # Central de Precos
+│   ├── useAnvisa.js                  # JANELA ANVISA + busca medicamento
+│   ├── useDama.js                    # Motor de propostas DAMA IA
+│   ├── useCompanies.js               # CRUD empresas
+│   ├── useEsclarecimento.js          # Esclarecimento + vigencia
+│   └── useListasRadares.js           # Listas e radares
+├── components/
+│   ├── tabs/
+│   │   ├── SearchTab.jsx             # Aba Pesquisa
+│   │   ├── ListasTab.jsx             # Aba Minhas Listas
+│   │   ├── RadaresTab.jsx            # Aba Radares
+│   │   ├── DamaTab.jsx               # Aba DAMA IA
+│   │   ├── PrecosTab.jsx             # Aba Central de Precos
+│   │   ├── AnvisaTab.jsx             # Aba Janela ANVISA
+│   │   └── SettingsTab.jsx           # Aba Configuracoes
+│   ├── modals/
+│   │   └── EsclarecimentoModal.jsx   # Modal esclarecimento
+│   ├── layout/
+│   │   ├── Header.jsx                # Navbar + logo
+│   │   └── Footer.jsx                # Rodape
+│   └── common/
+│       ├── ErrorBoundary.jsx         # Error boundary
+│       └── HighlightText.jsx         # Highlight de texto
+```
+
+## Limitacoes
 - SEI-ANVISA: 403 Forbidden (sistema interno)
 - Portal BI ANVISA: Sem filtros dinâmicos
 - DOU: Alguns abstracts vazios (full-text no documento)
