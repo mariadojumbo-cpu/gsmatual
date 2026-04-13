@@ -77,10 +77,19 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
     - Trigger no lmr_service.py: salva no MongoDB (oportunidades_alertas) quando score >= 80%
     - Endpoints: GET /api/notificacoes/oportunidades, POST /api/notificacoes/oportunidades/{id}/lida
     - Frontend: Sino de notificacoes no Header com badge dourado/verde e dropdown
-    - Mock: campos notificacao_email, notificacao_whatsapp, notificacao_slack preparados
   - Filtro Criticas no Radar LMR: Toggle "Somente Oportunidades Criticas (80%+)"
   - Prova Documental com LMR: PDF inclui secao "Analise Tributaria LMR" (categoria, carga, beneficio)
   - Testado: 14/14 backend + frontend 100% PASS (iteration_39)
+
+- **[2026-04-13]** P5 Integracao Email Oportunidades:
+  - Conectou lmr_service.py ao EmailService existente (Resend)
+  - Trigger: score >= 80% -> salva alerta MongoDB -> dispara email via Resend
+  - Campos auditoria: email_enviado, email_status, email_destinatario, email_id
+  - Modo teste: envia para claudio@gruposmartmedical.com.br (verificado)
+  - Producao: CC para hudson@vipfarma.com.br + claudio@gruposmartmedical.com.br
+  - Frontend: dropdown exibe "E-mail enviado" em verde por alerta
+  - Removidos campos mock (notificacao_email/whatsapp/slack)
+  - Testado: 23/23 backend + frontend 100% PASS (iteration_40)
 
 ## Backlog
 - **(P2)** DAMA Checklist Automatizado -- CONCLUIDO
@@ -90,9 +99,8 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
 - **(P4)** Alertas de Oportunidade (Score >= 80%) -- CONCLUIDO
 - **(P4)** Filtro Criticas Radar LMR -- CONCLUIDO
 - **(P4)** Prova Documental com LMR Tax -- CONCLUIDO
-- **(P5)** Integracao real Email/WhatsApp/Slack para alertas
+- **(P5)** Integracao Email Oportunidades via Resend -- CONCLUIDO
 - **(P5)** Radar Farmaceutico, PowerBI ANVISA
-- **(P4)** Radar Farmaceutico, PowerBI ANVISA
 
 ## Arquitetura Frontend (pos-refatoracao)
 ```
