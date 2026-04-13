@@ -68,11 +68,30 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
     - Hook useRadarLmr.js + RadarLmrTab.jsx (lazy-loaded)
   - Testado: 11/11 backend + frontend 100% PASS (iteration_38)
 
+- **[2026-04-13]** P4 Features Implementadas:
+  - Smart Cache 24h: SmartCacheService com TTL 24h, namespace support (anvisa_busca, lmr_analysis, lmr_medicamento)
+    - Endpoints cacheados: /api/dama/lmr-analysis, /api/dama/lmr-analise-medicamento, /api/anvisa/buscar-medicamento
+    - Invalidacao via POST /api/cache/clear (limpa search_cache 10min + smart_cache 24h)
+    - Stats via GET /api/cache/stats (hits, misses, hit_rate, namespaces)
+  - Alertas de Oportunidade (Score >= 80%):
+    - Trigger no lmr_service.py: salva no MongoDB (oportunidades_alertas) quando score >= 80%
+    - Endpoints: GET /api/notificacoes/oportunidades, POST /api/notificacoes/oportunidades/{id}/lida
+    - Frontend: Sino de notificacoes no Header com badge dourado/verde e dropdown
+    - Mock: campos notificacao_email, notificacao_whatsapp, notificacao_slack preparados
+  - Filtro Criticas no Radar LMR: Toggle "Somente Oportunidades Criticas (80%+)"
+  - Prova Documental com LMR: PDF inclui secao "Analise Tributaria LMR" (categoria, carga, beneficio)
+  - Testado: 14/14 backend + frontend 100% PASS (iteration_39)
+
 ## Backlog
 - **(P2)** DAMA Checklist Automatizado -- CONCLUIDO
 - **(P2)** Automacao Prova Documental (PDF) -- CONCLUIDO
 - **(P3)** DAMA LMR (IN 428/2026), Radar de Importacao -- CONCLUIDO
-- **(P4)** Cache Inteligente TTL 24h para buscas
+- **(P4)** Cache Inteligente TTL 24h para buscas -- CONCLUIDO
+- **(P4)** Alertas de Oportunidade (Score >= 80%) -- CONCLUIDO
+- **(P4)** Filtro Criticas Radar LMR -- CONCLUIDO
+- **(P4)** Prova Documental com LMR Tax -- CONCLUIDO
+- **(P5)** Integracao real Email/WhatsApp/Slack para alertas
+- **(P5)** Radar Farmaceutico, PowerBI ANVISA
 - **(P4)** Radar Farmaceutico, PowerBI ANVISA
 
 ## Arquitetura Frontend (pos-refatoracao)
