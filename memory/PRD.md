@@ -98,6 +98,15 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
   - Texto botao: "Ver Analise no DAMA / Baixar Prova Documental" (verde) vs "Ver Edital / Baixar PDF" (azul)
   - Testado: 8/8 backend + frontend 100% PASS (iteration_41)
 
+- **[2026-04-13]** Deep-link Email -> Frontend:
+  - Email agora envia URL do frontend: https://dama-legal...?alerta=<ID>
+  - Frontend le ?alerta=, abre aba Radar LMR, carrega AlertaEmailPanel automaticamente
+  - Painel exibe: Score, Categoria, Carga Tributaria, Beneficio, Estrategia Tributaria Detalhada
+  - Botao "Baixar Prova Documental PDF" gera PDF on-the-fly
+  - Fallback: se alerta nao encontrado, exibe mensagem de erro (nao pagina vazia)
+  - Endpoint individual: GET /api/notificacoes/oportunidades/{id} retorna alerta + analise_lmr + pdf_url
+  - Testado: 12/12 backend + frontend 100% PASS (iteration_42)
+
 ## Backlog
 - **(P2)** DAMA Checklist Automatizado -- CONCLUIDO
 - **(P2)** Automacao Prova Documental (PDF) -- CONCLUIDO
