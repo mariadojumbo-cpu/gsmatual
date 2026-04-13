@@ -107,6 +107,14 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
   - Endpoint individual: GET /api/notificacoes/oportunidades/{id} retorna alerta + analise_lmr + pdf_url
   - Testado: 12/12 backend + frontend 100% PASS (iteration_42)
 
+- **[2026-04-13]** Bugfix: insertBefore + Category Tabs:
+  - Fix insertBefore: cada tab lazy-loaded agora tem seu proprio <Suspense> boundary isolado
+  - LazyFallback movido para fora do render como elemento estavel (evita recreacao)
+  - Category tabs: TODOS, SINTETICO, BIOLOGICO, GENERICO, SIMILAR, EXCEPCIONAL
+  - Sincronizacao bidirecional entre tabs de categoria e select dropdown
+  - Backend retorna aliquotas diferenciadas por tipo (biologico=21%, sintetico=20.5%)
+  - Testado: 14/14 backend + frontend 100% PASS (iteration_43)
+
 ## Backlog
 - **(P2)** DAMA Checklist Automatizado -- CONCLUIDO
 - **(P2)** Automacao Prova Documental (PDF) -- CONCLUIDO
