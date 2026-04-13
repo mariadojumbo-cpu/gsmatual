@@ -50,9 +50,15 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
   - Tooltip educativo no badge INDICADOR PNCP (DOU/ANVISA/CMED = validade juridica)
   - Testado: 12/12 features PASS (iteration_36)
 
+- **[2026-04-13]** P2 Features Implementadas:
+  - Lazy Loading (React.lazy + Suspense) em 6 tabs
+  - DAMA Checklist Automatizado: verifica vigencia normativa + janela aberta + publicacao oficial
+  - Prova Documental PDF: gera PDF formal com cabecalho empresa, fundamentacao legal, declaracao autenticidade
+  - Testado: 14/14 features PASS (iteration_37) - backend + frontend
+
 ## Backlog
-- **(P2)** DAMA Checklist Automatizado
-- **(P2)** Automacao Prova Documental (PDF)
+- **(P2)** DAMA Checklist Automatizado -- CONCLUIDO
+- **(P2)** Automacao Prova Documental (PDF) -- CONCLUIDO
 - **(P3)** DAMA LMR (IN 428/2026), Radar de Importacao
 - **(P4)** Radar Farmaceutico, PowerBI ANVISA
 

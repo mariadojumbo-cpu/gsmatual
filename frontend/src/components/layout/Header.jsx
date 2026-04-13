@@ -38,7 +38,7 @@ export function Header({ activeTab, setActiveTab, onAnvisaLoad }) {
                 setActiveTab(tab.id);
                 if (tab.id === 'anvisa' && onAnvisaLoad) onAnvisaLoad();
               }}
-              data-testid={tab.id === 'anvisa' ? 'tab-anvisa' : undefined}
+              data-testid={`tab-${tab.id}`}
               className={`px-5 py-3 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-all ${
                 activeTab === tab.id 
                   ? `bg-${tab.color}-600 text-white shadow-lg` 
