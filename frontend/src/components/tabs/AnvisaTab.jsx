@@ -193,6 +193,7 @@ function ChecklistPanel({ checklist }) {
   if (!checklist) return null;
   const score = checklist.score_conformidade || 0;
   const scoreColor = score >= 75 ? 'emerald' : score >= 25 ? 'amber' : 'red';
+  const revogacoes = checklist.revogacoes_detectadas || [];
 
   return (
     <div className="px-5 py-3 bg-slate-50 border-b-2 border-slate-200" data-testid="checklist-panel">
@@ -212,6 +213,28 @@ function ChecklistPanel({ checklist }) {
           </span>
         </div>
       </div>
+
+      {/* REVOGACAO CRUZADA - Alertas de normas obsoletas */}
+      {revogacoes.length > 0 && (
+        <div className="mb-3 space-y-1.5" data-testid="revogacoes-alert">
+          {revogacoes.map((rev, ri) => (
+            <div key={ri} data-testid={`revogacao-item-${ri}`}
+              className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-red-100 border-2 border-red-300 text-red-900 text-xs animate-pulse-once">
+              <AlertTriangle size={16} className="text-red-600 mt-0.5 flex-shrink-0"/>
+              <div className="flex-1">
+                <p className="font-black uppercase text-[11px] tracking-wide">
+                  Norma Revogada! Utilize a <span className="bg-red-600 text-white px-1.5 py-0.5 rounded font-black">{rev.revogada_por}</span>
+                </p>
+                <p className="font-semibold mt-0.5 opacity-90">
+                  {rev.norma_obsoleta} foi revogada em {rev.data_revogacao}.
+                </p>
+                {rev.observacao && <p className="text-[10px] mt-0.5 opacity-75">{rev.observacao}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="space-y-1">
         {checklist.checks?.map((c, i) => (
           <div key={i} data-testid={`checklist-item-${i}`} className={`flex items-start gap-2 px-3 py-1.5 rounded-lg text-xs ${
@@ -222,13 +245,33 @@ function ChecklistPanel({ checklist }) {
             {c.status === 'ok' ? <CheckCircle size={14} className="text-emerald-600 mt-0.5 flex-shrink-0"/>
               : c.status === 'alerta' ? <AlertCircle size={14} className="text-amber-600 mt-0.5 flex-shrink-0"/>
               : <AlertTriangle size={14} className="text-red-600 mt-0.5 flex-shrink-0"/>}
-            <div>
+            <div className="flex-1">
               <span className="font-bold">{c.item}</span>
               <p className="text-[11px] opacity-80 mt-0.5">{c.detalhe}</p>
+              {/* Sugestao de Substituicao inline */}
+              {c.sugestao_substituicao && (
+                <p data-testid={`sugestao-substituicao-${i}`}
+                  className="mt-1 text-[11px] font-black text-red-700 bg-red-200/50 px-2 py-1 rounded inline-block">
+                  Substitua por: {c.sugestao_substituicao}
+                </p>
+              )}
             </div>
           </div>
         ))}
       </div>
+
+      {/* Normas vigentes de referencia */}
+      {checklist.normas_vigentes_referencia && (
+        <div className="mt-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg" data-testid="normas-vigentes-ref">
+          <p className="text-[10px] font-bold text-blue-500 uppercase tracking-wide mb-1">Normas Vigentes de Referencia</p>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(checklist.normas_vigentes_referencia).map(([key, val]) => (
+              <span key={key} className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-[10px] font-bold">{val}</span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {checklist.recomendacao && (
         <p className={`mt-2 text-xs font-bold px-3 py-1.5 rounded-lg ${
           score >= 75 ? 'bg-emerald-100 text-emerald-800' : score >= 25 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'

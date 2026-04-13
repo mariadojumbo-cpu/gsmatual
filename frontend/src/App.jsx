@@ -15,6 +15,7 @@ const DamaTab = lazy(() => import('./components/tabs/DamaTab').then(m => ({ defa
 const PrecosTab = lazy(() => import('./components/tabs/PrecosTab').then(m => ({ default: m.PrecosTab })));
 const AnvisaTab = lazy(() => import('./components/tabs/AnvisaTab').then(m => ({ default: m.AnvisaTab })));
 const SettingsTab = lazy(() => import('./components/tabs/SettingsTab').then(m => ({ default: m.SettingsTab })));
+const RadarLmrTab = lazy(() => import('./components/tabs/RadarLmrTab').then(m => ({ default: m.RadarLmrTab })));
 
 import { useSearch } from './hooks/useSearch';
 import { usePrecos } from './hooks/usePrecos';
@@ -24,6 +25,7 @@ import { useCompanies } from './hooks/useCompanies';
 import { useEsclarecimento } from './hooks/useEsclarecimento';
 import { useListasRadares } from './hooks/useListasRadares';
 import { useDamaChecklist } from './hooks/useDamaChecklist';
+import { useRadarLmr } from './hooks/useRadarLmr';
 
 function AppContent() {
   const [activeTab, setActiveTab] = useState('search');
@@ -36,6 +38,7 @@ function AppContent() {
   const esclarecimento = useEsclarecimento();
   const listasRadares = useListasRadares();
   const damaChecklist = useDamaChecklist();
+  const radarLmr = useRadarLmr();
 
   const handleSearchFromRadar = (id, keywords) => {
     search.handleSelectRadar(id, keywords);
@@ -117,6 +120,12 @@ function AppContent() {
                 executarBusca={search.executarBusca}
                 damaChecklist={damaChecklist}
               />
+            </div>
+          )}
+
+          {activeTab === 'radar-lmr' && (
+            <div data-testid="radar-lmr-dashboard">
+              <RadarLmrTab {...radarLmr} />
             </div>
           )}
 

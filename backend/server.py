@@ -5296,6 +5296,42 @@ async def executar_dama_checklist(data: dict):
     return resultado
 
 
+
+# ==================== LMR - RADAR DE IMPORTACAO (IN 428/2026) ====================
+
+@api_router.get("/dama/lmr-analysis")
+async def listar_oportunidades_lmr(limite: int = Query(20, ge=1, le=100)):
+    """
+    Lista oportunidades de importacao rankeadas por score.
+    Baseado na IN 428/2026 (Lista de Medicamentos de Referencia).
+    """
+    from services.lmr_service import get_lmr_service
+    svc = get_lmr_service(db)
+    resultado = await svc.listar_oportunidades(limite=limite)
+    return resultado
+
+
+@api_router.post("/dama/lmr-analise-medicamento")
+async def analisar_medicamento_lmr(data: dict):
+    """
+    Analisa um medicamento especifico sob as regras da IN 428/2026.
+    Retorna estrategia tributaria, margens e recomendacao.
+    """
+    from services.lmr_service import get_lmr_service
+
+    medicamento = data.get('medicamento', '').strip()
+    if not medicamento:
+        raise HTTPException(status_code=400, detail="Campo 'medicamento' obrigatorio")
+
+    preco_referencia = data.get('preco_referencia', 0)
+    tipo_produto = data.get('tipo_produto', 'sintetico')
+
+    svc = get_lmr_service(db)
+    resultado = await svc.analisar_medicamento(medicamento, preco_referencia, tipo_produto)
+    return resultado
+
+
+
 # ==================== PROVA DOCUMENTAL PDF (P2) ====================
 
 @api_router.post("/dama/prova-documental")

@@ -1,0 +1,320 @@
+"""
+LMR Service - Analise de Importacao sob IN 428/2026
+Motor de inteligencia para estrategia tributaria/comercial de importacao.
+
+A IN 428/2026 (Instrucao Normativa) rege:
+- Lista de Medicamentos de Referencia (LMR) para precificacao
+- Regras de importacao excepcional
+- Margens de comercializacao permitidas
+- Classificacao tributaria (ICMS, PIS/COFINS)
+
+Estrutura modular para facil atualizacao quando normas mudarem.
+"""
+
+import logging
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
+
+logger = logging.getLogger(__name__)
+
+# ==================== TABELAS DE REFERENCIA IN 428/2026 ====================
+# Facil de atualizar quando a norma mudar
+
+FAIXAS_MARGEM_IN428 = {
+    'biologico': {'margem_distribuidora': 0.21, 'margem_farmacia': 0.335, 'cap_icms': 0.18},
+    'sintetico': {'margem_distribuidora': 0.205, 'margem_farmacia': 0.315, 'cap_icms': 0.18},
+    'generico': {'margem_distribuidora': 0.18, 'margem_farmacia': 0.28, 'cap_icms': 0.17},
+    'similar': {'margem_distribuidora': 0.19, 'margem_farmacia': 0.29, 'cap_icms': 0.17},
+    'excepcional': {'margem_distribuidora': 0.25, 'margem_farmacia': 0.35, 'cap_icms': 0.18},
+}
+
+ALIQUOTAS_TRIBUTARIAS = {
+    'pis': 0.0165,
+    'cofins': 0.076,
+    'icms_padrao': 0.18,
+    'icms_reduzido': 0.12,
+    'ii_medicamento': 0.08,
+}
+
+CATEGORIAS_LMR = {
+    'lista_positiva': {
+        'descricao': 'Medicamento presente na LMR - importacao facilitada',
+        'beneficio': 'Isencao parcial II + reducao ICMS',
+        'risco_comercial': 'baixo',
+    },
+    'lista_negativa': {
+        'descricao': 'Medicamento NAO presente na LMR - importacao com restricoes',
+        'beneficio': 'Nenhum beneficio tributario especial',
+        'risco_comercial': 'alto',
+    },
+    'excepcional': {
+        'descricao': 'Importacao excepcional por desabastecimento (RDC 488/2021)',
+        'beneficio': 'Isencao II + ICMS reduzido + prioridade ANVISA',
+        'risco_comercial': 'medio',
+    },
+    'judicial': {
+        'descricao': 'Importacao via decisao judicial',
+        'beneficio': 'Isencao total impostos conforme liminar',
+        'risco_comercial': 'medio-alto',
+    },
+}
+
+
+class LmrService:
+    def __init__(self, db):
+        self.db = db
+
+    async def analisar_medicamento(self, medicamento: str, preco_referencia: float = 0, tipo_produto: str = 'sintetico') -> Dict:
+        """
+        Analisa um medicamento sob as regras da IN 428/2026.
+        Retorna estrategia tributaria, margens e recomendacao.
+        """
+        resultado = {
+            'medicamento': medicamento,
+            'norma_referencia': 'IN 428/2026 (Lista de Medicamentos de Referencia)',
+            'executado_em': datetime.now(timezone.utc).isoformat(),
+            'tipo_produto': tipo_produto,
+            'classificacao_lmr': None,
+            'estrategia_tributaria': None,
+            'analise_margem': None,
+            'recomendacao': '',
+            'oportunidade_score': 0,
+        }
+
+        # 1. Verificar classificacao LMR
+        classificacao = await self._classificar_lmr(medicamento)
+        resultado['classificacao_lmr'] = classificacao
+
+        # 2. Calcular estrategia tributaria
+        faixa = FAIXAS_MARGEM_IN428.get(tipo_produto, FAIXAS_MARGEM_IN428['sintetico'])
+        resultado['estrategia_tributaria'] = self._calcular_tributacao(
+            classificacao['categoria'], faixa, preco_referencia
+        )
+
+        # 3. Analise de margem
+        if preco_referencia > 0:
+            resultado['analise_margem'] = self._calcular_margem(
+                preco_referencia, faixa, classificacao['categoria']
+            )
+
+        # 4. Score de oportunidade
+        score = self._calcular_oportunidade_score(classificacao, resultado['estrategia_tributaria'])
+        resultado['oportunidade_score'] = score
+
+        # 5. Recomendacao
+        resultado['recomendacao'] = self._gerar_recomendacao(classificacao, score, tipo_produto)
+
+        return resultado
+
+    async def _classificar_lmr(self, medicamento: str) -> Dict:
+        """Classifica o medicamento na LMR (Lista de Medicamentos de Referencia)"""
+        # Verificar se tem janela aberta (desabastecimento)
+        try:
+            alertas = await self.db.anvisa_alerts.find(
+                {'$or': [
+                    {'medicamento': {'$regex': medicamento, '$options': 'i'}},
+                    {'medicamento_detectado': {'$regex': medicamento, '$options': 'i'}},
+                    {'principio_ativo': {'$regex': medicamento, '$options': 'i'}},
+                ]},
+                {'_id': 0}
+            ).to_list(length=5)
+        except Exception:
+            alertas = []
+
+        has_janela = any(a.get('janela_importacao') for a in alertas)
+        has_judicial = any('judicial' in (a.get('tipo_alerta') or '') for a in alertas)
+        has_alerta = len(alertas) > 0
+
+        if has_judicial:
+            categoria = 'judicial'
+        elif has_janela:
+            categoria = 'excepcional'
+        elif has_alerta:
+            categoria = 'lista_positiva'
+        else:
+            categoria = 'lista_negativa'
+
+        info = CATEGORIAS_LMR[categoria]
+        return {
+            'categoria': categoria,
+            'descricao': info['descricao'],
+            'beneficio_tributario': info['beneficio'],
+            'risco_comercial': info['risco_comercial'],
+            'total_alertas': len(alertas),
+            'janela_aberta': has_janela,
+            'via_judicial': has_judicial,
+        }
+
+    def _calcular_tributacao(self, categoria: str, faixa: Dict, preco_ref: float) -> Dict:
+        """Calcula a carga tributaria estimada"""
+        if categoria == 'excepcional':
+            ii = 0.0
+            icms = ALIQUOTAS_TRIBUTARIAS['icms_reduzido']
+            beneficio_extra = 'Isencao II + ICMS reduzido (Art. 12, IN 428/2026)'
+        elif categoria == 'judicial':
+            ii = 0.0
+            icms = 0.0
+            beneficio_extra = 'Isencao total conforme liminar judicial'
+        elif categoria == 'lista_positiva':
+            ii = ALIQUOTAS_TRIBUTARIAS['ii_medicamento'] * 0.5
+            icms = ALIQUOTAS_TRIBUTARIAS['icms_reduzido']
+            beneficio_extra = 'Reducao II 50% + ICMS reduzido (LMR positiva)'
+        else:
+            ii = ALIQUOTAS_TRIBUTARIAS['ii_medicamento']
+            icms = ALIQUOTAS_TRIBUTARIAS['icms_padrao']
+            beneficio_extra = 'Sem beneficio tributario especial'
+
+        pis = ALIQUOTAS_TRIBUTARIAS['pis']
+        cofins = ALIQUOTAS_TRIBUTARIAS['cofins']
+        carga_total = ii + icms + pis + cofins
+
+        custo_importacao_estimado = preco_ref * (1 + carga_total) if preco_ref > 0 else 0
+
+        return {
+            'imposto_importacao': round(ii * 100, 2),
+            'icms': round(icms * 100, 2),
+            'pis': round(pis * 100, 2),
+            'cofins': round(cofins * 100, 2),
+            'carga_tributaria_total': round(carga_total * 100, 2),
+            'beneficio': beneficio_extra,
+            'custo_importacao_estimado': round(custo_importacao_estimado, 2) if custo_importacao_estimado > 0 else None,
+            'margem_distribuidora': round(faixa['margem_distribuidora'] * 100, 2),
+            'margem_farmacia': round(faixa['margem_farmacia'] * 100, 2),
+        }
+
+    def _calcular_margem(self, preco_ref: float, faixa: Dict, categoria: str) -> Dict:
+        """Calcula margens de comercializacao"""
+        margem_dist = faixa['margem_distribuidora']
+        preco_distribuidora = preco_ref * (1 + margem_dist)
+        lucro_bruto = preco_distribuidora - preco_ref
+
+        if categoria in ('excepcional', 'judicial'):
+            economia_tributaria = preco_ref * 0.12
+        elif categoria == 'lista_positiva':
+            economia_tributaria = preco_ref * 0.06
+        else:
+            economia_tributaria = 0
+
+        return {
+            'preco_referencia': round(preco_ref, 2),
+            'preco_distribuidora': round(preco_distribuidora, 2),
+            'lucro_bruto_unitario': round(lucro_bruto, 2),
+            'margem_percentual': round(margem_dist * 100, 2),
+            'economia_tributaria': round(economia_tributaria, 2),
+        }
+
+    def _calcular_oportunidade_score(self, classificacao: Dict, tributacao: Dict) -> int:
+        """Score 0-100 de oportunidade de importacao"""
+        score = 30
+        if classificacao['janela_aberta']:
+            score += 35
+        if classificacao['via_judicial']:
+            score += 20
+        if classificacao['total_alertas'] > 0:
+            score += 10
+        carga = tributacao.get('carga_tributaria_total', 30)
+        if carga < 20:
+            score += 15
+        elif carga < 30:
+            score += 5
+        risco = classificacao['risco_comercial']
+        if risco == 'baixo':
+            score += 10
+        elif risco == 'medio':
+            score += 5
+        return min(score, 100)
+
+    def _gerar_recomendacao(self, classificacao: Dict, score: int, tipo: str) -> str:
+        """Gera recomendacao textual baseada na analise"""
+        if score >= 80:
+            return f'OPORTUNIDADE ALTA: Produto {tipo} com janela aberta e beneficios tributarios significativos. Recomenda-se acao imediata via IN 428/2026.'
+        elif score >= 50:
+            return f'OPORTUNIDADE MEDIA: Produto {tipo} com indicadores favoraveis. Verificar viabilidade comercial e disponibilidade de fornecedores internacionais.'
+        elif score >= 30:
+            return f'OPORTUNIDADE BAIXA: Produto {tipo} sem beneficios tributarios especiais. Avaliar se o preco de importacao compensa frente ao mercado domestico.'
+        else:
+            return f'NAO RECOMENDADO: Produto {tipo} sem respaldo legal para importacao facilitada. Carga tributaria integral aplicavel.'
+
+    async def listar_oportunidades(self, limite: int = 20) -> Dict:
+        """Lista oportunidades de importacao rankeadas por score"""
+        try:
+            alertas = await self.db.anvisa_alerts.find(
+                {'janela_importacao': True},
+                {'_id': 0}
+            ).to_list(length=100)
+        except Exception:
+            alertas = []
+
+        oportunidades = []
+        medicamentos_vistos = set()
+
+        for alerta in alertas:
+            med = alerta.get('medicamento_detectado') or alerta.get('medicamento') or ''
+            if not med or med in medicamentos_vistos:
+                continue
+            medicamentos_vistos.add(med)
+
+            pa = alerta.get('principio_ativo', '')
+            tipo_alerta = alerta.get('tipo_alerta', '')
+            risco = alerta.get('risco', 'MEDIO')
+            indice = alerta.get('indice_oportunidade', 0)
+            motivo = alerta.get('motivo_janela', '')
+            link = alerta.get('link', '')
+
+            is_judicial = 'judicial' in tipo_alerta
+            score = 50
+            if is_judicial:
+                score += 20
+            if indice >= 70:
+                score += 15
+            elif indice >= 40:
+                score += 5
+            if risco == 'ALTO':
+                score += 10
+            score = min(score, 100)
+
+            categoria = 'judicial' if is_judicial else 'excepcional'
+            info = CATEGORIAS_LMR[categoria]
+
+            oportunidades.append({
+                'medicamento': med,
+                'principio_ativo': pa,
+                'tipo_alerta': tipo_alerta,
+                'risco': risco,
+                'oportunidade_score': score,
+                'categoria_lmr': categoria,
+                'beneficio': info['beneficio'],
+                'risco_comercial': info['risco_comercial'],
+                'motivo': motivo,
+                'link_prova': link,
+                'indice_oportunidade': indice,
+            })
+
+        oportunidades.sort(key=lambda x: x['oportunidade_score'], reverse=True)
+
+        # Estatisticas
+        total = len(oportunidades)
+        alta = sum(1 for o in oportunidades if o['oportunidade_score'] >= 80)
+        media = sum(1 for o in oportunidades if 50 <= o['oportunidade_score'] < 80)
+        baixa = total - alta - media
+
+        return {
+            'oportunidades': oportunidades[:limite],
+            'total': total,
+            'estatisticas': {
+                'oportunidade_alta': alta,
+                'oportunidade_media': media,
+                'oportunidade_baixa': baixa,
+            },
+            'norma_referencia': 'IN 428/2026',
+            'atualizado_em': datetime.now(timezone.utc).isoformat(),
+        }
+
+
+_lmr_service = None
+
+def get_lmr_service(db) -> LmrService:
+    global _lmr_service
+    if _lmr_service is None:
+        _lmr_service = LmrService(db)
+    return _lmr_service
