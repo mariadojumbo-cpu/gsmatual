@@ -437,6 +437,7 @@ class EmailService:
         link_edital = edital.get('link_edital') or ''
         link_portal = edital.get('link_portal') or ''
         link_pdf = edital.get('link_pdf') or ''
+        is_dama_alert = edital.get('is_dama_alert', False)
         
         # Prioridade: PDF direto > link_portal > link_sistema > link_edital > fallback PNCP
         if link_pdf and link_pdf.startswith('http'):
@@ -453,6 +454,14 @@ class EmailService:
             # Fallback: busca no PNCP com termo seguro
             termo_busca = numero_processo if numero_processo and numero_processo != 'None' else edital.get('objeto', '')[:40]
             link = f'https://pncp.gov.br/app/editais?q={termo_busca}'
+        
+        # Texto e cor do botao: DAMA vs edital convencional
+        if is_dama_alert:
+            botao_texto = '📋 Ver Analise no DAMA / Baixar Prova Documental'
+            botao_cor = '#059669'  # emerald
+        else:
+            botao_texto = '📄 Ver Edital / Baixar PDF →'
+            botao_cor = '#2563eb'  # blue
         
         # Cores baseadas no status
         status_color = "#22c55e" if status == "ATIVA" else "#f59e0b" if status == "FUTURA" else "#6b7280"
@@ -525,8 +534,8 @@ class EmailService:
             <!-- BOTÃO VER EDITAL -->
             <tr>
                 <td style="padding: 16px; background-color: #f8fafc; border-top: 1px solid #e2e8f0;">
-                    <a href="{link}" target="_blank" style="display: inline-block; padding: 12px 24px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
-                        📄 Ver Edital / Baixar PDF →
+                    <a href="{link}" target="_blank" style="display: inline-block; padding: 12px 24px; background-color: {botao_cor}; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 6px;">
+                        {botao_texto}
                     </a>
                 </td>
             </tr>

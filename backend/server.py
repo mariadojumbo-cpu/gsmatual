@@ -5465,6 +5465,52 @@ async def gerar_prova_documental(data: dict):
     )
 
 
+
+@api_router.get("/dama/prova-documental-lmr/{alerta_id}")
+async def gerar_prova_documental_lmr(alerta_id: str):
+    """
+    Gera PDF de Prova Documental LMR a partir de um alerta de oportunidade.
+    Chamado diretamente pelo link do e-mail de alerta.
+    """
+    from services.prova_documental_service import gerar_prova_documental_pdf
+    from services.lmr_service import get_lmr_service
+
+    # Buscar alerta no MongoDB
+    alerta = await db.oportunidades_alertas.find_one({"id": alerta_id}, {"_id": 0})
+    if not alerta:
+        raise HTTPException(status_code=404, detail="Alerta nao encontrado")
+
+    medicamento = alerta.get('medicamento', '')
+
+    # Gerar analise LMR completa
+    lmr_svc = get_lmr_service(db)
+    analise_lmr = await lmr_svc.analisar_medicamento(medicamento)
+
+    pdf_bytes = gerar_prova_documental_pdf(
+        medicamento=medicamento,
+        fonte='DAMA Intelligence - Radar LMR (IN 428/2026)',
+        titulo_documento=f'Analise de Oportunidade LMR - Score {alerta.get("oportunidade_score", 0)}%',
+        descricao=alerta.get('recomendacao', ''),
+        data_publicacao=alerta.get('criado_em', ''),
+        link='',
+        tipo_alerta=f'LMR {alerta.get("categoria_lmr", "N/A").upper()}',
+        risco='ALTO' if alerta.get('oportunidade_score', 0) >= 80 else 'MEDIO',
+        classificacao_dama='oportunidade_importacao',
+        analise_lmr=analise_lmr,
+    )
+
+    nome_arquivo = f"prova_documental_LMR_{medicamento.replace(' ', '_')[:25]}_{datetime.now().strftime('%Y%m%d')}.pdf"
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{nome_arquivo}"',
+        }
+    )
+
+
+
 # ==================== ROTAS DAMA IA (v63.0) ====================
 
 from fastapi import File, UploadFile, Form

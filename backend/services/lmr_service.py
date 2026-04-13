@@ -301,7 +301,14 @@ class LmrService:
             classif = resultado.get('classificacao_lmr', {})
             trib = resultado.get('estrategia_tributaria', {})
 
-            # Montar "edital" ficticio para usar o template existente do EmailService
+            # URL da Prova Documental LMR no nosso sistema
+            import os
+            base_url = os.environ.get('REACT_APP_BACKEND_URL', '')
+            if not base_url:
+                base_url = os.environ.get('BASE_URL', 'https://dama-legal.preview.emergentagent.com')
+            link_prova_dama = f"{base_url}/api/dama/prova-documental-lmr/{alerta_id}"
+
+            # Montar edital para o template do EmailService
             edital_lmr = {
                 'orgao': 'DAMA Intelligence - Radar LMR (IN 428/2026)',
                 'numero_processo': f'LMR-{med[:20].upper()}',
@@ -314,7 +321,8 @@ class LmrService:
                     f'{resultado.get("recomendacao", "")}'
                 ),
                 'status_oportunidade': 'ATIVA',
-                'link_edital': 'https://pncp.gov.br',
+                'link_pdf': link_prova_dama,
+                'is_dama_alert': True,
                 'itens_correspondentes': [],
             }
 
