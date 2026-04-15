@@ -115,6 +115,17 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
   - Backend retorna aliquotas diferenciadas por tipo (biologico=21%, sintetico=20.5%)
   - Testado: 14/14 backend + frontend 100% PASS (iteration_43)
 
+- **[2026-04-15]** Radar Farmaceutico - Inteligencia de Desabastecimento (Fase 1+2):
+  - Collection `lista_interesse_estrategica`: CRUD completo + 4 seeds (Pembrolizumabe, Canabidiol, Semaglutida, Eculizumabe)
+  - Collection `desabastecimento_inteligencia`: cruzamento automatico lista de interesse X DOU/ANVISA
+  - Scraper DOU expandido: 4 novos termos de busca (suspensao fabricacao, interrupcao definitiva, descontinuidade temporaria, reativacao fabricacao)
+  - Integracao LMR: lmr_service.py faz lookup em desabastecimento_inteligencia, score_boost=95 para matches
+  - Trigger Resend: alerta email automatico quando medicamento da lista entra em desabastecimento
+  - 8 endpoints: GET/POST/PUT/DELETE lista-interesse, POST scan, GET desabastecimento, GET stats, POST seed
+  - Frontend: Nova aba "Radar Farma" com tabela de interesse, stats cards, painel de desabastecimento, scan button
+  - Auto-seed no startup do backend
+  - Testado: 12/12 backend + frontend 100% PASS (iteration_44)
+
 ## Backlog
 - **(P2)** DAMA Checklist Automatizado -- CONCLUIDO
 - **(P2)** Automacao Prova Documental (PDF) -- CONCLUIDO
@@ -124,12 +135,14 @@ Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 10
 - **(P4)** Filtro Criticas Radar LMR -- CONCLUIDO
 - **(P4)** Prova Documental com LMR Tax -- CONCLUIDO
 - **(P5)** Integracao Email Oportunidades via Resend -- CONCLUIDO
-- **(P5)** Radar Farmaceutico, PowerBI ANVISA
+- **(P5)** Radar Farmaceutico Fase 1+2 (Inteligencia Desabastecimento) -- CONCLUIDO
+- **(P6)** Verificacao Dominio Resend (gruposmartmedical.com.br)
+- **(P6)** Radar Farmaceutico Fase 3+ (Scheduler automatico, PowerBI ANVISA)
 
 ## Arquitetura Frontend (pos-refatoracao)
 ```
 src/
-├── App.jsx                           # Orquestrador (~170 linhas)
+├── App.jsx                           # Orquestrador (~200 linhas)
 ├── hooks/
 │   ├── useSearch.js                  # Busca unificada
 │   ├── usePrecos.js                  # Central de Precos
@@ -139,7 +152,8 @@ src/
 │   ├── useEsclarecimento.js          # Esclarecimento + vigencia
 │   ├── useListasRadares.js           # Listas e radares
 │   ├── useDamaChecklist.js           # Checklist DAMA + Prova PDF
-│   └── useRadarLmr.js               # Radar LMR (IN 428/2026)
+│   ├── useRadarLmr.js               # Radar LMR (IN 428/2026)
+│   └── useRadarFarmaceutico.js       # Radar Farmaceutico (Desabastecimento)
 ├── components/
 │   ├── tabs/
 │   │   ├── SearchTab.jsx             # Aba Pesquisa
@@ -148,19 +162,30 @@ src/
 │   │   ├── DamaTab.jsx               # Aba DAMA IA
 │   │   ├── PrecosTab.jsx             # Aba Central de Precos
 │   │   ├── AnvisaTab.jsx             # Aba Janela ANVISA + ChecklistPanel
-│   │   ├── RadarLmrTab.jsx           # Aba Radar LMR (IN 428/2026) - NOVO
+│   │   ├── RadarLmrTab.jsx           # Aba Radar LMR (IN 428/2026)
+│   │   ├── RadarFarmaceuticoTab.jsx  # Aba Radar Farma (Desabastecimento)
 │   │   └── SettingsTab.jsx           # Aba Configuracoes
 │   ├── modals/
 │   │   └── EsclarecimentoModal.jsx   # Modal esclarecimento
 │   ├── layout/
-│   │   ├── Header.jsx                # Navbar + logo (8 tabs)
+│   │   ├── Header.jsx                # Navbar + logo (9 tabs)
 │   │   └── Footer.jsx                # Rodape
 │   └── common/
 │       ├── ErrorBoundary.jsx         # Error boundary
 │       └── HighlightText.jsx         # Highlight de texto
 ```
 
+## Arquitetura Backend - Radar Farmaceutico
+```
+backend/services/
+├── radar_farmaceutico_service.py     # Service principal (CRUD + scan + alert)
+├── lmr_service.py                    # Atualizado: lookup desabastecimento_inteligencia
+├── anvisa_scraper.py                 # Atualizado: 4 novos termos DOU Secao 1
+└── email_service.py                  # Resend (trigger para score >= 95)
+```
+
 ## Limitacoes
 - SEI-ANVISA: 403 Forbidden (sistema interno)
-- Portal BI ANVISA: Sem filtros dinâmicos
+- Portal BI ANVISA: Sem filtros dinâmicos (MicroStrategy embarcado)
 - DOU: Alguns abstracts vazios (full-text no documento)
+- ANVISA Descontinuacao: Sem CSV direto; dados via MicroStrategy/SAD bloqueado
