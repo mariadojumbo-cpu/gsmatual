@@ -39,7 +39,7 @@
   "seed_data_creation": "Used existing test alert: ee57bbff-5e0c-4f16-b073-c86cf66d9389 (DeepLinkTestMed)",
   "retest_needed": false,
   "should_main_agent_self_test": false,
-  "context_for_next_testing_agent": "Email link fix is complete and tested. The email now links to frontend URL (https://dama-legal.preview.emergentagent.com?alerta=<ID>) instead of API endpoint. Frontend reads ?alerta param, switches to Radar LMR tab, and auto-loads AlertaEmailPanel with full LMR analysis data. PDF download works via /api/dama/prova-documental-lmr/{alerta_id}.",
+  "context_for_next_testing_agent": "Email link fix is complete and tested. The email now links to frontend URL (https://dama-legal-1.preview.emergentagent.com?alerta=<ID>) instead of API endpoint. Frontend reads ?alerta param, switches to Radar LMR tab, and auto-loads AlertaEmailPanel with full LMR analysis data. PDF download works via /api/dama/prova-documental-lmr/{alerta_id}.",
   "features_tested": {
     "backend_get_alerta_by_id": {
       "status": "PASS",
@@ -104,7 +104,7 @@
   },
   "email_link_implementation": {
     "old_format": "/api/dama/prova-documental-lmr/{alerta_id} (direct API link)",
-    "new_format": "https://dama-legal.preview.emergentagent.com?alerta={alerta_id} (frontend deep-link)",
+    "new_format": "https://dama-legal-1.preview.emergentagent.com?alerta={alerta_id} (frontend deep-link)",
     "code_location": "/app/backend/services/lmr_service.py line 309",
     "frontend_handler": "/app/frontend/src/App.jsx lines 46-55 (useEffect reads ?alerta param)"
   }

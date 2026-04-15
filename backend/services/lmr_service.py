@@ -305,7 +305,7 @@ class LmrService:
             import os
             base_url = os.environ.get('REACT_APP_BACKEND_URL', '')
             if not base_url:
-                base_url = os.environ.get('BASE_URL', 'https://dama-legal.preview.emergentagent.com')
+                base_url = os.environ.get('BASE_URL', 'https://dama-legal-1.preview.emergentagent.com')
             link_radar_lmr = f"{base_url}?alerta={alerta_id}"
 
             # Montar edital para o template do EmailService

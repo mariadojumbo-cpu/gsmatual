@@ -27,9 +27,9 @@ def get_backend_url():
                 if line.startswith('REACT_APP_BACKEND_URL='):
                     url = line.split('=', 1)[1].strip()
                     return f"{url}/api"
-        return "https://dama-legal.preview.emergentagent.com/api"
+        return "https://dama-legal-1.preview.emergentagent.com/api"
     except:
-        return "https://dama-legal.preview.emergentagent.com/api"
+        return "https://dama-legal-1.preview.emergentagent.com/api"
 
 BACKEND_URL = get_backend_url()
 TIMEOUT = 60

@@ -179,7 +179,7 @@ class TestEmailTemplateButtonText:
             'modalidade': 'Categoria: EXCEPCIONAL',
             'objeto': 'OPORTUNIDADE DE IMPORTACAO - Score 85%',
             'status_oportunidade': 'ATIVA',
-            'link_pdf': 'https://dama-legal.preview.emergentagent.com/api/dama/prova-documental-lmr/test-id',
+            'link_pdf': 'https://dama-legal-1.preview.emergentagent.com/api/dama/prova-documental-lmr/test-id',
             'is_dama_alert': True,
             'itens_correspondentes': [],
         }
