@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Search, ListChecks, Radar, TrendingUp, Pill, Zap, Settings, ShieldCheck, BriefcaseBusiness, Target, Bell } from 'lucide-react';
+import { Search, ListChecks, Radar, TrendingUp, Pill, Zap, Settings, ShieldCheck, BriefcaseBusiness, Target, Bell, Activity } from 'lucide-react';
 
 const TABS = [
   { id: 'search', label: 'Pesquisa', icon: Search, color: 'blue' },
@@ -8,6 +8,7 @@ const TABS = [
   { id: 'precos', label: 'Precos', icon: TrendingUp, color: 'amber' },
   { id: 'anvisa', label: 'Janela ANVISA', icon: Pill, color: 'red' },
   { id: 'radar-lmr', label: 'Radar LMR', icon: Target, color: 'teal' },
+  { id: 'radar-farma', label: 'Radar Farma', icon: Activity, color: 'rose' },
   { id: 'dama', label: 'DAMA IA', icon: Zap, color: 'purple' },
 ];
 

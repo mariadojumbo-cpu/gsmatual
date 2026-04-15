@@ -69,11 +69,17 @@ DOU_SEARCHES_SECAO1 = [
     'desabastecimento medicamento importação anvisa',
     'anvisa importação autorização medicamento',
     'RDC 488 RDC 203 anvisa importação',
+    # Radar Farmaceutico: termos de interrupcao/descontinuacao
+    'suspensão fabricação medicamento anvisa',
+    'interrupção definitiva medicamento anvisa',
+    'descontinuidade temporária medicamento anvisa',
+    'reativação fabricação medicamento anvisa',
 ]
 
 DOU_SEARCHES_GERAL = [
     'anvisa desabastecimento importação excepcional',
     'anvisa descontinuação medicamento fabricação',
+    'anvisa interrupção fabricação descontinuação',
 ]
 
 

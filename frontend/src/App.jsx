@@ -16,6 +16,7 @@ const PrecosTab = lazy(() => import('./components/tabs/PrecosTab').then(m => ({ 
 const AnvisaTab = lazy(() => import('./components/tabs/AnvisaTab').then(m => ({ default: m.AnvisaTab })));
 const SettingsTab = lazy(() => import('./components/tabs/SettingsTab').then(m => ({ default: m.SettingsTab })));
 const RadarLmrTab = lazy(() => import('./components/tabs/RadarLmrTab').then(m => ({ default: m.RadarLmrTab })));
+const RadarFarmaceuticoTab = lazy(() => import('./components/tabs/RadarFarmaceuticoTab').then(m => ({ default: m.RadarFarmaceuticoTab })));
 
 import { useSearch } from './hooks/useSearch';
 import { usePrecos } from './hooks/usePrecos';
@@ -26,6 +27,7 @@ import { useEsclarecimento } from './hooks/useEsclarecimento';
 import { useListasRadares } from './hooks/useListasRadares';
 import { useDamaChecklist } from './hooks/useDamaChecklist';
 import { useRadarLmr } from './hooks/useRadarLmr';
+import { useRadarFarmaceutico } from './hooks/useRadarFarmaceutico';
 import { useNotificacoes } from './hooks/useNotificacoes';
 
 // Fallback estavel (fora do render para evitar recreacao)
@@ -48,6 +50,7 @@ function AppContent() {
   const listasRadares = useListasRadares();
   const damaChecklist = useDamaChecklist();
   const radarLmr = useRadarLmr();
+  const radarFarma = useRadarFarmaceutico();
   const notificacoesHook = useNotificacoes();
   const { carregarAlertaPorId } = radarLmr;
 
@@ -152,6 +155,14 @@ function AppContent() {
           <Suspense fallback={LazyFallback}>
             <div data-testid="radar-lmr-dashboard">
               <RadarLmrTab {...radarLmr} />
+            </div>
+          </Suspense>
+        )}
+
+        {activeTab === 'radar-farma' && (
+          <Suspense fallback={LazyFallback}>
+            <div data-testid="radar-farma-dashboard">
+              <RadarFarmaceuticoTab {...radarFarma} />
             </div>
           </Suspense>
         )}

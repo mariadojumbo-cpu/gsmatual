@@ -129,7 +129,24 @@ class LmrService:
         has_judicial = any('judicial' in (a.get('tipo_alerta') or '') for a in alertas)
         has_alerta = len(alertas) > 0
 
-        if has_judicial:
+        # Lookup na collection desabastecimento_inteligencia (Radar Farmaceutico)
+        desab_match = None
+        try:
+            desab_match = await self.db.desabastecimento_inteligencia.find_one(
+                {'$or': [
+                    {'medicamento': {'$regex': medicamento, '$options': 'i'}},
+                    {'principio_ativo': {'$regex': medicamento, '$options': 'i'}},
+                ]},
+                {'_id': 0}
+            )
+        except Exception:
+            pass
+
+        has_desabastecimento = desab_match is not None and desab_match.get('score_boost', 0) >= 95
+
+        if has_desabastecimento:
+            categoria = 'excepcional'
+        elif has_judicial:
             categoria = 'judicial'
         elif has_janela:
             categoria = 'excepcional'
@@ -145,8 +162,14 @@ class LmrService:
             'beneficio_tributario': info['beneficio'],
             'risco_comercial': info['risco_comercial'],
             'total_alertas': len(alertas),
-            'janela_aberta': has_janela,
+            'janela_aberta': has_janela or has_desabastecimento,
             'via_judicial': has_judicial,
+            'desabastecimento_detectado': has_desabastecimento,
+            'desabastecimento_info': {
+                'status': desab_match.get('status_anvisa', ''),
+                'categoria_terapeutica': desab_match.get('categoria_terapeutica', ''),
+                'fonte': desab_match.get('fonte_deteccao', ''),
+            } if desab_match else None,
         }
 
     def _calcular_tributacao(self, categoria: str, faixa: Dict, preco_ref: float) -> Dict:
@@ -209,6 +232,10 @@ class LmrService:
 
     def _calcular_oportunidade_score(self, classificacao: Dict, tributacao: Dict) -> int:
         """Score 0-100 de oportunidade de importacao"""
+        # Desabastecimento detectado na lista de interesse = score 95 direto
+        if classificacao.get('desabastecimento_detectado'):
+            return 95
+
         score = 30
         if classificacao['janela_aberta']:
             score += 35

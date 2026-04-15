@@ -5395,6 +5395,99 @@ async def executar_dama_checklist(data: dict):
 
 
 
+
+# ==================== RADAR FARMACEUTICO - INTELIGENCIA DESABASTECIMENTO ====================
+
+@api_router.get("/radar-farmaceutico/lista-interesse")
+async def listar_interesse_estrategico():
+    """Lista medicamentos da Lista de Interesse Estrategica."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    items = await svc.listar_interesse()
+    return {"items": items, "total": len(items)}
+
+
+@api_router.post("/radar-farmaceutico/lista-interesse")
+async def adicionar_interesse(data: dict):
+    """Adiciona medicamento a Lista de Interesse."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    if not data.get('medicamento'):
+        raise HTTPException(status_code=400, detail="Campo 'medicamento' obrigatorio")
+    svc = get_radar_farmaceutico_service(db)
+    item = await svc.adicionar_interesse(data)
+    return item
+
+
+@api_router.put("/radar-farmaceutico/lista-interesse/{item_id}")
+async def atualizar_interesse(item_id: str, data: dict):
+    """Atualiza medicamento na Lista de Interesse."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    ok = await svc.atualizar_interesse(item_id, data)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Item nao encontrado ou sem alteracoes")
+    return {"message": "Atualizado", "id": item_id}
+
+
+@api_router.delete("/radar-farmaceutico/lista-interesse/{item_id}")
+async def remover_interesse(item_id: str):
+    """Remove medicamento da Lista de Interesse."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    ok = await svc.remover_interesse(item_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Item nao encontrado")
+    return {"message": "Removido", "id": item_id}
+
+
+@api_router.post("/radar-farmaceutico/seed")
+async def seed_lista_interesse():
+    """Insere seeds iniciais na Lista de Interesse (se vazia)."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    result = await svc.seed_lista_interesse()
+    return result
+
+
+@api_router.post("/radar-farmaceutico/scan")
+async def executar_scan_desabastecimento(background_tasks: BackgroundTasks):
+    """
+    Executa scan de desabastecimento em background.
+    Cruza DOU/ANVISA com lista de interesse e detecta oportunidades criticas.
+    """
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+
+    async def _run_scan():
+        try:
+            svc = get_radar_farmaceutico_service(db)
+            resultado = await svc.executar_scan()
+            logger.info(f"Radar Farmaceutico scan concluido: {resultado}")
+        except Exception as e:
+            logger.error(f"Radar Farmaceutico scan erro: {e}")
+
+    import asyncio
+    asyncio.create_task(_run_scan())
+    return {"status": "processando", "mensagem": "Scan de desabastecimento iniciado em background. Atualize em ~30s."}
+
+
+@api_router.get("/radar-farmaceutico/desabastecimento")
+async def listar_desabastecimento(limite: int = Query(50, ge=1, le=200)):
+    """Lista registros de desabastecimento detectados (cruzados com lista de interesse)."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    items = await svc.listar_desabastecimento(limite=limite)
+    stats = await svc.estatisticas()
+    return {"items": items, "total": len(items), "estatisticas": stats}
+
+
+@api_router.get("/radar-farmaceutico/stats")
+async def stats_radar_farmaceutico():
+    """Estatisticas do Radar Farmaceutico."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    return await svc.estatisticas()
+
+
 # ==================== LMR - RADAR DE IMPORTACAO (IN 428/2026) ====================
 
 @api_router.get("/dama/lmr-analysis")
@@ -6012,6 +6105,15 @@ async def startup_scheduler():
 async def startup_independente():
     """Motor 100% independente — PNCP + Compras.gov.br."""
     logger.info("Motor GSM v78.0: 100% INDEPENDENTE (PNCP + Compras.gov.br)")
+
+    # Radar Farmaceutico: seed lista de interesse
+    try:
+        from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+        svc = get_radar_farmaceutico_service(db)
+        result = await svc.seed_lista_interesse()
+        logger.info(f"Radar Farmaceutico seed: {result}")
+    except Exception as e:
+        logger.error(f"Radar Farmaceutico seed erro: {e}")
 
 
 
