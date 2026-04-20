@@ -226,11 +226,29 @@ class MedicamentoSearchService:
             -(x.get('_parsed_date') or datetime.min.replace(tzinfo=timezone.utc)).timestamp(),
         ))
 
-        # JANELA ABERTA: só se houver prova REAL (PNCP deserto/dispensa OU impacto DOU confirmado)
+        # ========== JANELA ABERTA: Embasamento legal para solicitar Esclarecimento ==========
+        # DAMA v4: JANELA ABERTA = existe publicação oficial que embasa um pedido de Esclarecimento
+        # SIM: Licitação Deserta/Fracassada (falha de mercado), DOU desabastecimento/descontinuação,
+        #       CMED risco oficial, ANVISA descontinuação
+        # NÃO: Contratação Direta, Dispensa (são consequência, não prova)
         janela_aberta = has_pncp_prova or any(
             r.get('classificacao_dama') == 'impacto' and r.get('tipo_alerta') in ['janela aberta', 'desabastecimento', 'descontinuação']
             for r in processed
         )
+
+        # Motivo do embasamento (para exibir no frontend)
+        motivo_janela = None
+        if janela_aberta:
+            motivos = []
+            if has_pncp_prova:
+                motivos.append('Licitação Deserta/Fracassada no PNCP (falha de mercado comprovada)')
+            if any(r.get('tipo_alerta') == 'desabastecimento' and r.get('classificacao_dama') == 'impacto' for r in processed):
+                motivos.append('Publicação DOU confirmando desabastecimento')
+            if any(r.get('tipo_alerta') == 'descontinuação' and r.get('classificacao_dama') == 'impacto' for r in processed):
+                motivos.append('Descontinuação de medicamento confirmada')
+            if any(r.get('fonte_busca', '') == 'CMED' and r.get('classificacao_dama') == 'impacto' for r in processed):
+                motivos.append('Medicamento listado como risco de desabastecimento pela CMED')
+            motivo_janela = ' | '.join(motivos) if motivos else 'Embasamento legal identificado'
 
         # Aviso de fallback quando só encontra rotina
         aviso_analise = None
@@ -257,6 +275,7 @@ class MedicamentoSearchService:
             "total": len(processed),
             "fontes_consultadas": fontes,
             "janela_aberta": janela_aberta,
+            "motivo_janela": motivo_janela,
             "filtro_temporal": ">=2025",
             "analise_dama": {
                 "impacto": impacto_count,
@@ -439,9 +458,14 @@ class MedicamentoSearchService:
     # ===================== FONTE 5: PNCP DESERTO/FRACASSADO =====================
     async def _buscar_pncp_deserto(self, session, termo: str) -> List[Dict]:
         """
-        Busca licitações no PNCP para detectar sinais de JANELA ABERTA:
-        - Contratação Direta / Dispensa (indica desabastecimento)
-        - Palavras-chave: deserto, fracassado, revogado, emergencial
+        Busca licitações no PNCP para detectar sinais de JANELA ABERTA.
+        
+        LÓGICA ATUALIZADA (DAMA v4):
+        - Deserto/Fracassado = prova material de falha de mercado → JANELA ABERTA
+        - Contratação Direta/Dispensa = consequência, NÃO prova → NÃO é JANELA ABERTA
+        - Dispensa Emergencial = indício forte, mas sozinha não confirma janela
+        
+        JANELA ABERTA = embasamento legal para solicitar Esclarecimento
         """
         resultados = []
         encoded = urllib.parse.quote(termo)
@@ -466,7 +490,7 @@ class MedicamentoSearchService:
                 if termo.lower()[:4] not in full:
                     continue
 
-                # Detect patterns indicating JANELA ABERTA
+                # Detect patterns
                 is_contratacao_direta = 'contratação direta' in full or 'contratacao direta' in full
                 is_dispensa = 'dispensa' in full
                 is_deserto = 'deserto' in full or 'desert' in full
@@ -488,19 +512,21 @@ class MedicamentoSearchService:
                     if not link_pncp.startswith('http'):
                         link_pncp = f'https://pncp.gov.br{link_pncp}'
 
-                # Classify
+                # CLASSIFICAÇÃO DAMA v4:
+                # Deserto/Fracassado = PROVA de falha de mercado → embasamento para Esclarecimento
+                # Contratação Direta/Dispensa = NÃO é prova, é consequência
                 if is_deserto or is_fracassado:
                     status_text = 'DESERTO/FRACASSADO'
                     tipo_alerta = 'janela aberta'
-                    janela = True
+                    janela = True  # Prova material: mercado falhou em fornecer
                 elif is_emergencial:
                     status_text = 'DISPENSA EMERGENCIAL'
-                    tipo_alerta = 'janela aberta'
-                    janela = True
+                    tipo_alerta = 'dispensa'
+                    janela = False  # Indício, mas NÃO é embasamento legal direto
                 elif is_contratacao_direta:
                     status_text = 'CONTRATAÇÃO DIRETA'
                     tipo_alerta = 'dispensa'
-                    janela = True
+                    janela = False  # Consequência, NÃO prova de desabastecimento
                 else:
                     status_text = 'DISPENSA'
                     tipo_alerta = 'dispensa'

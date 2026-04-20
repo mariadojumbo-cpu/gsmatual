@@ -1,0 +1,45 @@
+{
+  "summary": "Verified JANELA ABERTA refactor + React DOM crash fix. Backend: 12/12 pytest tests passed. Heparina Sodica returns janela_aberta=false (Contratação Direta no longer triggers janela). Canabidiol returns 15 results with valid DAMA classification (impacto/rotina/indicio). New 'motivo_janela' field present in API response (null when janela_aberta=false). Frontend: all 4 tabs (PESQUISA, JANELA ANVISA, PREÇOS, DAMA IA) render without crash. Loader2 icons inside <span> wrappers work correctly. No NotFoundError/insertBefore React DOM crashes. JANELA ABERTA alert banner correctly hidden for Heparina Sodica and Canabidiol. Old 'Dispensas Detectadas' text removed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_buscar_medicamento_v3_janela_refactor.py",
+    "/app/test_reports/pytest/pytest_v3_janela_refactor.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "VERIFIED: GET /api/anvisa/buscar-medicamento?q=Heparina+Sodica returns janela_aberta=false, motivo_janela=null (19 results). 7 impacto + 1 rotina rebaixados. Confirmed PNCP Contratação Direta entries are listed in results but DO NOT set janela_aberta_detectada=true.",
+    "VERIFIED: GET /api/anvisa/buscar-medicamento?q=Canabidiol returns 15 results, janela_aberta=false, valid classificações (3 impacto, 1 rotina, 11 indicio).",
+    "VERIFIED: New field 'motivo_janela' present in response, null when janela_aberta=false, populated string when true.",
+    "VERIFIED: 6 sources consulted in fontes_consultadas (DOU, Base GSM, CMED, Notícias ANVISA, PNCP Desertas/Fracassadas, ANVISA Descontinuação).",
+    "VERIFIED: Refactor invariant test - no PNCP 'Contratação Direta' or 'Dispensa Emergencial' result has janela_aberta_detectada=true.",
+    "VERIFIED: Frontend all 4 tabs render (PESQUISA, JANELA ANVISA, PREÇOS, DAMA IA) without React DOM crash.",
+    "VERIFIED: Buscar Medicamento search button (with Loader2 icon wrapped in <span>) clickable, no NotFoundError or insertBefore errors.",
+    "VERIFIED: Frontend JANELA ABERTA alert banner [data-testid='janela-aberta-alert'] correctly hidden for Heparina Sodica and Canabidiol.",
+    "VERIFIED: New text 'Embasamento Legal para Esclarecimento Detectado' present in App.jsx (line 2857) - only renders when janela_aberta=true.",
+    "VERIFIED: Old text 'Dispensas Detectadas' completely removed from App.jsx.",
+    "VERIFIED: Existing JANELA ABERTA badges in main alerts list (e.g., HEPARINA SÓDICA BOVINA) are CMED-based (Risco confirmado pela CMED) which IS valid per new spec.",
+    "VERIFIED: 0 console errors, 0 React error overlays during full test session.",
+    "OBSERVATION: Tab navigation between all 4 tabs works smoothly without warnings."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_buscar_medicamento_v3_janela_refactor.py"
+  ],
+  "success_rate": {
+    "backend": "100% (12/12 pytest tests)",
+    "frontend": "100% (all tabs + search flow + DOM stability)"
+  },
+  "test_credentials": "None required",
+  "seed_data_creation": "None - uses live DOU/PNCP/ANVISA scraping. DB has 0 anvisa_alerts (only displays existing seeded alerts).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "JANELA ABERTA refactor v3 fully validated. Search Heparina Sodica → janela_aberta=false (Contratação Direta listed but does NOT trigger banner). Search Canabidiol → 15 results, janela=false. The persisted alerts list (via /api/anvisa/alertas) still shows JANELA ABERTA badges for CMED-based alerts (Risco confirmado pela CMED) which is correct per new spec. React DOM crash from Loader2 fragments is FIXED — all buttons with conditional Loader2 icon use <span> wrapper. data-testids: anvisa-busca-input, anvisa-busca-btn, anvisa-busca-resultados, janela-aberta-alert.",
+  "rca of the issue": "N/A - both fixes verified working. (1) React crash: Loader2 ternary now wrapped in <span> stable container. (2) JANELA ABERTA refactor: _buscar_pncp_deserto sets janela=False for Contratação Direta and Dispensa Emergencial; only Deserto/Fracassada keeps janela=True. CMED, DOU desabastecimento, ANVISA descontinuação remain valid janela triggers."
+}

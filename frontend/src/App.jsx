@@ -1249,8 +1249,10 @@ function AppContent() {
                     disabled={isLoading}
                     className="w-full bg-blue-600 text-white py-4 rounded-xl font-black uppercase text-sm shadow-lg hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    {isLoading ? <Loader2 className="animate-spin" size={20}/> : <Search size={20}/>}
-                    {isLoading ? 'Buscando...' : 'Pesquisar'}
+                    <span className="inline-flex items-center gap-2">
+                      {isLoading ? <Loader2 className="animate-spin" size={20}/> : <Search size={20}/>}
+                      <span>{isLoading ? 'Buscando...' : 'Pesquisar'}</span>
+                    </span>
                   </button>
                 </div>
               </div>
@@ -2115,9 +2117,9 @@ function AppContent() {
                         className="bg-indigo-600 text-white px-6 py-4 rounded-xl font-bold uppercase flex items-center gap-2 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {damaExtraindo ? (
-                          <><Loader2 className="animate-spin" size={20}/> Extraindo...</>
+                          <span className="flex items-center gap-2"><Loader2 className="animate-spin" size={20}/> Extraindo...</span>
                         ) : (
-                          <><Radar size={20}/> Extrair Itens</>
+                          <span className="flex items-center gap-2"><Radar size={20}/> Extrair Itens</span>
                         )}
                       </button>
                     </div>
@@ -2237,9 +2239,9 @@ function AppContent() {
                     className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-5 rounded-2xl font-black uppercase text-lg shadow-xl hover:from-purple-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
                   >
                     {damaProcessing ? (
-                      <><Loader2 className="animate-spin" size={24}/> GERANDO PROPOSTA...</>
+                      <span className="flex items-center gap-2"><Loader2 className="animate-spin" size={24}/> GERANDO PROPOSTA...</span>
                     ) : (
-                      <><Zap size={24}/> GERAR KIT LICITAÇÃO</>
+                      <span className="flex items-center gap-2"><Zap size={24}/> GERAR KIT LICITAÇÃO</span>
                     )}
                   </button>
                   
@@ -2450,8 +2452,10 @@ function AppContent() {
                   disabled={loadingPrecos || !precosTermo.trim()}
                   className="bg-emerald-600 text-white px-10 rounded-xl font-black uppercase text-sm shadow-lg hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-2"
                 >
-                  {loadingPrecos ? <Loader2 className="animate-spin" size={20}/> : <Search size={20}/>}
-                  Pesquisar
+                  <span className="inline-flex items-center gap-2">
+                    {loadingPrecos ? <Loader2 className="animate-spin" size={20}/> : <Search size={20}/>}
+                    <span>Pesquisar</span>
+                  </span>
                 </button>
               </div>
             </div>
@@ -2793,8 +2797,10 @@ function AppContent() {
                 <button data-testid="anvisa-atualizar-btn" onClick={atualizarAnvisa}
                   disabled={anvisaAtualizando}
                   className="flex items-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-xl font-bold text-sm hover:bg-red-700 transition-all disabled:opacity-50">
-                  {anvisaAtualizando ? <Loader2 size={16} className="animate-spin"/> : <RefreshCw size={16}/>}
-                  {anvisaAtualizando ? 'Coletando...' : 'Atualizar'}
+                  <span className="inline-flex items-center gap-2">
+                    {anvisaAtualizando ? <Loader2 size={16} className="animate-spin"/> : <RefreshCw size={16}/>}
+                    <span>{anvisaAtualizando ? 'Coletando...' : 'Atualizar'}</span>
+                  </span>
                 </button>
               </div>
             </div>
@@ -2823,8 +2829,10 @@ function AppContent() {
                   disabled={anvisaBuscaLoading || !anvisaBuscaTermo.trim()}
                   className="px-6 py-3 bg-red-600 text-white rounded-xl font-black text-sm uppercase hover:bg-red-700 disabled:opacity-50 transition-all flex items-center gap-2"
                 >
-                  {anvisaBuscaLoading ? <Loader2 size={16} className="animate-spin"/> : <Search size={16}/>}
-                  {anvisaBuscaLoading ? 'Buscando...' : 'Buscar'}
+                  <span className="flex items-center gap-2">
+                    {anvisaBuscaLoading ? <Loader2 size={16} className="animate-spin"/> : <Search size={16}/>}
+                    <span>{anvisaBuscaLoading ? 'Buscando...' : 'Buscar'}</span>
+                  </span>
                 </button>
               </div>
             </div>
@@ -2844,9 +2852,16 @@ function AppContent() {
                 {anvisaBuscaResultados.janela_aberta && (
                   <div className="bg-red-600 px-5 py-3 flex items-center gap-3 animate-pulse" data-testid="janela-aberta-alert">
                     <AlertTriangle size={20} className="text-white"/>
-                    <span className="text-white font-black text-sm uppercase">
-                      JANELA ABERTA DETECTADA - Licitação(ões) Deserta(s)/Fracassada(s) identificada(s)!
-                    </span>
+                    <div className="flex flex-col">
+                      <span className="text-white font-black text-sm uppercase">
+                        JANELA ABERTA - Embasamento Legal para Esclarecimento Detectado
+                      </span>
+                      {anvisaBuscaResultados.motivo_janela && (
+                        <span className="text-white/80 text-xs font-medium mt-0.5">
+                          {anvisaBuscaResultados.motivo_janela}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -3274,16 +3289,18 @@ function AppContent() {
                         DAMA - Validação de Vigência
                       </span>
                     </div>
-                    {vigenciaLoading && (
-                      <Loader2 size={16} className="animate-spin text-slate-500"/>
-                    )}
-                    {!vigenciaLoading && vigenciaValidacao && (
-                      <span className={`text-xs font-black px-2 py-0.5 rounded-full ${
-                        vigenciaBloqueio ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'
-                      }`}>
-                        {vigenciaBloqueio ? 'BLOQUEIO' : 'APROVADO'}
-                      </span>
-                    )}
+                    <div className="flex items-center">
+                      {vigenciaLoading && (
+                        <Loader2 size={16} className="animate-spin text-slate-500"/>
+                      )}
+                      {!vigenciaLoading && vigenciaValidacao && (
+                        <span className={`text-xs font-black px-2 py-0.5 rounded-full ${
+                          vigenciaBloqueio ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'
+                        }`}>
+                          {vigenciaBloqueio ? 'BLOQUEIO' : 'APROVADO'}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   
                   {vigenciaLoading && (
@@ -3381,11 +3398,11 @@ function AppContent() {
                   }`}
                 >
                   {esclarecimentoGerando ? (
-                    <><Loader2 size={20} className="animate-spin"/> Gerando com IA + DAMA...</>
+                    <span className="flex items-center gap-2"><Loader2 size={20} className="animate-spin"/> Gerando com IA + DAMA...</span>
                   ) : vigenciaBloqueio && !vigenciaForceGenerate ? (
-                    <><Shield size={20}/> Bloqueado - Marque a caixa para prosseguir</>
+                    <span className="flex items-center gap-2"><Shield size={20}/> Bloqueado - Marque a caixa para prosseguir</span>
                   ) : (
-                    <><Zap size={20}/> Gerar Texto de Esclarecimento</>
+                    <span className="flex items-center gap-2"><Zap size={20}/> Gerar Texto de Esclarecimento</span>
                   )}
                 </button>
 
