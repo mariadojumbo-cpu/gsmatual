@@ -69,11 +69,14 @@ class LmrService:
         Analisa um medicamento sob as regras da IN 428/2026.
         Retorna estrategia tributaria, margens e recomendacao.
         """
+        # 'todos' = usuario nao sabe o tipo, usar sintetico como base
+        tipo_efetivo = tipo_produto if tipo_produto in FAIXAS_MARGEM_IN428 else 'sintetico'
+
         resultado = {
             'medicamento': medicamento,
             'norma_referencia': 'IN 428/2026 (Lista de Medicamentos de Referencia)',
             'executado_em': datetime.now(timezone.utc).isoformat(),
-            'tipo_produto': tipo_produto,
+            'tipo_produto': tipo_efetivo,
             'classificacao_lmr': None,
             'estrategia_tributaria': None,
             'analise_margem': None,
@@ -86,7 +89,7 @@ class LmrService:
         resultado['classificacao_lmr'] = classificacao
 
         # 2. Calcular estrategia tributaria
-        faixa = FAIXAS_MARGEM_IN428.get(tipo_produto, FAIXAS_MARGEM_IN428['sintetico'])
+        faixa = FAIXAS_MARGEM_IN428[tipo_efetivo]
         resultado['estrategia_tributaria'] = self._calcular_tributacao(
             classificacao['categoria'], faixa, preco_referencia
         )
@@ -102,7 +105,7 @@ class LmrService:
         resultado['oportunidade_score'] = score
 
         # 5. Recomendacao
-        resultado['recomendacao'] = self._gerar_recomendacao(classificacao, score, tipo_produto)
+        resultado['recomendacao'] = self._gerar_recomendacao(classificacao, score, tipo_efetivo)
 
         # 6. Trigger: salvar alerta se score >= 80%
         if score >= 80:

@@ -15,7 +15,7 @@ const CATEGORIAS = [
 export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoading, carregarOportunidades, analisarMedicamento, setAnaliseDetalhe, alertaAberto, alertaLoading, fecharAlerta }) {
   const [buscaMed, setBuscaMed] = useState('');
   const [precoRef, setPrecoRef] = useState('');
-  const [tipoProduto, setTipoProduto] = useState('sintetico');
+  const [tipoProduto, setTipoProduto] = useState('todos');
   const [categoriaAtiva, setCategoriaAtiva] = useState('todos');
   const [expandedIdx, setExpandedIdx] = useState(null);
   const [soCriticas, setSoCriticas] = useState(false);
@@ -129,6 +129,7 @@ export function RadarLmrTab({ oportunidades, loading, analiseDetalhe, analiseLoa
           />
           <select data-testid="lmr-tipo-select" value={tipoProduto} onChange={(e) => { setTipoProduto(e.target.value); setCategoriaAtiva(e.target.value); }}
             className="px-3 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-semibold text-slate-700 outline-none">
+            <option value="todos">Todos os tipos</option>
             <option value="sintetico">Sintetico</option>
             <option value="biologico">Biologico</option>
             <option value="generico">Generico</option>
