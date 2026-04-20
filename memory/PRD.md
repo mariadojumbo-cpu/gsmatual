@@ -1,50 +1,70 @@
-# GSM - Buscador de Editais - PRD
+# GSM - Buscador de Editais
+## Product Requirements Document
 
-## Problema Original
-Construir o "GSM - Buscador de Editais", aplicação de busca de licitações 100% independente de dados, com buscas ao vivo em portais governamentais oficiais brasileiros.
+### Original Problem Statement
+Building "GSM - Buscador de Editais," a tender-finding application for the Brazilian pharmaceutical market. The core goal is to replicate competitor functionality by performing live searches on official government portals.
 
-## Funcionalidades Principais
+### Core Modules
+1. **Buscador de Editais & Precos**: Tool to find public tenders and check historical prices
+2. **Janela ANVISA**: Monitors official Brazilian sources to identify "import windows" for medicines in short supply
+3. **DAMA (Document Analysis and Monitoring Assistant)**: Intelligence layer to validate legal status (vigencia) of regulations
 
-### 1. Janela ANVISA (DAMA Intelligence v3)
-- **Buscar Medicamento v3** com análise semântica de conteúdo:
-  - Filtro Semântica Negativa: CBPF, certificações, registros → classificados como ROTINA
-  - Gatilhos de Validação: PNCP Deserto/Fracassado = prova SUPERIOR
-  - Hierarquia de prova: PNCP > DOU Desabastecimento > CMED > Notícias > Rotina
-  - Refinamento de conteúdo: busca real do DOU para classificar documentos ambíguos
-  - 6 fontes simultâneas com priorização dinâmica
-- Filtro temporal >=2025, Tag RECENTE 2026+
-- JANELA ABERTA com prova material apenas
-- Stress test: Ustequinumabe RE 992/2026 → rotina/BAIXO (CBPF)
+### Tech Stack
+- Frontend: React, Tailwind CSS, Shadcn UI, Recharts
+- Backend: FastAPI, Python, Asyncio, BeautifulSoup
+- Database: MongoDB
+- AI: Gemini (Emergent LLM Key)
 
-### 2. Buscador de Editais & Preços
-- Links clicáveis em TODAS as fontes
-- Exportação Excel, gráficos de tendência
+### Key API Endpoints
+- `GET /api/anvisa/buscar-medicamento?q={term}` - Semantic medicine search
+- `POST /api/anvisa/esclarecimento` - Generate legal texts
+- Various PNCP, ComprasNet, BNC search endpoints
 
-### 3. DAMA Vigência Normativa (P0) + Esclarecimento v2
-- Validação de vigência integrada ao "Gerar Esclarecimento"
-- Esclarecimento revisado juridicamente (Lei 14.133/2021)
-- Seção obrigatória: Solicitação de Cópia do Processo Judicial
-- Base legal: Art. 37 CF/88, Lei 12.527/2011 (LAI), Art. 5º Lei 14.133/2021
+### Completed Features
+- [x] Full PNCP + ComprasNet + BNC tender search
+- [x] Precos tab with clickable external links for all portals
+- [x] Janela ANVISA with scraper monitoring
+- [x] Medicine search (DOU + PNCP + CMED + Noticias ANVISA + Descontinuacao)
+- [x] DAMA Vigencia validation (vigencia_service.py)
+- [x] Esclarecimento text generation with legal review (Lei 14.133, constitutional principles)
+- [x] DAMA Semantic Intelligence (negative filters for routine docs like CBPF)
+- [x] JANELA ABERTA logic refactor (v4): Now means "legal backing for Esclarecimento" not "direct purchases exist"
+- [x] React DOM crash fix (Loader2 fragments wrapped in span elements)
 
-## Implementado
-- **[2026-03-17]** Central de Preços, Excel, Filtro Período, Gráficos
-- **[2026-03-18]** DAMA P0 Vigência, Links Fonte clicáveis
-- **[2026-03-19]** Buscar Medicamento v1/v2
-- **[2026-03-20]** DAMA v3 Inteligência Analítica:
-  - Semântica negativa (CBPF/certificações = rotina)
-  - Refinamento DOU (fetch conteúdo real)
-  - PNCP como prova material superior
-  - Esclarecimento jurídico revisado + Processo Judicial
-  - Campo busca limpa ao re-focar
+### JANELA ABERTA Definition (DAMA v4)
+- **YES (triggers JANELA ABERTA):**
+  - Licitacao Deserta/Fracassada (PNCP market failure proof)
+  - DOU publication confirming desabastecimento/descontinuacao
+  - CMED risk listing
+  - ANVISA descontinuacao listing
+- **NO (does NOT trigger JANELA ABERTA):**
+  - Contratacao Direta (consequence, not proof)
+  - Dispensa Emergencial (indicator, not legal backing alone)
+  - Generic dispensas
 
-## Backlog
-- **(P1)** Refatorar App.jsx (~3600 linhas)
-- **(P2)** DAMA Checklist Automatizado
-- **(P2)** Automação Prova Documental (PDF)
-- **(P3)** DAMA LMR (IN 428/2026), Radar de Importação
-- **(P4)** Radar Farmacêutico, PowerBI ANVISA
+### Backlog (Prioritized)
+- **P0**: Refactor App.jsx (3600+ lines) into smaller components
+- **P2**: DAMA Automated Checklist (cross-reference with shortage list)
+- **P3**: DAMA LMR Integration (IN 428/2026)
+- **Future**: Radar de Importacao Dashboard, Radar Farmaceutico, Price variation alerts
 
-## Limitações
-- SEI-ANVISA: 403 Forbidden (sistema interno)
-- Portal BI ANVISA: Sem filtros dinâmicos
-- DOU: Alguns abstracts vazios (full-text no documento)
+### Architecture
+```
+/app/
+├── backend/
+│   ├── services/
+│   │   ├── anvisa_scraper.py
+│   │   ├── precos_service.py
+│   │   ├── vigencia_service.py
+│   │   ├── medicamento_search_service.py
+│   │   ├── esclarecimento_service.py
+│   └── server.py
+└── frontend/
+    └── src/
+        └── App.jsx (3600+ lines - needs refactor)
+```
+
+### 3rd Party Integrations
+- PNCP & Compras.gov.br (Live tender data)
+- Gemini (Emergent LLM Key - text generation)
+- DOU (Web Scraped)
