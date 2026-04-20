@@ -14,7 +14,7 @@ import requests
 import os
 from datetime import datetime
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://anvisa-radar.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://dama-legal-1.preview.emergentagent.com').rstrip('/')
 
 
 class TestBuscarMedicamentoDamaFeatures:
@@ -86,15 +86,15 @@ class TestUstequinumabeDisensaEmergencial:
                                if 'DISPENSA EMERGENCIAL' in r.get('titulo', '') 
                                or 'DISPENSA EMERGENCIAL' in r.get('situacao_licitacao', '')]
         
-        # Either find DISPENSA EMERGENCIAL or just verify we have PNCP JANELA_ABERTA results
-        janela_aberta_results = [r for r in resultados if r.get('janela_aberta_detectada')]
+        # Either find DISPENSA EMERGENCIAL or just verify we have PNCP indicator results
+        indicador_mercado_results = [r for r in resultados if r.get('indicador_mercado')]
         
         if dispensa_emergencial:
             print(f"✅ Found {len(dispensa_emergencial)} DISPENSA EMERGENCIAL results")
-        elif janela_aberta_results:
-            print(f"✅ Found {len(janela_aberta_results)} JANELA_ABERTA results (may include dispensas)")
+        elif indicador_mercado_results:
+            print(f"✅ Found {len(indicador_mercado_results)} INDICADOR MERCADO results (may include dispensas)")
         else:
-            pytest.fail("Expected DISPENSA EMERGENCIAL or JANELA_ABERTA results for Ustequinumabe")
+            pytest.fail("Expected DISPENSA EMERGENCIAL or INDICADOR MERCADO results for Ustequinumabe")
 
     def test_ustequinumabe_janela_aberta_true(self):
         """GET /api/anvisa/buscar-medicamento?q=Ustequinumabe should have janela_aberta=true"""
@@ -198,28 +198,26 @@ class TestDynamicPriority:
         if len(resultados) < 3:
             pytest.skip("Not enough results to test priority")
         
-        # Find first non-JANELA_ABERTA result position
-        first_non_janela_pos = None
-        last_janela_pos = None
+        # Find first non-indicator result position
+        first_non_indicator_pos = None
+        last_indicator_pos = None
         
         for i, r in enumerate(resultados):
-            is_janela = r.get('janela_aberta_detectada', False)
-            if is_janela:
-                last_janela_pos = i
-            elif first_non_janela_pos is None:
-                first_non_janela_pos = i
+            is_indicator = r.get('indicador_mercado', False)
+            if is_indicator:
+                last_indicator_pos = i
+            elif first_non_indicator_pos is None:
+                first_non_indicator_pos = i
         
-        # Check that all JANELA_ABERTA results appear before non-JANELA_ABERTA
-        janela_count = sum(1 for r in resultados if r.get('janela_aberta_detectada'))
+        # Check indicator grouping
+        indicator_count = sum(1 for r in resultados if r.get('indicador_mercado'))
         
-        if janela_count > 0 and first_non_janela_pos is not None and last_janela_pos is not None:
-            # The last JANELA_ABERTA result should be before or at the position where first non-JANELA starts
-            # This ensures all JANELA_ABERTA are grouped at the top
-            print(f"JANELA_ABERTA results: {janela_count}")
-            print(f"First non-JANELA_ABERTA position: {first_non_janela_pos}")
-            print(f"Last JANELA_ABERTA position: {last_janela_pos}")
+        if indicator_count > 0 and first_non_indicator_pos is not None and last_indicator_pos is not None:
+            print(f"INDICADOR MERCADO results: {indicator_count}")
+            print(f"First non-indicator position: {first_non_indicator_pos}")
+            print(f"Last indicator position: {last_indicator_pos}")
             
-        print(f"✅ Priority ordering verified - {janela_count} JANELA_ABERTA results")
+        print(f"✅ Priority ordering verified - {indicator_count} INDICADOR MERCADO results")
 
 
 class TestFontesConsultadas:

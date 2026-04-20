@@ -42,6 +42,7 @@ from services.mock_data_service import MockDataService
 from services.health_monitor_service import HealthMonitorService
 from services.notificacao_service import NotificacaoService
 from services.cache_service import search_cache
+from services.smart_cache_service import smart_cache
 from services.data_enrichment_service import data_enrichment_service
 from scheduler import init_scheduler, shutdown_scheduler
 from services.sync_service import SyncService, init_sync_service
@@ -822,15 +823,15 @@ async def get_scrapers_status():
 @api_router.get("/cache/stats")
 async def get_cache_stats():
     """
-    Retorna estatísticas do cache de buscas
-    
-    Útil para monitoramento e debugging
+    Retorna estatísticas do cache de buscas (10min + 24h smart cache)
     """
     try:
-        stats = search_cache.get_stats()
+        stats_search = search_cache.get_stats()
+        stats_smart = smart_cache.get_stats()
         return {
-            "cache_stats": stats,
-            "message": "Estatísticas do cache de buscas"
+            "cache_stats": stats_search,
+            "smart_cache_stats": stats_smart,
+            "message": "Estatísticas do cache de buscas (search 10min + smart 24h)"
         }
     except Exception as e:
         logger.error(f"Erro ao buscar stats do cache: {str(e)}")
@@ -840,16 +841,103 @@ async def get_cache_stats():
 @api_router.post("/cache/clear")
 async def clear_cache():
     """
-    Limpa todo o cache de buscas
+    Limpa todo o cache de buscas (10min + 24h smart cache)
     
     Útil para forçar atualização dos dados
     """
     try:
         search_cache.clear()
-        return {"message": "Cache limpo com sucesso"}
+        removed = smart_cache.clear()
+        return {"message": f"Cache limpo com sucesso (search + smart: {removed} entradas)"}
     except Exception as e:
         logger.error(f"Erro ao limpar cache: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+
+# ==================== NOTIFICACOES DE OPORTUNIDADE (P4) ====================
+
+@api_router.get("/notificacoes/oportunidades")
+async def listar_alertas_oportunidade(limite: int = Query(15, ge=1, le=50)):
+    """
+    Lista alertas de oportunidade (score >= 80%) salvos no MongoDB.
+    Ordenados do mais recente ao mais antigo.
+    """
+    try:
+        alertas = await db.oportunidades_alertas.find(
+            {}, {"_id": 0}
+        ).sort("criado_em", -1).to_list(length=limite)
+        nao_lidas = sum(1 for a in alertas if not a.get('lida'))
+        return {
+            "alertas": alertas,
+            "total": len(alertas),
+            "nao_lidas": nao_lidas,
+        }
+    except Exception as e:
+        logger.error(f"Erro ao listar alertas oportunidade: {e}")
+        return {"alertas": [], "total": 0, "nao_lidas": 0}
+
+
+@api_router.post("/notificacoes/oportunidades/{alerta_id}/lida")
+async def marcar_alerta_lida(alerta_id: str):
+    """Marca um alerta de oportunidade como lido."""
+    try:
+        result = await db.oportunidades_alertas.update_one(
+            {"id": alerta_id},
+            {"$set": {"lida": True}}
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=404, detail="Alerta nao encontrado")
+        return {"message": "Alerta marcado como lido", "id": alerta_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao marcar alerta: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
+@api_router.get("/notificacoes/oportunidades/{alerta_id}")
+async def buscar_alerta_oportunidade(alerta_id: str):
+    """
+    Busca um alerta de oportunidade por ID.
+    Retorna dados completos + analise LMR atualizada.
+    Usado pelo frontend quando usuario clica no link do email.
+    """
+    try:
+        alerta = await db.oportunidades_alertas.find_one(
+            {"id": alerta_id}, {"_id": 0}
+        )
+        if not alerta:
+            raise HTTPException(status_code=404, detail="Alerta nao encontrado")
+
+        # Buscar analise LMR completa para o medicamento
+        analise_lmr = None
+        med = alerta.get('medicamento', '')
+        if med:
+            try:
+                from services.lmr_service import get_lmr_service
+                svc = get_lmr_service(db)
+                analise_lmr = await svc.analisar_medicamento(med)
+            except Exception as e:
+                logger.warning(f"Analise LMR fallback para alerta {alerta_id}: {e}")
+
+        # Marcar como lido automaticamente
+        await db.oportunidades_alertas.update_one(
+            {"id": alerta_id}, {"$set": {"lida": True}}
+        )
+
+        return {
+            "alerta": alerta,
+            "analise_lmr": analise_lmr,
+            "pdf_url": f"/api/dama/prova-documental-lmr/{alerta_id}",
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Erro ao buscar alerta {alerta_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 
 # ==================== ROTAS LOCAL-FIRST (P0) ====================
@@ -1256,10 +1344,20 @@ async def buscar_medicamento_anvisa(q: str = Query(..., min_length=2, descriptio
     """
     Busca inteligente de medicamento em múltiplas fontes ANVISA.
     Consulta: DOU, CMED, Notícias ANVISA, AnvisaLegis, Base GSM.
+    Smart Cache: TTL 24h por medicamento.
     """
+    # Smart Cache (24h)
+    cached = smart_cache.get('anvisa_busca', medicamento=q.lower().strip())
+    if cached is not None:
+        logger.info(f"SmartCache HIT: anvisa_busca '{q}'")
+        return cached
+
     from services.medicamento_search_service import get_medicamento_search_service
     svc = get_medicamento_search_service(db)
-    return await svc.buscar(q)
+    resultado = await svc.buscar(q)
+
+    smart_cache.set(resultado, namespace='anvisa_busca', medicamento=q.lower().strip())
+    return resultado
 
 
 @api_router.post("/anvisa/esclarecimento")
@@ -5276,6 +5374,280 @@ async def validar_vigencia_para_esclarecimento():
     }
 
 
+# ==================== DAMA CHECKLIST AUTOMATIZADO (P2) ====================
+
+@api_router.post("/dama/checklist")
+async def executar_dama_checklist(data: dict):
+    """
+    Executa checklist DAMA completo para um medicamento.
+    Verifica: vigencia normativa, janela aberta, publicacao oficial.
+    """
+    from services.dama_checklist_service import get_checklist_service
+
+    medicamento = data.get('medicamento', '').strip()
+    if not medicamento:
+        raise HTTPException(status_code=400, detail="Campo 'medicamento' obrigatorio")
+
+    normas = data.get('normas', [])
+    svc = get_checklist_service(db)
+    resultado = await svc.executar_checklist(medicamento, normas)
+    return resultado
+
+
+
+
+# ==================== RADAR FARMACEUTICO - INTELIGENCIA DESABASTECIMENTO ====================
+
+@api_router.get("/radar-farmaceutico/lista-interesse")
+async def listar_interesse_estrategico():
+    """Lista medicamentos da Lista de Interesse Estrategica."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    items = await svc.listar_interesse()
+    return {"items": items, "total": len(items)}
+
+
+@api_router.post("/radar-farmaceutico/lista-interesse")
+async def adicionar_interesse(data: dict):
+    """Adiciona medicamento a Lista de Interesse."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    if not data.get('medicamento'):
+        raise HTTPException(status_code=400, detail="Campo 'medicamento' obrigatorio")
+    svc = get_radar_farmaceutico_service(db)
+    item = await svc.adicionar_interesse(data)
+    return item
+
+
+@api_router.put("/radar-farmaceutico/lista-interesse/{item_id}")
+async def atualizar_interesse(item_id: str, data: dict):
+    """Atualiza medicamento na Lista de Interesse."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    ok = await svc.atualizar_interesse(item_id, data)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Item nao encontrado ou sem alteracoes")
+    return {"message": "Atualizado", "id": item_id}
+
+
+@api_router.delete("/radar-farmaceutico/lista-interesse/{item_id}")
+async def remover_interesse(item_id: str):
+    """Remove medicamento da Lista de Interesse."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    ok = await svc.remover_interesse(item_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Item nao encontrado")
+    return {"message": "Removido", "id": item_id}
+
+
+@api_router.post("/radar-farmaceutico/seed")
+async def seed_lista_interesse():
+    """Insere seeds iniciais na Lista de Interesse (se vazia)."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    result = await svc.seed_lista_interesse()
+    return result
+
+
+@api_router.post("/radar-farmaceutico/scan")
+async def executar_scan_desabastecimento(background_tasks: BackgroundTasks):
+    """
+    Executa scan de desabastecimento em background.
+    Cruza DOU/ANVISA com lista de interesse e detecta oportunidades criticas.
+    """
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+
+    async def _run_scan():
+        try:
+            svc = get_radar_farmaceutico_service(db)
+            resultado = await svc.executar_scan()
+            logger.info(f"Radar Farmaceutico scan concluido: {resultado}")
+        except Exception as e:
+            logger.error(f"Radar Farmaceutico scan erro: {e}")
+
+    import asyncio
+    asyncio.create_task(_run_scan())
+    return {"status": "processando", "mensagem": "Scan de desabastecimento iniciado em background. Atualize em ~30s."}
+
+
+@api_router.get("/radar-farmaceutico/desabastecimento")
+async def listar_desabastecimento(limite: int = Query(50, ge=1, le=200)):
+    """Lista registros de desabastecimento detectados (cruzados com lista de interesse)."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    items = await svc.listar_desabastecimento(limite=limite)
+    stats = await svc.estatisticas()
+    return {"items": items, "total": len(items), "estatisticas": stats}
+
+
+@api_router.get("/radar-farmaceutico/stats")
+async def stats_radar_farmaceutico():
+    """Estatisticas do Radar Farmaceutico."""
+    from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+    svc = get_radar_farmaceutico_service(db)
+    return await svc.estatisticas()
+
+
+# ==================== LMR - RADAR DE IMPORTACAO (IN 428/2026) ====================
+
+@api_router.get("/dama/lmr-analysis")
+async def listar_oportunidades_lmr(limite: int = Query(20, ge=1, le=100)):
+    """
+    Lista oportunidades de importacao rankeadas por score.
+    Baseado na IN 428/2026 (Lista de Medicamentos de Referencia).
+    Smart Cache: TTL 24h.
+    """
+    cached = smart_cache.get('lmr_analysis', limite=limite)
+    if cached is not None:
+        logger.info("SmartCache HIT: lmr_analysis")
+        return cached
+
+    from services.lmr_service import get_lmr_service
+    svc = get_lmr_service(db)
+    resultado = await svc.listar_oportunidades(limite=limite)
+
+    smart_cache.set(resultado, namespace='lmr_analysis', limite=limite)
+    return resultado
+
+
+@api_router.post("/dama/lmr-analise-medicamento")
+async def analisar_medicamento_lmr(data: dict):
+    """
+    Analisa um medicamento especifico sob as regras da IN 428/2026.
+    Retorna estrategia tributaria, margens e recomendacao.
+    Smart Cache: TTL 24h por medicamento+tipo+preco.
+    """
+    from services.lmr_service import get_lmr_service
+
+    medicamento = data.get('medicamento', '').strip()
+    if not medicamento:
+        raise HTTPException(status_code=400, detail="Campo 'medicamento' obrigatorio")
+
+    preco_referencia = data.get('preco_referencia', 0)
+    tipo_produto = data.get('tipo_produto', 'sintetico')
+
+    cache_key_params = dict(medicamento=medicamento.lower(), preco=preco_referencia, tipo=tipo_produto)
+    cached = smart_cache.get('lmr_medicamento', **cache_key_params)
+    if cached is not None:
+        logger.info(f"SmartCache HIT: lmr_medicamento '{medicamento}'")
+        return cached
+
+    svc = get_lmr_service(db)
+    resultado = await svc.analisar_medicamento(medicamento, preco_referencia, tipo_produto)
+
+    smart_cache.set(resultado, namespace='lmr_medicamento', **cache_key_params)
+    return resultado
+
+
+
+# ==================== PROVA DOCUMENTAL PDF (P2) ====================
+
+@api_router.post("/dama/prova-documental")
+async def gerar_prova_documental(data: dict):
+    """
+    Gera PDF de Prova Documental formal para processos de licitacao.
+    Inclui analise tributaria LMR se disponivel.
+    """
+    from services.prova_documental_service import gerar_prova_documental_pdf
+
+    medicamento = data.get('medicamento', '')
+    fonte = data.get('fonte', 'ANVISA/DOU')
+    titulo = data.get('titulo', '')
+    descricao = data.get('descricao', '')
+    data_pub = data.get('data_publicacao', '')
+    link = data.get('link', '')
+    tipo_alerta = data.get('tipo_alerta', '')
+    risco = data.get('risco', '')
+    classificacao_dama = data.get('classificacao_dama', '')
+    empresa_id = data.get('empresa_id', '')
+
+    empresa_data = None
+    if empresa_id:
+        emp = await db.empresas.find_one({"id": empresa_id}, {"_id": 0})
+        if emp:
+            empresa_data = emp
+
+    # Buscar analise LMR para o medicamento (automatico)
+    analise_lmr = None
+    if medicamento:
+        try:
+            from services.lmr_service import get_lmr_service
+            lmr_svc = get_lmr_service(db)
+            analise_lmr = await lmr_svc.analisar_medicamento(medicamento)
+        except Exception as e:
+            logger.warning(f"Analise LMR para PDF falhou: {e}")
+
+    pdf_bytes = gerar_prova_documental_pdf(
+        medicamento=medicamento,
+        fonte=fonte,
+        titulo_documento=titulo,
+        descricao=descricao,
+        data_publicacao=data_pub,
+        link=link,
+        tipo_alerta=tipo_alerta,
+        risco=risco,
+        empresa=empresa_data,
+        classificacao_dama=classificacao_dama,
+        analise_lmr=analise_lmr,
+    )
+
+    nome_arquivo = f"prova_documental_{medicamento.replace(' ', '_')[:30]}_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{nome_arquivo}"',
+        }
+    )
+
+
+
+@api_router.get("/dama/prova-documental-lmr/{alerta_id}")
+async def gerar_prova_documental_lmr(alerta_id: str):
+    """
+    Gera PDF de Prova Documental LMR a partir de um alerta de oportunidade.
+    Chamado diretamente pelo link do e-mail de alerta.
+    """
+    from services.prova_documental_service import gerar_prova_documental_pdf
+    from services.lmr_service import get_lmr_service
+
+    # Buscar alerta no MongoDB
+    alerta = await db.oportunidades_alertas.find_one({"id": alerta_id}, {"_id": 0})
+    if not alerta:
+        raise HTTPException(status_code=404, detail="Alerta nao encontrado")
+
+    medicamento = alerta.get('medicamento', '')
+
+    # Gerar analise LMR completa
+    lmr_svc = get_lmr_service(db)
+    analise_lmr = await lmr_svc.analisar_medicamento(medicamento)
+
+    pdf_bytes = gerar_prova_documental_pdf(
+        medicamento=medicamento,
+        fonte='DAMA Intelligence - Radar LMR (IN 428/2026)',
+        titulo_documento=f'Analise de Oportunidade LMR - Score {alerta.get("oportunidade_score", 0)}%',
+        descricao=alerta.get('recomendacao', ''),
+        data_publicacao=alerta.get('criado_em', ''),
+        link='',
+        tipo_alerta=f'LMR {alerta.get("categoria_lmr", "N/A").upper()}',
+        risco='ALTO' if alerta.get('oportunidade_score', 0) >= 80 else 'MEDIO',
+        classificacao_dama='oportunidade_importacao',
+        analise_lmr=analise_lmr,
+    )
+
+    nome_arquivo = f"prova_documental_LMR_{medicamento.replace(' ', '_')[:25]}_{datetime.now().strftime('%Y%m%d')}.pdf"
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{nome_arquivo}"',
+        }
+    )
+
+
+
 # ==================== ROTAS DAMA IA (v63.0) ====================
 
 from fastapi import File, UploadFile, Form
@@ -5733,6 +6105,15 @@ async def startup_scheduler():
 async def startup_independente():
     """Motor 100% independente — PNCP + Compras.gov.br."""
     logger.info("Motor GSM v78.0: 100% INDEPENDENTE (PNCP + Compras.gov.br)")
+
+    # Radar Farmaceutico: seed lista de interesse
+    try:
+        from services.radar_farmaceutico_service import get_radar_farmaceutico_service
+        svc = get_radar_farmaceutico_service(db)
+        result = await svc.seed_lista_interesse()
+        logger.info(f"Radar Farmaceutico seed: {result}")
+    except Exception as e:
+        logger.error(f"Radar Farmaceutico seed erro: {e}")
 
 
 
